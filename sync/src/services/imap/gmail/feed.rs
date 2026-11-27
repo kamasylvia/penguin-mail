@@ -138,11 +138,17 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
                 chrono::Local::now().date_naive(),
             );
             let mut uids = Vec::new();
-            self.search_windows(mailbox, (1, top), &keys, |found| uids.extend(found))
-                .await?;
+            self.search_sparse(
+                mailbox,
+                (1, top),
+                &keys,
+                selected.exists,
+                |found| uids.extend(found),
+            )
+            .await?;
             self.gm_announce(mailbox, selected.uidvalidity, &uids, changes)
                 .await?;
-            let held = self.held(mailbox, top).await?;
+            let held = self.held(mailbox, top, selected.exists).await?;
             changes.push(RemoteChange::Holds {
                 mailbox: mailbox.to_string(),
                 uidvalidity: selected.uidvalidity,
@@ -174,7 +180,7 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
         .await?;
         self.gm_announce(mailbox, selected.uidvalidity, &fresh, changes)
             .await?;
-        let held = self.held(mailbox, top).await?;
+        let held = self.held(mailbox, top, selected.exists).await?;
         changes.push(RemoteChange::Holds {
             mailbox: mailbox.to_string(),
             uidvalidity: selected.uidvalidity,

@@ -5,10 +5,11 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ops::RangeInclusive;
+use std::time::Instant;
 
 use chrono::NaiveDate;
 use mailrs_domain::{Location, Memberships, MessageMeta, Role};
-use mailrs_imap::{Fetched, Selected, UidSet};
+use mailrs_imap::{Fetched, ImapError, Selected, UidSet};
 use mailrs_store::threading::Links;
 use serde::{Deserialize, Serialize};
 
@@ -32,6 +33,22 @@ struct Page {
 /// past 4 MiB of SEARCH answer, and a range of 50,000 stays well inside
 /// both whatever the mailbox holds.
 pub(super) const WINDOW: u32 = 50_000;
+
+/// Messages at or below which one SEARCH names the whole answer instead of
+/// walking the UID space a window at a time: at most a window's worth, so
+/// the answer stays within the client's budgets whatever the mailbox holds.
+/// A server with sparse timestamp UIDs and few messages answers once.
+const SINGLE_SEARCH_MAX: u32 = WINDOW;
+
+/// A SEARCH slower than this logs its mailbox and window, so a hung window
+/// reads as a slow SEARCH in the log instead of a silent wedge.
+const SLOW_SEARCH_SECS: u64 = 10;
+
+/// Empty UIDs above which a backfill page answers one SEARCH instead of
+/// walking down from `top`: twenty empty windows is enough waste to prove
+/// the mailbox sparse. Denser mailboxes keep the walk, so loading a long
+/// Inbox costs about what listing it once does.
+const SPARSE_GAP: u32 = 20 * WINDOW;
 
 /// UID ranges of at most [`WINDOW`] UIDs that cover `from` to `to`,
 /// lowest first; none when `to` is below `from`.
@@ -208,13 +225,97 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
                 true => format!("UID {start}:{end}"),
                 false => format!("UID {start}:{end} {keys}"),
             };
+            let started = Instant::now();
             let mut uids = self.api.search(mailbox, &keys).await?;
+            let elapsed = started.elapsed();
+            if elapsed.as_secs() >= SLOW_SEARCH_SECS {
+                tracing::warn!(
+                    %mailbox,
+                    start,
+                    end,
+                    elapsed_ms = elapsed.as_millis(),
+                    "a SEARCH window is slow"
+                );
+            }
             uids.retain(|uid| window.contains(uid));
             uids.sort_unstable();
             uids.dedup();
             take(uids);
         }
         Ok(())
+    }
+
+    /// The UIDs in `from` to `to` that match `keys`, through one SEARCH when
+    /// the mailbox holds few messages and a window at a time otherwise. A
+    /// server with sparse timestamp UIDs answers one SEARCH for its few
+    /// messages instead of tens of thousands over empty UID space; a mailbox
+    /// past [`SINGLE_SEARCH_MAX`] messages walks few empty windows anyway.
+    /// A single SEARCH past the client's budget falls back to windows. Each
+    /// answer goes to `take` sorted, lowest first.
+    pub(super) async fn search_sparse(
+        &self,
+        mailbox: &str,
+        (from, to): (u32, u32),
+        keys: &str,
+        exists: u32,
+        mut take: impl FnMut(Vec<u32>) + Send,
+    ) -> Result<(), BackendError> {
+        if to < from.max(1) {
+            return Ok(());
+        }
+        if exists <= SINGLE_SEARCH_MAX {
+            match self.search_whole(mailbox, keys, to).await? {
+                Some(answer) => {
+                    let mut uids: Vec<u32> = answer
+                        .into_iter()
+                        .filter(|uid| (from.max(1)..=to).contains(uid))
+                        .collect();
+                    uids.sort_unstable();
+                    uids.dedup();
+                    take(uids);
+                    return Ok(());
+                }
+                None => {
+                    tracing::info!(
+                        %mailbox,
+                        exists,
+                        "one SEARCH outgrew the budget; searching a window at a time"
+                    );
+                }
+            }
+        }
+        self.search_windows(mailbox, (from, to), keys, take).await
+    }
+
+    /// One SEARCH over the whole mailbox, without a UID range. `None` when
+    /// the answer outgrew the client's budget and the caller walks instead.
+    async fn search_whole(
+        &self,
+        mailbox: &str,
+        keys: &str,
+        top: u32,
+    ) -> Result<Option<Vec<u32>>, BackendError> {
+        let keys = match keys.is_empty() {
+            true => "ALL",
+            false => keys,
+        };
+        let started = Instant::now();
+        match self.api.search(mailbox, keys).await {
+            Ok(answer) => {
+                let elapsed = started.elapsed();
+                if elapsed.as_secs() >= SLOW_SEARCH_SECS {
+                    tracing::warn!(
+                        %mailbox,
+                        top,
+                        elapsed_ms = elapsed.as_millis(),
+                        "a SEARCH over the whole mailbox is slow"
+                    );
+                }
+                Ok(Some(answer))
+            }
+            Err(ImapError::Protocol(_)) => Ok(None),
+            Err(err) => Err(err.into()),
+        }
     }
 
     /// The window's UIDs in `mailbox`, newest first, with the UIDVALIDITY
@@ -230,8 +331,14 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
         let top = self.top_uid(mailbox, &selected).await?;
         let keys = window_keys(mailbox, days, chrono::Local::now().date_naive());
         let mut uids = Vec::new();
-        self.search_windows(mailbox, (1, top), &keys, |found| uids.extend(found))
-            .await?;
+        self.search_sparse(
+            mailbox,
+            (1, top),
+            &keys,
+            selected.exists,
+            |found| uids.extend(found),
+        )
+        .await?;
         self.known()
             .recent
             .insert(mailbox.to_string(), Kept::of(&selected, top));
@@ -270,7 +377,7 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
                 None => self.top_uid(&at.mailbox, &selected).await?,
             };
             let keys = window_keys(&at.mailbox, days, today);
-            let page = self.newest_below(&at.mailbox, &keys, top).await?;
+            let page = self.newest_below(&at.mailbox, &keys, top, selected.exists).await?;
             let lowest = page.last().copied();
             let full = page.len() == LIST_PAGE_SIZE as usize && lowest.is_some_and(|uid| uid > 1);
             let next = match (full, synced.get(index + 1)) {
@@ -302,17 +409,32 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
     }
 
     /// Up to `LIST_PAGE_SIZE` UIDs at or below `top` that match `keys`,
-    /// newest first. The search starts with a span of [`FIRST_SPAN`] UIDs
-    /// under `top` and doubles it, up to a [`WINDOW`], while the page is
-    /// short, so a mailbox without gaps fills a page with one search and
+    /// newest first. A mailbox of few messages answers one SEARCH for every
+    /// match, so sparse timestamp UIDs cost one round trip instead of a walk
+    /// to UID 1. Past that the search starts with a span of [`FIRST_SPAN`]
+    /// UIDs under `top` and doubles it, up to a [`WINDOW`], while the page
+    /// is short, so a mailbox without gaps fills a page with one search and
     /// one with few matches reaches its bottom in a few.
     pub(super) async fn newest_below(
         &self,
         mailbox: &str,
         keys: &str,
         top: u32,
+        exists: u32,
     ) -> Result<Vec<u32>, BackendError> {
         let want = LIST_PAGE_SIZE as usize;
+        if top.saturating_sub(exists) > SPARSE_GAP
+            && let Some(answer) = self.search_whole(mailbox, keys, top).await?
+        {
+            let mut uids: Vec<u32> = answer
+                .into_iter()
+                .filter(|uid| (1..=top).contains(uid))
+                .collect();
+            uids.sort_unstable();
+            uids.reverse();
+            uids.truncate(want);
+            return Ok(uids);
+        }
         let mut page = Vec::with_capacity(want);
         let (mut high, mut span) = (top, FIRST_SPAN);
         while high >= 1 && page.len() < want {

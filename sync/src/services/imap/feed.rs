@@ -116,8 +116,14 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
         let today = chrono::Local::now().date_naive();
         let keys = window_keys(mailbox, self.settings.window_days, today);
         let mut uids = Vec::new();
-        self.search_windows(mailbox, (1, top), &keys, |found| uids.extend(found))
-            .await?;
+        self.search_sparse(
+            mailbox,
+            (1, top),
+            &keys,
+            selected.exists,
+            |found| uids.extend(found),
+        )
+        .await?;
         changes.extend(uids.into_iter().map(|uid| {
             let id = Location {
                 mailbox: mailbox.to_string(),
@@ -229,22 +235,32 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
                 (deleted, undeleted)
             }
             (false, true, Some(modseq)) => {
-                let found = self
+                let (deleted, undeleted, held) = self
                     .present_and_deleted(&kept, mailbox, &selected, top, changes)
                     .await?;
-                if let Some(rest) = self.changed_since(&look, met, modseq, changes).await? {
+                if let Some(rest) = self
+                    .changed_since(&look, &held, met, modseq, changes)
+                    .await?
+                {
                     changes.push(look.compare(rest));
                 }
-                found
+                (deleted, undeleted)
             }
             _ => {
-                let found = self
+                let (deleted, undeleted, held) = self
                     .present_and_deleted(&kept, mailbox, &selected, top, changes)
                     .await?;
-                if met.1 >= met.0 {
-                    changes.push(look.compare(met.0..=met.1));
+                // Compare only the UIDs present now, a run at a time: the
+                // whole met span over sparse timestamp UIDs would walk tens
+                // of thousands of empty windows.
+                for run in held.ranges() {
+                    let start = (*run.start()).max(met.0);
+                    let end = (*run.end()).min(met.1);
+                    if start <= end {
+                        changes.push(look.compare(start..=end));
+                    }
                 }
-                found
+                (deleted, undeleted)
             }
         };
         changes.extend(undeleted.into_iter().map(|uid| {
@@ -279,8 +295,8 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
     /// For a server that names no expunge or flag change in its SELECT:
     /// every message `mailbox` holds now, as a change added to `changes`,
     /// and the UIDs marked `\Deleted` now, with those `kept` remembered as
-    /// deleted that the server holds again undeleted. Two searches a
-    /// window, the second answering only the few marked messages.
+    /// deleted that the server holds again undeleted. Two searches over the
+    /// mailbox, the second answering only the few marked messages.
     async fn present_and_deleted(
         &self,
         kept: &Kept,
@@ -288,15 +304,19 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
         selected: &Selected,
         top: u32,
         changes: &mut Vec<RemoteChange>,
-    ) -> Result<(Vec<u32>, Vec<u32>), BackendError> {
-        let held = self.held(mailbox, top).await?;
+    ) -> Result<(Vec<u32>, Vec<u32>, UidSet), BackendError> {
+        let held = self.held(mailbox, top, selected.exists).await?;
         let mut deleted = Vec::new();
         // Every message the SELECT counted is still undeleted: none is
         // marked `\Deleted`, and the second search would find nothing.
         if held.len() < u64::from(selected.exists) {
-            self.search_windows(mailbox, (1, top), "DELETED", |found| {
-                deleted.extend(found.into_iter().filter(|uid| *uid < kept.uidnext))
-            })
+            self.search_sparse(
+                mailbox,
+                (1, top),
+                "DELETED",
+                selected.exists,
+                |found| deleted.extend(found.into_iter().filter(|uid| *uid < kept.uidnext)),
+            )
             .await?;
         }
         let undeleted = kept
@@ -308,29 +328,37 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
         changes.push(RemoteChange::Holds {
             mailbox: mailbox.to_string(),
             uidvalidity: selected.uidvalidity,
-            uids: held,
+            uids: held.clone(),
         });
-        Ok((deleted, undeleted))
+        Ok((deleted, undeleted, held))
     }
 
-    /// The flags that changed since `modseq` among the messages in `met`,
-    /// a window at a time, added to `changes`. When the client drops a
-    /// window's answer past its budget, and the connection with it, the
+    /// The flags that changed since `modseq` among the held messages in
+    /// `met`, a window at a time, added to `changes`. When the client drops
+    /// a window's answer past its budget, and the connection with it, the
     /// UIDs from that window up come back for the engine to compare with
     /// the store's, so the windows already read are not read twice.
     async fn changed_since(
         &self,
         look: &Look<'_>,
+        held: &UidSet,
         met: (u32, u32),
         modseq: u64,
         changes: &mut Vec<RemoteChange>,
     ) -> Result<Option<RangeInclusive<u32>>, BackendError> {
-        for window in windows(met.0, met.1) {
-            let uids = UidSet::range(*window.start(), *window.end());
-            match self.api.flags(look.mailbox, &uids, Some(modseq)).await {
-                Ok(flags) => look.flags(&flags, changes),
-                Err(ImapError::Protocol(_)) => return Ok(Some(*window.start()..=met.1)),
-                Err(err) => return Err(err.into()),
+        for run in held.ranges() {
+            let start = (*run.start()).max(met.0);
+            let end = (*run.end()).min(met.1);
+            if start > end {
+                continue;
+            }
+            for window in windows(start, end) {
+                let uids = UidSet::range(*window.start(), *window.end());
+                match self.api.flags(look.mailbox, &uids, Some(modseq)).await {
+                    Ok(flags) => look.flags(&flags, changes),
+                    Err(ImapError::Protocol(_)) => return Ok(Some(*window.start()..=met.1)),
+                    Err(err) => return Err(err.into()),
+                }
             }
         }
         Ok(None)
@@ -413,12 +441,17 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
     /// QRESYNC names no UID it expunged, so this is how an expunge made
     /// elsewhere reaches the store. A message marked `\Deleted` and not yet
     /// expunged counts as gone: a phone that deletes that way has taken it
-    /// out of every list its owner sees. The UIDs arrive a window at a time
-    /// and go into the set as runs, so a mailbox with few gaps costs a few
-    /// ranges.
-    pub(super) async fn held(&self, mailbox: &str, top: u32) -> Result<UidSet, BackendError> {
+    /// out of every list its owner sees. The UIDs arrive through one SEARCH
+    /// on a small mailbox and a window at a time otherwise, and go into the
+    /// set as runs, so a mailbox with few gaps costs a few ranges.
+    pub(super) async fn held(
+        &self,
+        mailbox: &str,
+        top: u32,
+        exists: u32,
+    ) -> Result<UidSet, BackendError> {
         let mut ranges = Vec::new();
-        self.search_windows(mailbox, (1, top), "UNDELETED", |found| {
+        self.search_sparse(mailbox, (1, top), "UNDELETED", exists, |found| {
             push_runs(&mut ranges, &found)
         })
         .await?;

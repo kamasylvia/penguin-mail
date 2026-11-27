@@ -156,7 +156,7 @@ impl<I: ImapApi, S: Submit> Imap<I, S> {
                 0 => all_mail_keys(days, today),
                 _ => side_keys(days, today),
             };
-            let page = self.newest_below(&mailbox, &keys, top).await?;
+            let page = self.newest_below(&mailbox, &keys, top, selected.exists).await?;
             let lowest = page.last().copied();
             let full = page.len() == LIST_PAGE_SIZE as usize && lowest.is_some_and(|uid| uid > 1);
             let next = match (full, at.at + 1 < order.len()) {

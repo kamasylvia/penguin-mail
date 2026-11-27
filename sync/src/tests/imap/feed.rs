@@ -591,3 +591,57 @@ async fn with_neither_a_message_marked_deleted_elsewhere_leaves_the_store() {
     .await;
     a_message_marked_deleted_elsewhere_leaves_the_store(h).await;
 }
+
+/// A server with sparse timestamp UIDs answers one SEARCH for its few
+/// messages instead of tens of thousands over empty UID space (163
+/// enterprise holds a thousand messages near UID 1.7B with no CONDSTORE).
+#[tokio::test]
+async fn with_neither_a_sparse_mailbox_needs_no_window_storm() {
+    let imap = offering(|c| {
+        c.qresync = false;
+        c.condstore = false;
+    });
+    imap.with(|s| s.mailbox_mut("INBOX").uidnext = 1_698_000_000);
+    imap.deliver_flagged("INBOX", &message("a", "Kites", ""), &[], days_ago(1));
+    imap.deliver_flagged("INBOX", &message("b", "Moss", ""), &[], days_ago(0));
+    let h = imap_harness_on(imap, fake_settings()).await;
+    h.bootstrap().await;
+    assert_eq!(h.ids().await.len(), 2);
+
+    h.sync.incremental().await.unwrap();
+    assert_eq!(h.ids().await.len(), 2);
+    let calls = h.imap.calls();
+    assert!(
+        !calls.iter().any(|c| c.contains(" UID 1:")),
+        "no bottom-up walk over empty UID space: {calls:?}"
+    );
+    assert!(
+        calls.iter().any(|c| c == "search INBOX UNDELETED"),
+        "one SEARCH names the mailbox: {calls:?}"
+    );
+}
+
+/// A single SEARCH past the client's budget falls back to windows and the
+/// poll still finds what changed.
+#[tokio::test]
+async fn with_neither_a_search_past_budget_falls_back_to_windows() {
+    let h = synced_on(offering(|c| {
+        c.qresync = false;
+        c.condstore = false;
+    }))
+    .await;
+    h.imap.fail_on(
+        "search INBOX UNDELETED",
+        ImapError::Protocol("the server sent more than 100000 answers".into()),
+    );
+    h.sync.incremental().await.unwrap();
+    assert_eq!(h.ids().await, ["INBOX/1001/1"]);
+    assert!(
+        h.imap
+            .calls()
+            .iter()
+            .any(|c| c.starts_with("search INBOX UID ")),
+        "the poll falls back to windowed SEARCH: {:?}",
+        h.imap.calls()
+    );
+}
