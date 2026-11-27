@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Language-Name: 한국어\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Linux용 메일과 캘린더"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
 "mail;email;gmail;imap;inbox;calendar;contacts;메일;이메일;받은편지함;캘린더;"
@@ -122,22 +122,6 @@ msgstr ""
 "Gmail 또는 Microsoft 계정은 브라우저에서 한 번 로그인하여 추가할 수 있습니"
 "다. GTK와 libadwaita로 만든 Penguin Mail은 GNOME에 잘 어울리며 모든 Linux 데"
 "스크톱에서 실행됩니다."
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:54
-msgid "gmail"
-msgstr "gmail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:55
-msgid "email"
-msgstr "이메일"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:56
-msgid "mail"
-msgstr "메일"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:57
-msgid "inbox"
-msgstr "받은편지함"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
 msgid "All your accounts in one inbox, with a reply open"
@@ -2524,6 +2508,40 @@ msgstr "이 컴퓨터의 온라인 계정에 연결할 수 없습니다."
 msgid "Open Online Accounts"
 msgstr "온라인 계정 열기"
 
+#: app/src/gpui/bridge.rs:129
+msgid "From"
+msgstr "보낸 사람"
+
+#: app/src/gpui/bridge.rs:130
+msgid "Subject"
+msgstr "제목"
+
+#: app/src/gpui/shell.rs:133
+msgid "Mailboxes"
+msgstr "메일함"
+
+#: app/src/gpui/shell.rs:163
+#, fuzzy
+#| msgid "Message"
+msgid "Messages"
+msgstr "메시지"
+
+#: app/src/gpui/shell.rs:189
+#, fuzzy
+#| msgid "Reading"
+msgid "Reader"
+msgstr "읽기"
+
+#: app/src/gpui/shell.rs:196
+msgid "No Preview"
+msgstr "미리 보기 없음"
+
+#: app/src/gpui/shell.rs:197
+#, fuzzy
+#| msgid "No Conversation Selected"
+msgid "No thread selected"
+msgstr "선택한 대화 없음"
+
 #: app/src/keyring_plug.rs:160
 msgid ""
 "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run "
@@ -2536,7 +2554,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:104
+#: app/src/main.rs:106
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -2558,15 +2576,23 @@ msgstr ""
 "  mailto:...     --compose mailto:...와 같음\n"
 "  FILE.ics       캘린더 파일을 열어 일정을 캘린더에 추가"
 
-#: app/src/main.rs:216
+#: app/src/main.rs:121
+msgid "--gpui           open the GPUI shell instead of GTK (read-only spike)"
+msgstr ""
+
+#: app/src/main.rs:229
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: 알 수 없는 옵션 {option}"
 
-#: app/src/main.rs:494
+#: app/src/main.rs:259
+msgid "penguin-mail: built without the GPUI shell"
+msgstr ""
+
+#: app/src/main.rs:524
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail을 시작할 수 없습니다"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:529 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "문제 보고"
 
@@ -4555,10 +4581,6 @@ msgstr "항상 불러오기"
 #: app/src/settings/mod.rs:740
 msgid "Never ask"
 msgstr "묻지 않기"
-
-#: app/src/settings/mod.rs:767
-msgid "No Preview"
-msgstr "미리 보기 없음"
 
 #: app/src/settings/mod.rs:768
 msgid "1 Line"
@@ -7695,11 +7717,6 @@ msgstr "새 가려진 주소"
 msgid "Masked"
 msgstr "가려진 주소"
 
-#: app/src/ui/composer/mod.rs:558 app/src/ui/composer/mod.rs:559
-#: app/src/ui/rules.rs:443
-msgid "From"
-msgstr "보낸 사람"
-
 #: app/src/ui/composer/mod.rs:564 app/src/ui/rules.rs:444
 msgid "To"
 msgstr "받는 사람"
@@ -7711,11 +7728,6 @@ msgstr "참조"
 #: app/src/ui/composer/mod.rs:570
 msgid "Bcc"
 msgstr "숨은참조"
-
-#: app/src/ui/composer/mod.rs:580 app/src/ui/rules.rs:445
-#: app/src/ui/templates.rs:193 app/src/ui/vacation.rs:278
-msgid "Subject"
-msgstr "제목"
 
 #: app/src/ui/composer/mod.rs:644
 msgid "Formatting"
@@ -8751,8 +8763,8 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
 "name+kite.fern482@gmail.com처럼 내 주소로 끝나는 새 주소를 만듭니다. 한 사이"
 "트에만 알려주세요."
@@ -10329,13 +10341,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"또는 별도 설정이 필요 없는 <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a>이나 <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>에서 Penguin Mail을 설치하세요."
+"또는 별도 설정이 필요 없는 <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a>이나 <a href=\"https://snapcraft.io/penguin-"
+"mail\">Snap Store</a>에서 Penguin Mail을 설치하세요."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -10423,12 +10435,6 @@ msgstr ""
 #: app/src/ui/sidebar.rs:75
 msgid "Stop the message from going out"
 msgstr "메시지 전송 중지"
-
-#: app/src/ui/sidebar.rs:482 app/src/ui/sidebar.rs:908
-#: app/src/ui/sidebar/sections.rs:26
-#: app/src/ui/window/customize_mailboxes.rs:516
-msgid "Mailboxes"
-msgstr "메일함"
 
 #: app/src/ui/sidebar.rs:494 app/src/ui/sidebar.rs:548
 #: app/src/ui/sidebar.rs:1903 app/src/ui/thread_list.rs:372
@@ -13636,6 +13642,18 @@ msgstr "스팸 아님으로 표시"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "{folder}(으)로 이동"
+
+#~ msgid "gmail"
+#~ msgstr "gmail"
+
+#~ msgid "email"
+#~ msgstr "이메일"
+
+#~ msgid "mail"
+#~ msgstr "메일"
+
+#~ msgid "inbox"
+#~ msgstr "받은편지함"
 
 #~ msgid "Drop mail on its own account's mailboxes"
 #~ msgstr "메일은 해당 계정의 메일함으로 끌어 놓으세요"

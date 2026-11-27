@@ -1,0 +1,78 @@
+# GPUI parity tracker
+
+Which screens the GPUI shell covers and which still need GTK. Status values: `missing`, `spike` (read-only shell), `partial`, `parity`. A screen reaches `parity` when it lists, acts, and reads the same as GTK, with the same translated words and accessible names.
+
+The port order follows the issue: mailbox, message, and reader first, then composer, then calendars and contacts, then preferences. The assistant screens stay out. Issue #2 removes the built-in AI module. No assistant screen is ported.
+
+## Mailbox, message, reader
+
+| Screen | GTK source | Status | Notes |
+| --- | --- | --- | --- |
+| Mailbox sidebar | `app/src/ui/sidebar.rs`, `app/src/ui/window/spaces.rs`, `app/src/ui/window/customize_mailboxes.rs` | spike | Spike lists unified and per-account standard mailboxes. Favorites, reorder, hide, smart mailboxes, flag colours, VIP, Follow Up, Remind Me, Send Later, and Outbox rows follow. |
+| Thread list | `app/src/ui/thread_list.rs`, `app/src/ui/thread_row.rs`, `app/src/ui/window/listing.rs`, `app/src/ui/list_feed.rs` | spike | Spike shows one page of the unified inbox. Paging, splicing, pruning, search, filters, categories, pull to check, and unread counts follow. |
+| Reader | `app/src/ui/conversation.rs`, `app/src/open_thread.rs`, `app/src/ui/link_preview.rs` | spike | Spike shows a thread's messages with cached text. HTML rendering, inline pictures, attachments, link preview, and late-answer guards follow. |
+| Message menu | `app/src/ui/window/message_menu.rs` | missing | Per-message actions. Issue #3 adds Copy Mail ID here too. |
+| Toolbar and More | `app/src/ui/toolbar.rs`, `app/src/ui/toolbar/customize.rs`, `app/src/ui/window/press.rs`, `app/src/ui/window/reach.rs` | missing | Header buttons, More overflow, customize dialog, keyboard shortcuts. |
+| Invitation strip | `app/src/ui/invitation.rs`, `app/src/ui/window/invitation.rs` | missing | Answer, tentative, decline from mail. |
+| Unsubscribe | `app/src/ui/unsubscribe.rs`, `app/src/ui/window/outbox.rs` | missing | One-click and link unsubscribe. |
+| Translation | `app/src/translation.rs`, `app/src/ui/translation.rs`, `app/src/ui/window/translation.rs` | missing | Per-message translation. Depends on AI-module decision in #2. |
+| Protection cards | `app/src/protection.rs`, `app/src/ui/window/pgp.rs`, `app/src/ui/pgp.rs` | missing | OpenPGP and S/MIME verdicts above the body. |
+| Detached conversation | `app/src/ui/window/detached.rs` | missing | A conversation in a window of its own. |
+| Loose message | `app/src/ui/eml_file.rs`, `app/src/ui/file_window.rs` | missing | `.eml` files and `message/rfc822` parts. |
+| Find in message | `app/src/ui/find.rs` | missing | In-reader search. |
+| Window chrome | `app/src/ui/window.rs`, `app/src/ui/narrow_header.rs`, `app/src/ui/window/column_width.rs`, `app/src/ui/window/categories.rs`, `app/src/ui/window/storage.rs` | missing | Narrow layout, dividers, category switcher, storage line. |
+| Undo and toasts | `app/src/ui/window/in_flight.rs`, `app/src/ui/window/aftermath.rs`, `app/src/ui/copied.rs`, `app/src/ui/window/undo_send.rs` | missing | In-flight rows, aftermath, undo stack, Undo Send pill. |
+
+## Composer
+
+| Screen | GTK source | Status | Notes |
+| --- | --- | --- | --- |
+| Composer window | `app/src/ui/composer/mod.rs`, `app/src/ui/composer/editor.rs`, `app/src/ui/composer/body_view.rs` | missing | Rich body, plain fallback, quote handling. Text editing richness is the main GPUI risk. |
+| Recipients | `app/src/ui/composer/recipients.rs`, `app/src/ui/autocomplete.rs` | missing | To, Cc, Bcc with contact completion. |
+| Pictures and files | `app/src/ui/composer/pictures.rs`, `app/src/ui/composer/files.rs`, `app/src/ui/composer/clipboard.rs` | missing | Attachments, inline pictures, size limits. |
+| Send gate | `app/src/compose.rs`, `app/src/ui/composer/work.rs`, `app/src/ui/composer/saving.rs` | missing | Draft save, send checks, missing-file question. |
+| Spell check | `app/src/ui/composer/spell.rs` | missing | Dictionaries and underline. |
+| Templates | `app/src/templates.rs` | missing | Saved replies. |
+| Signatures | `app/src/ui/sender_prefs/signature.rs`, `app/src/ui/sender_prefs.rs` | missing | Per-sender HTML and text signatures. |
+
+## Calendars and contacts
+
+| Screen | GTK source | Status | Notes |
+| --- | --- | --- | --- |
+| Calendar views | `app/src/ui/calendar/` | missing | Month, agenda, time grid, sidebar, popovers. Largest block after mail. |
+| Event editor | `app/src/ui/calendar/editor.rs`, `app/src/ui/calendar/draft.rs` | missing | Create and edit with guests and reminders. |
+| Calendar files | `app/src/ui/ics_file.rs` | missing | Open `.ics` to add events. |
+| Contacts | `app/src/contacts.rs`, `app/src/ui/contact_card.rs`, `app/src/ui/contacts_prefs.rs` | missing | Cards, address books, save from mail. |
+| Manage folders | `app/src/ui/manage_folders.rs` | missing | IMAP subscriptions. |
+| Rules | `app/src/ui/rules.rs` | missing | Server and local rules. |
+| Automatic reply | `app/src/ui/vacation.rs` | missing | First and last day. |
+| Hide My Email | `app/src/ui/hide_my_email.rs`, `app/src/ui/window/hide_my_email.rs` | missing | Plus addresses and their rules. |
+| Blocked senders | `app/src/ui/window/triage.rs` | missing | Block and categorize sender. |
+
+## Preferences and setup
+
+| Screen | GTK source | Status | Notes |
+| --- | --- | --- | --- |
+| Preferences | `app/src/ui/preferences.rs`, `app/src/ui/preferences/dialog.rs` | missing | All pages below. |
+| Accounts | `app/src/ui/preferences/accounts.rs`, `app/src/ui/preferences/shared_mailbox.rs`, `app/src/ui/preferences/google_route.rs` | missing | Add, remove, routes, shared mailboxes. |
+| Reading and sending | `app/src/settings.rs`, `app/src/ui/window/translation.rs` | missing | Threading, categories, Follow Up, Undo Send delay. |
+| Shortcuts | `app/src/ui/window/shortcuts.rs` | missing | Keyboard Shortcuts dialog. Same table drives keys and dialog. |
+| Welcome | `app/src/ui/welcome.rs` | missing | First-run window. |
+| Add account | `app/src/ui/add_account.rs`, `app/src/ui/route_page.rs`, `app/src/ui/own_project.rs`, `app/src/ui/goa_page.rs`, `app/src/ui/gmail_password_page.rs` | missing | Routes, own project, Online Accounts, app passwords. |
+| Permissions | `app/src/ui/permission.rs`, `app/src/permission.rs` | missing | Grant Access prompts. |
+
+## Platform
+
+| Screen | GTK source | Status | Notes |
+| --- | --- | --- | --- |
+| Tray icon | `app/src/tray.rs`, `app/src/app/tray_feed.rs` | missing | Unread counts, menus. |
+| Dock badge | `app/src/app/dock_badge.rs` | missing | macOS badge and Linux launcher entry. |
+| Notifications | `app/src/notify.rs`, `app/src/app/notifications.rs` | missing | New mail, invitations, reminders. |
+| Autostart | `app/src/autostart.rs` | missing | Login items. |
+| Updates | `app/src/update.rs`, `app/src/app/updates.rs` | missing | Release checks and install. |
+| Key import | `app/src/ui/key_import.rs` | missing | OpenPGP and S/MIME file import. |
+| Confirm and disclosure | `app/src/ui/confirm.rs`, `app/src/ui/disclosure.rs`, `app/src/ui/post_band.rs` | missing | Shared dialogs and banners. |
+
+## Out of scope
+
+The assistant panel, AI providers, skills, MCP preferences, web search preferences, and AI translation helpers stay out. Issue #2 tracks their removal and the MCP server that replaces them. The GPUI shell never ports them.

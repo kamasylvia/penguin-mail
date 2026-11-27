@@ -25,6 +25,8 @@ mod format;
 mod gmail_password;
 mod goa;
 mod goa_notice;
+#[cfg(feature = "gpui")]
+mod gpui;
 mod icon_theme;
 mod images;
 mod keyring_plug;
@@ -100,7 +102,7 @@ const DEMO_ID: &str = if cfg!(feature = "packaging-flatpak") {
 };
 
 fn usage() -> String {
-    gettext(
+    let text = gettext(
         "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] [FILE.ics]
 
   --version      print the version and quit
@@ -109,7 +111,18 @@ fn usage() -> String {
   --compose      open a new message, addressed to ADDRESS when given
   mailto:...     the same as --compose mailto:...
   FILE.ics       open a calendar file, to add its events to a calendar",
-    )
+    );
+    #[cfg(feature = "gpui")]
+    let text = {
+        let mut text = text;
+        text.push('\n');
+        text.push_str("  ");
+        text.push_str(&gettext(
+            "--gpui           open the GPUI shell instead of GTK (read-only spike)",
+        ));
+        text
+    };
+    text
 }
 
 fn main() -> glib::ExitCode {
@@ -210,7 +223,7 @@ fn main() -> glib::ExitCode {
         return glib::ExitCode::SUCCESS;
     }
     if let Some(unknown) = args.iter().skip(1).find(|a| {
-        a.starts_with('-') && !matches!(a.as_str(), "--background" | "--demo" | "--compose")
+        a.starts_with('-') && !matches!(a.as_str(), "--background" | "--demo" | "--compose" | "--gpui")
     }) {
         let line = fill(
             &gettext("penguin-mail: unknown option {option}"),
@@ -229,6 +242,23 @@ fn main() -> glib::ExitCode {
         .and_then(|here| named_file(&raw_args, &here));
     let demo = args.iter().any(|a| a == "--demo");
     let background = args.iter().any(|a| a == "--background");
+
+    let gpui = args.iter().any(|a| a == "--gpui");
+    #[cfg(feature = "gpui")]
+    if gpui {
+        return match gpui::run(demo) {
+            Ok(()) => glib::ExitCode::SUCCESS,
+            Err(err) => {
+                eprintln!("penguin-mail: {err:#}");
+                glib::ExitCode::FAILURE
+            }
+        };
+    }
+    #[cfg(not(feature = "gpui"))]
+    if gpui {
+        eprintln!("{}", gettext("penguin-mail: built without the GPUI shell"));
+        return glib::ExitCode::FAILURE;
+    }
     if !demo {
         old_id::carry_over_on_start();
     }

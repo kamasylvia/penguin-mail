@@ -16,15 +16,15 @@ msgstr ""
 "20)) ? 1 : 2);\n"
 "X-Language-Name: Română\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Corespondență și calendar pentru Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
-"mail;email;gmail;imap;inbox;calendar;contacts;corespondență;e-"
-"mail;poștă;mesaje primite;contacte;"
+"mail;email;gmail;imap;inbox;calendar;contacts;corespondență;e-mail;poștă;"
+"mesaje primite;contacte;"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:15
 msgid ""
@@ -131,22 +131,6 @@ msgstr ""
 "Adăugarea unui cont Gmail sau Microsoft cere o singură conectare în "
 "navigator. Penguin Mail este construit cu GTK și libadwaita și se potrivește "
 "cel mai bine în GNOME, dar rulează pe orice desktop Linux."
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:54
-msgid "gmail"
-msgstr "gmail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:55
-msgid "email"
-msgstr "e-mail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:56
-msgid "mail"
-msgstr "corespondență"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:57
-msgid "inbox"
-msgstr "mesaje primite"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
 msgid "All your accounts in one inbox, with a reply open"
@@ -2658,6 +2642,40 @@ msgstr "„Conturi online” nu pot fi accesate pe acest computer."
 msgid "Open Online Accounts"
 msgstr "Deschide „Conturi online”"
 
+#: app/src/gpui/bridge.rs:129
+msgid "From"
+msgstr "De la"
+
+#: app/src/gpui/bridge.rs:130
+msgid "Subject"
+msgstr "Subiect"
+
+#: app/src/gpui/shell.rs:133
+msgid "Mailboxes"
+msgstr "Poșta"
+
+#: app/src/gpui/shell.rs:163
+#, fuzzy
+#| msgid "Message"
+msgid "Messages"
+msgstr "Mesaj"
+
+#: app/src/gpui/shell.rs:189
+#, fuzzy
+#| msgid "Reading"
+msgid "Reader"
+msgstr "Citire"
+
+#: app/src/gpui/shell.rs:196
+msgid "No Preview"
+msgstr "Fără previzualizare"
+
+#: app/src/gpui/shell.rs:197
+#, fuzzy
+#| msgid "No Conversation Selected"
+msgid "No thread selected"
+msgstr "Nicio conversație selectată"
+
 #: app/src/keyring_plug.rs:160
 msgid ""
 "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run "
@@ -2671,7 +2689,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:104
+#: app/src/main.rs:106
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -2696,15 +2714,23 @@ msgstr ""
 "  FIȘIER.ics     deschide un fișier de calendar, pentru a-i adăuga "
 "evenimentele într-un calendar"
 
-#: app/src/main.rs:216
+#: app/src/main.rs:121
+msgid "--gpui           open the GPUI shell instead of GTK (read-only spike)"
+msgstr ""
+
+#: app/src/main.rs:229
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: opțiune necunoscută {option}"
 
-#: app/src/main.rs:494
+#: app/src/main.rs:259
+msgid "penguin-mail: built without the GPUI shell"
+msgstr ""
+
+#: app/src/main.rs:524
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail nu a putut porni"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:529 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Raportează o problemă"
 
@@ -4792,10 +4818,6 @@ msgstr "Încarcă întotdeauna"
 #: app/src/settings/mod.rs:740
 msgid "Never ask"
 msgstr "Nu întreba niciodată"
-
-#: app/src/settings/mod.rs:767
-msgid "No Preview"
-msgstr "Fără previzualizare"
 
 #: app/src/settings/mod.rs:768
 msgid "1 Line"
@@ -8025,11 +8047,6 @@ msgstr "Adresă mascată nouă"
 msgid "Masked"
 msgstr "Mascată"
 
-#: app/src/ui/composer/mod.rs:558 app/src/ui/composer/mod.rs:559
-#: app/src/ui/rules.rs:443
-msgid "From"
-msgstr "De la"
-
 #: app/src/ui/composer/mod.rs:564 app/src/ui/rules.rs:444
 msgid "To"
 msgstr "Către"
@@ -8041,11 +8058,6 @@ msgstr "Cc"
 #: app/src/ui/composer/mod.rs:570
 msgid "Bcc"
 msgstr "Bcc"
-
-#: app/src/ui/composer/mod.rs:580 app/src/ui/rules.rs:445
-#: app/src/ui/templates.rs:193 app/src/ui/vacation.rs:278
-msgid "Subject"
-msgstr "Subiect"
 
 #: app/src/ui/composer/mod.rs:644
 msgid "Formatting"
@@ -9104,11 +9116,11 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
-"Primiți o adresă nouă care se termină cu a dumneavoastră, de exemplu "
-"name+kite.fern482@gmail.com. Dați-o unui singur site."
+"Primiți o adresă nouă care se termină cu a dumneavoastră, de exemplu name"
+"+kite.fern482@gmail.com. Dați-o unui singur site."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -10763,13 +10775,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"Sau instalați Penguin Mail din <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> sau din <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, care nu necesită configurare."
+"Sau instalați Penguin Mail din <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> sau din <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, care nu necesită configurare."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -10859,12 +10871,6 @@ msgstr ""
 #: app/src/ui/sidebar.rs:75
 msgid "Stop the message from going out"
 msgstr "Opriți plecarea mesajului"
-
-#: app/src/ui/sidebar.rs:482 app/src/ui/sidebar.rs:908
-#: app/src/ui/sidebar/sections.rs:26
-#: app/src/ui/window/customize_mailboxes.rs:516
-msgid "Mailboxes"
-msgstr "Poșta"
 
 #: app/src/ui/sidebar.rs:494 app/src/ui/sidebar.rs:548
 #: app/src/ui/sidebar.rs:1903 app/src/ui/thread_list.rs:372
@@ -14201,8 +14207,8 @@ msgstr "Lipiți atât ID client, cât și Cod secret client"
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Copiați din nou ID client de la pasul 5. Se termină "
-"cu .apps.googleusercontent.com."
+"Copiați din nou ID client de la pasul 5. Se termină cu .apps."
+"googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202
@@ -14248,6 +14254,18 @@ msgstr "Marchează ca nefiind spam"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "Mută în {folder}"
+
+#~ msgid "gmail"
+#~ msgstr "gmail"
+
+#~ msgid "email"
+#~ msgstr "e-mail"
+
+#~ msgid "mail"
+#~ msgstr "corespondență"
+
+#~ msgid "inbox"
+#~ msgstr "mesaje primite"
 
 #~ msgid "Drop mail on its own account's mailboxes"
 #~ msgstr "Plasați mesajele pe căsuțele poștale ale contului lor"

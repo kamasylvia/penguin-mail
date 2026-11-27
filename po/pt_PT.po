@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Language-Name: Português (Portugal)\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Correio e calendário para Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr "correio;email;e-mail;gmail;imap;caixa de entrada;calendário;contactos;"
 
@@ -127,22 +127,6 @@ msgstr ""
 "Adicionar uma conta do Gmail ou da Microsoft pede um só início de sessão no "
 "navegador. O Penguin Mail é feito com GTK e libadwaita e integra-se melhor "
 "no GNOME, mas funciona em qualquer ambiente de trabalho Linux."
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:54
-msgid "gmail"
-msgstr "gmail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:55
-msgid "email"
-msgstr "e-mail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:56
-msgid "mail"
-msgstr "correio"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:57
-msgid "inbox"
-msgstr "caixa de entrada"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
 msgid "All your accounts in one inbox, with a reply open"
@@ -2608,6 +2592,34 @@ msgstr "Não é possível aceder às Contas online neste computador."
 msgid "Open Online Accounts"
 msgstr "Abrir as Contas online"
 
+#: app/src/gpui/bridge.rs:129
+msgid "From"
+msgstr "De"
+
+#: app/src/gpui/bridge.rs:130
+msgid "Subject"
+msgstr "Assunto"
+
+#: app/src/gpui/shell.rs:133
+msgid "Mailboxes"
+msgstr "Caixas de correio"
+
+#: app/src/gpui/shell.rs:163
+msgid "Messages"
+msgstr "Mensagens"
+
+#: app/src/gpui/shell.rs:189
+msgid "Reader"
+msgstr "Leitura"
+
+#: app/src/gpui/shell.rs:196
+msgid "No Preview"
+msgstr "Sem pré-visualização"
+
+#: app/src/gpui/shell.rs:197
+msgid "No thread selected"
+msgstr "Nenhuma conversa selecionada"
+
 #: app/src/keyring_plug.rs:160
 msgid ""
 "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run "
@@ -2621,7 +2633,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:104
+#: app/src/main.rs:106
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -2633,8 +2645,8 @@ msgid ""
 "  mailto:...     the same as --compose mailto:...\n"
 "  FILE.ics       open a calendar file, to add its events to a calendar"
 msgstr ""
-"Utilização: penguin-mail [--background] [--demo] [--compose "
-"[mailto:ENDEREÇO]] [FICHEIRO.ics]\n"
+"Utilização: penguin-mail [--background] [--demo] [--compose [mailto:"
+"ENDEREÇO]] [FICHEIRO.ics]\n"
 "\n"
 "  --version      mostra a versão e sai\n"
 "  --background   arranca na área de notificação, sem abrir janela\n"
@@ -2645,15 +2657,24 @@ msgstr ""
 "  FICHEIRO.ics   abre um ficheiro de calendário, para adicionar os seus "
 "eventos a um calendário"
 
-#: app/src/main.rs:216
+#: app/src/main.rs:121
+msgid "--gpui           open the GPUI shell instead of GTK (read-only spike)"
+msgstr ""
+"--gpui           abrir o shell GPUI em vez de GTK (spike só de leitura)"
+
+#: app/src/main.rs:229
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: opção desconhecida {option}"
 
-#: app/src/main.rs:494
+#: app/src/main.rs:259
+msgid "penguin-mail: built without the GPUI shell"
+msgstr "penguin-mail: compilado sem o shell GPUI"
+
+#: app/src/main.rs:524
 msgid "Penguin Mail Could Not Start"
 msgstr "O Penguin Mail não conseguiu arrancar"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:529 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Comunicar um problema"
 
@@ -4718,10 +4739,6 @@ msgstr "Carregar sempre"
 #: app/src/settings/mod.rs:740
 msgid "Never ask"
 msgstr "Nunca perguntar"
-
-#: app/src/settings/mod.rs:767
-msgid "No Preview"
-msgstr "Sem pré-visualização"
 
 #: app/src/settings/mod.rs:768
 msgid "1 Line"
@@ -7925,11 +7942,6 @@ msgstr "Novo endereço mascarado"
 msgid "Masked"
 msgstr "Mascarado"
 
-#: app/src/ui/composer/mod.rs:558 app/src/ui/composer/mod.rs:559
-#: app/src/ui/rules.rs:443
-msgid "From"
-msgstr "De"
-
 #: app/src/ui/composer/mod.rs:564 app/src/ui/rules.rs:444
 msgid "To"
 msgstr "Para"
@@ -7941,11 +7953,6 @@ msgstr "Cc"
 #: app/src/ui/composer/mod.rs:570
 msgid "Bcc"
 msgstr "Bcc"
-
-#: app/src/ui/composer/mod.rs:580 app/src/ui/rules.rs:445
-#: app/src/ui/templates.rs:193 app/src/ui/vacation.rs:278
-msgid "Subject"
-msgstr "Assunto"
 
 #: app/src/ui/composer/mod.rs:644
 msgid "Formatting"
@@ -8995,8 +9002,8 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
 "Recebe um endereço novo terminado no seu, como nome+kite.fern482@gmail.com. "
 "Dê-o a um site apenas."
@@ -10609,13 +10616,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"Ou instale o Penguin Mail a partir do <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> ou da <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, que não precisam de configuração."
+"Ou instale o Penguin Mail a partir do <a href=\"https://flathub.org/apps/io."
+"github.c9dev.penguin-mail\">Flathub</a> ou da <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, que não precisam de configuração."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -10701,12 +10708,6 @@ msgstr ""
 #: app/src/ui/sidebar.rs:75
 msgid "Stop the message from going out"
 msgstr "Impedir que a mensagem saia"
-
-#: app/src/ui/sidebar.rs:482 app/src/ui/sidebar.rs:908
-#: app/src/ui/sidebar/sections.rs:26
-#: app/src/ui/window/customize_mailboxes.rs:516
-msgid "Mailboxes"
-msgstr "Caixas de correio"
 
 #: app/src/ui/sidebar.rs:494 app/src/ui/sidebar.rs:548
 #: app/src/ui/sidebar.rs:1903 app/src/ui/thread_list.rs:372
@@ -13937,8 +13938,8 @@ msgstr "Cole o ID do cliente e o Segredo do cliente"
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Copie outra vez o ID do cliente do passo 5. Termina "
-"em .apps.googleusercontent.com."
+"Copie outra vez o ID do cliente do passo 5. Termina em .apps."
+"googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202
@@ -13985,6 +13986,18 @@ msgstr "Marcar como não sendo spam"
 msgid "Move to {folder}"
 msgstr "Mover para {folder}"
 
+#~ msgid "gmail"
+#~ msgstr "gmail"
+
+#~ msgid "email"
+#~ msgstr "e-mail"
+
+#~ msgid "mail"
+#~ msgstr "correio"
+
+#~ msgid "inbox"
+#~ msgstr "caixa de entrada"
+
 #~ msgid "Drop mail on its own account's mailboxes"
 #~ msgstr "Largue o correio nas caixas da conta dele"
 
@@ -14001,9 +14014,9 @@ msgstr "Mover para {folder}"
 #~ "1. At console.cloud.google.com, create a project and enable the Gmail "
 #~ "API.\n"
 #~ "\n"
-#~ "2. Under Google Auth Platform, choose External, add the scope "
-#~ "gmail.modify, and click Publish app. Leaving it in Testing signs you out "
-#~ "every 7 days.\n"
+#~ "2. Under Google Auth Platform, choose External, add the scope gmail."
+#~ "modify, and click Publish app. Leaving it in Testing signs you out every "
+#~ "7 days.\n"
 #~ "\n"
 #~ "3. Create an OAuth client of type Desktop app and paste its ID and secret "
 #~ "here.\n"
@@ -14012,9 +14025,9 @@ msgstr "Mover para {folder}"
 #~ msgstr ""
 #~ "1. Em console.cloud.google.com, crie um projeto e ative a API do Gmail.\n"
 #~ "\n"
-#~ "2. Em Google Auth Platform, escolha External, adicione o âmbito "
-#~ "gmail.modify e clique em Publish app. Deixá-lo em Testing termina a sua "
-#~ "sessão de 7 em 7 dias.\n"
+#~ "2. Em Google Auth Platform, escolha External, adicione o âmbito gmail."
+#~ "modify e clique em Publish app. Deixá-lo em Testing termina a sua sessão "
+#~ "de 7 em 7 dias.\n"
 #~ "\n"
 #~ "3. Crie um cliente OAuth do tipo Desktop app e cole aqui o ID e o "
 #~ "segredo.\n"
@@ -14568,8 +14581,8 @@ msgstr "Mover para {folder}"
 #~ "  --compose      open a new message, addressed to ADDRESS when given\n"
 #~ "  mailto:...     the same as --compose mailto:..."
 #~ msgstr ""
-#~ "Utilização: penguin-mail [--background] [--demo] [--compose "
-#~ "[mailto:ENDEREÇO]]\n"
+#~ "Utilização: penguin-mail [--background] [--demo] [--compose [mailto:"
+#~ "ENDEREÇO]]\n"
 #~ "\n"
 #~ "  --version      mostra a versão e sai\n"
 #~ "  --background   arranca na área de notificação, sem abrir janela\n"

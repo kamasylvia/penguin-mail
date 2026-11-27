@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Language-Name: 简体中文\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Linux 邮件与日历"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
 "mail;email;gmail;imap;inbox;calendar;contacts;邮件;电子邮件;收件箱;日历;联系"
@@ -119,22 +119,6 @@ msgid ""
 msgstr ""
 "添加 Gmail 或 Microsoft 账号只需在浏览器中登录一次。Penguin Mail 采用 GTK 和 "
 "libadwaita，最适合 GNOME，也可在任何 Linux 桌面环境中运行。"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:54
-msgid "gmail"
-msgstr "gmail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:55
-msgid "email"
-msgstr "电子邮件"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:56
-msgid "mail"
-msgstr "邮件"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:57
-msgid "inbox"
-msgstr "收件箱"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
 msgid "All your accounts in one inbox, with a reply open"
@@ -2422,8 +2406,8 @@ msgid ""
 "Gmail hides All Mail from apps. In Gmail's settings, open Labels and tick "
 "Show in IMAP next to All Mail."
 msgstr ""
-"Gmail 不会向应用显示“所有邮件”。请在 Gmail 设置中打开“标签”，并勾选“所有邮件”"
-"旁的“在 IMAP 中显示”。"
+"Gmail 不会向应用显示“所有邮件”。请在 Gmail 设置中打开“标签”，并勾选“所有邮"
+"件”旁的“在 IMAP 中显示”。"
 
 #. Translators: App passwords is the name of Google's page; use the words Google's own
 #. page shows in your language.
@@ -2467,6 +2451,40 @@ msgstr "无法连接这台计算机上的在线账号。"
 msgid "Open Online Accounts"
 msgstr "打开在线账号"
 
+#: app/src/gpui/bridge.rs:129
+msgid "From"
+msgstr "发件人"
+
+#: app/src/gpui/bridge.rs:130
+msgid "Subject"
+msgstr "主题"
+
+#: app/src/gpui/shell.rs:133
+msgid "Mailboxes"
+msgstr "邮箱"
+
+#: app/src/gpui/shell.rs:163
+#, fuzzy
+#| msgid "Message"
+msgid "Messages"
+msgstr "消息"
+
+#: app/src/gpui/shell.rs:189
+#, fuzzy
+#| msgid "Reading"
+msgid "Reader"
+msgstr "阅读"
+
+#: app/src/gpui/shell.rs:196
+msgid "No Preview"
+msgstr "无预览"
+
+#: app/src/gpui/shell.rs:197
+#, fuzzy
+#| msgid "No Conversation Selected"
+msgid "No thread selected"
+msgstr "未选择对话"
+
 #: app/src/keyring_plug.rs:160
 msgid ""
 "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run "
@@ -2479,7 +2497,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language}（{country}）"
 
-#: app/src/main.rs:104
+#: app/src/main.rs:106
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -2501,15 +2519,23 @@ msgstr ""
 "  mailto:...     等同于 --compose mailto:...\n"
 "  FILE.ics       打开日历文件，将其中活动加入日历"
 
-#: app/src/main.rs:216
+#: app/src/main.rs:121
+msgid "--gpui           open the GPUI shell instead of GTK (read-only spike)"
+msgstr ""
+
+#: app/src/main.rs:229
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail：未知选项 {option}"
 
-#: app/src/main.rs:494
+#: app/src/main.rs:259
+msgid "penguin-mail: built without the GPUI shell"
+msgstr ""
+
+#: app/src/main.rs:524
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail 无法启动"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:529 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "报告问题"
 
@@ -4451,10 +4477,6 @@ msgstr "始终加载"
 #: app/src/settings/mod.rs:740
 msgid "Never ask"
 msgstr "永不询问"
-
-#: app/src/settings/mod.rs:767
-msgid "No Preview"
-msgstr "无预览"
 
 #: app/src/settings/mod.rs:768
 msgid "1 Line"
@@ -7550,11 +7572,6 @@ msgstr "新建隐藏地址"
 msgid "Masked"
 msgstr "隐藏"
 
-#: app/src/ui/composer/mod.rs:558 app/src/ui/composer/mod.rs:559
-#: app/src/ui/rules.rs:443
-msgid "From"
-msgstr "发件人"
-
 #: app/src/ui/composer/mod.rs:564 app/src/ui/rules.rs:444
 msgid "To"
 msgstr "收件人"
@@ -7566,11 +7583,6 @@ msgstr "抄送"
 #: app/src/ui/composer/mod.rs:570
 msgid "Bcc"
 msgstr "密送"
-
-#: app/src/ui/composer/mod.rs:580 app/src/ui/rules.rs:445
-#: app/src/ui/templates.rs:193 app/src/ui/vacation.rs:278
-msgid "Subject"
-msgstr "主题"
 
 #: app/src/ui/composer/mod.rs:644
 msgid "Formatting"
@@ -8588,8 +8600,8 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
 "新地址会包含您原来的地址，例如 name+kite.fern482@gmail.com。请只将此地址提供"
 "给一个网站。"
@@ -10150,13 +10162,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"或从 <a href=\"https://flathub.org/apps/io.github.c9dev.penguin-"
-"mail\">Flathub</a> 或 <a href=\"https://snapcraft.io/penguin-mail\">Snap "
-"Store</a> 安装 Penguin Mail，不需任何设置。"
+"或从 <a href=\"https://flathub.org/apps/io.github.c9dev.penguin-mail"
+"\">Flathub</a> 或 <a href=\"https://snapcraft.io/penguin-mail\">Snap Store</"
+"a> 安装 Penguin Mail，不需任何设置。"
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -10241,12 +10253,6 @@ msgstr ""
 #: app/src/ui/sidebar.rs:75
 msgid "Stop the message from going out"
 msgstr "停止发送邮件"
-
-#: app/src/ui/sidebar.rs:482 app/src/ui/sidebar.rs:908
-#: app/src/ui/sidebar/sections.rs:26
-#: app/src/ui/window/customize_mailboxes.rs:516
-msgid "Mailboxes"
-msgstr "邮箱"
 
 #: app/src/ui/sidebar.rs:494 app/src/ui/sidebar.rs:548
 #: app/src/ui/sidebar.rs:1903 app/src/ui/thread_list.rs:372
@@ -13364,6 +13370,18 @@ msgstr "标记为非垃圾邮件"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "移至 {folder}"
+
+#~ msgid "gmail"
+#~ msgstr "gmail"
+
+#~ msgid "email"
+#~ msgstr "电子邮件"
+
+#~ msgid "mail"
+#~ msgstr "邮件"
+
+#~ msgid "inbox"
+#~ msgstr "收件箱"
 
 #~ msgid "Drop mail on its own account's mailboxes"
 #~ msgstr "请将邮件拖放至其所属账号的邮箱"

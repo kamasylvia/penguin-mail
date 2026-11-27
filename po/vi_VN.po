@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Language-Name: Tiếng Việt\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Thư và lịch cho Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr "thư;email;gmail;imap;hộp thư đến;lịch;danh bạ;"
 
@@ -125,22 +125,6 @@ msgstr ""
 "Thêm tài khoản Gmail hoặc Microsoft chỉ cần đăng nhập một lần trong trình "
 "duyệt. Penguin Mail được xây dựng với GTK và libadwaita, phù hợp nhất với "
 "GNOME nhưng chạy được trên mọi môi trường Linux."
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:54
-msgid "gmail"
-msgstr "gmail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:55
-msgid "email"
-msgstr "email"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:56
-msgid "mail"
-msgstr "thư"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:57
-msgid "inbox"
-msgstr "hộp thư đến"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
 msgid "All your accounts in one inbox, with a reply open"
@@ -2529,6 +2513,40 @@ msgstr "Không thể kết nối Tài khoản trực tuyến trên máy tính n�
 msgid "Open Online Accounts"
 msgstr "Mở Tài khoản trực tuyến"
 
+#: app/src/gpui/bridge.rs:129
+msgid "From"
+msgstr "Từ"
+
+#: app/src/gpui/bridge.rs:130
+msgid "Subject"
+msgstr "Tiêu đề"
+
+#: app/src/gpui/shell.rs:133
+msgid "Mailboxes"
+msgstr "Hộp thư"
+
+#: app/src/gpui/shell.rs:163
+#, fuzzy
+#| msgid "Message"
+msgid "Messages"
+msgstr "Thông điệp"
+
+#: app/src/gpui/shell.rs:189
+#, fuzzy
+#| msgid "Reading"
+msgid "Reader"
+msgstr "Đọc thư"
+
+#: app/src/gpui/shell.rs:196
+msgid "No Preview"
+msgstr "Không xem trước"
+
+#: app/src/gpui/shell.rs:197
+#, fuzzy
+#| msgid "No Conversation Selected"
+msgid "No thread selected"
+msgstr "Chưa chọn cuộc hội thoại"
+
 #: app/src/keyring_plug.rs:160
 msgid ""
 "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run "
@@ -2542,7 +2560,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:104
+#: app/src/main.rs:106
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -2564,15 +2582,23 @@ msgstr ""
 "  mailto:...     giống --compose mailto:...\n"
 "  FILE.ics       mở tệp lịch để thêm các sự kiện vào lịch"
 
-#: app/src/main.rs:216
+#: app/src/main.rs:121
+msgid "--gpui           open the GPUI shell instead of GTK (read-only spike)"
+msgstr ""
+
+#: app/src/main.rs:229
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: tùy chọn không xác định {option}"
 
-#: app/src/main.rs:494
+#: app/src/main.rs:259
+msgid "penguin-mail: built without the GPUI shell"
+msgstr ""
+
+#: app/src/main.rs:524
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail không thể khởi động"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:529 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Báo cáo sự cố"
 
@@ -4567,10 +4593,6 @@ msgstr "Luôn tải"
 #: app/src/settings/mod.rs:740
 msgid "Never ask"
 msgstr "Không bao giờ hỏi"
-
-#: app/src/settings/mod.rs:767
-msgid "No Preview"
-msgstr "Không xem trước"
 
 #: app/src/settings/mod.rs:768
 msgid "1 Line"
@@ -7710,11 +7732,6 @@ msgstr "Địa chỉ ẩn mới"
 msgid "Masked"
 msgstr "Đã ẩn"
 
-#: app/src/ui/composer/mod.rs:558 app/src/ui/composer/mod.rs:559
-#: app/src/ui/rules.rs:443
-msgid "From"
-msgstr "Từ"
-
 #: app/src/ui/composer/mod.rs:564 app/src/ui/rules.rs:444
 msgid "To"
 msgstr "Đến"
@@ -7726,11 +7743,6 @@ msgstr "Cc"
 #: app/src/ui/composer/mod.rs:570
 msgid "Bcc"
 msgstr "Bcc"
-
-#: app/src/ui/composer/mod.rs:580 app/src/ui/rules.rs:445
-#: app/src/ui/templates.rs:193 app/src/ui/vacation.rs:278
-msgid "Subject"
-msgstr "Tiêu đề"
 
 #: app/src/ui/composer/mod.rs:644
 msgid "Formatting"
@@ -8772,11 +8784,11 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
-"Bạn nhận địa chỉ mới kết thúc bằng địa chỉ thật, như "
-"name+kite.fern482@gmail.com. Chỉ cung cấp địa chỉ cho một trang."
+"Bạn nhận địa chỉ mới kết thúc bằng địa chỉ thật, như name+kite.fern482@gmail."
+"com. Chỉ cung cấp địa chỉ cho một trang."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -10356,13 +10368,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"Hoặc cài Penguin Mail từ <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> hay <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, không cần thiết lập gì."
+"Hoặc cài Penguin Mail từ <a href=\"https://flathub.org/apps/io.github.c9dev."
+"penguin-mail\">Flathub</a> hay <a href=\"https://snapcraft.io/penguin-mail"
+"\">Snap Store</a>, không cần thiết lập gì."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -10452,12 +10464,6 @@ msgstr ""
 #: app/src/ui/sidebar.rs:75
 msgid "Stop the message from going out"
 msgstr "Ngăn gửi thư"
-
-#: app/src/ui/sidebar.rs:482 app/src/ui/sidebar.rs:908
-#: app/src/ui/sidebar/sections.rs:26
-#: app/src/ui/window/customize_mailboxes.rs:516
-msgid "Mailboxes"
-msgstr "Hộp thư"
 
 #: app/src/ui/sidebar.rs:494 app/src/ui/sidebar.rs:548
 #: app/src/ui/sidebar.rs:1903 app/src/ui/thread_list.rs:372
@@ -13607,8 +13613,8 @@ msgstr "Dán cả Mã ứng dụng khách và Mã bí mật của ứng dụng k
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Sao chép lại Mã ứng dụng khách từ bước 5. Mã kết thúc "
-"bằng .apps.googleusercontent.com."
+"Sao chép lại Mã ứng dụng khách từ bước 5. Mã kết thúc bằng .apps."
+"googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202
@@ -13654,6 +13660,18 @@ msgstr "Đánh dấu không phải thư rác"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "Chuyển vào {folder}"
+
+#~ msgid "gmail"
+#~ msgstr "gmail"
+
+#~ msgid "email"
+#~ msgstr "email"
+
+#~ msgid "mail"
+#~ msgstr "thư"
+
+#~ msgid "inbox"
+#~ msgstr "hộp thư đến"
 
 #~ msgid "Drop mail on its own account's mailboxes"
 #~ msgstr "Thả thư vào hộp thư thuộc tài khoản của nó"

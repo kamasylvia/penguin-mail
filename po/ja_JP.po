@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Language-Name: 日本語\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Linux 用のメールとカレンダー"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
 "mail;email;gmail;imap;inbox;calendar;contacts;メール;受信トレイ;カレンダー;連"
@@ -125,22 +125,6 @@ msgstr ""
 "Gmail や Microsoft のアカウントは、ブラウザーで一度ログインすれば追加できま"
 "す。Penguin Mail は GTK と libadwaita を使って作られており、GNOME に適した外"
 "観ですが、どの Linux デスクトップでも動作します。"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:54
-msgid "gmail"
-msgstr "gmail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:55
-msgid "email"
-msgstr "メール"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:56
-msgid "mail"
-msgstr "メール"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:57
-msgid "inbox"
-msgstr "受信トレイ"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
 msgid "All your accounts in one inbox, with a reply open"
@@ -2548,6 +2532,40 @@ msgstr "このコンピューターのオンラインアカウントに接続で
 msgid "Open Online Accounts"
 msgstr "オンラインアカウントを開く"
 
+#: app/src/gpui/bridge.rs:129
+msgid "From"
+msgstr "差出人"
+
+#: app/src/gpui/bridge.rs:130
+msgid "Subject"
+msgstr "件名"
+
+#: app/src/gpui/shell.rs:133
+msgid "Mailboxes"
+msgstr "メールボックス"
+
+#: app/src/gpui/shell.rs:163
+#, fuzzy
+#| msgid "Message"
+msgid "Messages"
+msgstr "メッセージ"
+
+#: app/src/gpui/shell.rs:189
+#, fuzzy
+#| msgid "Reading"
+msgid "Reader"
+msgstr "閲覧"
+
+#: app/src/gpui/shell.rs:196
+msgid "No Preview"
+msgstr "プレビューなし"
+
+#: app/src/gpui/shell.rs:197
+#, fuzzy
+#| msgid "No Conversation Selected"
+msgid "No thread selected"
+msgstr "スレッドを選択していません"
+
 #: app/src/keyring_plug.rs:160
 msgid ""
 "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run "
@@ -2561,7 +2579,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language}（{country}）"
 
-#: app/src/main.rs:104
+#: app/src/main.rs:106
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -2583,15 +2601,23 @@ msgstr ""
 "  mailto:...     --compose mailto:... と同じ\n"
 "  FILE.ics       カレンダーファイルを開いて予定をカレンダーに追加"
 
-#: app/src/main.rs:216
+#: app/src/main.rs:121
+msgid "--gpui           open the GPUI shell instead of GTK (read-only spike)"
+msgstr ""
+
+#: app/src/main.rs:229
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: 不明なオプション {option}"
 
-#: app/src/main.rs:494
+#: app/src/main.rs:259
+msgid "penguin-mail: built without the GPUI shell"
+msgstr ""
+
+#: app/src/main.rs:524
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail を起動できませんでした"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:529 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "問題を報告"
 
@@ -4595,10 +4621,6 @@ msgstr "常に読み込む"
 #: app/src/settings/mod.rs:740
 msgid "Never ask"
 msgstr "確認しない"
-
-#: app/src/settings/mod.rs:767
-msgid "No Preview"
-msgstr "プレビューなし"
 
 #: app/src/settings/mod.rs:768
 msgid "1 Line"
@@ -7749,11 +7771,6 @@ msgstr "新しいマスクアドレス"
 msgid "Masked"
 msgstr "マスク済み"
 
-#: app/src/ui/composer/mod.rs:558 app/src/ui/composer/mod.rs:559
-#: app/src/ui/rules.rs:443
-msgid "From"
-msgstr "差出人"
-
 #: app/src/ui/composer/mod.rs:564 app/src/ui/rules.rs:444
 msgid "To"
 msgstr "宛先"
@@ -7765,11 +7782,6 @@ msgstr "Cc"
 #: app/src/ui/composer/mod.rs:570
 msgid "Bcc"
 msgstr "Bcc"
-
-#: app/src/ui/composer/mod.rs:580 app/src/ui/rules.rs:445
-#: app/src/ui/templates.rs:193 app/src/ui/vacation.rs:278
-msgid "Subject"
-msgstr "件名"
 
 #: app/src/ui/composer/mod.rs:644
 msgid "Formatting"
@@ -8805,8 +8817,8 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
 "name+kite.fern482@gmail.comのように、自分のアドレスを含む新しいアドレスを作成"
 "します。1つのサイトだけに渡してください。"
@@ -10395,9 +10407,9 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
 "または、設定不要の<a href=\"https://flathub.org/apps/io.github.c9dev.penguin-"
 "mail\">Flathub</a>か<a href=\"https://snapcraft.io/penguin-mail\">Snap "
@@ -10491,12 +10503,6 @@ msgstr ""
 #: app/src/ui/sidebar.rs:75
 msgid "Stop the message from going out"
 msgstr "メッセージの送信を中止"
-
-#: app/src/ui/sidebar.rs:482 app/src/ui/sidebar.rs:908
-#: app/src/ui/sidebar/sections.rs:26
-#: app/src/ui/window/customize_mailboxes.rs:516
-msgid "Mailboxes"
-msgstr "メールボックス"
 
 #: app/src/ui/sidebar.rs:494 app/src/ui/sidebar.rs:548
 #: app/src/ui/sidebar.rs:1903 app/src/ui/thread_list.rs:372
@@ -13684,8 +13690,8 @@ msgstr "クライアント ID とクライアント シークレットの両方�
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"手順 5 のクライアント ID をもう一度コピーしてください。末尾"
-"は .apps.googleusercontent.com です。"
+"手順 5 のクライアント ID をもう一度コピーしてください。末尾は .apps."
+"googleusercontent.com です。"
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202
@@ -13732,6 +13738,18 @@ msgstr "迷惑メールではないとする"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "{folder}に移動"
+
+#~ msgid "gmail"
+#~ msgstr "gmail"
+
+#~ msgid "email"
+#~ msgstr "メール"
+
+#~ msgid "mail"
+#~ msgstr "メール"
+
+#~ msgid "inbox"
+#~ msgstr "受信トレイ"
 
 #~ msgid "Drop mail on its own account's mailboxes"
 #~ msgstr "同じアカウントのメールボックスにメールをドロップしてください"

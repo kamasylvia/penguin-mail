@@ -15,15 +15,15 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Language-Name: Español\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Correo y calendario para Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
-"correo;email;correo electrónico;gmail;imap;bandeja de "
-"entrada;calendario;contactos;"
+"correo;email;correo electrónico;gmail;imap;bandeja de entrada;calendario;"
+"contactos;"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:15
 msgid ""
@@ -129,22 +129,6 @@ msgstr ""
 "Añadir una cuenta de Gmail o Microsoft solo requiere iniciar sesión una vez "
 "en el navegador. Penguin Mail está hecho con GTK y libadwaita y encaja mejor "
 "en GNOME, pero funciona en cualquier escritorio Linux."
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:54
-msgid "gmail"
-msgstr "gmail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:55
-msgid "email"
-msgstr "correo electrónico"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:56
-msgid "mail"
-msgstr "correo"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:57
-msgid "inbox"
-msgstr "bandeja de entrada"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
 msgid "All your accounts in one inbox, with a reply open"
@@ -2624,6 +2608,40 @@ msgstr "No se puede acceder a Cuentas en línea en este equipo."
 msgid "Open Online Accounts"
 msgstr "Abrir Cuentas en línea"
 
+#: app/src/gpui/bridge.rs:129
+msgid "From"
+msgstr "De"
+
+#: app/src/gpui/bridge.rs:130
+msgid "Subject"
+msgstr "Asunto"
+
+#: app/src/gpui/shell.rs:133
+msgid "Mailboxes"
+msgstr "Buzones"
+
+#: app/src/gpui/shell.rs:163
+#, fuzzy
+#| msgid "Message"
+msgid "Messages"
+msgstr "Mensaje"
+
+#: app/src/gpui/shell.rs:189
+#, fuzzy
+#| msgid "Reading"
+msgid "Reader"
+msgstr "Lectura"
+
+#: app/src/gpui/shell.rs:196
+msgid "No Preview"
+msgstr "Sin vista previa"
+
+#: app/src/gpui/shell.rs:197
+#, fuzzy
+#| msgid "No Conversation Selected"
+msgid "No thread selected"
+msgstr "No hay ninguna conversación seleccionada"
+
 #: app/src/keyring_plug.rs:160
 msgid ""
 "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run "
@@ -2637,7 +2655,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:104
+#: app/src/main.rs:106
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -2661,15 +2679,23 @@ msgstr ""
 "  ARCHIVO.ics    abre un archivo de calendario para añadir sus eventos a un "
 "calendario"
 
-#: app/src/main.rs:216
+#: app/src/main.rs:121
+msgid "--gpui           open the GPUI shell instead of GTK (read-only spike)"
+msgstr ""
+
+#: app/src/main.rs:229
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: opción desconocida {option}"
 
-#: app/src/main.rs:494
+#: app/src/main.rs:259
+msgid "penguin-mail: built without the GPUI shell"
+msgstr ""
+
+#: app/src/main.rs:524
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail no se ha podido iniciar"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:529 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Informar de un problema"
 
@@ -4734,10 +4760,6 @@ msgstr "Cargar siempre"
 #: app/src/settings/mod.rs:740
 msgid "Never ask"
 msgstr "No preguntar nunca"
-
-#: app/src/settings/mod.rs:767
-msgid "No Preview"
-msgstr "Sin vista previa"
 
 #: app/src/settings/mod.rs:768
 msgid "1 Line"
@@ -7944,11 +7966,6 @@ msgstr "Nueva dirección enmascarada"
 msgid "Masked"
 msgstr "Enmascarada"
 
-#: app/src/ui/composer/mod.rs:558 app/src/ui/composer/mod.rs:559
-#: app/src/ui/rules.rs:443
-msgid "From"
-msgstr "De"
-
 #: app/src/ui/composer/mod.rs:564 app/src/ui/rules.rs:444
 msgid "To"
 msgstr "Para"
@@ -7960,11 +7977,6 @@ msgstr "Cc"
 #: app/src/ui/composer/mod.rs:570
 msgid "Bcc"
 msgstr "Cco"
-
-#: app/src/ui/composer/mod.rs:580 app/src/ui/rules.rs:445
-#: app/src/ui/templates.rs:193 app/src/ui/vacation.rs:278
-msgid "Subject"
-msgstr "Asunto"
 
 #: app/src/ui/composer/mod.rs:644
 msgid "Formatting"
@@ -9015,11 +9027,11 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
-"Obtienes una dirección nueva que termina en la tuya, como "
-"nombre+kite.fern482@gmail.com. Dásela a un solo sitio."
+"Obtienes una dirección nueva que termina en la tuya, como nombre+kite."
+"fern482@gmail.com. Dásela a un solo sitio."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -10651,13 +10663,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"O instala Penguin Mail desde <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> o la <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, que no necesitan configuración."
+"O instala Penguin Mail desde <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> o la <a href=\"https://snapcraft.io/penguin-"
+"mail\">Snap Store</a>, que no necesitan configuración."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -10747,12 +10759,6 @@ msgstr ""
 #: app/src/ui/sidebar.rs:75
 msgid "Stop the message from going out"
 msgstr "Impedir que el mensaje salga"
-
-#: app/src/ui/sidebar.rs:482 app/src/ui/sidebar.rs:908
-#: app/src/ui/sidebar/sections.rs:26
-#: app/src/ui/window/customize_mailboxes.rs:516
-msgid "Mailboxes"
-msgstr "Buzones"
 
 #: app/src/ui/sidebar.rs:494 app/src/ui/sidebar.rs:548
 #: app/src/ui/sidebar.rs:1903 app/src/ui/thread_list.rs:372
@@ -14017,8 +14023,8 @@ msgstr "Pega el ID de cliente y el secreto del cliente"
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Vuelve a copiar el ID de cliente del paso 5. Termina "
-"en .apps.googleusercontent.com."
+"Vuelve a copiar el ID de cliente del paso 5. Termina en .apps."
+"googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202
@@ -14064,6 +14070,18 @@ msgstr "Marcar como correo deseado"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "Mover a {folder}"
+
+#~ msgid "gmail"
+#~ msgstr "gmail"
+
+#~ msgid "email"
+#~ msgstr "correo electrónico"
+
+#~ msgid "mail"
+#~ msgstr "correo"
+
+#~ msgid "inbox"
+#~ msgstr "bandeja de entrada"
 
 #~ msgid "Drop mail on its own account's mailboxes"
 #~ msgstr "Suelta el correo en los buzones de su propia cuenta"

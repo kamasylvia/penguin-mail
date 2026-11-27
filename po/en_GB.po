@@ -15,11 +15,11 @@ msgstr ""
 "Language: en_GB\n"
 "X-Language-Name: English (United Kingdom)\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Mail and calendar for Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr "mail;email;gmail;imap;inbox;calendar;contacts;"
 
@@ -78,22 +78,6 @@ msgstr "Every control named for screen readers and reachable from the keyboard, 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:36
 msgid "Adding a Gmail or Microsoft account takes one sign-in in your browser. Penguin Mail is built with GTK and libadwaita and fits best on GNOME, but it runs on any Linux desktop."
 msgstr "Adding a Gmail or Microsoft account takes one sign-in in your browser. Penguin Mail is built with GTK and libadwaita and fits best on GNOME, but it runs on any Linux desktop."
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:54
-msgid "gmail"
-msgstr "gmail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:55
-msgid "email"
-msgstr "email"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:56
-msgid "mail"
-msgstr "mail"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:57
-msgid "inbox"
-msgstr "inbox"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
 msgid "All your accounts in one inbox, with a reply open"
@@ -2305,6 +2289,34 @@ msgstr "Can't reach Online Accounts on this computer."
 msgid "Open Online Accounts"
 msgstr "Open Online Accounts"
 
+#: app/src/gpui/bridge.rs:129
+msgid "From"
+msgstr "From"
+
+#: app/src/gpui/bridge.rs:130
+msgid "Subject"
+msgstr "Subject"
+
+#: app/src/gpui/shell.rs:133
+msgid "Mailboxes"
+msgstr "Mailboxes"
+
+#: app/src/gpui/shell.rs:163
+msgid "Messages"
+msgstr "Messages"
+
+#: app/src/gpui/shell.rs:189
+msgid "Reader"
+msgstr "Reader"
+
+#: app/src/gpui/shell.rs:196
+msgid "No Preview"
+msgstr "No Preview"
+
+#: app/src/gpui/shell.rs:197
+msgid "No thread selected"
+msgstr "No thread selected"
+
 #: app/src/keyring_plug.rs:160
 msgid "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run {command} in a terminal, then restart Penguin Mail."
 msgstr "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run {command} in a terminal, then restart Penguin Mail."
@@ -2313,7 +2325,7 @@ msgstr "Penguin Mail cannot save sign-ins until the snap can reach your keyring.
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:104
+#: app/src/main.rs:106
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] [FILE.ics]\n"
 "\n"
@@ -2333,15 +2345,23 @@ msgstr ""
 "  mailto:...     the same as --compose mailto:...\n"
 "  FILE.ics       open a calendar file, to add its events to a calendar"
 
-#: app/src/main.rs:216
+#: app/src/main.rs:121
+msgid "--gpui           open the GPUI shell instead of GTK (read-only spike)"
+msgstr "--gpui           open the GPUI shell instead of GTK (read-only spike)"
+
+#: app/src/main.rs:229
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: unknown option {option}"
 
-#: app/src/main.rs:494
+#: app/src/main.rs:259
+msgid "penguin-mail: built without the GPUI shell"
+msgstr "penguin-mail: built without the GPUI shell"
+
+#: app/src/main.rs:524
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail Could Not Start"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:529 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Report a Problem"
 
@@ -4140,10 +4160,6 @@ msgstr "Always load"
 #: app/src/settings/mod.rs:740
 msgid "Never ask"
 msgstr "Never ask"
-
-#: app/src/settings/mod.rs:767
-msgid "No Preview"
-msgstr "No Preview"
 
 #: app/src/settings/mod.rs:768
 msgid "1 Line"
@@ -7136,11 +7152,6 @@ msgstr "New Masked Address"
 msgid "Masked"
 msgstr "Masked"
 
-#: app/src/ui/composer/mod.rs:558 app/src/ui/composer/mod.rs:559
-#: app/src/ui/rules.rs:443
-msgid "From"
-msgstr "From"
-
 #: app/src/ui/composer/mod.rs:564 app/src/ui/rules.rs:444
 msgid "To"
 msgstr "To"
@@ -7152,11 +7163,6 @@ msgstr "Cc"
 #: app/src/ui/composer/mod.rs:570
 msgid "Bcc"
 msgstr "Bcc"
-
-#: app/src/ui/composer/mod.rs:580 app/src/ui/rules.rs:445
-#: app/src/ui/templates.rs:193 app/src/ui/vacation.rs:278
-msgid "Subject"
-msgstr "Subject"
 
 #: app/src/ui/composer/mod.rs:644
 msgid "Formatting"
@@ -9661,12 +9667,6 @@ msgstr "Markdown or HTML works. <email> becomes the sending address, including i
 #: app/src/ui/sidebar.rs:75
 msgid "Stop the message from going out"
 msgstr "Stop the message from going out"
-
-#: app/src/ui/sidebar.rs:482 app/src/ui/sidebar.rs:908
-#: app/src/ui/sidebar/sections.rs:26
-#: app/src/ui/window/customize_mailboxes.rs:516
-msgid "Mailboxes"
-msgstr "Mailboxes"
 
 #: app/src/ui/sidebar.rs:494 app/src/ui/sidebar.rs:548
 #: app/src/ui/sidebar.rs:1903 app/src/ui/thread_list.rs:372

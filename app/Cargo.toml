@@ -65,6 +65,9 @@ tracing-subscriber.workspace = true
 # The web source checks a page's host before it downloads anything.
 url.workspace = true
 
+
+# GPUI shell behind the `gpui` feature; see docs/gpui-bridge.md. Optional so a plain build carries no GPUI.
+gpui-kit = { version = "0.11", optional = true, features = ["gpui-fast"] }
 # WebKitGTK draws the conversation on Linux. It does not exist on macOS,
 # where WKWebView draws it instead; see src/web.
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -109,3 +112,5 @@ packaging-nix = []
 # Secret portal; see gmail/src/secret_portal.rs.
 packaging-flatpak = ["mailrs-gmail/packaging-flatpak", "mailrs-sync/packaging-flatpak"]
 packaging-snap = []
+# GPUI shell; see docs/gpui-bridge.md. Off by default until parity removes GTK.
+gpui = ["dep:gpui-kit"]
