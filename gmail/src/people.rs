@@ -19,7 +19,7 @@ pub const CONTACTS_SCOPE: &str = "https://www.googleapis.com/auth/contacts.reado
 /// Read and change the account's contacts. [`crate::FULL_SCOPES`] asks
 /// for this one rather than [`CONTACTS_SCOPE`]: it covers reading too,
 /// and asking the narrower scope first would mean a second consent the
-/// first time the assistant adds or changes a contact.
+/// first time the app adds or changes a contact.
 pub const CONTACTS_WRITE_SCOPE: &str = "https://www.googleapis.com/auth/contacts";
 
 pub const PEOPLE_API_BASE: &str = "https://people.googleapis.com/v1";

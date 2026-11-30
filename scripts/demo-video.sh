@@ -8,9 +8,8 @@
 # GNOME Shell runs headless in a throwaway session with its own home,
 # D-Bus, PipeWire and settings, and records its virtual monitor through
 # Mutter's ScreenCast interface. Nothing reaches your own session or
-# Google: the demo runs on sample accounts, and the assistant answers from
-# a scripted model on 127.0.0.1. scripts/demo-video/tour.py holds the
-# tour, and scripts/demo-video/compose.py cuts the result together.
+# Google: the demo runs on sample accounts. scripts/demo-video/tour.py
+# holds the tour, and scripts/demo-video/compose.py cuts the result together.
 #
 # Needs gnome-shell, pipewire, wireplumber, GStreamer with pipewiresrc and
 # x264enc, ffmpeg with libx264 and libvpx-vp9, rsvg-convert, and python3

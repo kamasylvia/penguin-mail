@@ -477,6 +477,39 @@ The actions are `show-window`, `hide-window`, `compose`, `check` and `quit`.
 When built from source, `penguin-mail-cli` drives the same sync core without
 a window: `account add`, `sync`, `threads`, `show`, `triage` and `export`.
 
+### External agents
+
+When built from source, `penguin-mail-mcp` serves the mail store to
+external agents over MCP on stdio. It lists, searches, reads, files,
+drafts and sends through the same store and sync core as the app. Reading
+leaves no mark unless asked, filing and sending need an explicit
+confirmation, and the server never hands secrets to its clients.
+
+The tools are `mail_list`, `mail_search`, `mail_read`, `mail_draft`,
+`mail_confirm`, `mail_file`, `mail_send` and `mail_mailboxes`. Mail is
+addressed by mail ID, `{account_id}/{message_id}`, the string the
+reader's Copy Mail ID writes.
+
+To use it from Claude Code, name the binary in the project's `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "penguin-mail": {
+      "command": "penguin-mail-mcp"
+    }
+  }
+}
+```
+
+Give the full path when the binary is not on the PATH. The server reads
+the same store as the app and connects accounts with the keyring's
+secrets, so it works wherever the app is signed in.
+
+Earlier releases shipped a built-in AI assistant with model settings.
+That assistant is gone: its `[ai]` and `assistant_*` keys in
+`settings.toml` are ignored, and agents should use this server instead.
+
 ## Privacy
 
 - Penguin Mail talks to Google's APIs straight from your computer. No

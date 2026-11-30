@@ -12,8 +12,7 @@
 # what was on screen as target/failed-N.png and stops the run.
 #
 # Nothing talks to Google: the demo runs on sample accounts in a throwaway
-# store, the welcome shot runs with an empty home directory, and the
-# assistant shot answers from a scripted model on 127.0.0.1.
+# store, and the welcome shot runs with an empty home directory.
 #
 # Needs Xvfb and xvfb-run, dbus-run-session, at-spi2-core, ImageMagick's
 # import, and python3 with the GObject, AT-SPI and Xlib bindings:

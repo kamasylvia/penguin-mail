@@ -15,8 +15,8 @@ are in place, so macOS blocks the first launch: open the app once, then
 choose Open Anyway in System Settings → Privacy & Security. To update, download the next macOS zip and replace the app in
 Applications. Your mail and settings remain in
 `~/Library/Application Support/penguin-mail/`; sign-in tokens stay in
-Keychain. The macOS app has no tray icon or in-app installer. GnuPG and
-command-line assistants need separate installs.
+Keychain. The macOS app has no tray icon or in-app installer. GnuPG needs
+a separate install.
 
 The release workflow builds separate Apple Silicon (`arm64`) and Intel
 (`x86_64`) apps on GitHub's macOS 15 runners. Each zip contains

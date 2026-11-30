@@ -1,6 +1,6 @@
 //! Answering an invitation through Google Calendar, asking it what else
-//! the user has on, and the events on the primary calendar that the
-//! assistant lists, creates, changes and deletes.
+//! the user has on, and the events on the primary calendar that the app
+//! lists, creates, changes and deletes.
 //!
 //! Sign-in asks for [`CALENDAR_SCOPE`] along with every other scope in
 //! one consent. A person who leaves it unticked makes Google turn every

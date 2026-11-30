@@ -8,9 +8,9 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
-/// Whose work a call belongs to. Anything the user asked for, and anything
-/// the assistant does on their behalf, is foreground; the sync loops that
-/// backfill the window and poll for history are background.
+/// Whose work a call belongs to. Anything the user asked for is
+/// foreground; the sync loops that backfill the window and poll for
+/// history are background.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Priority {
     Foreground,

@@ -1,5 +1,5 @@
 //! The label list: the server mailboxes a listing named, read as labels
-//! for the window and the assistant until they read server mailboxes.
+//! for the window until it reads server mailboxes.
 
 use std::collections::{BTreeSet, HashMap};
 

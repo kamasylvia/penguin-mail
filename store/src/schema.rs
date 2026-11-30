@@ -418,9 +418,8 @@ DELETE FROM bodies WHERE calendar IS NULL AND EXISTS (
 );
 "#,
     // The lists the person left, by the sender's lower-case address, so
-    // a conversation from a list already left stops offering Unsubscribe
-    // and the assistant can say when and how they left it. `how` is
-    // `one_click`, `page` or `email`.
+    // a conversation from a list already left stops offering Unsubscribe.
+    // `how` is `one_click`, `page` or `email`.
     r#"
 CREATE TABLE unsubscribes (
     account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,

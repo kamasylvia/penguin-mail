@@ -3584,8 +3584,8 @@ mod tests {
         );
     }
 
-    /// A cancelled occurrence can be removed twice before a send, once by
-    /// the window and once by the assistant, and each row goes out once.
+    /// A cancelled occurrence can be offered for removal twice before a send,
+    /// and each row goes out once.
     #[test]
     fn a_second_removal_of_one_event_queues_nothing_more() {
         let (conn, id) = store();

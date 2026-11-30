@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["domain", "mime", "gmail", "graph", "jmap", "discover", "imap", "dav", "sieve", "pop3", "store", "sync", "pgp", "smime", "cli", "app", "testmail"]
+members = ["domain", "mime", "gmail", "graph", "jmap", "discover", "imap", "dav", "sieve", "pop3", "store", "sync", "pgp", "smime", "cli", "mcp", "app", "testmail"]
 exclude = ["vendor/ksni"]
 
 [workspace.package]
@@ -29,6 +29,7 @@ mailrs-sync = { path = "sync" }
 mailrs-pgp = { path = "pgp" }
 mailrs-smime = { path = "smime" }
 mailrs-testmail = { path = "testmail" }
+mailrs-mcp = { path = "mcp" }
 
 adw = { package = "libadwaita", version = "0.9.2" }
 ammonia = "4.2.5"
@@ -83,6 +84,8 @@ reqwest = { version = "0.13.5", features = ["json", "form", "query", "stream"] }
 # cannot expand entities.
 roxmltree = "0.21.1"
 rusqlite = { version = "0.41.1", features = ["bundled"] }
+# The MCP server speaks stdio through this; the client side stays out.
+rmcp = { version = "3.9", features = ["transport-io"] }
 # reqwest already brings both; discovery's probe uses them directly, with
 # the platform's certificate store.
 rustls = "0.23.46"

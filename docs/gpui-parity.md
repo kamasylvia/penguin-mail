@@ -2,7 +2,7 @@
 
 Which screens the GPUI shell covers and which still need GTK. Status values: `missing`, `spike` (read-only shell), `partial`, `parity`. A screen reaches `parity` when it lists, acts, and reads the same as GTK, with the same translated words and accessible names.
 
-The port order follows the issue: mailbox, message, and reader first, then composer, then calendars and contacts, then preferences. The assistant screens stay out. Issue #2 removes the built-in AI module. No assistant screen is ported.
+The port order follows the issue: mailbox, message, and reader first, then composer, then calendars and contacts, then preferences. The assistant screens stay out. Issue #2 removed the built-in AI module, so no assistant screen is ported.
 
 ## Mailbox, message, reader
 
@@ -75,4 +75,4 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 
 ## Out of scope
 
-The assistant panel, AI providers, skills, MCP preferences, web search preferences, and AI translation helpers stay out. Issue #2 tracks their removal and the MCP server that replaces them. The GPUI shell never ports them.
+The assistant panel, AI providers, skills, MCP preferences, web search preferences, and AI translation helpers stay out. Issue #2 removed them and tracks the MCP server that replaces them. The GPUI shell never ports them.

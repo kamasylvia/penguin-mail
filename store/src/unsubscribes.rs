@@ -23,7 +23,7 @@ pub enum How {
 }
 
 impl How {
-    /// The word the table and the assistant use.
+    /// The word the table stores.
     pub fn as_str(self) -> &'static str {
         match self {
             How::OneClick => "one_click",

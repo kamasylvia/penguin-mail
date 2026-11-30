@@ -139,6 +139,7 @@ sync/     one sync loop per account: bootstrap, history replay, backfill,
 pgp/      OpenPGP mail through the person's own gpg
 smime/    S/MIME mail through their gpgsm
 cli/      penguin-mail-cli
+mcp/      penguin-mail-mcp, the MCP server for external agents
 app/      the GTK 4 and libadwaita app, with the calendar view in
           app/src/ui/calendar/
 ```
