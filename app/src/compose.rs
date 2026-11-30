@@ -2,7 +2,7 @@
 //! and MIME assembly.
 //!
 //! A draft carries its body twice over. `markdown` is the source every
-//! caller writes, from a reply's quote to the assistant's `draft_email`,
+//! caller writes, from a reply's quote to a template's text,
 //! and it is the `text/plain` part of a message written as Markdown, which
 //! is how such a draft reopens. `rich` is set when the writer used rich
 //! text: it then decides both parts, HTML from the styled blocks and plain
@@ -13,7 +13,6 @@ mod senders;
 
 pub use html_signature::{
     HtmlSignature, expand as expand_html_signature, is_html as is_html_signature,
-    names_local_file as signature_names_local_file,
 };
 pub use senders::{Suffixes, reply_addresses, sender_address, sender_for};
 
@@ -3389,8 +3388,7 @@ mod tests {
             with_signature("\n\nOn Monday, Ann wrote:\n> hi", "Dana"),
             "\n\n-- \nDana\n\nOn Monday, Ann wrote:\n> hi"
         );
-        // A message someone or something already wrote keeps its words
-        // first, which is where the assistant's drafts arrive.
+        // A message already written keeps its words first.
         assert_eq!(
             with_signature("Hello,\n\nMonday works.", "Dana"),
             "Hello,\n\nMonday works.\n\n-- \nDana"

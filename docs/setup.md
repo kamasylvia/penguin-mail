@@ -39,15 +39,14 @@ account. **Move Up** and **Move Down** do the same from the keyboard. This order
 applies to the sidebar and account menus throughout Penguin Mail.
 
 Choose **Default Account** above the account list. Turn on **Use Default Account
-for All Tasks** to use it for new messages, replies, forwards, calendar events,
-assistant actions and startup. Otherwise, expand **Defaults by Task** to choose
+for All Tasks** to use it for new messages, replies, forwards, calendar events
+and startup. Otherwise, expand **Defaults by Task** to choose
 each separately. Turning the switch off restores your individual choices.
 
 The automatic choices keep the account on screen for new messages, the original
 account for replies and forwards, the last calendar account used for events, and
-All Inboxes at startup. Assistant actions follow the new-message choice unless
-you choose another account. An account you explicitly choose in a composer or
-assistant request takes precedence. Saved drafts and existing events keep their
+All Inboxes at startup. An account you explicitly choose in a composer
+takes precedence. Saved drafts and existing events keep their
 accounts. If a chosen account is unavailable, the task falls back to its
 automatic choice; calendar events also require a writable calendar.
 
@@ -417,8 +416,6 @@ instead of Linux's WebKitGTK and tray.
 |---|---|---|---|---|---|---|
 | Updates | Install in the app, or the apt repository | the dnf repository | pacman, by hand | the Flatpak remote | Snap Store | replace the app from a release zip |
 | GnuPG | system | system | system | runtime's `gpg`, on `~/.gnupg` | snap's `gpg`, on a keyring inside the snap | install separately |
-| Assistant skills | yes | yes | yes | no | no | no |
-| Claude Code, MCP servers run as a command | yes | yes | yes | no | no | if available on the app's PATH |
 | Tray icon | yes | yes | yes | yes | yes | no |
 | Start at login | autostart file | autostart file | autostart file | Background portal | snapd autostart | no |
 
@@ -444,10 +441,9 @@ instead of Linux's WebKitGTK and tray.
   certificates in `~/.gnupg` do not appear there. The app has no way yet
   to import them, so signing and decrypting with your existing keys and
   certificates does not work in the snap yet.
-- **Secrets.** Outside a sandbox, Google's refresh tokens, an IMAP
-  password, and the assistant's API keys and MCP tokens sit in the
-  desktop's keyring, service `mailrs` or `penguin-mail-imap`. On macOS,
-  that is Keychain. The
+- **Secrets.** Outside a sandbox, Google's refresh tokens and an IMAP
+  password sit in the desktop's keyring, service `mailrs` or
+  `penguin-mail-imap`. On macOS, that is Keychain. The
   Flatpak keeps them in its own encrypted file instead, through the
   Secret portal, so no other app on the desktop can read them; the snap
   still uses the desktop's keyring, the same as the .deb. The snap reaches
@@ -455,16 +451,6 @@ instead of Linux's WebKitGTK and tray.
   Until then it cannot save a sign-in, and a bar across the top of the
   window says so and gives the command. The app asks snapd again each
   time the window opens, and the bar goes once the plug is connected.
-- **Skills.** A skill's scripts run under bubblewrap, which cannot start
-  inside Flatpak's or a strict snap's sandbox and cannot start on macOS.
-  Running scripts without it would hand a skill your mail and keys, so
-  Flatpak and snap turn skills off. On macOS, the sandbox check refuses to
-  run a script.
-- **Programs on your system.** Claude Code, and an MCP server you add as a
-  command, run as programs on your computer. The Flatpak and the snap
-  cannot see those programs. A local model, the Anthropic API and MCP
-  servers you reach by address work in every package. On macOS, install
-  command-line programs separately and make them available on the app's PATH.
 - **AppImage.** The x86_64 AppImage carries the current app and its runtime
   for Ubuntu 22.04 and newer, and Debian 13. It keeps WebKit and image-loader
   sandboxes enabled and uses your desktop's services and GnuPG. On Ubuntu

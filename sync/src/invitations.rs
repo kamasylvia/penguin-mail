@@ -677,8 +677,8 @@ impl<A: Accounts> Invitations<A> {
 
     /// Answers the invitation in message `message_id` as the account
     /// address `me`, for a caller that holds the message rather than an
-    /// open card: the assistant. The answer goes out as [`Self::answer`]
-    /// sends it. An invitation to one occurrence of a repeating event is
+    /// open card. The answer goes out as [`Self::answer`] sends it. An
+    /// invitation to one occurrence of a repeating event is
     /// answered for that occurrence, the smaller of the two things the
     /// answer could mean. `None` means the message holds no invitation
     /// that waits on an answer, such as a cancellation or somebody's reply.

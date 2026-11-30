@@ -375,11 +375,6 @@ def probe():
     click("list item", contains="Five autumn loops")
     time.sleep(3)
     dump("newsletter")
-    key("ctrl+j")
-    time.sleep(2)
-    dump("assistant")
-    key("ctrl+j")
-    time.sleep(1)
     click("list item", contains="Saturday hike?")
     time.sleep(2)
     key("r")
@@ -390,12 +385,6 @@ def probe():
 
 
 # ---- The tour -------------------------------------------------------------
-
-sys.path.insert(0, os.path.dirname(HERE))
-import scripted_model  # noqa: E402
-
-# Word by word, at the pace a person reads along.
-scripted_model.PACE = 0.035
 
 
 def hold(seconds):
@@ -426,11 +415,7 @@ def set_width(width, seconds=1.4):
 
 
 def run_tour():
-    settings = '[ai]\nprovider = "local"\nbase_url = "%s"\nlocal_model = "%s"\n' % (
-        scripted_model.scripted_model(),
-        scripted_model.MODEL,
-    )
-    app = launch_directly(settings)
+    app = launch_directly()
     wait_for_window()
     key("Escape")
     hold(1)
@@ -538,15 +523,6 @@ def run_tour():
     glide_over(*items[:3], pause=0.25)
     click(node=items[-2])
     hold(2)
-
-    mark("An assistant that shows its work", "Local model or Claude, and it asks before it acts")
-    key("ctrl+j")
-    hold(1)
-    type_text(scripted_model.QUESTION + "\n", pace=0.03)
-    find(contains="You have not opened it yet", patience=90)
-    hold(3.5)
-    key("ctrl+j")
-    hold(1)
 
     mark("Gmail search, with suggestions", "The full query syntax, across one account or all")
     click("toggle button", name="Search")

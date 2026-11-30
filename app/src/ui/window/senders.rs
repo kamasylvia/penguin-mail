@@ -12,7 +12,7 @@ use crate::ui::confirm::{Tone, confirm};
 use crate::ui::conversation::ConversationView;
 use crate::ui::unsubscribe::{self, ListLine, Way, summary};
 use crate::unsubscribe::{RequestSent, Unsubscribe, choose_with_body};
-use crate::unsubscribe_page::{Adviser, Outcome, PageBrowser, finish, model_adviser, prepare};
+use crate::unsubscribe_page::{Outcome, PageBrowser, finish, prepare};
 use mailrs_domain::translate::{fill, gettext};
 
 /// How leaving a list without a page ended in the window.
@@ -113,12 +113,9 @@ impl MainWindow {
             let (tell, hear) = async_channel::bounded(1);
             match (page, browser.clone()) {
                 (Some(url), Some(browser)) => {
-                    let ai = this.settings_with(|s| s.ai.clone());
-                    let adviser = model_adviser(&ai, this.core.runtime());
                     let address = address.clone();
                     glib::spawn_future_local(async move {
-                        let adviser = adviser.as_ref().map(|a| a as &dyn Adviser);
-                        let prepared = prepare(&*browser, adviser, &url, &address).await;
+                        let prepared = prepare(&*browser, &url, &address).await;
                         let _ = tell.send((0, Way::Page(prepared))).await;
                     });
                 }
@@ -181,7 +178,6 @@ impl MainWindow {
     /// thread whose list let go. The request can take a while, and the
     /// reader may have moved on or opened the thread in a window of its
     /// own, so each view is checked now rather than when it was asked.
-    /// The Unsubscribe button and the assistant both end here.
     pub(super) fn left_list(&self, account_id: mailrs_domain::AccountId, thread_id: &str) {
         for view in self.views() {
             let showing = view

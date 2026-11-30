@@ -1,6 +1,6 @@
 //! What a mailbox shows: its rows, its unread count, and what an empty list
-//! says. The window and the assistant both read mail through this module, so
-//! only one place knows which mailboxes come from the local store and which
+//! says. The window reads mail through this module, so only one place knows
+//! which mailboxes come from the local store and which
 //! from a Gmail search, that categories narrow an inbox, and how Follow Up,
 //! Remind Me, Send Later, and the Outbox build their rows.
 
@@ -148,8 +148,8 @@ pub enum Mailbox {
         name: String,
     },
     /// Mail in one set of one account that has no sidebar row of its own,
-    /// such as unread mail or one inbox category. The assistant reaches
-    /// these by the name the server gives them.
+    /// such as unread mail or one inbox category. These are reached by the
+    /// name the server gives them.
     Set {
         account_id: AccountId,
         set: MailSet,
@@ -725,7 +725,7 @@ impl Drop for UnreadCounts {
     }
 }
 
-/// Reads mailboxes. One instance serves the window and the assistant.
+/// Reads mailboxes. One instance serves the window.
 pub struct Mailboxes<A: Accounts> {
     accounts: Arc<A>,
     db: Db,
@@ -754,7 +754,7 @@ impl<A: Accounts> Mailboxes<A> {
     }
 
     /// A caller's own listing cursors over the same accounts and store.
-    /// A first page from the assistant must not reset a window's next page.
+    /// A first page from one reader must not reset another reader's next page.
     pub fn reader(&self) -> Self {
         Self::new(Arc::clone(&self.accounts), self.db.clone())
     }

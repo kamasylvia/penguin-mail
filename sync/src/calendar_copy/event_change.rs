@@ -1,5 +1,5 @@
 //! One change to an event, made the same way by the calendar view and
-//! the assistant: [`CalendarCopy::ask_before`] says what to ask the
+//! any other caller: [`CalendarCopy::ask_before`] says what to ask the
 //! person first, as data each caller words its own way, and
 //! [`CalendarCopy::change`] writes it. The copy works out the writes a
 //! repeat scope takes and the notify the account or a guest's own event
@@ -19,7 +19,7 @@ pub enum EventChange {
     /// A new event, written whole.
     New(Event),
     /// `occurrence` becomes `edited`: an edit in the editor, a drag or a
-    /// keyboard nudge, or the assistant's change. `edited` on another
+    /// keyboard nudge, or any other change. `edited` on another
     /// calendar of the account moves the event there.
     Edit {
         occurrence: Occurrence,
@@ -102,8 +102,8 @@ pub enum Action {
 
 /// What to ask before a move, a change or a delete is written: whether
 /// to go ahead, which occurrences of a repeating event it covers, and
-/// whether the guests are mailed. The window puts it in one dialog; the
-/// assistant puts it in its confirmation.
+/// whether the guests are mailed. The window puts it in one dialog; any
+/// other caller puts it in its own confirmation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Question {
     pub action: Action,
@@ -232,9 +232,9 @@ pub fn asking(change: &EventChange, always_mails: bool) -> Ask {
     }
 }
 
-/// The question for a caller that confirms every change itself, as the
-/// assistant does: what the window would ask, even where it would ask
-/// nothing, so the confirmation can say who hears of the change.
+/// The question for a caller that confirms every change itself: what the
+/// window would ask, even where it would ask nothing, so the confirmation
+/// can say who hears of the change.
 pub fn confirmation(change: &EventChange, always_mails: bool) -> Question {
     let (action, scopes, guests, facts) = read(change, always_mails);
     whole_question(action, &scopes, guests, facts)

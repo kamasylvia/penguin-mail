@@ -1,8 +1,8 @@
 //! Leaving a mailing list: reading a `List-Unsubscribe` header, choosing
 //! how to leave, and making the one-click request. The Unsubscribe button
-//! and the assistant both end here. Sending a request by mail needs the
-//! app's composer, and opening a page needs a browser, so for those two
-//! this hands back what the caller has left to do.
+//! ends here. Sending a request by mail needs the app's composer, and
+//! opening a page needs a browser, so for those two this hands back what
+//! the caller has left to do.
 
 use mailrs_domain::AccountId;
 use mailrs_mime::html::html_to_text;
@@ -310,9 +310,8 @@ impl<A: Accounts> MailActions<A> {
     }
 
     /// Notes that the person left the list `sender` writes from, once the
-    /// list has let go. The window and the assistant both call this, so
-    /// a conversation from that sender stops offering Unsubscribe and the
-    /// assistant can say when the list was left.
+    /// list has let go. The window calls this, so a conversation from that
+    /// sender stops offering Unsubscribe and still says when the list was left.
     pub async fn left(
         &self,
         account_id: AccountId,

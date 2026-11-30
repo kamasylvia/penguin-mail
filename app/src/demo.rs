@@ -909,8 +909,8 @@ pub async fn seed(db: &Db, now: EpochMillis) -> std::result::Result<DemoMail, Sy
     }
 
     // Reads each account's calendars into the store now, so the demo
-    // opens already synced: the assistant and the invitation card's clash
-    // line read the copy from the first screen.
+    // opens already synced: the invitation card's clash line reads the
+    // copy from the first screen.
     let accounts_synced: Vec<AccountId> = syncing.keys().copied().collect();
     let seeding = Arc::new(Seeding {
         syncing,

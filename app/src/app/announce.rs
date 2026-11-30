@@ -171,8 +171,8 @@ mod tests {
 
     #[tokio::test]
     async fn the_announced_mail_is_the_new_messages_and_not_their_threads() {
-        use crate::assistant::run::fake::meta;
         use mailrs_store::messages::{Change, apply};
+        use mailrs_sync::fake::meta;
 
         let dir = tempfile::tempdir().unwrap();
         let db = mailrs_store::Db::open(&dir.path().join("mail.db")).unwrap();
@@ -182,7 +182,7 @@ mod tests {
                 let changes: Vec<Change> = [("a", 1), ("b", 2), ("c", 3)]
                     .into_iter()
                     .map(|(id, at)| Change::Upsert {
-                        meta: Box::new(meta(id, "t", "ann@example.com", "Kites", at)),
+                        meta: Box::new(meta(id, "t", at, &[])),
                         generation: 1,
                     })
                     .collect();
@@ -301,9 +301,9 @@ mod tests {
 
     #[test]
     fn mail_in_the_conversation_on_screen_is_not_announced() {
-        use crate::assistant::run::fake::meta;
+        use mailrs_sync::fake::meta;
 
-        let m = meta("a", "t1", "ann@example.com", "Kites", 1);
+        let m = meta("a", "t1", 1, &[]);
         assert!(in_view(&m, Some(&Target::thread(1, "t1"))));
         assert!(!in_view(&m, None), "no conversation is open");
         assert!(

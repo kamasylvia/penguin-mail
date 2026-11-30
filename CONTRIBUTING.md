@@ -138,7 +138,6 @@ sync/     one sync loop per account: bootstrap, history replay, backfill,
           mail actions, mailbox listing, and each account's Gmail settings
 pgp/      OpenPGP mail through the person's own gpg
 smime/    S/MIME mail through their gpgsm
-ai/       model providers, tool calls, the Claude Code bridge
 cli/      penguin-mail-cli
 app/      the GTK 4 and libadwaita app, with the calendar view in
           app/src/ui/calendar/
@@ -146,10 +145,9 @@ app/      the GTK 4 and libadwaita app, with the calendar view in
 
 Windows and dialogs stay thin. Archiving, flagging, listing a mailbox and
 changing an automatic reply each live in one module in `sync`, which the
-window and the assistant both call, so the two cannot drift apart. Those
-modules take an account lookup and the store, so their tests run against an
-in-memory database and a fake Gmail with no window on screen. The terms the
-code uses are defined in [CONTEXT.md](CONTEXT.md), and
+window calls. Those modules take an account lookup and the store, so their
+tests run against an in-memory database and a fake Gmail with no window on
+screen. The terms the code uses are defined in [CONTEXT.md](CONTEXT.md), and
 [AGENTS.md](AGENTS.md) has the conventions and the testing traps.
 
 Sync follows Gmail's history API, polling every 30 seconds per account, so a

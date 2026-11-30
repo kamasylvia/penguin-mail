@@ -2,8 +2,8 @@
 //! label in each account, and an account without one needs a new label in
 //! Gmail before its mail can carry the name. The person decides whether
 //! that happens, once for the whole change. This module works out what the
-//! question covers and which mail a "no" still labels; the window and the
-//! assistant each put the question their own way and then run
+//! question covers and which mail a "no" still labels; each caller puts
+//! the question its own way and then runs
 //! `MailAction::Label`.
 
 use std::collections::{BTreeMap, BTreeSet};

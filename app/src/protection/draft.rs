@@ -135,8 +135,8 @@ pub async fn sealed(
 /// Saves `draft` into Gmail's Drafts and gives back where Gmail keeps it.
 /// With `secret`, the body goes in encrypted to the writer, trying
 /// `standard` first, as [`sealed`] says; otherwise it goes in readable.
-/// The composer's Save Draft and the assistant's edit of a draft both come
-/// through here. The error is what to tell the writer.
+/// The composer's Save Draft comes through here. The error is what to tell
+/// the writer.
 pub async fn save(
     core: &Core,
     draft: &Draft,

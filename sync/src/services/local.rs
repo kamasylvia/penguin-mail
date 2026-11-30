@@ -1,6 +1,6 @@
 //! Rules kept on this computer, for an account whose server runs none.
-//! The rules service answers the Rules dialog, Block Sender and the
-//! assistant from the store; `crate::rules::RulesEngine` runs them.
+//! The rules service answers the Rules dialog and Block Sender from the
+//! store; `crate::rules::RulesEngine` runs them.
 
 use mailrs_domain::translate::gettext;
 use mailrs_domain::{AccountId, Filter, MailSet, RemoteMailbox};

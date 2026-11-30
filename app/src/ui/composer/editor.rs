@@ -2092,8 +2092,8 @@ pub(super) mod checks {
     }
 
     fn a_markdown_draft_opens_styled() {
-        // What the assistant and a template hand over: Markdown, which a
-        // rich body shows styled.
+        // What a template hands over: Markdown, which a rich body shows
+        // styled.
         let (_view, editor) = opened("Hi,\n\n## Agenda\n\n1. **Budget**\n2. [Plan](https://e.com)");
         assert!(!editor.markdown_left());
         assert_eq!(

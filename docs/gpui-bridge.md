@@ -22,7 +22,7 @@ GTK owns the GTK main loop and `Rc<Core>`. GPUI owns its UI thread and GPUI enti
 
 ## Commands
 
-A command is one async call a window makes and awaits. The bridge exposes the same calls both windows need. Read-only first. Writes follow the same shape through `MailActions` and `AccountSettings`, so the assistant, the GTK window, and the GPUI window cannot drift apart.
+A command is one async call a window makes and awaits. The bridge exposes the same calls both windows need. Read-only first. Writes follow the same shape through `MailActions` and `AccountSettings`, so the GTK window and the GPUI window cannot drift apart.
 
 Read commands:
 

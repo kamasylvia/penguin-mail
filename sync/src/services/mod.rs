@@ -941,8 +941,8 @@ impl Withheld {
 
 /// What one account can do, read once from its services: the mail
 /// capabilities the window shows or hides something for, and which of the
-/// optional services it has. The window and the assistant read this, not
-/// the services themselves.
+/// optional services it has. The window reads this, not the services
+/// themselves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Offers {
     /// Mail can sit in several mailboxes; otherwise it moves between

@@ -1,7 +1,7 @@
-//! The page an open thread draws, and the words a translation reads off it.
+//! The page an open thread draws.
 //!
 //! Four decisions live here rather than in the view: which body each
-//! message shows (its translation, the body that arrived, a line saying it
+//! message shows (the body that arrived, a line saying it
 //! is loading, or why it failed), the cleaned HTML kept for each body,
 //! which message counts as the one being read, and whether a change needs
 //! the whole page loaded again or only some of its articles replaced. The
@@ -34,7 +34,6 @@ use super::{OpenThread, inline};
 use crate::quoted;
 use crate::render::{self, BodyState, Face, Head, MessageView, Receipt, Sanitized, TAIL, Theme};
 use crate::sanitize::sanitize_html;
-use crate::translation::{Body, Prose};
 
 /// A message body after cleaning, with the body and the version of its
 /// pictures it was made from, and what three scans of the cleaned HTML
@@ -45,7 +44,7 @@ pub struct Cleaned {
     /// The body this was cleaned from. A copy counts only while the thread
     /// holds that same body: opening an encrypted message puts a new one
     /// under the same id, and the reader must not go on looking at the
-    /// cleaned ciphertext. A translation's words come from no body.
+    /// cleaned ciphertext.
     of: Option<Arc<MessageBody>>,
     /// The version of the message's pictures its addresses point at.
     version: u32,
@@ -177,7 +176,6 @@ impl Dirty {
     fn of(&self) -> Option<Arc<MessageBody>> {
         match &self.source {
             Source::Body(body) => Some(Arc::clone(body)),
-            Source::Words(_) => None,
         }
     }
 }
@@ -186,8 +184,6 @@ impl Dirty {
 enum Source {
     /// A body as it arrived, shared with the thread rather than copied.
     Body(Arc<MessageBody>),
-    /// HTML made here, such as a translation.
-    Words(String),
 }
 
 impl ToClean {
@@ -211,17 +207,6 @@ impl ToClean {
         )
     }
 
-    /// HTML made for one message, such as the words a model translated,
-    /// with the start of the addresses of the pictures it names.
-    pub fn words(message_id: String, html: String, pictures: String) -> ToClean {
-        ToClean(vec![Dirty {
-            message_id,
-            source: Source::Words(html),
-            version: 0,
-            pictures,
-        }])
-    }
-
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
@@ -240,7 +225,6 @@ impl ToClean {
                         let html = html_of(&body).unwrap_or_default().to_string();
                         clean(&html, &dirty.pictures, Some(body), dirty.version)
                     }
-                    Source::Words(html) => clean(&html, &dirty.pictures, None, dirty.version),
                 }));
                 let cleaned = made.unwrap_or_else(|_| {
                     tracing::warn!(message = %dirty.message_id, "the sanitizer failed on a message body");
@@ -539,20 +523,13 @@ impl OpenThread {
         }
     }
 
-    /// The body the page draws for a message. A message showing its
-    /// translation draws the translated body and the translated HTML; what
-    /// arrived stays where it was, for the way back. An HTML body with no
+    /// The body the page draws for a message. An HTML body with no
     /// cleaned copy yet is still loading.
     fn showing(&self, id: &str) -> Showing<'_> {
-        let translated = self
-            .translations
-            .get(id)
-            .filter(|translation| translation.shown);
-        let (body, cleaned) = match (translated, self.bodies.get(id)) {
-            (Some(translation), _) => (&translation.body, translation.clean.as_ref()),
-            (None, None) => return Showing::Loading,
-            (None, Some(Err(reason))) => return Showing::Failed(reason),
-            (None, Some(Ok(body))) => (body, self.cleaned_of(id)),
+        let (body, cleaned) = match self.bodies.get(id) {
+            None => return Showing::Loading,
+            Some(Err(reason)) => return Showing::Failed(reason),
+            Some(Ok(body)) => (body, self.cleaned_of(id)),
         };
         if cleaned.is_some_and(Cleaned::is_failed) {
             // Its text part, when it has one, in place of the HTML.
@@ -593,22 +570,6 @@ impl OpenThread {
             receipt: self.receipt_view(meta),
             read_by: self.read_by(&meta.id),
         }
-    }
-
-    /// The message a translation applies to, with the prose the page
-    /// draws for it: the newest open message whose body has arrived. The
-    /// HTML is the cleaned copy, so the words come out of the markup the
-    /// reader is looking at.
-    pub fn prose(&self) -> Option<(String, Prose)> {
-        let meta = self.messages.iter().rev().find(|meta| {
-            self.expanded.contains(&meta.id) && self.bodies.get(&meta.id).is_some_and(Result::is_ok)
-        })?;
-        let body = self.bodies.get(&meta.id)?.as_ref().ok()?;
-        let prose = match self.cleaned_of(&meta.id).filter(|cleaned| !cleaned.failed) {
-            Some(cleaned) => Prose::read(Body::Html(&cleaned.html)),
-            None => Prose::read(Body::Text(body.text.as_deref().unwrap_or(""))),
-        };
-        Some((meta.id.clone(), prose))
     }
 
     /// Whether a body the page drew loads anything from the web.
@@ -818,7 +779,6 @@ mod tests {
             dark: false,
             accent: "#3584e4".to_string(),
             accent_text: "#1a5fb4".to_string(),
-            summarize: false,
             colors: None,
             font: String::new(),
         }
@@ -1047,18 +1007,6 @@ mod tests {
         assert!(patch[0].html.contains("class=\"event-slot\""));
         open.take_invitation_place(None);
         assert_eq!(patched(open.page(&theme())), ["m2"]);
-    }
-
-    #[test]
-    fn offering_summarize_loads_the_page_whole() {
-        let mut open = thread("<p>Kites</p>");
-        open.page(&theme());
-        let offered = Theme {
-            summarize: true,
-            colors: None,
-            ..theme()
-        };
-        assert!(whole(open.page(&offered)).contains("mailrs:summarize"));
     }
 
     #[test]
@@ -1429,7 +1377,6 @@ mod measure {
             dark: false,
             accent: "#3584e4".to_string(),
             accent_text: "#1a5fb4".to_string(),
-            summarize: false,
             colors: None,
             font: String::new(),
         };

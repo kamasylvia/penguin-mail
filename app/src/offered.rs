@@ -1,5 +1,5 @@
-//! What the window and the assistant offer for each account, read from
-//! the account's services, and the words for what an account lacks.
+//! What the window offers for each account, read from the account's
+//! services, and the words for what an account lacks.
 
 use mailrs_domain::translate::{fill, fill_plural, gettext, with_reason};
 use mailrs_domain::{Account, AccountId, Category, MailRoute, Provider, RemoveSetting};

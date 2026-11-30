@@ -3,7 +3,7 @@ set -eu
 APPDIR=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)
 export APPDIR
 # An explicit loader keeps the bundle's library search path out of the
-# environment inherited by GnuPG, browsers and assistant commands.
+# environment inherited by GnuPG and browsers.
 command="$APPDIR/usr/bin/penguin-mail"
 preload='$ORIGIN/../lib/penguin-mail/appimage-runtime.so'
 case "${1:-}" in

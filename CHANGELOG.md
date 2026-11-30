@@ -45,6 +45,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - An IMAP account counts unread mail only in the folders it shows, which takes far fewer trips to a server with hundreds of folders.
 - An account with hundreds of folders uses far less memory: on one with 800 folders, about 230 MB less.
 
+- The built-in AI assistant, translation and model settings are gone. Connect an external agent through the `penguin-mail-mcp` server instead; see the README for the migration note. Old AI settings in `settings.toml` are ignored.
+
 ### Fixed
 
 - On IMAP accounts, a check for new mail no longer skips a message for good when the app was also reading or changing mail on that account at the time, which left the Inbox badge counting unread mail the list did not show.

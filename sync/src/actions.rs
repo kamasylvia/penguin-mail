@@ -1,6 +1,6 @@
-//! Mail actions: the changes a person or the assistant makes to mail, such as
-//! archiving, flagging in a colour, or setting a reminder. The window and the
-//! assistant both call this module, so the two cannot drift apart. It keeps
+//! Mail actions: the changes a person makes to mail, such as
+//! archiving, flagging in a colour, or setting a reminder. Every caller
+//! goes through this module, so none drift apart. It keeps
 //! the undo stack and reports what happened instead of showing anything.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};

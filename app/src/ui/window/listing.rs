@@ -661,10 +661,9 @@ impl ListingRun {
 
     /// Lists the first page of a search under `ticket`: the stored mail
     /// first, then, when the search reaches them, the servers' answer in
-    /// its place. A search the field did not run, such as one the
-    /// assistant opened, reaches the servers. With no stored rows to show,
-    /// `spinner` puts the spinner up while the servers answer; a refresh
-    /// leaves the rows on screen instead.
+    /// its place. With no stored rows to show, `spinner` puts the spinner
+    /// up while the servers answer; a refresh leaves the rows on screen
+    /// instead.
     fn search_first_page(
         self: &Rc<Self>,
         ticket: Ticket,

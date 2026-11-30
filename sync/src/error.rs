@@ -282,8 +282,7 @@ mod tests {
     }
 
     /// Google turning an API off in the Cloud project is a kind of its own,
-    /// so the window and the assistant can explain it without reaching
-    /// into Gmail's error type.
+    /// so the window can explain it without reaching into Gmail's error type.
     #[test]
     fn a_switched_off_api_is_a_kind_every_provider_can_give() {
         let err = BackendError::from(GmailError::ApiDisabled {

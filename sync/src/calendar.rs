@@ -1,6 +1,6 @@
 //! What is on an account's calendars, when the user is free, and the
-//! events the assistant makes, moves and deletes, for the assistant and
-//! for anything else that reads a calendar without a window of its own.
+//! events made, moved and deleted here, for anything else that reads a
+//! calendar without a window of its own.
 //!
 //! Every read comes from the local copy: no network call, no quota
 //! spent, every calendar named. A read before the copy has read the
@@ -313,9 +313,8 @@ impl<A: Accounts> Calendar<A> {
     }
 
     /// What the window would ask before changing event `id` by `edit`, or
-    /// deleting it when `edit` is `None`, for the assistant to say in its
-    /// confirmation who hears of it. Read from the copy as it stands, with
-    /// no wait for a first read.
+    /// deleting it when `edit` is `None`, so the confirmation can say who
+    /// hears of it. Read from the copy as it stands, with no wait for a first read.
     pub async fn question(
         &self,
         account_id: AccountId,
@@ -329,9 +328,9 @@ impl<A: Accounts> Calendar<A> {
         ))
     }
 
-    /// Writes the assistant's change of event `id` and starts a send. The
-    /// person agreed to the confirmation [`Self::question`] words, so the
-    /// guests hear of it when that says they do.
+    /// Writes the change of event `id` and starts a send. The person agreed
+    /// to the confirmation [`Self::question`] words, so the guests hear of
+    /// it when that says they do.
     async fn write(
         &self,
         account_id: AccountId,
@@ -484,9 +483,8 @@ impl<A: Accounts> Calendar<A> {
     }
 
     /// The neutral event a fresh `create` writes: on `calendar`, or the
-    /// primary calendar when it names none, in that calendar's zone,
-    /// under a new id, always busy, since an event the assistant makes is
-    /// never a placeholder.
+    /// primary calendar when it names none, in that calendar's zone, under
+    /// a new id, always busy, since an event made here is never a placeholder.
     async fn new_event(
         &self,
         account_id: AccountId,
@@ -553,9 +551,9 @@ impl<A: Accounts> Calendar<A> {
     }
 }
 
-/// What an assistant's edit from `before` to `after` changes as the
-/// guests see it. Every field a tool sets is one the guests see, so a
-/// field counts only when its value differs.
+/// What an edit from `before` to `after` changes as the guests see it.
+/// Every field a caller sets is one the guests see, so a field counts only
+/// when its value differs.
 fn seen_by_guests(before: &model::Event, after: &model::Event) -> Edit {
     let moves =
         (before.start, before.end, before.all_day) != (after.start, after.end, after.all_day);

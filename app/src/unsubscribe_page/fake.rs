@@ -2,14 +2,13 @@
 //! for whatever a submission leads to, and a log of what was submitted.
 //!
 //! It is the second adapter behind [`Browser`], and the one the rules
-//! and the run are tested through. The assistant's own tests reach for
-//! it too, so what it records is what a test asserts on: nothing may be
-//! submitted before the person says yes.
+//! and the run are tested through. What it records is what a test
+//! asserts on: nothing may be submitted before the person says yes.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 
-use super::{Adviser, Answer, Browser, PageError, PageForm, Plan};
+use super::{Answer, Browser, PageError, PageForm, Plan};
 
 pub struct FakeBrowser {
     /// The page each address loads.
@@ -95,26 +94,3 @@ impl Browser for FakeBrowser {
     }
 }
 
-/// A model that answers the same thing every time, and counts how often
-/// it was asked.
-pub struct FakeAdviser {
-    pub plan: Option<Plan>,
-    pub asked: Cell<usize>,
-}
-
-impl FakeAdviser {
-    pub fn saying(plan: Option<Plan>) -> FakeAdviser {
-        FakeAdviser {
-            plan,
-            asked: Cell::new(0),
-        }
-    }
-}
-
-impl Adviser for FakeAdviser {
-    fn advise(&self, _form: &PageForm, _address: &str) -> Answer<'_, Option<Plan>> {
-        self.asked.set(self.asked.get() + 1);
-        let plan = self.plan.clone();
-        Box::pin(async move { plan })
-    }
-}

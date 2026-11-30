@@ -219,12 +219,8 @@ def main():
          "-row-mt", "1", "-deadline", "good", "-cpu-used", "2", webm],
         check=True,
     )
-    # The assistant's answer, just before the next scene starts, shows
-    # the most of what the app does in one frame.
-    answer = next(
-        (marks[i + 1]["at"] - 2.6 for i, m in enumerate(marks[:-1]) if m["caption"].startswith("An assistant")),
-        marks[len(marks) // 2]["at"],
-    )
+    # Halfway through the tour shows the most of what the app does in one frame.
+    answer = marks[len(marks) // 2]["at"]
     minutes = round((OPENING + length + CLOSING - 2 * FADE) / 60)
     print("wrote", mp4, webm, "and", poster(raw, answer, max(1, minutes)))
 

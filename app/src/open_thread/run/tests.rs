@@ -6,9 +6,9 @@ use mailrs_domain::Target;
 use super::fake::{
     ACCOUNT, ELSEWHERE, FakeWindow, Step, THREAD, body, html_body, ics, invited, loose, loose_with,
     meta, opened_cancellation, opened_invitation, opened_occurrence, opened_publish, personal,
-    portuguese, queued, row, spot, strip, with_inline_picture, with_picture,
+    queued, row, spot, strip, with_inline_picture, with_picture,
 };
-use super::{Card, Event, ReceiptCard, Stale};
+use super::{Event, ReceiptCard, Stale};
 use crate::open_thread::Served;
 use crate::protection::{Mark, Read, Tone};
 
@@ -583,7 +583,7 @@ async fn clashes_for_a_thread_the_reader_left_go_nowhere() {
 }
 
 #[tokio::test]
-async fn a_decrypted_body_reads_the_invitation_and_the_language_again() {
+async fn a_decrypted_body_reads_the_invitation_again() {
     let window = FakeWindow::new();
     window.run().open(row(THREAD)).await;
     window.with(|screen| screen.steps.clear());
@@ -592,7 +592,6 @@ async fn a_decrypted_body_reads_the_invitation_and_the_language_again() {
         .engine_answered(target(None), "m1".to_string(), opened(invited()))
         .await;
     let steps = window.steps();
-    assert!(steps.contains(&Step::Card));
     assert!(steps.contains(&Step::OpenInvitation));
     // The claim is made; asking the engine again would do nothing.
     assert!(!steps.contains(&Step::Engines));
@@ -713,181 +712,10 @@ async fn a_flag_colour_read_for_a_thread_the_reader_left_goes_nowhere() {
     assert!(!window.took(Step::SetFlag));
 }
 
-#[tokio::test]
-async fn a_message_in_another_language_gets_the_offer() {
-    let window = FakeWindow::with_body(portuguese());
-    window.run().open(row(THREAD)).await;
-    let last = window.0.borrow().cards.last().cloned();
-    assert!(
-        matches!(last, Some(Card::Offered { from: Some(from), .. }) if from.code == "pt"),
-        "{last:?}"
-    );
-}
-
-/// Ann writes a paragraph in Portuguese, then a short answer with no
-/// words the counting knows.
-fn short_answer_after_portuguese(writer: &str) -> std::rc::Rc<FakeWindow> {
-    let window = FakeWindow::new();
-    let mut second = meta("m2", true);
-    if let Some(from) = second.from.as_mut() {
-        from.email = writer.to_string();
-    }
-    window.with(|screen| {
-        let messages = vec![meta("m1", false), second];
-        screen.messages = messages.clone();
-        if let Some(stored) = screen.stored.get_mut(THREAD) {
-            stored.messages = messages;
-        }
-        screen.gmail.insert("m1".to_string(), portuguese());
-        screen
-            .gmail
-            .insert("m2".to_string(), body("Combinado, até lá."));
-    });
-    window
-}
-
-#[tokio::test]
-async fn a_short_answer_takes_the_language_its_writer_used_before() {
-    let window = short_answer_after_portuguese("ann@example.com");
-    window.run().open(row(THREAD)).await;
-    let last = window.0.borrow().cards.last().cloned();
-    assert!(
-        matches!(last, Some(Card::Offered { from: Some(from), .. }) if from.code == "pt"),
-        "{last:?}"
-    );
-}
-
-#[tokio::test]
-async fn a_short_answer_from_someone_else_borrows_nothing() {
-    let window = short_answer_after_portuguese("bob@example.com");
-    window.run().open(row(THREAD)).await;
-    assert_eq!(window.0.borrow().cards.last(), Some(&Card::Hidden));
-}
-
-#[tokio::test]
-async fn a_language_the_reader_never_translates_gets_no_card() {
-    let window = FakeWindow::with_body(portuguese());
-    window.with(|screen| screen.never = vec!["es".to_string(), "pt".to_string()]);
-    window.run().open(row(THREAD)).await;
-    assert_eq!(window.0.borrow().cards.last(), Some(&Card::Hidden));
-}
-
-#[tokio::test]
-async fn russian_and_czech_can_be_excluded_from_translation() {
-    for (code, text) in [
-        (
-            "ru",
-            "Спасибо за ваше письмо. Мы уже получили все документы и будем рады ответить на ваши вопросы. Если вы хотите, мы можем обсудить это завтра.",
-        ),
-        (
-            "cs",
-            "Děkuji za váš e-mail. Jsme rádi, že jste nám napsali. Prosím, pošlete nám dokumenty, které máme pro vás připravit, a můžeme se na to podívat.",
-        ),
-    ] {
-        let window = FakeWindow::with_body(body(text));
-        window.with(|screen| screen.never = vec![code.to_string()]);
-        window.run().open(row(THREAD)).await;
-        assert_eq!(
-            window.0.borrow().cards.last(),
-            Some(&Card::Hidden),
-            "{code}"
-        );
-        window.with(|screen| screen.never.clear());
-        window.run().offer_translation_again();
-        let last = window.0.borrow().cards.last().cloned();
-        assert!(
-            matches!(last, Some(Card::Offered { from: Some(from), .. }) if from.code == code),
-            "{code}: {last:?}"
-        );
-    }
-}
-
-#[tokio::test]
-async fn taking_a_language_off_the_list_offers_its_card_again() {
-    let window = FakeWindow::with_body(portuguese());
-    window.with(|screen| screen.never = vec!["pt".to_string()]);
-    window.run().open(row(THREAD)).await;
-    window.with(|screen| screen.never.clear());
-    window.run().offer_translation_again();
-    let last = window.0.borrow().cards.last().cloned();
-    assert!(
-        matches!(last, Some(Card::Offered { from: Some(from), .. }) if from.code == "pt"),
-        "{last:?}"
-    );
-}
-
-#[tokio::test]
-async fn a_message_in_the_interface_language_gets_no_card() {
-    let window = FakeWindow::new();
-    window.run().open(row(THREAD)).await;
-    assert_eq!(window.0.borrow().cards.last(), Some(&Card::Hidden));
-}
-
-#[tokio::test]
-async fn translating_puts_the_translation_on_screen_and_turning_takes_it_off() {
-    let window = FakeWindow::with_body(portuguese());
-    window.run().open(row(THREAD)).await;
-    window.run().translate().await;
-    assert!(window.took(Step::Translated));
-    let shown = || window.open(|open| open.translations["m1"].shown);
-    assert_eq!(shown(), Some(true));
-    window.with(|screen| screen.steps.clear());
-    window.run().translate().await;
-    assert_eq!(shown(), Some(false));
-    window.run().translate().await;
-    assert_eq!(shown(), Some(true));
-    // Turning costs no second request.
-    assert_eq!(window.steps(), [Step::Turn, Step::Turn]);
-}
-
-#[tokio::test]
-async fn a_translation_that_failed_says_so_on_the_card_and_in_a_toast() {
-    let window = FakeWindow::with_body(portuguese());
-    window.with(|screen| screen.translation = Err("offline".to_string()));
-    window.run().open(row(THREAD)).await;
-    window.run().translate().await;
-    let screen = window.0.borrow();
-    assert!(matches!(screen.cards.last(), Some(Card::Problem(_))));
-    assert_eq!(screen.toasts.len(), 1);
-}
-
-#[tokio::test]
-async fn a_translation_for_a_thread_the_reader_left_is_only_toasted_when_it_fails() {
-    let window = FakeWindow::with_body(portuguese());
-    window.with(|screen| {
-        screen.translation = Err("offline".to_string());
-        screen.moves_on = Some(Step::Translate);
-    });
-    window.run().open(row(THREAD)).await;
-    window.run().translate().await;
-    let screen = window.0.borrow();
-    assert_eq!(screen.cards.last(), Some(&Card::Working));
-    assert_eq!(screen.toasts.len(), 1);
-}
-
-#[tokio::test]
-async fn a_translation_for_a_thread_the_reader_left_goes_nowhere() {
-    let window = FakeWindow::with_body(portuguese());
-    window.with(|screen| screen.moves_on = Some(Step::Translate));
-    window.run().open(row(THREAD)).await;
-    window.run().translate().await;
-    assert!(!window.took(Step::Translated));
-}
-
-#[tokio::test]
-async fn nowhere_to_send_the_words_is_said_before_anything_goes() {
-    let window = FakeWindow::with_body(portuguese());
-    window.with(|screen| screen.destination = Err("Pick a model first".to_string()));
-    window.run().open(row(THREAD)).await;
-    window.run().translate().await;
-    assert!(!window.took(Step::Translate));
-    assert_eq!(window.0.borrow().toasts, ["Pick a model first"]);
-}
-
 #[test]
 fn an_opened_body_leaves_the_claim_and_the_pictures_alone() {
     let stale = Stale::after(Event::EngineOpened);
-    assert!(stale.translation && stale.invitation);
+    assert!(stale.invitation);
     assert!(!stale.protection && !stale.thumbnails && !stale.unread);
 }
 
@@ -904,13 +732,7 @@ async fn a_queued_message_shows_what_the_outbox_kept_without_asking_gmail() {
     });
     window.run().open(queued_row()).await;
     assert!(window.took(Step::Queued));
-    for step in [
-        Step::Stored,
-        Step::Ensure,
-        Step::Bodies,
-        Step::Engines,
-        Step::Card,
-    ] {
+    for step in [Step::Stored, Step::Ensure, Step::Bodies, Step::Engines] {
         assert!(!window.took(step), "{step:?} was taken");
     }
     let stuck = window.open(|open| open.queued.as_ref().map(|q| q.stuck));
@@ -1048,17 +870,6 @@ async fn an_engine_answer_patches_its_message_alone() {
     assert_eq!(loads(&window), 1);
     assert_eq!(patches(&window)[before..], [["m2"]]);
     assert!(page(&window).contains("The key is under the mat."));
-}
-
-#[tokio::test]
-async fn a_translation_patches_its_message_and_so_does_turning_it() {
-    let window = FakeWindow::with_body(portuguese());
-    window.run().open(row(THREAD)).await;
-    let before = patches(&window).len();
-    window.run().translate().await;
-    window.run().translate().await;
-    assert_eq!(loads(&window), 1);
-    assert_eq!(patches(&window)[before..], [["m1"], ["m1"]]);
 }
 
 /// The text goes on screen first. The pictures it names by `cid:` come
@@ -1254,49 +1065,6 @@ async fn a_body_that_fails_to_clean_ends_in_the_fallback_not_in_loading() {
 
 /// A model's HTML is mail like any other: cleaned through the port.
 #[tokio::test]
-async fn a_translated_html_message_is_cleaned_through_the_port() {
-    let window = FakeWindow::with_body(html_body(
-        "<p>Olá Ana, a reunião de amanhã fica para as dez horas. Não te esqueças de \
-         trazer os documentos que eu te pedi, para podermos ver tudo com calma \
-         antes de falar com o banco. Um abraço e até amanhã.</p>",
-    ));
-    window.run().open(row(THREAD)).await;
-    let before = window.0.borrow().cleaners.len();
-    window.run().translate().await;
-    assert_eq!(window.0.borrow().cleaners.len(), before + 1);
-    assert!(cleaned_away(&window));
-    assert!(page(&window).contains("Hello Ana"), "{}", page(&window));
-}
-
-#[tokio::test]
-async fn a_shown_translation_is_what_the_page_draws() {
-    let window = FakeWindow::with_body(portuguese());
-    window.run().open(row(THREAD)).await;
-    assert!(page(&window).contains("Olá Ana"));
-    window.run().translate().await;
-    assert!(page(&window).contains("Hello Ana"), "{}", page(&window));
-    assert!(!page(&window).contains("Olá Ana"));
-    // Turning back draws what arrived.
-    window.run().translate().await;
-    assert!(page(&window).contains("Olá Ana"));
-}
-
-#[tokio::test]
-async fn the_words_of_an_html_message_come_from_its_cleaned_body() {
-    let window = FakeWindow::with_body(html_body(
-        "<p>Olá Ana, a reunião de amanhã fica para as dez horas. Não te esqueças de \
-         trazer os documentos que eu te pedi, para podermos ver tudo com calma \
-         antes de falar com o banco. Um abraço e até amanhã.</p>",
-    ));
-    window.run().open(row(THREAD)).await;
-    let last = window.0.borrow().cards.last().cloned();
-    assert!(
-        matches!(last, Some(Card::Offered { from: Some(from), .. }) if from.code == "pt"),
-        "{last:?}"
-    );
-}
-
-#[tokio::test]
 async fn a_synced_calendar_draws_the_hours_around_the_invitation() {
     let window = FakeWindow::with_body(invited());
     window.with(|screen| screen.strip = Ok(Some(strip())));
@@ -1372,85 +1140,6 @@ async fn hours_for_a_thread_the_reader_left_go_nowhere() {
     window.run().open(row(THREAD)).await;
     assert!(window.took(Step::Strip));
     assert!(!window.took(Step::StripKnown));
-}
-
-#[tokio::test]
-async fn ai_language_changes_translation_without_changing_the_interface() {
-    for language in ["Russian", "Czech", "Slovak"] {
-        let window = FakeWindow::with_body(body(
-            "Please read the attached document and let us know if you have any questions. We will send you the details tomorrow. Thank you for your help.",
-        ));
-        window.with(|screen| screen.language = Some(language.into()));
-        window.run().open(row(THREAD)).await;
-        assert!(matches!(
-            window.0.borrow().cards.last(),
-            Some(Card::Offered { .. })
-        ));
-        window.run().translate().await;
-        assert_eq!(window.0.borrow().requested_languages, [language]);
-        assert_eq!(
-            window.open(|open| open.translations["m1"].into.clone()),
-            Some(language.into())
-        );
-    }
-}
-
-#[tokio::test]
-async fn changing_the_ai_language_discards_only_old_translations() {
-    let window = FakeWindow::with_body(portuguese());
-    window.run().open(row(THREAD)).await;
-    window.run().translate().await;
-    window.run().offer_translation_again();
-    assert_eq!(window.open(|open| open.translations.len()), Some(1));
-    window.with(|screen| screen.language = Some("Czech".into()));
-    window.run().offer_translation_again();
-    assert_eq!(window.open(|open| open.translations.len()), Some(0));
-    assert!(page(&window).contains("Olá Ana"));
-    assert!(!page(&window).contains("Hello Ana"));
-    assert!(matches!(
-        window.0.borrow().cards.last(),
-        Some(Card::Offered { .. })
-    ));
-    window.run().translate().await;
-    assert_eq!(window.0.borrow().requested_languages, ["English", "Czech"]);
-}
-
-#[tokio::test]
-async fn changing_language_during_translation_discards_the_old_answer_and_error() {
-    for reply in [
-        Ok(vec![Some("Old translation".into())]),
-        Err("offline".into()),
-    ] {
-        let window = FakeWindow::with_body(portuguese());
-        window.with(|screen| {
-            screen.languages_during_translation = vec!["Russian".into()];
-            screen.translation = reply;
-        });
-        window.run().open(row(THREAD)).await;
-        window.run().translate().await;
-        assert!(!window.took(Step::Translated));
-        assert!(window.0.borrow().toasts.is_empty());
-        assert_eq!(window.open(|open| open.translations.len()), Some(0));
-    }
-}
-
-#[tokio::test]
-async fn returning_to_the_original_language_drops_the_in_flight_answer_and_error() {
-    for reply in [
-        Ok(vec![Some("Old translation".into())]),
-        Err("offline".into()),
-    ] {
-        let window = FakeWindow::with_body(portuguese());
-        window.with(|screen| {
-            screen.languages_during_translation = vec!["Czech".into(), "English".into()];
-            screen.translation = reply;
-        });
-        window.run().open(row(THREAD)).await;
-        window.run().translate().await;
-        assert!(!window.took(Step::Translated));
-        assert!(window.0.borrow().toasts.is_empty());
-        assert_eq!(window.open(|open| open.translations.len()), Some(0));
-    }
 }
 
 /// Ann's message, asking for a read receipt at her own address.
@@ -1789,7 +1478,7 @@ async fn a_loose_message_shows_from_its_bytes_without_asking_the_store_or_gmail(
     window.run().open_loose(loose()).await;
     // Cleaning happens before Show, as `open` does it, so there is no
     // Cleaned step.
-    for step in [Step::Clean, Step::Show, Step::Card, Step::Engines] {
+    for step in [Step::Clean, Step::Show, Step::Engines] {
         assert!(window.took(step), "{step:?} not taken");
     }
     for step in [

@@ -153,11 +153,6 @@ impl RuleForm {
         (form, unshown)
     }
 
-    /// The Gmail filter the form describes, or what is missing.
-    pub fn filter(&self) -> Result<Filter, &'static str> {
-        self.filter_keeping(&Unshown::default())
-    }
-
     /// The filter the form describes with `unshown` put back, or what is
     /// missing. A rule that says which mail through its size alone
     /// counts, though the form shows no field for it.
@@ -362,19 +357,19 @@ mod tests {
             label: Some("Label_7".into()),
             ..RuleForm::default()
         };
-        let filter = form.filter().unwrap();
+        let filter = form.filter_keeping(&Unshown::default()).unwrap();
         assert_eq!(filter.criteria.from.as_deref(), Some("news@example.com"));
         assert_eq!(filter.action.add, [MailSet::Mailbox("Label_7".into())]);
         assert_eq!(
             filter.action.remove,
             [MailSet::Role(Role::Inbox), MailSet::Unseen]
         );
-        assert!(RuleForm::default().filter().is_err());
+        assert!(RuleForm::default().filter_keeping(&Unshown::default()).is_err());
         let no_action = RuleForm {
             subject: "x".into(),
             ..RuleForm::default()
         };
-        assert_eq!(no_action.filter(), Err("Choose what the rule does"));
+        assert_eq!(no_action.filter_keeping(&Unshown::default()), Err("Choose what the rule does"));
     }
 
     #[test]
@@ -387,7 +382,7 @@ mod tests {
             star: true,
             ..RuleForm::default()
         }
-        .filter()
+        .filter_keeping(&Unshown::default())
         .unwrap();
         assert_eq!(
             describe_criteria(&filter.criteria),
@@ -422,7 +417,7 @@ mod tests {
             never_spam: true,
             ..RuleForm::default()
         };
-        let filter = form.filter().unwrap();
+        let filter = form.filter_keeping(&Unshown::default()).unwrap();
         let (read, unshown) = RuleForm::read(&filter, offered);
         assert_eq!(read, form);
         assert!(unshown.is_empty(), "{unshown:?}");
@@ -523,7 +518,7 @@ mod tests {
         filter.criteria.from = None;
         let (form, unshown) = RuleForm::read(&filter, offered);
         assert!(form.filter_keeping(&unshown).is_ok());
-        assert_eq!(form.filter(), Err("Say which mail the rule is for"));
+        assert_eq!(form.filter_keeping(&Unshown::default()), Err("Say which mail the rule is for"));
     }
 
     #[test]

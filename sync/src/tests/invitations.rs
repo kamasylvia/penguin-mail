@@ -1730,9 +1730,9 @@ async fn a_published_file_reports_no_change_when_it_comes_again() {
 }
 
 /// ADR 0001: a change queued here goes out right after the edit that
-/// queued it, not on the next tick. The assistant's answer is one.
+/// queued it, not on the next tick. An answer given here is one such change.
 #[tokio::test]
-async fn an_answer_from_the_assistant_reaches_the_calendar_without_a_tick() {
+async fn an_answer_from_another_caller_reaches_the_calendar_without_a_tick() {
     let h = harness().await;
     design_review_on_calendar(&h, &[]).await;
     h.fake.with(|s| {

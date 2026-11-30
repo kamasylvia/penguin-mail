@@ -66,7 +66,7 @@ impl Category {
         Category::Other,
     ];
 
-    /// The name that actions and the assistant's tools pass around.
+    /// The name that actions pass around.
     pub fn key(self) -> &'static str {
         match self {
             Category::All => "all",

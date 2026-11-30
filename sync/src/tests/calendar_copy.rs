@@ -2079,8 +2079,8 @@ async fn recovering_holds_a_second_time_queues_nothing_more() {
 }
 
 /// The view polls `still_waiting` while its toast is up, to close it
-/// without an Undo that would do nothing once an assistant edit, made
-/// through `apply`, commits the change waiting before it.
+/// without an Undo that would do nothing once an edit made through
+/// `apply` commits the change waiting before it.
 #[tokio::test]
 async fn still_waiting_says_no_once_an_apply_commits_the_change_before_it() {
     let h = harness().await;
@@ -2101,7 +2101,7 @@ async fn still_waiting_says_no_once_an_apply_commits_the_change_before_it() {
         .unwrap(),
     );
     assert!(copy.still_waiting(&removed));
-    // The assistant's own edit, elsewhere, made through `apply`.
+    // Another edit, elsewhere, made through `apply`.
     held(
         copy.apply(h.account_id, vec![Step::Save(event("primary", "b"))])
             .await

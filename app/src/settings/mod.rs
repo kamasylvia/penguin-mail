@@ -6,18 +6,17 @@ use std::path::{Path, PathBuf};
 
 use mailrs_domain::Category;
 use mailrs_domain::calendar::week::WeekStart;
-use mailrs_domain::translate::{fill_plural, gettext, pgettext};
+use mailrs_domain::translate::{fill_plural, gettext};
 use serde::{Deserialize, Serialize};
 
 mod accounts;
 mod change;
 mod file;
-pub mod mcp;
 mod sidebar;
 mod signatures;
 
 pub use accounts::{AccountChoice, AccountDefaults, AccountUse, accounts_for, preferred_calendar};
-pub use change::{AiChange, Change, Effect, Effects, Setting};
+pub use change::{Change, Effect, Effects};
 pub use file::{Opened, Saver};
 pub(crate) use sidebar::reorder_siblings;
 pub use sidebar::{FavoriteMailbox, SidebarLayout};
@@ -79,9 +78,6 @@ pub struct Settings {
     /// Put up a notification before calendar events, at the times each
     /// event or its calendar sets.
     pub event_reminders: bool,
-    /// Languages, by code such as `pt`, whose messages get no translation
-    /// card: the person reads them as they are.
-    pub never_translate: Vec<String>,
     pub smart_mailboxes: Vec<mailrs_domain::SmartMailbox>,
     /// Account addresses in sidebar order; accounts not listed follow.
     pub account_order: Vec<String>,
@@ -89,21 +85,6 @@ pub struct Settings {
     pub account_colors: BTreeMap<String, usize>,
     /// A name shown instead of the address in the sidebar.
     pub account_names: BTreeMap<String, String>,
-    /// MCP servers whose tools the assistant may use, in the order the AI
-    /// page lists them.
-    pub mcp_servers: Vec<mcp::McpServer>,
-    pub ai: AiSettings,
-    /// Open the assistant's thinking and tool rows as they appear, rather
-    /// than folded to one line each.
-    pub assistant_details_expanded: bool,
-    /// Tools from outside sources the person answered Always Allow for, as
-    /// `source/tool`, such as `mcp:github/github__list_issues`. A skill's
-    /// command is kept whole, as `shell:skill/command`.
-    #[serde(deserialize_with = "allowed_tools")]
-    pub assistant_allowed_tools: Vec<String>,
-    /// What the person turned on for each skill, keyed by skill id such as
-    /// `claude-code/pdf`. A skill with no entry is off.
-    pub assistant_skills: BTreeMap<String, SkillSettings>,
     /// Plus addresses made with Hide My Email, oldest first.
     pub hidden_addresses: Vec<mailrs_sync::hidden::HiddenAddress>,
     /// Split inboxes into Primary, Updates, Promotions, and Social, from
@@ -166,8 +147,7 @@ pub struct Settings {
     pub show_declined_events: bool,
     /// The hours meetings usually run in, and the days they run on: the
     /// Day and Week grid shades what falls outside them, Month shades a
-    /// day that is not one of them, and the assistant's free-time tool
-    /// defaults to them. Defaults to 09:00 to 18:00, Monday to Friday.
+    /// day that is not one of them. Defaults to 09:00 to 18:00, Monday to Friday.
     pub working_hours: mailrs_domain::calendar::hours::WorkingHours,
     /// Which day the Week grid, the Month grid and the mini month start
     /// on: the locale's own first weekday, or a fixed weekday. Defaults
@@ -192,319 +172,14 @@ pub struct Settings {
     pub contact_accounts: Vec<String>,
 }
 
-/// One skill's switches on the AI page. Both start off: a skill is text
-/// the model follows, and scripts reaching the internet is a second choice
-/// on top of that.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct SkillSettings {
-    pub enabled: bool,
-    /// Lets this skill's commands reach the network from the sandbox.
-    pub allow_network: bool,
-}
 
-/// A connection: where a model runs. `Off` is no connection, which turns a
-/// feature off.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum AiProvider {
-    Off,
-    /// A local or self-hosted server with OpenAI's API: LM Studio, Ollama,
-    /// Unsloth, llama.cpp, vLLM, or OpenAI itself.
-    Local,
-    Anthropic,
-    /// The user's Claude subscription, through Claude Code.
-    ClaudeCode,
-}
 
-impl Choice for AiProvider {
-    const ALL: &'static [Self] = &[
-        AiProvider::Off,
-        AiProvider::Local,
-        AiProvider::Anthropic,
-        AiProvider::ClaudeCode,
-    ];
-    fn label(self) -> String {
-        match self {
-            AiProvider::Off => gettext("Off"),
-            AiProvider::Local => gettext("Local Server"),
-            AiProvider::Anthropic => gettext("Anthropic API"),
-            AiProvider::ClaudeCode => gettext("Claude Subscription"),
-        }
-    }
-}
 
-/// Something in the app that sends words to a model. Each one has a row
-/// under Used For on the AI page, and each can run on a model of its own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Feature {
-    Assistant,
-    Translation,
-    Unsubscribe,
-}
 
-impl Feature {
-    /// In the order the AI page lists them.
-    pub const ALL: [Feature; 3] = [
-        Feature::Assistant,
-        Feature::Translation,
-        Feature::Unsubscribe,
-    ];
 
-    pub fn label(self) -> String {
-        match self {
-            Feature::Assistant => gettext("Assistant"),
-            Feature::Translation => gettext("Translation"),
-            // The assistant's running label says "Unsubscribing" too, and
-            // means the act rather than the feature, which Portuguese
-            // words differently.
-            Feature::Unsubscribe => pgettext("ai feature", "Unsubscribing"),
-        }
-    }
 
-    pub fn description(self) -> String {
-        match self {
-            Feature::Assistant => gettext("Answers questions and acts on your mail"),
-            Feature::Translation => gettext("Translates a message when you ask"),
-            Feature::Unsubscribe => {
-                gettext("Reads a newsletter's unsubscribe page when the rules cannot")
-            }
-        }
-    }
 
-    /// What this feature's row offers, in order. `SameAsAssistant` comes
-    /// first for every feature but the assistant, which has no one else to
-    /// follow. The model in each `Use::Model` is left empty: the row fills
-    /// it in.
-    pub fn choices(self) -> Vec<Use> {
-        let follow = (self != Feature::Assistant).then_some(Use::SameAsAssistant);
-        follow
-            .into_iter()
-            .chain(AiProvider::ALL.iter().map(|&connection| Use::Model {
-                connection,
-                model: String::new(),
-            }))
-            .collect()
-    }
-}
 
-/// Which model a feature uses.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "kebab-case")]
-pub enum Use {
-    /// Whatever the assistant uses, including nothing when it is off.
-    SameAsAssistant,
-    /// A model on one connection. `AiProvider::Off` turns the feature off.
-    Model {
-        connection: AiProvider,
-        model: String,
-    },
-}
-
-impl Use {
-    /// The label a feature's row shows for this choice.
-    pub fn label(&self) -> String {
-        match self {
-            Use::SameAsAssistant => gettext("Same as the Assistant"),
-            Use::Model { connection, .. } => connection.label(),
-        }
-    }
-
-    /// Whether two uses are the same row in the drop-down, whatever model
-    /// each names.
-    pub fn same_choice(&self, other: &Use) -> bool {
-        match (self, other) {
-            (Use::SameAsAssistant, Use::SameAsAssistant) => true,
-            (Use::Model { connection: a, .. }, Use::Model { connection: b, .. }) => a == b,
-            _ => false,
-        }
-    }
-}
-
-/// The AI features' models and how careful the assistant is. API keys live
-/// in the keyring, not here.
-///
-/// The assistant's choice stays in the fields it always had: `provider` and
-/// one model per connection. An old settings file therefore loads with the
-/// assistant where it was and every other feature following it, and a file
-/// written now still reads the same way to an older version. Other features
-/// that pick a model of their own keep it in `uses`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct AiSettings {
-    /// Allow reasoning in assistant requests where the provider supports it.
-    pub assistant_reasoning: bool,
-    /// Allow reasoning in email translation requests independently of chats.
-    pub translation_reasoning: bool,
-    /// Language of answers, summaries and translations. Empty follows the interface.
-    pub language: String,
-    /// Invalidates in-flight translations without persisting a request lifetime.
-    #[serde(skip)]
-    pub language_revision: u64,
-    /// The assistant's connection.
-    pub provider: AiProvider,
-    /// The local server's API address, ending in `/v1`.
-    pub base_url: String,
-    /// The assistant's model on a local server, and the one another feature
-    /// starts from when it moves there.
-    pub local_model: String,
-    /// The same, with Anthropic's API.
-    pub anthropic_model: String,
-    /// The same, as a Claude Code model alias such as `sonnet`; empty uses
-    /// its default.
-    pub claude_model: String,
-    /// The `claude` command; empty finds it automatically.
-    pub claude_command: String,
-    /// Ask before the assistant sends mail or changes Gmail settings.
-    pub confirm_actions: bool,
-    /// Model requests one assistant turn may make before it gives up. Each
-    /// tool call costs a request of its own, so a wide job wants room and a
-    /// model that wanders wants cutting short.
-    pub max_rounds: usize,
-    /// Allow tools in chats started by Summarize or Explain.
-    pub analysis_tools: bool,
-    /// Features other than the assistant that do not follow it. A feature
-    /// missing here uses the assistant's model.
-    pub uses: BTreeMap<Feature, Use>,
-    /// How the assistant searches the web and reads pages.
-    pub web_search: WebSearch,
-    /// The SearXNG server web search asks, such as `http://localhost:8080`.
-    pub searxng_url: String,
-}
-
-/// The fewest model requests one assistant turn may be allowed. Zero would
-/// answer nothing at all, so the assistant always asks the model once.
-pub const MIN_ROUNDS: usize = 1;
-
-/// The most a turn may be allowed, which covers a job that works through a
-/// hundred messages one at a time. Beyond this a model is looping rather
-/// than working, and Stop is the answer.
-pub const MAX_ROUNDS: usize = 100;
-
-impl Default for AiSettings {
-    fn default() -> Self {
-        AiSettings {
-            assistant_reasoning: true,
-            translation_reasoning: false,
-            language: String::new(),
-            language_revision: 0,
-            provider: AiProvider::Off,
-            base_url: "http://localhost:1234/v1".into(),
-            local_model: String::new(),
-            anthropic_model: "claude-opus-5".into(),
-            claude_model: String::new(),
-            claude_command: String::new(),
-            confirm_actions: true,
-            max_rounds: mailrs_ai::DEFAULT_ROUNDS,
-            analysis_tools: false,
-            uses: BTreeMap::new(),
-            web_search: WebSearch::Claude,
-            searxng_url: String::new(),
-        }
-    }
-}
-
-/// How the assistant reaches the web. Claude, through the API or a
-/// subscription, always uses Anthropic's own search once this is on; the
-/// engines are for a local model, which has no search of its own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum WebSearch {
-    /// No web tools for any model.
-    Off,
-    /// Claude searches with Anthropic's tools. A local model can read a
-    /// page it is given but has nothing to search with.
-    Claude,
-    /// A local model searches with the Brave Search API.
-    Brave,
-    /// A local model searches with a SearXNG server.
-    Searxng,
-    /// A local model searches with the Keenable API, which takes a key
-    /// but does not need one.
-    Keenable,
-}
-
-impl Choice for WebSearch {
-    const ALL: &'static [Self] = &[
-        WebSearch::Off,
-        WebSearch::Claude,
-        WebSearch::Brave,
-        WebSearch::Searxng,
-        WebSearch::Keenable,
-    ];
-    fn label(self) -> String {
-        match self {
-            WebSearch::Off => gettext("Off"),
-            WebSearch::Claude => gettext("Claude's own only"),
-            WebSearch::Brave => gettext("Brave Search"),
-            WebSearch::Searxng => gettext("SearXNG"),
-            WebSearch::Keenable => gettext("Keenable"),
-        }
-    }
-}
-
-impl AiSettings {
-    /// The assistant's model on one connection.
-    pub fn model_on(&self, connection: AiProvider) -> &str {
-        match connection {
-            AiProvider::Off => "",
-            AiProvider::Local => &self.local_model,
-            AiProvider::Anthropic => &self.anthropic_model,
-            AiProvider::ClaudeCode => &self.claude_model,
-        }
-    }
-
-    /// What a feature's row shows: the assistant's connection and model,
-    /// or another feature's own choice.
-    pub fn use_for(&self, feature: Feature) -> Use {
-        match feature {
-            Feature::Assistant => Use::Model {
-                connection: self.provider,
-                model: self.model_on(self.provider).to_string(),
-            },
-            _ => self
-                .uses
-                .get(&feature)
-                .cloned()
-                .unwrap_or(Use::SameAsAssistant),
-        }
-    }
-
-    /// The connection and model a feature runs on, following the assistant
-    /// where the feature says to.
-    pub fn resolved(&self, feature: Feature) -> (AiProvider, String) {
-        match self.use_for(feature) {
-            Use::SameAsAssistant => (self.provider, self.model_on(self.provider).to_string()),
-            Use::Model { connection, model } => (connection, model),
-        }
-    }
-
-    /// Chooses a feature's model. The assistant cannot follow itself, so
-    /// `SameAsAssistant` leaves it as it was.
-    pub fn set_use(&mut self, feature: Feature, choice: Use) {
-        match (feature, choice) {
-            (Feature::Assistant, Use::SameAsAssistant) => {}
-            (Feature::Assistant, Use::Model { connection, model }) => {
-                self.provider = connection;
-                match connection {
-                    AiProvider::Off => {}
-                    AiProvider::Local => self.local_model = model,
-                    AiProvider::Anthropic => self.anthropic_model = model,
-                    AiProvider::ClaudeCode => self.claude_model = model,
-                }
-            }
-            // Following the assistant is what a missing entry means, so the
-            // file keeps no line for it.
-            (feature, Use::SameAsAssistant) => {
-                self.uses.remove(&feature);
-            }
-            (feature, choice) => {
-                self.uses.insert(feature, choice);
-            }
-        }
-    }
-}
 
 impl Default for Settings {
     fn default() -> Self {
@@ -529,7 +204,6 @@ impl Default for Settings {
             notification_message_preview: false,
             notification_bold_subject: false,
             notification_preview_length: NotificationPreviewLength::Medium,
-            never_translate: Vec::new(),
             default_account: None,
             account_defaults: AccountDefaults::default(),
             signatures: BTreeMap::new(),
@@ -544,11 +218,6 @@ impl Default for Settings {
             account_order: Vec::new(),
             account_colors: BTreeMap::new(),
             account_names: BTreeMap::new(),
-            mcp_servers: Vec::new(),
-            ai: AiSettings::default(),
-            assistant_details_expanded: false,
-            assistant_allowed_tools: Vec::new(),
-            assistant_skills: BTreeMap::new(),
             hidden_addresses: Vec::new(),
             inbox_categories: true,
             default_category: Category::All,
@@ -1006,14 +675,6 @@ pub fn nearest<T: Copy + Into<i64>>(choices: &[(T, String)], value: T) -> u32 {
 /// A day, in the milliseconds the settings keep times in.
 pub const DAY_MILLIS: i64 = 24 * 60 * 60 * 1000;
 
-/// Reads the Always Allow answers and drops `shell/run_command`. Earlier
-/// versions stored that one key for every command a skill could run, while
-/// the assistant promises to ask about each command.
-fn allowed_tools<'de, D: serde::Deserializer<'de>>(read: D) -> Result<Vec<String>, D::Error> {
-    let mut keys = Vec::<String>::deserialize(read)?;
-    keys.retain(|key| key != "shell/run_command");
-    Ok(keys)
-}
 
 impl Settings {
     /// Whether Penguin Mail reads this account's Google contacts.
@@ -1022,23 +683,47 @@ impl Settings {
         self.contact_accounts.contains(&email)
     }
 
-    /// The switches for one skill, off when the file has no entry for it.
-    pub fn skill(&self, id: &str) -> SkillSettings {
-        self.assistant_skills.get(id).copied().unwrap_or_default()
-    }
 
     /// Reads the file, falling back to defaults when it is missing or
     /// invalid, and leaves the file as it is. The app opens it with
     /// [`Settings::open`] instead, which keeps a broken file safe.
     pub fn load(path: &Path) -> Settings {
         match std::fs::read_to_string(path) {
-            Ok(text) => toml::from_str(&text).unwrap_or_else(|err| {
-                tracing::warn!(path = %path.display(), error = %err, "ignoring unreadable settings");
-                Settings::default()
-            }),
+            Ok(text) => {
+                Self::retired_ai_keys(&text);
+                toml::from_str(&text).unwrap_or_else(|err| {
+                    tracing::warn!(path = %path.display(), error = %err, "ignoring unreadable settings");
+                    Settings::default()
+                })
+            }
             Err(_) => Settings::default(),
         }
     }
+
+/// Logs once when the file still holds the retired AI settings. The
+/// deserializer ignores unknown keys, so old files load; this names why
+/// their AI lines no longer do anything.
+pub(crate) fn retired_ai_keys(text: &str) {
+    static LOGGED: std::sync::Once = std::sync::Once::new();
+    let Ok(table) = toml::from_str::<toml::Table>(text) else {
+        return;
+    };
+    let legacy = table.contains_key("ai")
+        || table
+            .keys()
+            .any(|key| key.starts_with("assistant") || key == "mcp_servers" || key == "never_translate")
+        || table
+            .get("account_defaults")
+            .and_then(|defaults| defaults.get("assistant"))
+            .is_some();
+    if legacy {
+        LOGGED.call_once(|| {
+            tracing::info!(
+                "ignoring retired AI settings; third-party agents now operate mail through the MCP server"
+            );
+        });
+    }
+}
 
     /// Reads the file for the app: a file that does not parse moves aside
     /// so the next save cannot overwrite it, and the answer says where.
@@ -1138,16 +823,6 @@ impl Settings {
             .collect();
     }
 
-    /// Stops offering to translate messages in `language`, or starts again.
-    /// The list keeps each code once, in the order they were added.
-    pub fn never_translate(&mut self, language: &str, never: bool) {
-        let listed = self.never_translate.iter().any(|code| code == language);
-        match (never, listed) {
-            (true, false) => self.never_translate.push(language.to_string()),
-            (false, true) => self.never_translate.retain(|code| code != language),
-            _ => {}
-        }
-    }
 
     /// Whether the account's send-as addresses are a day old or were
     /// never read.
@@ -1454,16 +1129,6 @@ mod tests {
     }
 
     #[test]
-    fn analysis_tools_require_an_explicit_preference() {
-        let mut settings: Settings = serde_json::from_str("{}").unwrap();
-        assert!(!settings.ai.analysis_tools);
-        Change::Ai(AiChange::AnalysisTools(true)).apply(&mut settings);
-        let saved = serde_json::to_string(&settings).unwrap();
-        let restored: Settings = serde_json::from_str(&saved).unwrap();
-        assert!(restored.ai.analysis_tools);
-    }
-
-    #[test]
     fn event_reminders_are_on_unless_the_file_says_otherwise() {
         assert!(Settings::default().event_reminders);
         let dir = tempfile::tempdir().unwrap();
@@ -1478,122 +1143,12 @@ mod tests {
     }
 
     #[test]
-    fn an_always_answer_for_every_skill_command_is_dropped_on_reading() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("settings.toml");
-        std::fs::write(
-            &path,
-            "assistant_allowed_tools = [\"shell/run_command\", \"mcp:files/files__read\"]\n",
+    fn retired_ai_keys_load_quietly_and_change_nothing() {
+        let settings: Settings = toml::from_str(
+            "assistant_allowed_tools = [\"x\"]\nnever_translate = [\"pt\"]\n[ai]\nprovider = \"local\"\n[account_defaults]\nassistant = \"default\"\n",
         )
         .unwrap();
-        assert_eq!(
-            Settings::load(&path).assistant_allowed_tools,
-            ["mcp:files/files__read"]
-        );
-        assert_eq!(
-            Settings::open(&path).settings.assistant_allowed_tools,
-            ["mcp:files/files__read"]
-        );
-    }
-
-    #[test]
-    fn reasoning_preferences_survive_saving_independently() {
-        let settings: Settings = serde_json::from_value(serde_json::json!({
-            "ai": {"assistant_reasoning": false, "translation_reasoning": true}
-        }))
-        .unwrap();
-        let saved = toml::to_string(&settings).unwrap();
-        let restored: Settings = toml::from_str(&saved).unwrap();
-        let restored = serde_json::to_value(restored).unwrap();
-        assert_eq!(restored["ai"]["assistant_reasoning"], false);
-        assert_eq!(restored["ai"]["translation_reasoning"], true);
-    }
-
-    #[test]
-    fn a_file_from_before_models_per_feature_keeps_every_feature_where_it_was() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("settings.toml");
-        std::fs::write(
-            &path,
-            "[ai]\nprovider = \"local\"\nbase_url = \"http://127.0.0.1:1234/v1\"\n\
-             local_model = \"qwen3\"\nanthropic_model = \"claude-opus-5\"\n\
-             confirm_actions = false\n",
-        )
-        .unwrap();
-        let ai = Settings::load(&path).ai;
-        assert_eq!(
-            ai.use_for(Feature::Assistant),
-            Use::Model {
-                connection: AiProvider::Local,
-                model: "qwen3".into()
-            }
-        );
-        assert_eq!(ai.use_for(Feature::Translation), Use::SameAsAssistant);
-        assert_eq!(
-            ai.resolved(Feature::Translation),
-            (AiProvider::Local, "qwen3".to_string())
-        );
-        // Web search came later, and an older file starts on Claude's own.
-        assert_eq!(ai.web_search, WebSearch::Claude);
-        assert!(!ai.confirm_actions, "the rest of the section survives");
-    }
-
-    #[test]
-    fn a_feature_with_its_own_model_survives_the_settings_file() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("settings.toml");
-        let mut settings = Settings::default();
-        settings.ai.set_use(
-            Feature::Assistant,
-            Use::Model {
-                connection: AiProvider::ClaudeCode,
-                model: "sonnet".into(),
-            },
-        );
-        settings.ai.set_use(
-            Feature::Translation,
-            Use::Model {
-                connection: AiProvider::Local,
-                model: "gemma-3".into(),
-            },
-        );
-        settings.save(&path).unwrap();
-        assert_eq!(Settings::load(&path), settings);
-    }
-
-    #[test]
-    fn every_feature_has_a_row_offering_every_connection() {
-        // The AI page draws one row per entry in Feature::ALL. This match
-        // stops compiling when a feature is added, until it is listed.
-        for feature in Feature::ALL {
-            match feature {
-                Feature::Assistant | Feature::Translation | Feature::Unsubscribe => {}
-            }
-        }
-        assert_eq!(Feature::ALL.len(), 3);
-        for feature in Feature::ALL {
-            assert!(!feature.label().is_empty());
-            assert!(!feature.description().is_empty());
-            let choices = feature.choices();
-            for connection in AiProvider::ALL {
-                assert!(
-                    choices.iter().any(|choice| matches!(
-                        choice,
-                        Use::Model { connection: c, .. } if c == connection
-                    )),
-                    "{feature:?} offers {connection:?}"
-                );
-            }
-            // Only the assistant has no one to follow.
-            assert_eq!(
-                choices.first() == Some(&Use::SameAsAssistant),
-                feature != Feature::Assistant,
-                "{feature:?}"
-            );
-            // The row shows the choice the settings hold.
-            let current = Settings::default().ai.use_for(feature);
-            assert!(choices.iter().any(|c| c.same_choice(&current)));
-        }
+        assert_eq!(settings, Settings::default());
     }
 
     #[test]

@@ -323,7 +323,7 @@ impl AccountSync {
         Ok(())
     }
 
-    /// A person's mailbox as the label the window and the assistant read.
+    /// A person's mailbox as the label the window reads.
     fn user_label(&self, remote: &RemoteMailbox) -> Label {
         Label {
             role: remote.role,

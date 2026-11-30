@@ -1,7 +1,7 @@
 //! What a person types into the search box, read as a query tree for a
 //! server that reads no Gmail syntax. The operators are the ones the
-//! search box suggests and the assistant is told about, spelled as Gmail
-//! spells them, so the same words search a Gmail account and an IMAP one.
+//! search box suggests, spelled as Gmail spells them, so the same words
+//! search a Gmail account and an IMAP one.
 
 use std::iter::Peekable;
 use std::str::Chars;

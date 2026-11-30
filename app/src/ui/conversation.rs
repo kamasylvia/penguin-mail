@@ -39,7 +39,6 @@ use super::invitation::{self, EventCard, Showing};
 use super::pgp::PgpCard;
 use super::queued::QueuedCard;
 use super::toolbar::{self, Holds};
-use super::translation::TranslationCard;
 use super::{name, name_with_shortcut};
 use crate::compose::ReplyKind;
 use crate::offered::Filing;
@@ -49,17 +48,12 @@ use crate::open_thread::{Article, OpenThread, Page, Served, Unsent};
 use crate::protection::run::{Claimed, Installed};
 use crate::protection::{self};
 use crate::render::{FOLD_MS, Theme};
-use crate::translation::Translation;
 use crate::web::{self, WebView};
 
 pub enum Action {
     /// The event card asked for something: an answer, or a hand-off to the
     /// desktop calendar.
     Invitation(invitation::Action),
-    /// The Summarize pill above the thread: ask the assistant to sum up
-    /// the conversation on screen.
-    Summarize,
-    Explain,
     /// The read receipt card's buttons: send the receipt for the message,
     /// or decline it.
     Receipt {
@@ -104,12 +98,6 @@ pub enum Action {
         x: f64,
         y: f64,
     },
-    /// The translation card's button: translate the open message, or turn
-    /// the translation it already has over.
-    Translate,
-    /// The translation card's Never Translate: stop offering to translate
-    /// messages in this language, by its code.
-    NeverTranslate(&'static str),
 }
 
 /// The one script the page carries of its own accord. WebKit injects it
@@ -311,11 +299,6 @@ pub struct ConversationView {
     /// fills its popover each time it opens. Shown only where
     /// `toolbar::shows` says, beside the Labels button.
     pub tag_button: gtk::MenuButton,
-    /// Opens or closes the assistant beside the mail. The window wires
-    /// it to the assistant panel's own toggle path (R12) and hides it
-    /// with `set_detached`, since a conversation of its own has no
-    /// assistant panel to open.
-    pub assistant_toggle: gtk::ToggleButton,
     /// The bar of buttons above the conversation, the widest part the
     /// pane cannot shrink.
     header: adw::HeaderBar,
@@ -336,9 +319,6 @@ pub struct ConversationView {
     /// The card above that, shown when gpg has something to say about the
     /// message.
     seal: Rc<PgpCard>,
-    /// The card above the message, shown when the message is in a
-    /// language the interface is not in.
-    pub translate: Rc<TranslationCard>,
     /// The card at the top, shown for a queued message: when it goes, or
     /// why it has not gone, and what the person can do about it.
     queued: QueuedCard,
@@ -401,8 +381,6 @@ pub struct ConversationView {
     loose: Cell<bool>,
     /// The mail the header acts on comes from one account that keeps tags.
     tags: Cell<bool>,
-    /// Whether the head of the page offers Summarize.
-    summarize: Cell<bool>,
     /// This view, for the answers WebKit gives later.
     this: Weak<ConversationView>,
 }
@@ -413,11 +391,6 @@ impl ConversationView {
         if let Some(bar) = super::top_bar(&self.header) {
             group.add_widget(&bar);
         }
-    }
-
-    /// The assistant takes the main window controls while it occupies the outer edge.
-    pub(crate) fn set_assistant_docked(&self, docked: bool) {
-        self.header.set_show_end_title_buttons(!docked);
     }
 
     pub fn new(on_action: impl Fn(Action) + 'static) -> Rc<ConversationView> {
@@ -507,21 +480,12 @@ impl ConversationView {
             EventCard::new(move |action| on_action(Action::Invitation(action)))
         };
         let seal = PgpCard::new();
-        let translate = {
-            let on_action = Rc::clone(&on_action);
-            let never = Rc::clone(&on_action);
-            TranslationCard::new(
-                move || on_action(Action::Translate),
-                move |code| never(Action::NeverTranslate(code)),
-            )
-        };
         let queued = QueuedCard::new();
         let web_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
         web_box.append(&queued.widget);
         web_box.append(&list_banner);
         web_box.append(&banner);
         web_box.append(&seal.widget);
-        web_box.append(&translate.widget);
         // The event card sits inside the message that carries the
         // invitation, laid over the place the page keeps for it.
         let card_host = CardHost::new(&webview, &card.widget);
@@ -591,16 +555,6 @@ impl ConversationView {
                 more
             },
         };
-        // The window binds this to the assistant panel's own open state
-        // (R12); a conversation of its own has none, so it starts hidden
-        // and stays that way (set_detached).
-        let assistant_toggle = gtk::ToggleButton::builder()
-            .icon_name("penguin-mail-sparkle-symbolic")
-            .tooltip_text(gettext("Assistant (Ctrl+J)"))
-            .css_classes(["flat", "assistant-toggle"])
-            .visible(false)
-            .build();
-        name_with_shortcut(&assistant_toggle, &gettext("Assistant (Ctrl+J)"));
         let more = gio::Menu::new();
         // Only the Outbox turns these three on, and GTK leaves an item whose
         // action is off out of the menu rather than greying it.
@@ -705,7 +659,6 @@ impl ConversationView {
             .build();
         name(&tag_button, &gettext("Tags"));
         header.pack_end(&buttons.more);
-        header.pack_end(&assistant_toggle);
         let menu_popover = gtk::PopoverMenu::from_model(None::<&gio::Menu>);
         super::name_menu_items(&menu_popover);
         menu_popover.set_has_arrow(false);
@@ -756,7 +709,6 @@ impl ConversationView {
             page,
             label_button,
             tag_button,
-            assistant_toggle,
             header: header.clone(),
             many,
             many_read,
@@ -770,7 +722,6 @@ impl ConversationView {
             card,
             card_host,
             seal,
-            translate,
             queued,
             find,
             find_closed: RefCell::new(Vec::new()),
@@ -800,7 +751,6 @@ impl ConversationView {
             detached: Cell::new(false),
             loose: Cell::new(false),
             tags: Cell::new(false),
-            summarize: Cell::new(false),
             this: this.clone(),
         });
 
@@ -1026,7 +976,6 @@ impl ConversationView {
     pub fn set_detached(&self) {
         self.label_button.set_visible(false);
         self.tag_button.set_visible(false);
-        self.assistant_toggle.set_visible(false);
         self.detached.set(true);
     }
 
@@ -1052,13 +1001,6 @@ impl ConversationView {
         self.detached.get()
     }
 
-    /// Offers Summarize above the thread, or takes it away. The head of
-    /// the page changes, so the page loads again.
-    pub fn offer_summary(&self, offered: bool) {
-        if self.summarize.replace(offered) != offered {
-            self.render(false);
-        }
-    }
 
     /// The window this conversation is in, which a dialog raised from it
     /// sits over.
@@ -1203,7 +1145,6 @@ impl ConversationView {
         self.list_banner.set_revealed(false);
         self.show_invitation(None);
         self.seal.hide();
-        self.translate.hide();
         self.queued.hide();
         self.apply_toolbar(Holds::Many);
     }
@@ -1255,7 +1196,6 @@ impl ConversationView {
         self.list_banner.set_revealed(false);
         self.show_invitation(None);
         self.seal.hide();
-        self.translate.hide();
         self.queued.hide();
     }
 
@@ -1502,7 +1442,7 @@ impl ConversationView {
     /// and nothing else. The message on screen may now be the opened one,
     /// so the thread is drawn again. Returns whether the engine opened a
     /// body, since whatever was read from the ciphertext, such as an
-    /// invitation or the language, has to be read again from it.
+    /// invitation, has to be read again from it.
     pub fn engine_answered(&self, message_id: String, read: protection::Read) -> bool {
         let opened = self
             .change(|open| open.take_engine_answer(message_id, read))
@@ -1512,18 +1452,6 @@ impl ConversationView {
         self.release_held();
         self.render(false);
         opened
-    }
-
-    /// One message's translation, the card that says where it came from,
-    /// and the redraw that puts the translated words in the page.
-    pub fn translated(&self, message_id: String, translation: Translation) {
-        let (from, cut) = (translation.from, translation.cut);
-        let kept = self.change(|open| open.take_translation(message_id, translation));
-        if kept.is_none() {
-            return;
-        }
-        self.translate.done(from, cut, true);
-        self.render(false);
     }
 
     /// Puts the read receipt card up, marks it at work, or takes it down,
@@ -1546,28 +1474,6 @@ impl ConversationView {
         }
     }
 
-    /// Shows the original wherever the cached translation used another language.
-    pub fn keep_translations(&self, into: &str) {
-        if self.change(|open| open.keep_translations(into)) == Some(true) {
-            self.render(false);
-        }
-    }
-
-    /// Turns the message over: the translation, or what arrived, whichever
-    /// is not on screen. Both are kept, so this costs no second request.
-    /// `false` when the message has no translation to turn.
-    pub fn turn_translation(&self, message_id: &str) -> bool {
-        let turned = self
-            .change(|open| open.turn_translation(message_id))
-            .flatten();
-        let Some((from, cut, shown)) = turned else {
-            return false;
-        };
-        self.translate.done(from, cut, shown);
-        self.render(false);
-        true
-    }
-
     /// Shows a thread. `scroll` jumps to the first expanded message.
     pub fn show(&self, thread: OpenThread, scroll: bool) {
         super::link_preview::clear(&self.webview);
@@ -1575,7 +1481,6 @@ impl ConversationView {
         // the new message and the old messages close again.
         self.find.close();
         // The card belongs to the thread that is leaving.
-        self.translate.hide();
         *self.open.borrow_mut() = Some(thread);
         // What the page before asked for belongs to the thread before.
         self.refuse_held();
@@ -1669,8 +1574,6 @@ impl ConversationView {
                 .to_standalone_rgba(dark)
                 .to_str()
                 .to_string(),
-            // A conversation in its own window has no assistant beside it.
-            summarize: self.summarize.get() && !self.detached.get(),
             font: gtk::Settings::default()
                 .and_then(|settings| settings.gtk_font_name())
                 .map(|name| crate::render::css_family(&name))
@@ -1989,10 +1892,6 @@ impl ConversationView {
             });
         } else if let Some(address) = uri.strip_prefix("mailrs:contact/") {
             actions(Action::ShowContact(address.to_string()));
-        } else if uri == "mailrs:summarize" {
-            actions(Action::Summarize);
-        } else if uri == "mailrs:explain" {
-            actions(Action::Explain);
         } else if let Some((message_id, send)) = crate::render::receipt::answer_of(uri) {
             actions(Action::Receipt {
                 message_id: message_id.to_string(),

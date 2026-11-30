@@ -213,7 +213,7 @@ impl AccountSync {
         };
         let (id, now) = (message_id.to_string(), now_millis());
         // Only the answer this call keeps goes on: a second click, or the
-        // card and the assistant at once, find the first one kept.
+        // card and another caller at once, find the first one kept.
         if !self
             .db
             .write(move |c| receipts::record(c, account, &id, answered, now))

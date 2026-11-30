@@ -3,11 +3,6 @@
 
 pub mod about;
 pub mod add_account;
-pub mod assistant;
-pub mod assistant_mcp_prefs;
-pub mod assistant_prefs;
-pub mod assistant_skills_prefs;
-pub mod assistant_web_prefs;
 pub mod autocomplete;
 pub mod calendar;
 pub mod card_place;
@@ -56,7 +51,6 @@ pub mod thread_list;
 pub mod thread_row;
 pub mod tile_grid;
 pub mod toolbar;
-pub mod translation;
 pub mod unsubscribe;
 pub mod vacation;
 pub mod welcome;

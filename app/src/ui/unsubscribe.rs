@@ -1,7 +1,7 @@
 //! The dialogs that ask before loading unsubscribe pages and leaving lists.
 //!
-//! It takes one line or twenty, so the Unsubscribe button and the
-//! assistant ask the same question in the same words. Each line names a
+//! It takes one line or twenty, so the Unsubscribe button asks the same
+//! question in the same words every time. Each line names a
 //! list and says what leaving it will do: a request to the sender, a
 //! mail from the person's own address, or a button pressed on the
 //! sender's page with the address the newsletter was sent to. Reading a
@@ -10,7 +10,7 @@
 //! Unsubscribe stays insensitive until every line has settled.
 //!
 //! The words are this module's, translated; [`crate::unsubscribe_page`]
-//! keeps its outcomes in plain English for the log and the assistant.
+//! keeps its outcomes in plain English for the log.
 //! The text half is [`line_text`], [`summary`] and [`mask`], which are
 //! sentences about plain data and are tested as such.
 
@@ -339,8 +339,7 @@ fn page_text(prepared: &Prepared) -> String {
 }
 
 /// The toast after the window's Unsubscribe has run, naming the list the
-/// person just read on the dialog. The assistant answers in its own
-/// words, so only one list ever reaches a toast.
+/// person just read on the dialog.
 pub fn summary(name: &str, outcome: &Outcome) -> String {
     match outcome {
         Outcome::Done => fill(&gettext("Unsubscribed from {sender}"), &[("sender", name)]),

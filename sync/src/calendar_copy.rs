@@ -1,7 +1,7 @@
 //! The calendar's local copy: every calendar of every account whose
 //! provider offers one, read into the store and kept fresh, so the
-//! calendar view, the assistant and the invitation card read events
-//! without asking the provider.
+//! calendar view and the invitation card read events without asking the
+//! provider.
 //!
 //! The app calls [`CalendarCopy::refresh_due`] on a timer. Each account is
 //! read every minute while the window is open and every five while only
@@ -1046,8 +1046,8 @@ impl<A: Accounts> CalendarCopy<A> {
     /// twice. An empty etag alone would not say that: an event already
     /// queued as a create has none either.
     ///
-    /// The queue's own tests write through this seam; the app and the
-    /// assistant go through [`Self::change`].
+    /// The queue's own tests write through this seam; the app and every
+    /// other caller go through [`Self::change`].
     #[cfg(test)]
     pub(crate) async fn save(
         &self,
@@ -1079,8 +1079,8 @@ impl<A: Accounts> CalendarCopy<A> {
     /// the guests unless the account is only a guest itself
     /// ([`calendar::removal_notify`]).
     ///
-    /// The queue's own tests write through this seam; the app and the
-    /// assistant go through [`Self::change`].
+    /// The queue's own tests write through this seam; the app and every
+    /// other caller go through [`Self::change`].
     #[cfg(test)]
     pub(crate) async fn remove(
         &self,
@@ -1625,8 +1625,8 @@ impl<A: Accounts> CalendarCopy<A> {
 
     /// [`Self::hold_with`], telling the guests.
     ///
-    /// The queue's own tests write through this seam; the app and the
-    /// assistant go through [`Self::change`].
+    /// The queue's own tests write through this seam; the app and every
+    /// other caller go through [`Self::change`].
     #[cfg(test)]
     pub(crate) async fn hold(
         &self,
@@ -1746,10 +1746,10 @@ impl<A: Accounts> CalendarCopy<A> {
     /// Whether `held` is still the one change waiting on its Undo toast.
     /// A hold, commit or revert already under way answers `true`, so as
     /// not to say a change already gone before its own write lands. The
-    /// view polls this while a toast is up: an assistant edit, which
-    /// [`change`](Self::change) queues at once, commits the change waiting
-    /// before it, same as holding a new one does, and the view then closes
-    /// its toast instead of leaving an Undo that would do nothing.
+    /// view polls this while a toast is up: an edit made through `apply`,
+    /// which [`change`](Self::change) queues at once, commits the change
+    /// waiting before it, same as holding a new one does, and the view then
+    /// closes its toast instead of leaving an Undo that would do nothing.
     pub fn still_waiting(&self, held: &Held) -> bool {
         self.waiting
             .try_lock()
@@ -1759,8 +1759,8 @@ impl<A: Accounts> CalendarCopy<A> {
 
     /// [`Self::apply_with`], telling the guests.
     ///
-    /// The queue's own tests write through this seam; the app and the
-    /// assistant go through [`Self::change`].
+    /// The queue's own tests write through this seam; the app and every
+    /// other caller go through [`Self::change`].
     #[cfg(test)]
     pub(crate) async fn apply(
         &self,
@@ -1771,8 +1771,8 @@ impl<A: Accounts> CalendarCopy<A> {
     }
 
     /// Writes `steps` and queues them at once, for a change with no Undo
-    /// toast, such as one the assistant makes. Like `hold_with`, it commits
-    /// a change still waiting on its toast first.
+    /// toast, such as one made elsewhere through `apply`. Like `hold_with`,
+    /// it commits a change still waiting on its toast first.
     ///
     /// The rows and the queue change in one transaction. A send that
     /// finishes between the two would find its own change still queued

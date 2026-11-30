@@ -1,5 +1,4 @@
-//! The assistant's calendar calls, through the local copy, against the
-//! in-memory Gmail.
+//! Calendar calls, through the local copy, against the in-memory Gmail.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -282,7 +281,7 @@ async fn once_the_copy_is_read_listing_events_asks_google_nothing() {
 }
 
 #[tokio::test]
-async fn an_event_the_assistant_makes_waits_in_the_queue() {
+async fn an_event_another_caller_makes_waits_in_the_queue() {
     let h = harness().await;
     h.fake.with(|s| s.calendars = vec![primary()]);
     let (calendar, copy) = calendar_with_copy(&h);
@@ -303,10 +302,10 @@ async fn an_event_the_assistant_makes_waits_in_the_queue() {
 }
 
 /// ADR 0001: a change queued here goes out right after the edit that
-/// queued it. The assistant's new event reaches Google with no tick and
-/// no send from the test.
+/// queued it. A new event reaches Google with no tick and no send from
+/// the test.
 #[tokio::test]
-async fn an_event_the_assistant_makes_reaches_google_without_a_tick() {
+async fn an_event_another_caller_makes_reaches_google_without_a_tick() {
     let h = harness().await;
     let calendar = calendar(&h);
     calendar
@@ -656,8 +655,8 @@ async fn a_new_event_on_a_calendar_of_unknown_zone_names_no_zone() {
 }
 
 /// Moving a meeting by its start alone keeps its length, rather than
-/// queuing an end before the start that Google refuses after the
-/// assistant already said the change is on its way.
+/// queuing an end before the start that Google refuses after the change
+/// was already said to be on its way.
 #[tokio::test]
 async fn moving_an_event_by_its_start_alone_keeps_its_length() {
     let h = harness().await;
@@ -837,11 +836,11 @@ async fn a_read_only_calendar_takes_no_new_event() {
     assert!(matches!(refused, Err(SyncError::NoCalendar(ref id)) if id == "holidays"));
 }
 
-/// An assistant asked to delete an invitation removes the account's own
-/// copy as the window's Remove does: quiet, with no cancellation sent to
-/// the other guests of a meeting someone else runs.
+/// Deleting an invitation removes the account's own copy as the window's
+/// Remove does: quiet, with no cancellation sent to the other guests of a
+/// meeting someone else runs.
 #[tokio::test]
-async fn the_assistant_removes_an_invitation_quietly() {
+async fn another_caller_removes_an_invitation_quietly() {
     use mailrs_domain::calendar::{Guest, Notify};
     let h = harness().await;
     h.fake.with(|s| s.calendars = vec![primary()]);
@@ -892,7 +891,7 @@ fn birthday() -> Ev {
 }
 
 #[tokio::test]
-async fn the_assistant_cannot_change_or_delete_a_birthday() {
+async fn another_caller_cannot_change_or_delete_a_birthday() {
     let h = harness().await;
     h.fake.with(|s| s.calendars = vec![primary()]);
     h.fake.put_calendar_event(birthday());
@@ -1042,7 +1041,7 @@ async fn an_import_without_the_calendar_permission_asks_for_it() {
     assert!(matches!(refused, Permitted::NeedsPermission));
 }
 
-// ---- Who hears of the assistant's changes ---------------------------------
+// ---- Who hears of these changes -------------------------------------------
 
 /// A meeting this account organizes, with Ann invited.
 fn meeting() -> Ev {
@@ -1114,7 +1113,7 @@ fn titled(title: &str) -> EventEdit {
 }
 
 #[tokio::test]
-async fn the_assistant_tells_the_guests_of_a_change_they_see() {
+async fn another_caller_tells_the_guests_of_a_change_they_see() {
     use mailrs_domain::calendar::Notify;
     let h = harness().await;
     let (calendar, copy) = read_into_copy(&h, meeting()).await;
@@ -1129,9 +1128,9 @@ async fn the_assistant_tells_the_guests_of_a_change_they_see() {
 }
 
 /// The window sends nobody mail about an edit the guests would not see,
-/// and the assistant now follows the same rule.
+/// and other callers now follow the same rule.
 #[tokio::test]
-async fn the_assistant_mails_nobody_about_a_change_the_guests_would_not_see() {
+async fn another_caller_mails_nobody_about_a_change_the_guests_would_not_see() {
     use mailrs_domain::calendar::Notify;
     let h = harness().await;
     let (calendar, copy) = read_into_copy(&h, meeting()).await;
@@ -1148,7 +1147,7 @@ async fn the_assistant_mails_nobody_about_a_change_the_guests_would_not_see() {
 /// A guest's change reaches only their own copy, so the organizer and the
 /// other guests get no mail of it.
 #[tokio::test]
-async fn the_assistant_changes_a_guests_own_copy_quietly() {
+async fn another_caller_changes_a_guests_own_copy_quietly() {
     use mailrs_domain::calendar::Notify;
     let h = harness().await;
     let (calendar, copy) = read_into_copy(&h, invited()).await;
@@ -1163,7 +1162,7 @@ async fn the_assistant_changes_a_guests_own_copy_quietly() {
 }
 
 #[tokio::test]
-async fn the_assistants_confirmation_hears_who_gets_mail_from_the_same_rule() {
+async fn another_callers_confirmation_hears_who_gets_mail_from_the_same_rule() {
     let h = harness().await;
     let (calendar, _copy) = read_into_copy(&h, meeting()).await;
     let removal = calendar
@@ -1188,7 +1187,7 @@ async fn the_assistants_confirmation_hears_who_gets_mail_from_the_same_rule() {
 }
 
 #[tokio::test]
-async fn the_assistants_confirmation_promises_no_mail_for_a_guests_own_copy() {
+async fn another_callers_confirmation_promises_no_mail_for_a_guests_own_copy() {
     let h = harness().await;
     let (calendar, _copy) = read_into_copy(&h, invited()).await;
     let removal = calendar

@@ -1,6 +1,6 @@
-//! What the calendar view and the assistant read from the copy: a range,
-//! a search, one event, and each account's calendar list. Every read
-//! answers from the store as it stands, with no wait for a first sync.
+//! What the calendar view reads from the copy: a range, a search, one
+//! event, and each account's calendar list. Every read answers from the
+//! store as it stands, with no wait for a first sync.
 
 use std::collections::HashMap;
 use std::sync::Arc;

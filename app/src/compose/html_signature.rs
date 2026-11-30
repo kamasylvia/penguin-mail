@@ -66,25 +66,6 @@ fn only_void_tags(html: &str) -> bool {
     tags > 0 && !other
 }
 
-/// Whether the HTML signature `template` names a picture on this computer,
-/// which every message sent with it would then carry. The assistant may not
-/// save such a signature: a message it read could ask for one that sends a
-/// private picture out with all mail, and the HTML it shows for approval
-/// does not make that plain.
-///
-/// This reads what a message would carry, not the template: [`expand`]
-/// cuts the template at `<body`, and that cut can land inside text the
-/// tokenizer read as text, which the message then carries as markup. The
-/// address it fills in holds nothing a tokenizer or the cut would act on,
-/// so one address stands for them all.
-pub fn names_local_file(template: &str) -> bool {
-    expand(template, "guard@example.invalid").is_some_and(|signature| {
-        sources(&signature.html)
-            .iter()
-            .any(|source| local_path(source).is_some())
-    })
-}
-
 /// The `src` of every start tag in `html`, as the HTML tokenizer reads it:
 /// quoted or not, with space around the `=`, references decoded. A browser
 /// takes the space around an address off, and so does this.
@@ -275,8 +256,8 @@ pub(super) fn with_inline_pictures(html: &str) -> (String, Vec<OutgoingAttachmen
         })
         .collect();
     // The scanner gives the offsets and the tokenizer reading the whole
-    // document gives the meaning, the same reading the assistant's guard
-    // makes. Where the two disagree on which tags carry an address, as with
+    // document gives the meaning, the same reading the guard makes.
+    // Where the two disagree on which tags carry an address, as with
     // a bogus comment or an end tag the scanner does not know, the HTML goes
     // as written: the scanner's reading must never fetch a file the
     // tokenizer saw only as text.
@@ -529,7 +510,7 @@ mod tests {
         ];
         let found: Vec<_> = cases
             .iter()
-            .map(|html| (names_local_file(html), with_inline_pictures(html).1.len()))
+            .map(|html| with_inline_pictures(html).1.len())
             .collect();
         // A picture outside the text still goes.
         let png = base64::engine::general_purpose::STANDARD.encode(b"logo");
@@ -537,8 +518,7 @@ mod tests {
             "<title><img src=\"{logo}\"></title><img src=\"data:image/png;base64,{png}\">"
         ));
         std::fs::remove_dir_all(&dir).unwrap();
-        for ((guard, parts), html) in found.iter().zip(&cases) {
-            assert!(!guard, "{html}");
+        for (parts, html) in found.iter().zip(&cases) {
             assert_eq!(*parts, 0, "{html}");
         }
         assert_eq!(beside.len(), 1);
@@ -546,7 +526,7 @@ mod tests {
     }
 
     #[test]
-    fn the_guard_reads_the_signature_the_message_carries() {
+    fn pictures_the_cut_exposes_go_with_the_message() {
         let dir = std::env::temp_dir().join(format!("penguin-sig-{}", rand::random::<u64>()));
         std::fs::create_dir_all(&dir).unwrap();
         let logo = dir.join("private.png");
@@ -568,18 +548,14 @@ mod tests {
             .iter()
             .map(|template| {
                 let sent = expand(template, "dana@example.com").unwrap();
-                (
-                    names_local_file(template),
-                    with_inline_pictures(&sent.html).1.len(),
-                )
+                with_inline_pictures(&sent.html).1.len()
             })
             .collect();
         let odd = expand(with_token, odd_email).unwrap();
         let odd_sources = sources(&odd.html);
         let odd_parts = with_inline_pictures(&odd.html).1.len();
         std::fs::remove_dir_all(&dir).unwrap();
-        for ((guarded, parts), template) in results.iter().zip(&cut_inside_text) {
-            assert!(guarded, "{template}");
+        for (parts, template) in results.iter().zip(&cut_inside_text) {
             assert_eq!(*parts, 1, "{template}");
         }
         assert_eq!(
@@ -590,8 +566,6 @@ mod tests {
             ]
         );
         assert_eq!(odd_parts, 0);
-        assert!(names_local_file(with_token));
-        assert!(!names_local_file("<div><img src='<email>'></div>"));
     }
 
     #[test]
@@ -694,23 +668,4 @@ mod tests {
         assert!(out.contains("missing.png"), "{out}");
     }
 
-    #[test]
-    fn only_a_picture_on_this_computer_counts_as_a_local_file() {
-        assert!(names_local_file(
-            "<div><img src=\"/home/dana/Pictures/id.png\"></div>"
-        ));
-        assert!(names_local_file(
-            "<div><IMG SRC='file:///home/dana/logo.png'></div>"
-        ));
-        assert!(names_local_file(
-            "<div>Dana<img src = \"/home/dana/logo.png\"></div>"
-        ));
-        assert!(names_local_file(
-            "<div>Dana<img src=/home/dana/logo.png></div>"
-        ));
-        assert!(!names_local_file(
-            "<div><img src=\"https://example.com/logo.png\"><img src=\"data:image/png;base64,bG9nbw==\"></div>"
-        ));
-        assert!(!names_local_file("**Dana**\n/home/dana/logo.png"));
-    }
 }

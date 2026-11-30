@@ -25,13 +25,13 @@ use super::pictures::Pictures;
 use super::{BODY_FETCHES, MainWindow, read_cached_body};
 use crate::core::Core;
 use crate::open_thread::run::{
-    Answer, Card, Desk, Effects, Fetched, InlinePictures, Preferences, ReceiptCard, Stored,
+    Answer, Desk, Effects, Fetched, InlinePictures, Preferences, ReceiptCard, Stored,
     ThreadRun,
 };
 use crate::open_thread::{Cleaned, OpenThread, ToClean, Unsent};
 use crate::protection::Read;
 use crate::settings::{MarkRead, ReadReceipts};
-use crate::translation::{self, Translation};
+
 use crate::ui::conversation::ConversationView;
 use crate::ui::invitation::strip::{self, Strip};
 use crate::ui::invitation::{AddTo, Showing};
@@ -108,12 +108,6 @@ impl MainWindow {
             let run = self.thread_run(&view);
             glib::spawn_future_local(async move { run.account_ready(account_id).await });
         }
-    }
-
-    /// The translation card's button.
-    pub(super) fn translate_message(self: &Rc<Self>, view: &Rc<ConversationView>) {
-        let run = self.thread_run(view);
-        glib::spawn_future_local(async move { run.translate().await });
     }
 
     /// The read receipt card's buttons. A card already at work has no
@@ -212,13 +206,6 @@ impl Desk for Ports {
             .flatten()
     }
 
-    fn translation_destination(&self) -> Result<String, String> {
-        let window = self
-            .window()
-            .ok_or_else(|| "the window has closed".to_string())?;
-        window.settings_with(|s| translation::destination(&s.ai).map(|(_, goes)| goes))
-    }
-
     fn preferences(&self) -> Preferences {
         let Some(window) = self.window() else {
             return Preferences::default();
@@ -229,9 +216,6 @@ impl Desk for Ports {
                 MarkRead::AfterDelay => Some(2),
                 MarkRead::Manually => None,
             },
-            translation_language: Some(crate::assistant::language::selected(&s.ai.language)),
-            translation_revision: Some(s.ai.language_revision),
-            never_translate: s.never_translate.clone(),
             offers_receipts: s.read_receipts == ReadReceipts::Ask,
         })
     }
@@ -579,31 +563,6 @@ impl Effects for Ports {
         })
     }
 
-    fn translate(
-        &self,
-        into: String,
-        pieces: Vec<String>,
-    ) -> Answer<'_, Result<Vec<Option<String>>, String>> {
-        Box::pin(async move {
-            let window = self
-                .window()
-                .ok_or_else(|| "the window has closed".to_string())?;
-            let (config, reasoning) = window.settings_with(|s| {
-                translation::destination(&s.ai)
-                    .map(|(config, _)| (config, s.ai.translation_reasoning))
-            })?;
-            self.core
-                .call(async move {
-                    let pieces: Vec<&str> = pieces.iter().map(String::as_str).collect();
-                    translation::ask(config, &into, &pieces, reasoning)
-                        .await
-                        .map_err(anyhow::Error::msg)
-                })
-                .await
-                .map_err(|err| err.to_string())
-        })
-    }
-
     fn sleep(&self, seconds: u32) -> Answer<'_, ()> {
         Box::pin(glib::timeout_future_seconds(seconds))
     }
@@ -762,35 +721,6 @@ impl Effects for Ports {
 
     fn report_checked(&self, message_id: String, sent: bool) {
         self.view.report_checked(message_id, sent);
-    }
-
-    fn translation_card(&self, card: Card) {
-        let shown = &self.view.translate;
-        match card {
-            Card::Hidden => shown.hide(),
-            Card::Offered { from, goes } => {
-                shown.offer(from, goes.as_deref().map_err(String::as_str))
-            }
-            Card::Working => shown.working(),
-            Card::Done {
-                from,
-                cut,
-                shown: on,
-            } => shown.done(from, cut, on),
-            Card::Problem(problem) => shown.problem(&problem),
-        }
-    }
-
-    fn translated(&self, message_id: String, translation: Translation) {
-        self.view.translated(message_id, translation);
-    }
-
-    fn keep_translations(&self, into: &str) {
-        self.view.keep_translations(into);
-    }
-
-    fn turn_translation(&self, message_id: &str) -> bool {
-        self.view.turn_translation(message_id)
     }
 
     fn engine_answered(&self, message_id: String, read: Read) -> bool {

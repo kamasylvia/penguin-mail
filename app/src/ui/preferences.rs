@@ -105,7 +105,6 @@ pub fn present(
     dialog.add(&appearance_page(app, &settings));
     let pending = Rc::new(RefCell::new(app.core.sync_config()));
     dialog.add(&sync_page(app, &pending, &narrow));
-    dialog.add(&super::assistant_prefs::page(app, &dialog.toasts));
     if focus.is_some() {
         dialog.set_visible_page(&accounts_page);
     }
@@ -119,21 +118,6 @@ pub fn present(
         }
     });
     dialog.present(parent);
-    dialog
-}
-
-/// Shows Preferences on the page with this name, such as "assistant".
-pub fn present_page(
-    app: &Rc<App>,
-    accounts: &[Account],
-    offers: impl Fn(AccountId) -> Offers,
-    withheld: impl Fn(AccountId) -> Withheld,
-    grant: impl Fn(AccountId) + Clone + 'static,
-    parent: &impl IsA<gtk::Widget>,
-    page: &str,
-) -> Rc<dialog::Dialog> {
-    let dialog = present(app, accounts, offers, withheld, grant, parent, None);
-    dialog.set_visible_page_name(page);
     dialog
 }
 
@@ -229,11 +213,6 @@ fn reading_page(app: &Rc<App>, settings: &Settings) -> adw::PreferencesPage {
         Change::ReadReceipts,
     ));
     page.add(&images);
-    let translation = adw::PreferencesGroup::builder()
-        .title(gettext("Translation"))
-        .build();
-    translation.add(&never_translate_row(app, settings));
-    page.add(&translation);
     page
 }
 
@@ -1710,40 +1689,9 @@ fn switch_with(
     row
 }
 
-/// The languages whose messages get no offer to translate them, a switch
-/// each, in the order their names sort in.
-fn never_translate_row(app: &Rc<App>, settings: &Settings) -> adw::ExpanderRow {
-    let row = crate::ui::disclosure::row(
-        adw::ExpanderRow::builder()
-            .title(gettext("Never Translate"))
-            .subtitle(gettext(
-                "Messages in these languages get no offer to translate them",
-            ))
-            .build(),
-    );
-    row.add_css_class("preference-explanation");
-    row.set_tooltip_text(Some(row.subtitle().as_str()));
-    let mut languages: Vec<_> = crate::translation::named_languages().collect();
-    languages.sort_by_key(|language| language.name());
-    for language in languages {
-        let code = language.code;
-        row.add_row(&switch(
-            app,
-            &language.name(),
-            None,
-            settings.never_translate.iter().any(|never| never == code),
-            move |never| Change::NeverTranslate {
-                language: code.to_string(),
-                never,
-            },
-        ));
-    }
-    row
-}
-
 /// The language the interface speaks. Follow System comes first and is
-/// what a fresh copy does; the rows under it are the translations this
-/// computer has, so one that is not installed is never offered.
+/// what a fresh copy does; the rows under it are the interface languages
+/// this computer has, so one that is not installed is never offered.
 fn language_row(app: &Rc<App>, settings: &Settings) -> adw::ComboRow {
     let languages = Rc::new(language::choices());
     let mut labels = vec![gettext("Follow System")];

@@ -154,9 +154,6 @@ pub struct CalendarView {
     pub sidebar: gtk::Box,
     /// Shows the sidebar when the window is too narrow to keep it open.
     pub sidebar_button: gtk::ToggleButton,
-    /// Opens or closes the assistant beside the mail (R12). The window
-    /// binds it to the assistant panel's own toggle path.
-    pub assistant_toggle: gtk::ToggleButton,
     core: Rc<Core>,
     settings: Box<dyn Fn() -> Settings>,
     hooks: Hooks,
@@ -275,11 +272,6 @@ impl CalendarView {
         }
     }
 
-    /// The assistant takes the main window controls while it occupies the outer edge.
-    pub(crate) fn set_assistant_docked(&self, docked: bool) {
-        self.header.set_show_end_title_buttons(!docked);
-    }
-
     pub fn new(
         core: Rc<Core>,
         settings: impl Fn() -> Settings + 'static,
@@ -392,16 +384,6 @@ impl CalendarView {
             .visible(false)
             .build();
         crate::ui::name(&sidebar_button, &gettext("Show Calendars"));
-        // The window binds this to the assistant panel's own open state
-        // (R12); it starts hidden until the window says the assistant is
-        // on.
-        let assistant_toggle = gtk::ToggleButton::builder()
-            .icon_name("penguin-mail-sparkle-symbolic")
-            .tooltip_text(gettext("Assistant (Ctrl+J)"))
-            .css_classes(["flat", "assistant-toggle"])
-            .visible(false)
-            .build();
-        crate::ui::name_with_shortcut(&assistant_toggle, &gettext("Assistant (Ctrl+J)"));
 
         // No centred title: the range's title sits at the start, and
         // without a centre the bar's natural width is its two sides, the
@@ -414,8 +396,6 @@ impl CalendarView {
         header.pack_start(&title);
         header.pack_start(&today_button);
         header.pack_start(&arrows);
-        // The assistant toggle sits at the header's outer right edge.
-        header.pack_end(&assistant_toggle);
         header.pack_end(&search_button);
         header.pack_end(&new_slot);
         header.pack_end(&switch_slot);
@@ -587,7 +567,6 @@ impl CalendarView {
                 page,
                 sidebar,
                 sidebar_button,
-                assistant_toggle,
                 core,
                 settings: Box::new(settings),
                 hooks,
@@ -2225,9 +2204,9 @@ impl CalendarView {
     }
 
     /// Polls whether `id` is still the copy's own waiting change, closing
-    /// the toast at once if an assistant edit, made through `apply`,
-    /// committed it first: an Undo that would do nothing is worse than
-    /// none. Stops once the toast has gone, however it went.
+    /// the toast at once if another change committed it first: an Undo that
+    /// would do nothing is worse than none. Stops once the toast has gone,
+    /// however it went.
     fn watch_held(self: &Rc<Self>, id: u64) {
         let weak = Rc::downgrade(self);
         glib::timeout_add_local(std::time::Duration::from_millis(500), move || {

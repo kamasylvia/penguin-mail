@@ -1,6 +1,6 @@
 //! One event change through `CalendarCopy::change`, and the question
 //! `CalendarCopy::ask_before` says comes first, against the in-memory
-//! Gmail and Graph. The window and the assistant both go this way.
+//! Gmail and Graph. The window and other callers both go this way.
 
 use std::collections::HashMap;
 use std::sync::Arc;

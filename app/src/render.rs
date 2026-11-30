@@ -32,9 +32,6 @@ pub struct Theme {
     /// The accent as libadwaita limits it for text, dark enough on a
     /// light page and light enough on a dark one.
     pub accent_text: String,
-    /// Whether the head offers Summarize, which asks the assistant. A
-    /// change of it changes the head, so the page loads whole.
-    pub summarize: bool,
     /// The desktop's interface font family as a quoted CSS name
     /// ([`css_family`]), or empty when it is not known. The page and every
     /// body that names no font of its own read in it.
@@ -191,18 +188,9 @@ pub fn head(conversation: &Head, theme: &Theme) -> String {
         count,
         &[("count", &count.to_string())],
     );
-    let offer = if theme.summarize {
-        format!(
-            "<a class=\"summarize\" href=\"mailrs:summarize\">{}</a> <a class=\"summarize\" href=\"mailrs:explain\">{}</a>",
-            escape(&gettext("Summarize")),
-            escape(&gettext("Explain"))
-        )
-    } else {
-        String::new()
-    };
     let _ = write!(
         html,
-        "<header class=\"thread\"><div class=\"headline\"><h1>{}</h1>{offer}</div><p>{}</p></header>",
+        "<header class=\"thread\"><div class=\"headline\"><h1>{}</h1></div><p>{}</p></header>",
         escape(&subject),
         escape(&many),
     );
@@ -1037,14 +1025,6 @@ font:15px/1.5 var(--ui-font,\"Adwaita Sans\"),Cantarell,system-ui,sans-serif;-we
 .thread .headline{{display:flex;align-items:flex-start;gap:12px}}\
 .thread .headline h1{{flex:1;min-width:0}}\
 .thread p{{margin:4px 0 4px;color:var(--dim);font-size:12.5px}}\
-.summarize{{flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;margin:7px 0 -10px;line-height:20px;\
-border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent-text);\
-font-size:13px;font-weight:700;text-decoration:none;transition:background-color 120ms ease}}\
-.summarize::before{{content:\"\";width:16px;height:16px;background:var(--accent-text);\
--webkit-mask:url(\"{SPARKLE}\") center/contain no-repeat}}\
-.summarize:hover{{background:color-mix(in srgb,var(--accent) 18%,var(--bg))}}\
-.summarize:active{{transform:scale(0.97)}}\
-.summarize:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}\
 .message{{position:relative;border-top:1px solid var(--line);padding:16px 12px 18px;margin:0 -12px;border-radius:12px}}\
 .thread+.message{{border-top-color:transparent}}\
 .message.collapsed:hover{{background:var(--hover)}}\
@@ -1167,11 +1147,6 @@ const CHEV: &str = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/s
 const DOWN: &str = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>\
 <path fill='black' d='M7.5 1.5h1v8.3l3-3 .7.7-4.2 4.2-4.2-4.2.7-.7 3 3V1.5zM3 13h10v1H3z'/></svg>";
 
-/// The sparkle on the Summarize pill, drawn as the mockup draws it.
-const SPARKLE: &str = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>\
-<path fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round' \
-d='M8 2 9.3 6.7 14 8 9.3 9.3 8 14 6.7 9.3 2 8 6.7 6.7Z'/></svg>";
-
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1292,7 +1267,6 @@ mod tests {
             dark: false,
             accent: "#3584e4".into(),
             accent_text: "#1a5fb4".into(),
-            summarize: false,
             colors: None,
             font: String::new(),
         }
@@ -2279,8 +2253,8 @@ mod tests {
     }
 
     /// The desktop accent is a fill colour. Text in it (links, "and N
-    /// more", the Summarize label) takes the accent libadwaita limits for
-    /// text, while dots and outlines keep the fill.
+    /// more") takes the accent libadwaita limits for text, while dots
+    /// and outlines keep the fill.
     #[test]
     fn accent_text_uses_the_text_accent_and_shapes_the_fill() {
         let css = page_css(&Theme {
@@ -2292,7 +2266,6 @@ mod tests {
         for text in [
             "a{color:var(--accent-text)}",
             "color:var(--accent-text);font-weight:700;cursor:pointer",
-            "background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent-text)",
         ] {
             assert!(css.contains(text), "missing {text}");
         }
@@ -2304,38 +2277,10 @@ mod tests {
             dark: true,
             accent: "#fff".into(),
             accent_text: "#fff".into(),
-            summarize: false,
             colors: None,
             font: String::new(),
         });
         assert!(dark.contains("color-scheme:dark") && dark.contains("#1e1e21"));
-    }
-
-    #[test]
-    fn the_head_offers_summarize_only_when_asked() {
-        let head = |summarize| {
-            super::head(
-                &Head {
-                    subject: "Rent",
-                    count: 2,
-                    allow_remote: false,
-                },
-                &Theme {
-                    summarize,
-                    ..theme()
-                },
-            )
-        };
-        assert!(
-            head(true).contains("<a class=\"summarize\" href=\"mailrs:summarize\">Summarize</a>")
-        );
-        assert!(head(true).contains("mailrs:explain"));
-        assert!(!head(false).contains("mailrs:explain"));
-        assert!(!head(false).contains("mailrs:summarize"));
-        assert!(
-            head(true).contains("<h1>Rent</h1>"),
-            "the subject stays the page's heading"
-        );
     }
 
     #[test]

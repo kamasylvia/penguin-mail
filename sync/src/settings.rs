@@ -1,8 +1,8 @@
 //! The account settings of one account: the automatic reply, the filters
 //! behind Rules and Block Sender, the labels, the Hide My Email
-//! addresses, and the addresses it sends as. The dialogs and the assistant
-//! both change settings through this module, so only it knows that
-//! Gmail's automatic reply stops before the end it stores, which labels
+//! addresses, and the addresses it sends as. The dialogs change settings
+//! through this module, so only it knows that Gmail's automatic reply
+//! stops before the end it stores, which labels
 //! and filters a hidden address needs, and what Gmail answers when the
 //! account has not granted the settings permission.
 
@@ -246,7 +246,7 @@ impl<A: Accounts> AccountSettings<A> {
         }
     }
 
-    /// The rules alone, for the assistant.
+    /// The rules alone, for other readers of the store.
     pub async fn rules(&self, account_id: AccountId) -> Result<Permitted<Vec<Filter>>, SyncError> {
         Ok(match self.rule_list(account_id).await? {
             Permitted::Done(list) => Permitted::Done(list.rules),

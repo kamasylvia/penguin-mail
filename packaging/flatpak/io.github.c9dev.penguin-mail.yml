@@ -25,7 +25,7 @@ command: penguin-mail
 # Service every other app can also reach. gmail/src/secret_portal.rs is
 # the app's side of it.
 finish-args:
-  # Gmail, Google Calendar and People, and the assistant's model.
+  # Gmail, Google Calendar and People.
   - --share=network
   - --share=ipc
   - --socket=wayland

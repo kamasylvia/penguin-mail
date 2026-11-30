@@ -22,14 +22,11 @@ for every permission Penguin Mail uses, in one visit:
 - `gmail.settings.basic`, to read and change your automatic reply, your
   signature, and your Gmail filters, when you change them in Penguin Mail.
 - `contacts`, to show your contacts' names and photos and suggest
-  recipients, once you turn contacts on in Preferences, and to write a
-  contact to Google Contacts when you ask the assistant to add or change
-  one.
+  recipients, once you turn contacts on in Preferences.
 - `calendar.events`, to read your calendars and show your events; to make,
   change and delete events when you do so in Penguin Mail; to mark your
   answer to a meeting invitation; to add the events in a calendar file you
-  open; to link a file you attach to an event; and to let the assistant
-  read and change events when you ask it.
+  open; and to link a file you attach to an event.
 - `calendar.calendarlist`, to read the list of your calendars, so Penguin
   Mail can show more than the primary one; to change a calendar's color or
   hide it, when you do so in Penguin Mail; and to subscribe to a calendar
@@ -66,11 +63,9 @@ for every permission Penguin Mail uses, in one visit:
   Penguin Mail.
 - `Calendars.ReadWrite`, to read your calendars and show your events; to
   make, change and delete events and calendars when you do so in Penguin
-  Mail; to answer a meeting invitation; and to let the assistant read and
-  change events when you ask it.
+  Mail; and to answer a meeting invitation.
 - `Contacts.ReadWrite`, to show your contacts' names and suggest
-  recipients, once you turn contacts on in Preferences, and to add or
-  change a contact when you ask the assistant to.
+  recipients, once you turn contacts on in Preferences.
 
 You may leave any of these unticked on Microsoft's screen. Penguin Mail
 then turns off the feature that needs it and says why where you would use
@@ -116,51 +111,19 @@ desktop's keyring, as described below.
   domain's DNS records and web server, and the mail server's own name. It
   signs in to one inside your address's domain with the account's login,
   and to one outside it only after you agree.
-- Penguin Mail has three AI features: the assistant, translation, and help
-  with unsubscribe pages. Each is off until you choose a model for it, and
-  each sends what it reads to the model chosen for it, which may run on
-  your own computer or at Anthropic. The assistant sends the messages it
-  reads to answer your request, and only when you ask it something.
-  Translation sends the message you asked to translate, and only when you
-  press Translate. Unsubscribe help sends a newsletter's unsubscribe page,
-  its address, title, visible text and form fields, together with the
-  address the newsletter was sent to, and only when you press Unsubscribe
-  and Penguin Mail's own rules cannot read that page. It never sends the
-  message itself. With a model running on
-  your own computer, your mail stays on your computer. With the Anthropic
-  API or Claude Code, it goes to Anthropic, under Anthropic's terms.
-  Penguin Mail does not use your data to train or improve any AI model.
-- The assistant can search the web and read web pages. This is on for
-  Claude and can be turned off under Web Search on the AI page. Each search
-  sends its words to the search engine in use: Anthropic, when the
-  assistant runs on Claude; Brave, when you chose Brave Search for a local
-  model; the SearXNG server you named; or Keenable, when you chose
-  Keenable for a local model. The words of a search come from
-  your request and can include what the assistant read in your mail. The
-  assistant asks you before it reads a page and shows the whole address.
-  When you allow it, the site that serves the page sees a request from
-  your computer, with everything in the address.
-- On the AI page you can add MCP servers: programs on your computer or
-  services on the web that give the assistant more tools. Penguin Mail adds
-  none by itself. A server you add receives what the assistant sends it in
-  each tool call, which can include text from your mail, and the assistant
-  asks you before each call unless you chose Always Allow for that tool.
-  What the server does with it is up to whoever runs the server.
-- The assistant can follow skills, which are instruction folders you add
-  and turn on yourself. A skill's scripts run on your computer in a
-  sandbox that has no access to your mail, your keys or your home folder,
-  and no network unless you allow it for that skill. The assistant asks
-  before each script runs. Skill scripts are unavailable in the Flatpak,
-  snap and macOS app because their sandbox cannot run there.
+- To leave a newsletter, Penguin Mail loads its unsubscribe page and reads it
+  on your computer: its address, title, visible text and form fields,
+  together with the address the newsletter was sent to, and only after you
+  allow it. It never sends the message itself, and nothing goes to a model.
 
 ## How your data is protected
 
 - **In transit.** Every connection to Google or Microsoft uses HTTPS with TLS. Sign-in
   uses OAuth 2.0 with PKCE through your web browser, so Penguin Mail never
   sees your Google or Microsoft password.
-- **Sign-in tokens.** Google's and Microsoft's refresh tokens, an IMAP account's password,
-  any assistant API keys, and the tokens of MCP servers you add are stored
-  in your desktop's credential store (Keychain on macOS, GNOME Keyring or
+- **Sign-in tokens.** Google's and Microsoft's refresh tokens and an IMAP
+  account's password are stored in your desktop's credential store (Keychain
+  on macOS, GNOME Keyring or
   another Secret Service on Linux). The Flatpak keeps them in
   its own encrypted store instead, through the Secret portal, so no other
   app on your desktop can read them. Short-lived access tokens are kept in

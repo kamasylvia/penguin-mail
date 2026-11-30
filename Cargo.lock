@@ -5085,7 +5085,6 @@ dependencies = [
  "libadwaita",
  "mail-builder 2.0.1",
  "mail-parser 1.0.1",
- "mailrs-ai",
  "mailrs-discover",
  "mailrs-domain",
  "mailrs-gmail",
@@ -5124,23 +5123,6 @@ dependencies = [
  "webkit6",
  "wiremock",
  "zbus 6.3.0",
-]
-
-[[package]]
-name = "mailrs-ai"
-version = "1.0.12"
-dependencies = [
- "async-channel 2.5.0",
- "base64 0.23.1",
- "futures",
- "reqwest",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "wiremock",
 ]
 
 [[package]]

@@ -1,5 +1,5 @@
 //! The thread on screen, as plain data: its messages and their bodies,
-//! what the reader opened and allowed, and what the engine and the model
+//! what the reader opened and allowed, and what the engine
 //! made of it. The conversation view draws one; the thread run and the
 //! engine run read and change it, and their tests build one without a
 //! widget.
@@ -11,7 +11,6 @@ use mailrs_domain::{AccountId, Address, FlagColor, MessageBody, MessageMeta, Rol
 
 use crate::protection::run::{Claimed, Installed};
 use crate::protection::{self, Engine, Mark};
-use crate::translation::{Body, Language, Prose, Translation};
 
 pub mod inline;
 pub mod loose;
@@ -93,10 +92,6 @@ pub struct OpenThread {
     pub asked: HashSet<String>,
     /// The flag colour chosen here, when the thread is flagged.
     pub flag_color: Option<FlagColor>,
-    /// Messages translated in this window, by message id. They go no
-    /// further than this: a translation is text a model derived, and
-    /// tomorrow's model would write it differently.
-    pub translations: HashMap<String, Translation>,
     /// Set when the pane shows a queued message rather than a Gmail
     /// thread: what it says above the message, and which buttons.
     pub queued: Option<Unsent>,
@@ -126,7 +121,7 @@ pub struct OpenThread {
 impl OpenThread {
     /// A thread as the store first shows it: `messages` oldest first and
     /// the bodies already fetched. Unread messages and the newest one
-    /// start open; nothing has been allowed, claimed or translated yet.
+    /// start open; nothing has been allowed or claimed yet.
     pub fn new(
         target: &Target,
         subject: String,
@@ -166,7 +161,6 @@ impl OpenThread {
             marks: HashMap::new(),
             asked: HashSet::new(),
             flag_color: None,
-            translations: HashMap::new(),
             queued: None,
             loose: None,
             invitation_at: None,
@@ -488,12 +482,6 @@ impl OpenThread {
         self.take_cleaned(cleaned);
     }
 
-    /// One message's translation, which the page shows in place of what
-    /// arrived.
-    pub fn take_translation(&mut self, message_id: String, translation: Translation) {
-        self.translations.insert(message_id, translation);
-    }
-
     /// What the engine made of the protected message: the mark for the
     /// card, and the body and the files cut from what it checked or opened.
     /// Answers whether it gave a body. The pictures Gmail fetched for the
@@ -522,73 +510,6 @@ impl OpenThread {
             self.opened_files.insert(message_id, read.files);
         }
         true
-    }
-
-    /// What the translation card says about a message translated here:
-    /// the language it came from, whether it was cut short, and whether
-    /// the page shows the translation.
-    pub fn translation_of(&self, message_id: &str) -> Option<(Option<Language>, bool, bool)> {
-        self.translations
-            .get(message_id)
-            .map(|said| (said.from, said.cut, said.shown))
-    }
-
-    /// Removes translations in a language that is no longer selected.
-    pub fn keep_translations(&mut self, into: &str) -> bool {
-        let before = self.translations.len();
-        self.translations.retain(|_, said| said.into == into);
-        self.translations.len() != before
-    }
-
-    /// Turns a translated message over, and answers with what the card
-    /// should now say. `None` when the message has no translation.
-    pub fn turn_translation(&mut self, message_id: &str) -> Option<(Option<Language>, bool, bool)> {
-        let said = self.translations.get_mut(message_id)?;
-        said.shown = !said.shown;
-        Some((said.from, said.cut, said.shown))
-    }
-
-    /// The words the sender of `message_id` wrote in the thread's other
-    /// messages, without what they quoted. A short note borrows its
-    /// language from these when its own words are too few to tell.
-    pub fn same_writer(&self, message_id: &str) -> String {
-        let writer = |meta: &MessageMeta| meta.from.as_ref().map(|a| a.email.to_lowercase());
-        let Some(who) = self
-            .messages
-            .iter()
-            .find(|meta| meta.id == message_id)
-            .and_then(writer)
-        else {
-            return String::new();
-        };
-        let mut out = String::new();
-        for meta in self.messages.iter().rev() {
-            if meta.id == message_id || writer(meta).as_deref() != Some(who.as_str()) {
-                continue;
-            }
-            let Some(Ok(body)) = self.bodies.get(&meta.id) else {
-                continue;
-            };
-            // The raw HTML is enough to count words in: `Prose` skips the
-            // stylesheet and the tags either way.
-            let prose = match (&body.text, &body.html) {
-                (Some(text), _) if !text.trim().is_empty() => Prose::read(Body::Text(text)),
-                (_, Some(html)) => Prose::read(Body::Html(html)),
-                _ => continue,
-            };
-            if !out.is_empty() {
-                out.push(' ');
-            }
-            out.push_str(&prose.sample());
-        }
-        out
-    }
-
-    /// A message's body as it arrived, which is what a translation is
-    /// built from, with the start of the address of each picture it names.
-    pub fn arrived(&self, message_id: &str) -> Option<(Arc<MessageBody>, String)> {
-        let body = Arc::clone(self.bodies.get(message_id)?.as_ref().ok()?);
-        Some((body, self.picture_prefix(message_id)))
     }
 
     /// The bodies with a picture attached that has no thumbnail yet. Every
@@ -666,7 +587,6 @@ mod tests {
             marks: HashMap::new(),
             asked: HashSet::new(),
             flag_color: None,
-            translations: HashMap::new(),
             queued: None,
             loose: None,
             invitation_at: None,

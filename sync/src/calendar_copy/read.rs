@@ -1,10 +1,10 @@
-//! What the calendar view, the next-event card and the assistant read
+//! What the calendar view, the next-event card and other readers take
 //! from the copy: the occurrences over a range, a search, one event, and
 //! each account's calendar list. Every read answers from the store as it
 //! stands, with no wait for the account's first sync: the window draws
-//! what the copy holds and draws again once a sync changes it. The
-//! assistant waits for that first sync itself (`crate::calendar`), then
-//! reads through the same calls.
+//! what the copy holds and draws again once a sync changes it. Any other
+//! reader waits for that first sync itself (`crate::calendar`), then reads
+//! through the same calls.
 
 use mailrs_domain::calendar::{Calendar, Event, Occurrence};
 use mailrs_domain::{AccountId, EpochMillis};

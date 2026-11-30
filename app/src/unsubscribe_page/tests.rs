@@ -3,7 +3,7 @@
 //! script hands a page back, so a change to the rules shows up here
 //! before it shows up on a real page.
 
-use super::fake::{FakeAdviser, FakeBrowser};
+use super::fake::FakeBrowser;
 use super::{
     Browser, Field, FieldKind, Outcome, PageError, PageForm, Pick, Plan, Step, Unsure, finish,
     pick, prepare, says_done, valid, words,
@@ -331,7 +331,7 @@ fn browser(fixture: &str) -> FakeBrowser {
 #[tokio::test]
 async fn a_page_the_rules_read_is_submitted_once_the_person_says_yes() {
     let browser = browser(ONE_BUTTON).answering("You're unsubscribed.");
-    let prepared = prepare(&browser, None, URL, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
     assert!(matches!(prepared.step, Step::Submit(_)));
     assert!(
         browser.submissions().is_empty(),
@@ -344,17 +344,17 @@ async fn a_page_the_rules_read_is_submitted_once_the_person_says_yes() {
 
 #[tokio::test]
 async fn what_the_button_says_comes_back_for_the_confirmation_to_name() {
-    let prepared = prepare(&browser(ONE_BUTTON), None, URL, ME).await;
+    let prepared = prepare(&browser(ONE_BUTTON), URL, ME).await;
     assert_eq!(prepared.button, "Unsubscribe");
     // A page nobody can press has no button to name.
-    let prepared = prepare(&browser(TOPICS), None, URL, ME).await;
+    let prepared = prepare(&browser(TOPICS), URL, ME).await;
     assert!(prepared.button.is_empty());
 }
 
 #[tokio::test]
 async fn a_page_that_says_nothing_after_the_form_went_in_is_unclear() {
     let browser = browser(ONE_BUTTON);
-    let prepared = prepare(&browser, None, URL, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
     assert_eq!(
         finish(&browser, &prepared).await,
         Outcome::Unclear(URL.to_string())
@@ -369,7 +369,7 @@ async fn a_page_that_answers_a_moment_after_the_press_is_read_again() {
         text: "You have been unsubscribed.".to_string(),
         ..PageForm::default()
     });
-    let prepared = prepare(&browser, None, URL, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
     assert_eq!(finish(&browser, &prepared).await, Outcome::Done);
     assert_eq!(
         browser.submissions().len(),
@@ -382,7 +382,7 @@ async fn a_page_that_answers_a_moment_after_the_press_is_read_again() {
 async fn an_unclear_page_is_named_by_where_the_press_took_it() {
     let mut browser = browser(ONE_BUTTON);
     browser.after.url = "https://news.shop.example/unsubscribe/sent".to_string();
-    let prepared = prepare(&browser, None, URL, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
     assert_eq!(
         finish(&browser, &prepared).await,
         Outcome::Unclear("https://news.shop.example/unsubscribe/sent".to_string())
@@ -392,7 +392,7 @@ async fn an_unclear_page_is_named_by_where_the_press_took_it() {
 #[tokio::test]
 async fn a_page_the_rules_give_up_on_goes_to_the_browser() {
     let browser = browser(TOPICS);
-    let prepared = prepare(&browser, None, URL, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
     assert!(matches!(prepared.step, Step::Browser(ref url) if url == URL));
     assert_eq!(
         finish(&browser, &prepared).await,
@@ -402,53 +402,23 @@ async fn a_page_the_rules_give_up_on_goes_to_the_browser() {
 }
 
 #[tokio::test]
-async fn an_adviser_that_invents_a_button_is_ignored() {
-    let browser = browser(TOPICS);
-    let adviser = FakeAdviser::saying(Some(Plan {
-        form: 0,
-        fill: Vec::new(),
-        tick: vec![1],
-        press: 42,
-    }));
-    let prepared = prepare(&browser, Some(&adviser), URL, ME).await;
-    assert!(matches!(prepared.step, Step::Browser(_)));
-}
-
-#[tokio::test]
-async fn an_advisers_plan_that_names_what_the_page_holds_is_submitted() {
-    let browser = browser(TOPICS).answering("You have been removed from every list.");
-    let adviser = FakeAdviser::saying(Some(Plan {
-        form: 0,
-        fill: Vec::new(),
-        tick: vec![1, 2, 3],
-        press: 4,
-    }));
-    let prepared = prepare(&browser, Some(&adviser), URL, ME).await;
-    assert!(matches!(prepared.step, Step::Submit(_)));
-    assert_eq!(finish(&browser, &prepared).await, Outcome::Done);
-}
-
-#[tokio::test]
-async fn a_captcha_never_reaches_the_adviser() {
+async fn a_captcha_page_opens_in_the_browser() {
     let browser = browser(CAPTCHA);
-    let adviser = FakeAdviser::saying(None);
-    let prepared = prepare(&browser, Some(&adviser), URL, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
     assert!(matches!(prepared.step, Step::Browser(_)));
-    assert_eq!(adviser.asked.get(), 0, "a model sees no captcha page");
 }
 
 #[tokio::test]
-async fn a_login_never_reaches_the_adviser() {
+async fn a_login_page_opens_in_the_browser() {
     let browser = browser(LOGIN);
-    let adviser = FakeAdviser::saying(None);
-    prepare(&browser, Some(&adviser), URL, ME).await;
-    assert_eq!(adviser.asked.get(), 0);
+    let prepared = prepare(&browser, URL, ME).await;
+    assert!(matches!(prepared.step, Step::Browser(_)));
 }
 
 #[tokio::test]
 async fn a_page_that_unsubscribed_on_load_is_done_with_no_submission() {
     let browser = browser(ALREADY_OFF);
-    let prepared = prepare(&browser, None, URL, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
     assert!(matches!(prepared.step, Step::AlreadyOff));
     assert_eq!(finish(&browser, &prepared).await, Outcome::Done);
     assert!(browser.submissions().is_empty());
@@ -458,7 +428,7 @@ async fn a_page_that_unsubscribed_on_load_is_done_with_no_submission() {
 async fn a_page_that_will_not_load_goes_to_the_browser() {
     let mut browser = browser(ONE_BUTTON);
     browser.fail = Some(PageError::Timeout);
-    let prepared = prepare(&browser, None, URL, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
     assert_eq!(
         finish(&browser, &prepared).await,
         Outcome::OpenInBrowser(URL.to_string())
@@ -479,10 +449,10 @@ fn holding_two(first: &str, second: &str) -> FakeBrowser {
 #[tokio::test]
 async fn a_page_the_next_list_pushed_aside_is_put_back_before_it_is_pressed() {
     let browser = holding_two(ONE_BUTTON, PREFERENCES).answering("You're unsubscribed.");
-    let prepared = prepare(&browser, None, URL, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
     // The batch reads every page before it asks, so the view stands on
     // the last list's page by the time the person says yes.
-    prepare(&browser, None, NEXT, ME).await;
+    prepare(&browser, NEXT, ME).await;
     assert_eq!(browser.at(), NEXT);
     assert_eq!(finish(&browser, &prepared).await, Outcome::Done);
     assert_eq!(browser.at(), URL, "the list's own page is pressed");
@@ -492,8 +462,8 @@ async fn a_page_the_next_list_pushed_aside_is_put_back_before_it_is_pressed() {
 #[tokio::test]
 async fn a_page_that_changed_while_it_waited_is_not_pressed() {
     let mut browser = holding_two(ONE_BUTTON, PREFERENCES);
-    let prepared = prepare(&browser, None, URL, ME).await;
-    prepare(&browser, None, NEXT, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
+    prepare(&browser, NEXT, ME).await;
     // The sender rebuilt the page between the reading and the yes, so
     // the ids in the plan now name other things.
     let mut changed = page(TOPICS);
@@ -509,7 +479,7 @@ async fn a_page_that_changed_while_it_waited_is_not_pressed() {
 #[tokio::test]
 async fn a_submission_that_times_out_fails() {
     let mut browser = browser(ONE_BUTTON);
-    let prepared = prepare(&browser, None, URL, ME).await;
+    let prepared = prepare(&browser, URL, ME).await;
     browser.fail = Some(PageError::Timeout);
     let Outcome::Failed(why) = finish(&browser, &prepared).await else {
         panic!("a timeout is a failure");

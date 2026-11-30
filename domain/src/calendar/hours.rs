@@ -1,7 +1,6 @@
 //! Working hours: the stretch of the day, and the weekdays, a person
 //! keeps meetings in. The Day and Week grid shades what falls outside
-//! them, Month shades a day that is not one of them, and the assistant's
-//! free-time tool bounds its search to them unless asked otherwise.
+//! them, and Month shades a day that is not one of them.
 //! Defaults to 09:00 to 18:00, Monday to Friday.
 
 use chrono::{NaiveTime, Weekday};

@@ -44,7 +44,6 @@ use mailrs_sync::{
 
 use crate::add_account::lookup::{Check, Heard, check_of_url};
 use crate::add_account::{Attempt, JmapAttempt};
-use crate::assistant::run::{Background, Modules};
 use crate::demo::{self, DemoMail};
 use crate::starting::{self, Connected, Starting};
 use mailrs_domain::translate::gettext;
@@ -63,10 +62,10 @@ pub struct StoreNotUpdated {
 pub type Engine = SyncEngine;
 pub type Sync = AccountSync;
 pub type Actions = MailActions<RunningEngine>;
-/// Reads mailboxes for the window and the assistant alike.
+/// Reads mailboxes for the window.
 pub type Lists = Mailboxes<RunningEngine>;
-/// Changes an account's Gmail settings for the dialogs and the assistant
-/// alike. See `mailrs_sync::AccountSettings`.
+/// Changes an account's Gmail settings for the dialogs.
+/// See `mailrs_sync::AccountSettings`.
 pub type GmailSettings = AccountSettings<RunningEngine>;
 /// Reads the accounts' Google contacts. See `mailrs_sync::ContactBook`.
 pub type Contacts = ContactBook<RunningEngine>;
@@ -837,20 +836,6 @@ impl Core {
         Arc::clone(&self.calendar_copy)
     }
 
-    /// The modules the assistant's tools work through.
-    pub fn modules(&self) -> Modules<RunningEngine> {
-        Modules {
-            mail: Arc::clone(&self.actions),
-            lists: Arc::clone(&self.lists),
-            gmail: Arc::clone(&self.gmail_settings),
-            calendar: Arc::clone(&self.calendar),
-            invitations: Arc::clone(&self.invitations),
-            contacts: Arc::clone(&self.contacts),
-            accounts: Arc::clone(&self.engine),
-            db: self.db.clone(),
-        }
-    }
-
     /// Runs a mail action on the tokio runtime, on mail picked from
     /// `from`. See `MailActions::run_from`.
     pub async fn act(
@@ -908,8 +893,8 @@ impl Core {
         .flatten()
     }
 
-    /// Reverses the action on top of the undo stack, from the window or
-    /// the assistant. `None` when the stack is empty.
+    /// Reverses the action on top of the undo stack. `None` when the stack
+    /// is empty.
     pub async fn undo(&self) -> Option<Undone> {
         let actions = Arc::clone(&self.actions);
         self.call(async move { Ok::<_, std::convert::Infallible>(actions.undo().await) })
@@ -2223,19 +2208,6 @@ fn erased(
     Box::pin(future)
 }
 
-/// The assistant's tools run on the GTK thread and hand their store and
-/// Gmail calls here, so they reach the same runtime and the same busy count
-/// as the window's own calls.
-impl Background for Core {
-    fn start(&self, task: std::pin::Pin<Box<dyn Future<Output = ()> + Send>>) {
-        let guard = InFlight::new(&self.in_flight);
-        self.runtime.spawn(async move {
-            let _guard = guard;
-            task.await;
-        });
-    }
-}
-
 /// The desktop's Online Accounts. The demo holds one Google account of its
 /// own, so the pages that use it can be seen without touching the person's.
 fn online_accounts(demo: bool) -> Arc<dyn mailrs_sync::goa::OnlineAccounts> {
@@ -2817,16 +2789,6 @@ mod tests {
         let _demo = DEMO.lock().unwrap_or_else(PoisonError::into_inner);
         let core = Core::open(true).expect("the demo core opens");
         assert!(core.runtime.block_on(core.saved_project()).is_none());
-    }
-
-    #[test]
-    fn every_tool_run_shares_one_calendar() {
-        let _demo = DEMO.lock().unwrap_or_else(PoisonError::into_inner);
-        let core = Core::open(true).expect("the demo core opens");
-        assert!(Arc::ptr_eq(
-            &core.modules().calendar,
-            &core.modules().calendar
-        ));
     }
 
     /// A core built for the tray, as `--background` starts one, never

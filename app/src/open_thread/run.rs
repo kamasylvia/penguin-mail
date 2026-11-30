@@ -11,7 +11,7 @@
 //! name by `cid:` once their text is on screen, marks it read when the
 //! setting says so, and fetches the pictures for the attachment rows. Refreshing
 //! picks up what the store changed under it. Around each of those sit the
-//! cards: the invitation, the translation offer, and the engine run for a
+//! cards: the invitation and the engine run for a
 //! signed or encrypted message. After each event the run decides which of
 //! those went stale, in [`Stale::after`], so no caller has to remember.
 //!
@@ -49,10 +49,8 @@ mod fake;
 mod receipt;
 #[cfg(test)]
 mod tests;
-mod translation;
 
 pub use receipt::ReceiptCard;
-pub use translation::Card;
 
 /// What the store holds for a thread: its messages, oldest first, and the
 /// bodies already fetched, by message id.
@@ -82,13 +80,6 @@ pub struct Preferences {
     /// Seconds to wait before marking an opened thread read, or `None`
     /// when the reader marks mail read by hand.
     pub mark_read_delay: Option<u32>,
-    /// The chosen AI language. `None` when the window has closed.
-    pub translation_language: Option<String>,
-    /// Changes whenever the AI language changes, even if it later returns.
-    pub translation_revision: Option<u64>,
-    /// The languages, by code, the person reads as they are, whose
-    /// messages get no card.
-    pub never_translate: Vec<String>,
     /// Whether the person wants to be asked about read receipts at all.
     pub offers_receipts: bool,
 }
@@ -117,10 +108,6 @@ pub trait Desk: Screen {
     /// The invitation on the card while the card offers no Show in
     /// Calendar, which the calendar copy may since have come to hold.
     fn invitation_off_calendar(&self) -> Option<Invitation>;
-    /// Where a message's words would go to be translated, in the words the
-    /// card uses, or why they have nowhere to go. Not a preference: it
-    /// reads the model's key.
-    fn translation_destination(&self) -> Result<String, String>;
     /// The reader's preferences as they are now.
     fn preferences(&self) -> Preferences;
 }
@@ -219,12 +206,6 @@ pub trait Effects {
         account_id: AccountId,
         thread_id: String,
     ) -> Answer<'_, Result<Option<FlagColor>, String>>;
-    /// Asks the model for the pieces in `into`.
-    fn translate(
-        &self,
-        into: String,
-        pieces: Vec<String>,
-    ) -> Answer<'_, Result<Vec<Option<String>>, String>>;
     /// Waits this many seconds.
     fn sleep(&self, seconds: u32) -> Answer<'_, ()>;
     /// The queued message the outbox holds under this row id, or `None`
@@ -290,17 +271,10 @@ pub trait Effects {
     fn strip_known(&self, uid: String, strip: Strip);
     /// Starts the engine run for a signed or encrypted message.
     fn start_engines(&self);
-    fn translation_card(&self, card: Card);
     fn receipt_card(&self, card: ReceiptCard);
     /// Whether a receipt answers mail the person sent, and the redraw that
     /// shows it as one line when it does.
     fn report_checked(&self, message_id: String, sent: bool);
-    /// One message's translation, and the redraw that shows it.
-    fn translated(&self, message_id: String, translation: crate::translation::Translation);
-    /// Drops cached translations into a language the reader no longer wants.
-    fn keep_translations(&self, into: &str);
-    /// Turns a translated message over; `false` when it has none.
-    fn turn_translation(&self, message_id: &str) -> bool;
     /// What the engine said, above the message. Answers whether it opened
     /// a body.
     fn engine_answered(&self, message_id: String, read: Read) -> bool;
@@ -337,11 +311,8 @@ pub enum Event {
 /// touched.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Stale {
-    /// The cleaned copies of HTML bodies, which the page waits for. First,
-    /// since the translation card reads the cleaned words.
+    /// The cleaned copies of HTML bodies, which the page waits for.
     pub cleaning: bool,
-    /// The translation card, since the words arrive with the body.
-    pub translation: bool,
     /// The engine run's claim, which needs a protected body to claim.
     pub protection: bool,
     /// The event card, read from the body's calendar part.
@@ -363,7 +334,6 @@ impl Stale {
             // The store keeps bodies and no pictures, so a thread read
             // before asks for them as it goes on screen.
             Event::Shown => Stale {
-                translation: true,
                 protection: true,
                 invitation: true,
                 images: true,
@@ -372,7 +342,6 @@ impl Stale {
             },
             Event::BodiesArrived => Stale {
                 cleaning: true,
-                translation: true,
                 protection: true,
                 invitation: true,
                 images: true,
@@ -393,12 +362,11 @@ impl Stale {
             // nothing to fetch.
             Event::EngineOpened => Stale {
                 cleaning: true,
-                translation: true,
                 invitation: true,
                 receipt: true,
                 ..Stale::default()
             },
-            // The writer's own words need no translation, no engine and no
+            // The writer's own words need no engine and no
             // mark, and they carry no invitation. Reading for one takes
             // down the card the thread before left.
             Event::QueuedShown => Stale {
@@ -410,7 +378,6 @@ impl Stale {
             // and a receipt would mail about a message in no mailbox. The
             // cards that read the message itself still come.
             Event::LooseShown => Stale {
-                translation: true,
                 protection: true,
                 invitation: true,
                 ..Stale::default()
@@ -645,7 +612,7 @@ impl ThreadRun {
     }
 
     /// Puts what the engine said above the message in `target`. A body it
-    /// opened carries its own invitation and its own language.
+    /// opened carries its own invitation.
     pub async fn engine_answered(&self, target: Target, message_id: String, read: Read) {
         let wanted = self.wanted(target);
         if wanted.on_screen(|effects| effects.engine_answered(message_id, read)) == Some(true) {
@@ -803,10 +770,6 @@ impl ThreadRun {
         let stale = Stale::after(event);
         if stale.cleaning {
             self.clean(wanted).await;
-        }
-        if stale.translation {
-            let card = self.translation_offer();
-            wanted.on_screen(|effects| effects.translation_card(card));
         }
         if stale.protection {
             wanted.on_screen(|effects| effects.start_engines());

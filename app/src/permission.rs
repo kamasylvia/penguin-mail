@@ -1,6 +1,5 @@
 //! The permissions an account grants after sign-in, and the words
-//! the window uses to ask for one. The window and the assistant both name
-//! a permission with [`Permission`]; `crate::ui::permission` puts the
+//! the window uses to ask for one. `crate::ui::permission` puts the
 //! question on screen, and `MainWindow::ask_permission` is the one place a
 //! `Permitted::NeedsPermission` answer leads to.
 //!
@@ -41,7 +40,7 @@ pub enum Permission {
 /// Why the window asks for a permission, which decides how often it asks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Occasion {
-    /// Something the person or the assistant asked for stopped for want
+    /// Something the person asked for stopped for want
     /// of the permission. Nothing happens without it, so the window asks
     /// each time.
     Needed,
@@ -100,20 +99,6 @@ impl Permission {
         Permission::Drive,
     ];
 
-    /// What the permission lets Penguin Mail do, to finish "needs
-    /// permission to" in what the assistant tells the model. The model
-    /// reads English, so this is not translated.
-    pub fn purpose(self) -> &'static str {
-        match self {
-            Permission::Settings => "change the account's mail settings",
-            Permission::Delete => "delete mail for good",
-            Permission::Contacts => "read contacts",
-            Permission::ChangeContacts => "add and change contacts",
-            Permission::Calendar => "use the calendar",
-            Permission::ManageCalendars => "manage calendars",
-            Permission::Drive => "add files to Google Drive",
-        }
-    }
 
     /// The question the window asks `account` on this occasion. Only the
     /// calendar has an offer of its own; the others ask the same way on
@@ -148,15 +133,15 @@ impl Permission {
             (Permission::ChangeContacts, _) => (
                 gettext("Allow Penguin Mail to Change Your Contacts"),
                 gettext(
-                    "The assistant needs permission to add and change the contacts of \
-                     {account}. {company} asks you to confirm in your browser.",
+                    "Adding and changing the contacts of {account} needs one more permission. \
+                     {company} asks you to confirm in your browser.",
                 ),
             ),
             (Permission::Calendar, Occasion::Needed) => (
                 gettext("Allow Penguin Mail to Use Your Calendar"),
                 gettext(
-                    "The assistant needs permission to read and change events on the \
-                     calendar for {account}. {company} asks you to confirm in your browser.",
+                    "Reading and changing events on the calendar for {account} needs one more \
+                     permission. {company} asks you to confirm in your browser.",
                 ),
             ),
             (Permission::Calendar, Occasion::Offer) => (
@@ -446,7 +431,6 @@ mod tests {
     #[test]
     fn every_permission_names_the_account() {
         for permission in Permission::ALL {
-            assert!(!permission.purpose().is_empty(), "{permission:?}");
             for occasion in OCCASIONS {
                 let words = permission.wording(occasion, "ana@example.com", Provider::Gmail);
                 assert!(!words.heading.is_empty(), "{permission:?}");
@@ -467,7 +451,7 @@ mod tests {
             Permission::Calendar.wording(Occasion::Needed, "a@example.com", Provider::Gmail);
         assert_eq!(offer.heading, needed.heading);
         assert!(offer.body.starts_with("Your reply went to the organizer"));
-        assert!(needed.body.starts_with("The assistant needs permission"));
+        assert!(needed.body.starts_with("Reading and changing events"));
     }
 
     #[test]
@@ -533,7 +517,6 @@ mod tests {
                 );
             }
         }
-        assert!(!Permission::Settings.purpose().contains("Gmail"));
     }
 
     #[test]

@@ -111,7 +111,7 @@ async fn backfill_carries_on_from_the_saved_page_after_a_restart() {
     assert_eq!(fetches, 1, "{usage:?}");
 }
 
-/// The demo and the assistant's tests start on this. It has to store
+/// The demo and the integration tests start on this. It has to store
 /// the window across every page and leave out what sync never stores.
 #[tokio::test]
 async fn fill_store_leaves_a_finished_first_sync() {

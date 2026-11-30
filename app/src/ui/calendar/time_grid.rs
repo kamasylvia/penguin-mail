@@ -368,10 +368,9 @@ fn hairline(text: &gtk::gdk::RGBA) -> gtk::gdk::RGBA {
 }
 
 /// The wash over an hour outside working hours: the same text colour a
-/// wash elsewhere in the app uses (`.assistant-step title:hover` in
-/// `style.css`), light enough on both a light and a dark surface that it
-/// reads as a shade rather than a fill, since the mockup itself shades
-/// nothing here.
+/// wash elsewhere in the app uses, light enough on both a light and a dark
+/// surface that it reads as a shade rather than a fill, since the mockup
+/// itself shades nothing here.
 fn shade(text: &gtk::gdk::RGBA) -> gtk::gdk::RGBA {
     let mut wash = *text;
     wash.set_alpha(text.alpha() * 0.05);

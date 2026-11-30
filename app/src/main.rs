@@ -6,7 +6,6 @@ mod add_account;
 mod app;
 #[cfg(any(feature = "packaging-appimage", test))]
 mod appimage;
-mod assistant;
 mod attachcheck;
 mod autostart;
 #[cfg(target_os = "macos")]
@@ -61,7 +60,6 @@ mod stray_markdown;
 mod templates;
 #[cfg(test)]
 mod text_contrast;
-mod translation;
 mod tray;
 mod ui;
 mod unread;
@@ -179,33 +177,10 @@ fn main() -> glib::ExitCode {
         .iter()
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
-    // Claude Code starts this binary as the assistant's MCP server. It only
-    // relays tool calls to the running window, so it needs no GTK.
-    if args.get(1).map(String::as_str) == Some("--mcp-bridge") {
-        let Some(socket) = args.get(2) else {
-            eprintln!("--mcp-bridge needs a socket path");
-            return glib::ExitCode::FAILURE;
-        };
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .expect("a tokio runtime starts");
-        return match runtime.block_on(mailrs_ai::bridge::run_mcp_stdio(std::path::Path::new(
-            socket,
-        ))) {
-            Ok(()) => glib::ExitCode::SUCCESS,
-            Err(err) => {
-                eprintln!("mcp bridge: {err}");
-                glib::ExitCode::FAILURE
-            }
-        };
-    }
     // The language is the one preference read before the window exists,
     // because every word after this point has to come out in it. A demo
     // keeps its own throwaway preferences, but not this one: it is the
-    // person's own copy of the app they are looking at. The bridge above
-    // runs on every one of Claude Code's turns and says nothing a person
-    // reads, so it starts without reading the preferences at all.
+    // person's own copy of the app they are looking at.
     let early = Settings::load(&Settings::default_path());
     language::bind(&early.language);
     // So is the renderer: the web engine reads its environment when its
@@ -337,17 +312,12 @@ fn main() -> glib::ExitCode {
         return glib::ExitCode::SUCCESS;
     }
     let code = gio_app.run_with_args(&args[..1]);
-    // The MCP servers live in a static, which nothing drops, and a stdio
-    // server would outlive the app without this.
-    match finished.borrow().as_ref() {
-        Some(app) => {
-            app.before_leaving();
-            // Only the copy that ran the app; one that handed its launch to
-            // it leaves the files that copy runs from.
-            #[cfg(feature = "packaging-appimage")]
-            appimage::leave();
-        }
-        None => assistant::sources::mcp::registry().stop_all(),
+    if let Some(app) = finished.borrow().as_ref() {
+        app.before_leaving();
+        // Only the copy that ran the app; one that handed its launch to
+        // it leaves the files that copy runs from.
+        #[cfg(feature = "packaging-appimage")]
+        appimage::leave();
     }
     code
 }

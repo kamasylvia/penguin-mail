@@ -2,11 +2,98 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use mailrs_sync::fake::{FakeImap, raw_message};
-use mailrs_sync::{Mailboxes, now_millis};
+use mailrs_sync::fake::{FakeGmail, FakeImap, FakeSmtp, fill_store, raw_message};
+use mailrs_sync::{AccountServices, AccountSync, Accounts, Mailboxes, now_millis};
 
 use super::*;
-use crate::assistant::run::fake::{Connected, Harness};
+
+/// One account on this computer, over an in-memory server: a store filled
+/// by a first sync, and the mailboxes over it, as the tray's counts read
+/// them.
+struct Harness {
+    db: mailrs_store::Db,
+    account_id: AccountId,
+    sync: Arc<AccountSync>,
+    connected: Arc<Connected>,
+    /// Held so the sync handle's change events have somewhere to go.
+    _heard: async_channel::Receiver<mailrs_domain::ChangeEvent>,
+    _dir: tempfile::TempDir,
+}
+
+/// The accounts a test connected, by id.
+struct Connected(HashMap<AccountId, Arc<AccountSync>>);
+
+impl Accounts for Connected {
+    fn account(&self, account_id: AccountId) -> Option<Arc<AccountSync>> {
+        self.0.get(&account_id).cloned()
+    }
+}
+
+impl Harness {
+    /// A Gmail account holding `mail`, loaded as a first sync loads it.
+    async fn with(mail: Vec<mailrs_domain::MessageMeta>) -> Harness {
+        let gmail = Arc::new(FakeGmail::new());
+        for m in mail {
+            gmail.deliver(m);
+        }
+        Self::connect(AccountServices::google(Arc::clone(&gmail))).await
+    }
+
+    /// One account with no mail, whose services `edit` changes before it
+    /// connects. `edit` takes the `FakeGmail` the services wrap, so it
+    /// can build `AccountServices::fake_jmap` over another server, and
+    /// the `AccountServices` `AccountSync::new` is about to take.
+    async fn with_services(
+        edit: impl FnOnce(&Arc<FakeGmail>, &mut AccountServices),
+    ) -> Harness {
+        let gmail = Arc::new(FakeGmail::new());
+        let mut services = AccountServices::google(Arc::clone(&gmail));
+        edit(&gmail, &mut services);
+        Self::connect(services).await
+    }
+
+    /// One account on `imap`, a server that files mail in folders, loaded
+    /// as a first sync loads it.
+    async fn on_imap(imap: Arc<FakeImap>) -> Harness {
+        Self::with_services(|_, services| {
+            *services = AccountServices::fake_imap(imap, Arc::new(FakeSmtp::default()));
+        })
+        .await
+    }
+
+    /// The mailboxes and their counts over the connected accounts, as the
+    /// window reads them.
+    fn lists(&self) -> Mailboxes<Connected> {
+        Mailboxes::new(Arc::clone(&self.connected), self.db.clone())
+    }
+
+    /// The sync handle of the fixture account.
+    fn sync(&self) -> Arc<AccountSync> {
+        Arc::clone(&self.sync)
+    }
+
+    async fn connect(services: AccountServices) -> Harness {
+        let dir = tempfile::tempdir().expect("a temp dir");
+        let db = mailrs_store::Db::open(&dir.path().join("mail.db")).expect("an empty store");
+        let account_id = db
+            .write(|c| mailrs_store::accounts::insert_account(c, "me@example.com", 0))
+            .await
+            .expect("the account goes in");
+        let (events, heard) = async_channel::bounded(64);
+        let sync = Arc::new(AccountSync::new(account_id, services, db.clone(), events));
+        fill_store(&sync).await.expect("the first sync fills the store");
+        let mut map = HashMap::new();
+        map.insert(account_id, Arc::clone(&sync));
+        Harness {
+            db,
+            account_id,
+            sync,
+            connected: Arc::new(Connected(map)),
+            _heard: heard,
+            _dir: dir,
+        }
+    }
+}
 
 /// Answers every mailbox asked with `answer`, and keeps each ask.
 #[derive(Default)]

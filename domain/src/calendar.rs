@@ -563,7 +563,7 @@ pub struct Occurrence {
 }
 
 impl Occurrence {
-    /// The id the assistant's tools name this occurrence by. A one-off event,
+    /// The id an event change names this occurrence by. A one-off event,
     /// or an occurrence someone already changed, has a row and an id of
     /// its own. An occurrence a series expands to takes Google's instance
     /// form, the series id, an underscore and the original start in UTC
@@ -623,7 +623,7 @@ pub fn split_occurrence_id(id: &str) -> Option<(&str, EpochMillis)> {
     Some((series, at.and_utc().timestamp_millis()))
 }
 
-/// What the assistant sets on an event: each field it names, with the
+/// What an event change sets on an event: each field it names, with the
 /// rest of the event left as it was. A new event starts from a blank
 /// [`Event`] and takes the edit the same way.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

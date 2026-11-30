@@ -32,12 +32,6 @@ fn not_connected() -> String {
 }
 
 impl App {
-    /// Sends `draft`: now, after the Undo delay, or at a scheduled time.
-    pub fn send(self: &Rc<Self>, draft: Draft, when: SendWhen, signature: Signature) {
-        let draft = self.signed_when(draft, signature);
-        self.dispatch(draft, None, when);
-    }
-
     /// Sends a message a composer finished and built, as it was written.
     pub fn send_built(self: &Rc<Self>, draft: Draft, built: Built, when: SendWhen) {
         self.dispatch(draft, Some(built), when);
@@ -467,7 +461,7 @@ impl App {
 }
 
 /// What the composer built of `draft`, or the same built here for a
-/// message that came from somewhere else, such as the assistant.
+/// message that arrived without one.
 fn prepared(
     draft: &Draft,
     built: Option<Built>,

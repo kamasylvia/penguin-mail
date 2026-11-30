@@ -300,10 +300,6 @@ impl App {
         app.watch_calendars();
         app.watch_rules();
         app.start_update_checks();
-        if !app.core.demo {
-            crate::assistant::preload_keys();
-            crate::assistant::sources::skills::shell::clear_leftovers();
-        }
         app
     }
 
@@ -481,10 +477,8 @@ impl App {
     }
 
     /// What has to happen before this process ends or turns into another
-    /// one: the MCP servers it started stop, since nothing else would stop
-    /// a stdio server, and the last saved preferences reach the disk.
+    /// one: the last saved preferences reach the disk.
     pub(crate) fn before_leaving(&self) {
-        crate::assistant::sources::mcp::registry().stop_all();
         self.settings_saver.flush();
     }
 

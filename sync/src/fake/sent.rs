@@ -1,5 +1,5 @@
 //! The copy of a sent message that Gmail files under Sent, read from the
-//! message's bytes. The demo and the assistant's tests both send through
+//! message's bytes. The demo and the integration tests both send through
 //! the fake, and both want to find what they sent afterwards.
 
 use mail_parser::MessageParser;

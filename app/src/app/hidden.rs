@@ -1,9 +1,9 @@
 //! Hide My Email addresses kept in the settings file. `mailrs_sync`'s
 //! `AccountSettings` makes the Gmail filters behind each one and hands
 //! back the address to keep; this module finds the account an address
-//! belongs to and keeps the list. The dialog and the assistant both come
-//! here. An account whose server makes masked addresses, as Fastmail
-//! does, keeps them on the server, so those calls go straight to it.
+//! belongs to and keeps the list. An account whose server makes masked
+//! addresses, as Fastmail does, keeps them on the server, so those calls
+//! go straight to it.
 
 use std::rc::Rc;
 

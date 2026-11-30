@@ -628,11 +628,6 @@ pub(super) static SHORTCUTS: &[Shortcut] = &[
     },
     Shortcut {
         section: Section::General,
-        description: || gettext("Show or hide the assistant"),
-        keys: &[main("<Primary>j", "win.assistant")],
-    },
-    Shortcut {
-        section: Section::General,
         description: || gettext("Close window"),
         keys: &[
             both("<Primary>w", "window.close"),
@@ -860,7 +855,6 @@ pub(super) static MAIN_ACTIONS: &[(&str, WindowRun)] = &[
     ("label", |win| win.conversation.label_button.popup()),
     ("tag", |win| win.conversation.tag_button.popup()),
     ("undo", |win| win.undo()),
-    ("assistant", |win| win.toggle_assistant()),
     ("remind-custom", |win| win.remind_custom()),
     ("toggle-vip", |win| win.toggle_vip()),
     ("open-window", |win| win.open_current_in_window()),
@@ -1372,7 +1366,6 @@ mod tests {
         for name in [
             "compose",
             "preferences",
-            "assistant",
             "toggle-mailboxes",
             "go-mailbox",
             "show-mail",

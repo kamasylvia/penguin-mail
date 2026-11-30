@@ -189,7 +189,6 @@ fn task_title(task: AccountUse) -> String {
         AccountUse::Replies => gettext("Replies"),
         AccountUse::Forwards => gettext("Forwards"),
         AccountUse::Calendar => gettext("Calendar Events"),
-        AccountUse::Assistant => gettext("Assistant Actions"),
         AccountUse::Startup => gettext("At Startup"),
     }
 }
@@ -200,7 +199,6 @@ fn automatic_label(task: AccountUse) -> String {
         AccountUse::Replies => gettext("Account That Received the Message"),
         AccountUse::Forwards => gettext("Account of the Original Message"),
         AccountUse::Calendar => gettext("Last Calendar Account Used"),
-        AccountUse::Assistant => gettext("Same as New Messages"),
         AccountUse::Startup => gettext("All Inboxes"),
     }
 }

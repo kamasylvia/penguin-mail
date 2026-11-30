@@ -54,9 +54,9 @@ in. To change it, remove the account and add it again.
 
 Penguin Mail has mail for Gmail, Microsoft (Outlook.com, Hotmail, Live and
 Microsoft 365), IMAP and POP3 accounts, a calendar, contacts, OpenPGP and
-S/MIME, rules, and an optional assistant. An IMAP or POP3 account gets its
-calendar and contacts over CalDAV and CardDAV where the provider offers them,
-and an IMAP account its rules over ManageSieve.
+S/MIME, and rules. An IMAP or POP3 account gets its calendar and contacts
+over CalDAV and CardDAV where the provider offers them, and an IMAP account
+its rules over ManageSieve.
 
 ### Reading
 
@@ -159,30 +159,6 @@ gmail.com. Your Gmail filters still run, and Penguin Mail links to the page.
 - **Invitations** show as a card above the message, and you can accept,
   decline or propose another time.
 
-### The assistant
-
-An assistant pane (Ctrl+J) summarizes, sorts, cleans up, drafts replies and
-changes settings such as an automatic reply, using the app's own tools. It
-also reads and changes your Google Calendar, finds free time, looks people
-up in your contacts, and reads attachments.
-
-- **Any model, per job.** It runs on a local model (LM Studio, Ollama, or
-  any OpenAI-compatible server), an Anthropic API key, or your Claude
-  subscription through Claude Code, and translation can use a different
-  model from the assistant.
-- **You see the work.** Each answer shows the model's thinking and every
-  tool it ran, folded up until you open them, and a line saying what it is
-  doing right now.
-- **Web search**, through Claude's own search or, for a local model, Brave
-  Search, your own SearXNG, or Keenable with no key.
-- **MCP servers** you add give it more tools, and **skills** teach it your
-  routines. A skill's scripts run in a sandbox with no access to your mail,
-  keys or home folder.
-
-It asks before it sends mail, changes Gmail settings or your calendar, or
-uses a tool from outside the app, and it is off until you pick a model.
-[docs/assistant.md](docs/assistant.md) covers setup.
-
 ### On the desktop
 
 - **Tray and notifications on Linux.** An unread count in the tray, and new-mail
@@ -227,9 +203,9 @@ with a native app menu.
 |---|---|
 | ![A conversation flagged blue](docs/screenshots/flags.png) | ![A VIP in the sidebar and the list](docs/screenshots/vips.png) |
 
-| Assistant | Categories |
-|---|---|
-| ![The assistant listing mail that waits on a reply](docs/screenshots/assistant.png) | ![The inbox narrowed to Promotions](docs/screenshots/categories.png) |
+| Categories |
+|---|
+| ![The inbox narrowed to Promotions](docs/screenshots/categories.png) |
 
 | Send Later | Rules |
 |---|---|
@@ -259,15 +235,7 @@ StatusNotifier host, which Ubuntu's AppIndicator extension provides.
 |---|---|---|---|---|---|
 | Updates | Install in the app, or `apt upgrade` | `dnf upgrade` | Download the new `.pkg.tar.zst` | `flatpak update` | Snap Store |
 | GnuPG | the system's | the system's | the system's | the runtime's, on your `~/.gnupg` | the snap's, on your `~/.gnupg` |
-| Assistant skills | yes | yes | yes | no | no |
-| Claude Code, and MCP servers you run as a command | yes | yes | yes | no | no |
 | Tray icon | yes | yes | yes | yes | yes |
-
-Skills are off in the Flatpak and snap because a skill's scripts run in a
-sandbox of their own, which cannot start inside either package's sandbox.
-Those sandboxes also keep the app from starting programs installed on your
-system, such as Claude Code. [docs/setup.md](docs/setup.md#which-package)
-has the details.
 
 ### On macOS
 
@@ -284,7 +252,7 @@ Settings → Privacy & Security and choose Open Anyway; from then on it opens
 normally. Notarized builds will come with the first release after the Apple
 certificates are in place. To update, download the next macOS zip and replace the app in Applications.
 Your mail and settings stay in your user folder. The macOS app has no tray
-icon. GnuPG and command-line assistants are not bundled.
+icon. GnuPG is not bundled.
 
 ### With apt (recommended on Ubuntu)
 
@@ -519,9 +487,6 @@ a window: `account add`, `sync`, `threads`, `show`, `triage` and `export`.
 - Mail is cached in `~/.local/share/penguin-mail` on Linux or
   `~/Library/Application Support/penguin-mail` on macOS: the last 30 days
   plus everything in your inbox. Opening an older thread fetches it on demand.
-- The assistant is off until you pick a model. A local model keeps mail on
-  your computer; the Anthropic API and Claude Code send what the assistant
-  reads to Anthropic. API keys live in the same credential store.
 
 The full policy is in [docs/privacy-policy.md](docs/privacy-policy.md).
 

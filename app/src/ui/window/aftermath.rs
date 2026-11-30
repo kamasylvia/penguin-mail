@@ -1,9 +1,9 @@
 //! What a mail action leaves stale in the window, and moving on from mail
 //! that has left the list.
 //!
-//! The window's buttons, Undo, Delete Forever, the assistant and the
-//! notification buttons all change mail, and each used to pick its own
-//! refresh afterwards. [`Aftermath::of`] answers that once, with no widget
+//! The window's buttons, Undo, Delete Forever and the notification
+//! buttons all change mail, and each used to pick its own refresh
+//! afterwards. [`Aftermath::of`] answers that once, with no widget
 //! in sight, and [`MainWindow::after_mail`] carries it out. [`leaves`] says
 //! whether an action takes mail out of a mailbox, and
 //! [`MainWindow::move_on`] is the one way the window steps past it.
@@ -20,8 +20,8 @@ use crate::ui::{Mailbox, Standard};
 /// What changed the mail.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Cause<'a> {
-    /// A button, the assistant, a notification or the thread run ran the
-    /// action. `History::Skip` marks one taken on the reader's behalf,
+    /// A button, a notification or the thread run ran the action.
+    /// `History::Skip` marks one taken on the reader's behalf,
     /// such as marking a thread read or cancelling a reminder.
     Did(&'a MailAction, History),
     /// Undo reversed an action. What it puts back reaches past the
@@ -283,8 +283,7 @@ impl MainWindow {
         }
     }
 
-    /// Redraws what a mail action from the assistant or a notification
-    /// changed.
+    /// Redraws what a mail action from a notification changed.
     pub(super) fn mail_changed(self: &Rc<Self>, action: &MailAction, outcome: &Outcome) {
         self.after_mail(Cause::Did(action, History::Record), outcome, None);
     }

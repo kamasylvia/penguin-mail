@@ -1,6 +1,6 @@
 //! Categorize Sender: moves the mail a sender has already sent into an
 //! inbox category, and adds a rule that sorts their future mail there.
-//! The window and the assistant both end here, so which conversations
+//! The window and every other caller end here, so which conversations
 //! count as the sender's and which old rules the new one replaces are
 //! decided once.
 

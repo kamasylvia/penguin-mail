@@ -220,6 +220,5 @@ mod tests {
     #[test]
     fn an_action_that_changes_no_mail_decides_nothing() {
         assert_eq!(decide_in(Action::EditDraft, inbox()), None);
-        assert_eq!(decide_in(Action::Translate, folder(Folder::Trash)), None);
     }
 }

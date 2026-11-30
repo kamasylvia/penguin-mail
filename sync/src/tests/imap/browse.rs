@@ -74,14 +74,14 @@ fn deliver(h: &ImapHarness, n: usize, date: i64) {
 }
 
 #[tokio::test]
-async fn a_window_keeps_its_cursor_when_the_assistant_lists_the_same_mailbox() {
+async fn a_window_keeps_its_cursor_when_another_reader_lists_the_same_mailbox() {
     let h = harness().await;
     for n in 0..120 {
         deliver(&h, n, OLD + n as i64);
     }
     h.bootstrap().await;
-    let (assistant, scope) = listings(&h).await;
-    let window = assistant.reader();
+    let (other, scope) = listings(&h).await;
+    let window = other.reader();
     let mailbox = folder(&h, FOLDER);
     let mut rows = Vec::new();
     for expected in [25, 50, 75] {
@@ -92,7 +92,7 @@ async fn a_window_keeps_its_cursor_when_the_assistant_lists_the_same_mailbox() {
         rows = page.rows;
         assert_eq!(rows.len(), expected);
     }
-    let page = assistant
+    let page = other
         .list(&mailbox, &scope, &view(false), Loaded::nothing())
         .await
         .unwrap();

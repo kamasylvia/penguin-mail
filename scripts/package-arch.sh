@@ -9,8 +9,7 @@
 # to pacman instead of offering to install a .deb; see package-rpm.sh,
 # which does the same for dnf. Besides the staged tree, the PKGBUILD this
 # script writes lists the Arch package names for what the binaries link
-# against and what they run as external programs (gnupg, and bubblewrap
-# for skill scripts).
+# against and what they run as external programs (gnupg).
 set -euo pipefail
 # Packages must not inherit a group-writable umask from whoever builds them.
 umask 022
@@ -47,8 +46,7 @@ url="https://github.com/c9dev/penguin-mail"
 license=('GPL-3.0-or-later')
 depends=('gtk4' 'libadwaita' 'webkitgtk-6.0' 'gnupg' 'hicolor-icon-theme' 'gnome-online-accounts'
          'gnome-online-accounts-gtk')
-optdepends=('gnome-shell-extension-appindicator: tray icon on GNOME Shell'
-            'bubblewrap: run assistant skill scripts')
+optdepends=('gnome-shell-extension-appindicator: tray icon on GNOME Shell')
 # desktop-file-utils is not listed: pacman runs its update-desktop-database
 # hook whenever that package happens to be on the system, not only when a
 # package installing a .desktop file depends on it, so making it a hard

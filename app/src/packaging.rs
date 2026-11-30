@@ -98,26 +98,21 @@ pub const BUILT_FOR: Packaging = if cfg!(feature = "packaging-rpm") {
 /// one row.
 struct Traits {
     updated_by: Option<UpdatedBy>,
-    /// The sandbox the whole app runs in, by its product name.
-    sandbox: Option<&'static str>,
 }
 
 impl Packaging {
     const fn traits(self) -> Traits {
-        let (updated_by, sandbox) = match self {
-            Packaging::Native => (None, None),
-            Packaging::Debian => (Some(UpdatedBy::Deb), None),
-            Packaging::Rpm => (Some(UpdatedBy::Dnf), None),
-            Packaging::Arch => (Some(UpdatedBy::Pacman), None),
-            Packaging::Flatpak => (Some(UpdatedBy::Flathub), Some("Flatpak")),
-            Packaging::Snap => (Some(UpdatedBy::SnapStore), Some("Snap")),
-            Packaging::Nix => (Some(UpdatedBy::Nix), None),
-            Packaging::AppImage => (Some(UpdatedBy::AppImage), None),
+        let updated_by = match self {
+            Packaging::Native => None,
+            Packaging::Debian => Some(UpdatedBy::Deb),
+            Packaging::Rpm => Some(UpdatedBy::Dnf),
+            Packaging::Arch => Some(UpdatedBy::Pacman),
+            Packaging::Flatpak => Some(UpdatedBy::Flathub),
+            Packaging::Snap => Some(UpdatedBy::SnapStore),
+            Packaging::Nix => Some(UpdatedBy::Nix),
+            Packaging::AppImage => Some(UpdatedBy::AppImage),
         };
-        Traits {
-            updated_by,
-            sandbox,
-        }
+        Traits { updated_by }
     }
 
     /// Who installs new versions, when the app does not.
@@ -125,18 +120,6 @@ impl Packaging {
         self.traits().updated_by
     }
 
-    /// The sandbox Flatpak or a snap puts the whole app in.
-    pub fn sandbox_name(self) -> Option<&'static str> {
-        self.traits().sandbox
-    }
-
-    /// Skill scripts run under bubblewrap, which cannot start inside the
-    /// sandbox Flatpak or a strict snap already puts the app in. Running
-    /// them without one would hand a skill the person's mail and keys, so
-    /// skills stay off there.
-    pub fn runs_skills(self) -> bool {
-        self.sandbox_name().is_none()
-    }
 }
 
 impl UpdatedBy {
@@ -172,20 +155,8 @@ mod tests {
     #[test]
     fn the_appimage_never_installs_a_native_update() {
         assert!(Packaging::AppImage.updated_by().is_some());
-        assert!(Packaging::AppImage.runs_skills());
         assert_eq!(Packaging::Nix.updated_by(), Some(UpdatedBy::Nix));
         assert_eq!(Packaging::Native.updated_by(), None);
-    }
-
-    #[test]
-    fn skills_run_only_outside_another_sandbox() {
-        assert!(Packaging::Native.runs_skills());
-        assert!(Packaging::Rpm.runs_skills());
-        assert!(Packaging::Debian.runs_skills());
-        assert!(Packaging::Arch.runs_skills());
-        assert!(Packaging::Nix.runs_skills());
-        assert!(!Packaging::Flatpak.runs_skills());
-        assert!(!Packaging::Snap.runs_skills());
     }
 
     #[test]

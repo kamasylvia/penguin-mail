@@ -122,9 +122,9 @@ pub struct Account {
 }
 
 impl Account {
-    /// Who serves the account's mail, in the words the window and the
-    /// assistant use: "Gmail", or the provider an IMAP account was added
-    /// under. A brand, so it is not translated.
+    /// Who serves the account's mail, in the words the window uses:
+    /// "Gmail", or the provider an IMAP account was added under. A brand,
+    /// so it is not translated.
     pub fn provider_name(&self) -> &str {
         self.provider_name
             .as_deref()
@@ -133,9 +133,9 @@ impl Account {
 }
 
 /// The accounts with mail, in the order given: what every mail path
-/// reads, from the mail sidebar and the From list to the assistant's mail
-/// tools and the command line. A calendar account has none
-/// ([`Provider::serves_mail`]); the calendar is built from every account.
+/// reads, from the mail sidebar and the From list to the command line.
+/// A calendar account has none ([`Provider::serves_mail`]); the calendar
+/// is built from every account.
 pub fn mail_accounts(accounts: &[Account]) -> Vec<Account> {
     accounts
         .iter()

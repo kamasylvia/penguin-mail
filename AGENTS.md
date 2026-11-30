@@ -11,8 +11,8 @@ the code uses are in `CONTEXT.md`. Read both before changing behaviour.
   or what to do next.
 - `CONTEXT.md`: the glossary. A new domain term goes in here in the same
   change that introduces it.
-- `docs/accessibility.md`, `docs/assistant.md`, `docs/setup.md`,
-  `po/README.md`: read the one matching the area you touch.
+- `docs/accessibility.md`, `docs/setup.md`, `po/README.md`: read the one
+  matching the area you touch.
 
 ## The gate
 
@@ -66,9 +66,6 @@ lints the Linux build from macOS. Neither runs Linux's tests.
   a passphrase. A test that imports a passphrase-protected PKCS#12 file
   names a pinentry script that answers from the fixture
   (`smime/tests/import.rs`), so nobody is asked.
-- **Sandbox tests** for skill scripts run real `bwrap` and skip when it
-  is missing or cannot start, as in an unprivileged container.
-  `PENGUIN_MAIL_REQUIRE_SANDBOX=1` turns the skip into a failure.
 - **Docker tests** (`testmail/`, `imap/tests/dovecot*.rs`,
   `sync/tests/dovecot.rs`) start Dovecot and Mailpit and skip when Docker
   is missing or cannot start. `PENGUIN_MAIL_REQUIRE_IMAP=1` turns the skip
@@ -108,8 +105,8 @@ a good icon look broken.
 
 - **Mail actions live in `sync`**, not in windows. Archive, flag,
   label, list a mailbox, change an automatic reply: one module each in
-  `sync`, called by both the window and the assistant. A window that
-  starts doing its own Gmail work is drifting.
+  `sync`, called by the window. A window that starts doing its own Gmail
+  work is drifting.
 - **Late answers.** Any `await` in the UI can finish after the reader
   has moved to another conversation. A run that talks to the window
   holds a `Wanted` (`app/src/wanted.rs`) for the `Target` it started on

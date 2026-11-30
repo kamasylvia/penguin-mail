@@ -564,28 +564,6 @@ def send_later():
     return run
 
 
-# ---- A scripted model for the assistant ----------------------------------
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from scripted_model import MODEL, QUESTION, scripted_model  # noqa: E402
-
-
-def assistant():
-    settings = '[ai]\nprovider = "local"\nbase_url = "%s"\nlocal_model = "%s"\n' % (
-        scripted_model(),
-        MODEL,
-    )
-    run = launch(settings, env={"MAILRS_DEMO_OPEN": "t-roadmap", "MAILRS_DEMO_ACTION": "assistant"})
-    window = main_window()
-    time.sleep(1)
-    # The assistant action puts the cursor in the pane's question field.
-    type_text(QUESTION + "\n")
-    find(contains="You have not opened it yet", patience=60)
-    settle(2)
-    capture(window, "assistant")
-    return run
-
-
 def categories():
     run = launch()
     window = main_window()
@@ -776,7 +754,6 @@ SHOTS = {
     "pop3-about": pop3_about,
     "automatic-reply": automatic_reply,
     "rules": rules,
-    "assistant": assistant,
     "send-later": send_later,
     "hide-my-email": hide_my_email,
     "phone": phone,

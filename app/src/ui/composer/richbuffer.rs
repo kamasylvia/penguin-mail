@@ -997,7 +997,6 @@ mod tests {
         super::super::editor::checks::run();
         super::super::clipboard::checks::run();
         super::super::spell::checks::run();
-        crate::ui::assistant::checks::run();
         crate::ui::calendar::pager::checks::run();
         crate::ui::calendar::popover::checks::run();
         crate::ui::calendar::attachments::checks::run();
@@ -1139,7 +1138,7 @@ mod tests {
         // unclear.
         let url = format!("file://{DIR}late_answer.html");
         let ended = glib::MainContext::default().block_on(async {
-            let prepared = prepare(&browser, None, &url, ME).await;
+            let prepared = prepare(&browser, &url, ME).await;
             finish(&browser, &prepared).await
         });
         assert_eq!(ended, Outcome::Done);

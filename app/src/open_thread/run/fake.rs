@@ -23,15 +23,13 @@ use mailrs_store::outbox::Queued;
 use mailrs_sync::{Opened, Spot};
 
 use super::{
-    Answer, Card, Desk, Effects, Fetched, InlinePictures, Preferences, ReceiptCard, Stored,
-    ThreadRun,
+    Answer, Desk, Effects, Fetched, InlinePictures, Preferences, ReceiptCard, Stored, ThreadRun,
 };
 use crate::open_thread::{
     Cleaned, Document, InlineImage, Loose, OpenThread, Origin, Page, ToClean, Unsent,
 };
 use crate::protection::Read;
 use crate::render::Theme;
-use crate::translation::Translation;
 use crate::ui::invitation::strip::{Strip, Verdict};
 use crate::ui::invitation::{AddTo, Showing};
 use crate::wanted::Screen as OnScreen;
@@ -76,12 +74,8 @@ pub enum Step {
     Strip,
     StripKnown,
     Engines,
-    Card,
     Sleep,
     MarkRead,
-    Translate,
-    Translated,
-    Turn,
     EngineAnswered,
     FlagColor,
     SetFlag,
@@ -141,16 +135,8 @@ pub struct Screen {
     pub flag_color: Option<FlagColor>,
     /// What the outbox holds, by row id.
     pub queued: HashMap<i64, Queued>,
-    pub translation: Result<Vec<Option<String>>, String>,
     /// The Mark as Read setting.
     pub delay: Option<u32>,
-    pub language: Option<String>,
-    pub requested_languages: Vec<String>,
-    pub languages_during_translation: Vec<String>,
-    pub language_revision: u64,
-    pub destination: Result<String, String>,
-    /// The languages the person never translates, by code.
-    pub never: Vec<String>,
     /// The step the reader opens something else during.
     pub moves_on: Option<Step>,
     /// What opening something else does to the thread on screen. Another
@@ -160,7 +146,6 @@ pub struct Screen {
     pub steps: Vec<Step>,
     /// The threads that went on screen, in order.
     pub shown: Vec<String>,
-    pub cards: Vec<Card>,
     /// The invitations put on the card, by UID, and `None` for the card
     /// taken down.
     pub invitations: Vec<Option<String>>,
@@ -249,15 +234,6 @@ pub fn html_body(html: &str) -> MessageBody {
         },
         ..MessageBody::default()
     }
-}
-
-/// A body in European Portuguese, which the card offers to translate.
-pub fn portuguese() -> MessageBody {
-    body(
-        "Olá Ana, a reunião de amanhã fica para as dez horas. Não te esqueças de \
-         trazer os documentos que eu te pedi, para podermos ver tudo com calma \
-         antes de falar com o banco. Um abraço e até amanhã.",
-    )
 }
 
 /// A body carrying an invitation to a meeting nobody has answered yet.
@@ -477,19 +453,11 @@ impl FakeWindow {
             off_calendar: None,
             flag_color: Some(FlagColor::Orange),
             queued: HashMap::new(),
-            translation: Ok(vec![Some("Hello Ana".to_string())]),
             delay: Some(2),
-            language: Some("English".into()),
-            requested_languages: Vec::new(),
-            languages_during_translation: Vec::new(),
-            language_revision: 0,
-            destination: Ok("The message goes to a model on this computer.".to_string()),
-            never: Vec::new(),
             moves_on: None,
             moving: |open| open.thread_id = ELSEWHERE.to_string(),
             steps: Vec::new(),
             shown: Vec::new(),
-            cards: Vec::new(),
             invitations: Vec::new(),
             event_cards: Vec::new(),
             marked: Vec::new(),
@@ -576,7 +544,6 @@ impl FakeWindow {
             dark: false,
             accent: "#3584e4".to_string(),
             accent_text: "#1a5fb4".to_string(),
-            summarize: false,
             colors: None,
             font: String::new(),
         };
@@ -665,16 +632,9 @@ impl Desk for FakeWindow {
         self.with(|screen| screen.off_calendar.clone())
     }
 
-    fn translation_destination(&self) -> Result<String, String> {
-        self.with(|screen| screen.destination.clone())
-    }
-
     fn preferences(&self) -> Preferences {
         self.with(|screen| Preferences {
             mark_read_delay: screen.delay,
-            translation_language: screen.language.clone(),
-            translation_revision: Some(screen.language_revision),
-            never_translate: screen.never.clone(),
             offers_receipts: screen.offers_receipts,
         })
     }
@@ -871,23 +831,6 @@ impl Effects for FakeWindow {
         Box::pin(async move { Ok(color) })
     }
 
-    fn translate(
-        &self,
-        into: String,
-        _pieces: Vec<String>,
-    ) -> Answer<'_, Result<Vec<Option<String>>, String>> {
-        self.reached(Step::Translate);
-        self.with(|screen| {
-            screen.requested_languages.push(into);
-            for language in std::mem::take(&mut screen.languages_during_translation) {
-                screen.language_revision += 1;
-                screen.language = Some(language);
-            }
-        });
-        let said = self.with(|screen| screen.translation.clone());
-        Box::pin(async move { said })
-    }
-
     fn sleep(&self, _seconds: u32) -> Answer<'_, ()> {
         self.reached(Step::Sleep);
         Box::pin(async {})
@@ -1058,11 +1001,6 @@ impl Effects for FakeWindow {
         self.reached(Step::Engines);
     }
 
-    fn translation_card(&self, card: Card) {
-        self.reached(Step::Card);
-        self.with(|screen| screen.cards.push(card));
-    }
-
     fn receipt_card(&self, card: ReceiptCard) {
         self.change(Step::ReceiptCard, |open| {
             open.take_receipt_card(card.clone())
@@ -1076,41 +1014,6 @@ impl Effects for FakeWindow {
             open.report_checked(message_id, sent)
         });
         self.draw();
-    }
-
-    fn translated(&self, message_id: String, translation: Translation) {
-        let card = Card::Done {
-            from: translation.from,
-            cut: translation.cut,
-            shown: true,
-        };
-        self.change(Step::Translated, |open| {
-            open.take_translation(message_id, translation)
-        });
-        self.with(|screen| screen.cards.push(card));
-        self.draw();
-    }
-
-    fn keep_translations(&self, into: &str) {
-        let changed = self.with(|screen| {
-            screen
-                .open
-                .as_mut()
-                .is_some_and(|open| open.keep_translations(into))
-        });
-        if changed {
-            self.draw();
-        }
-    }
-
-    fn turn_translation(&self, message_id: &str) -> bool {
-        let turned = self.change(Step::Turn, |open| open.turn_translation(message_id));
-        let Some((from, cut, shown)) = turned else {
-            return false;
-        };
-        self.with(|screen| screen.cards.push(Card::Done { from, cut, shown }));
-        self.draw();
-        true
     }
 
     fn engine_answered(&self, message_id: String, read: Read) -> bool {

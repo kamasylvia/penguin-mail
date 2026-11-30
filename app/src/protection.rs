@@ -242,8 +242,7 @@ pub fn signing(held: &Held) -> Standard {
 /// What each engine holds for `addresses`. An engine this computer does
 /// not have is asked nothing, and one that would not answer is left out
 /// the same way, since a question nobody answered is not a missing key.
-/// The composer asks this as the recipients change, and the assistant
-/// asks it before a message goes out encrypted.
+/// The composer asks this as the recipients change.
 pub async fn held(core: &Core, addresses: &[String]) -> Held {
     let mut held = Held::default();
     if core.has_gpg() {

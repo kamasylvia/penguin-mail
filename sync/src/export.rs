@@ -27,7 +27,7 @@ const SUBJECT_BYTES: usize = 180;
 impl<A: Accounts> MailActions<A> {
     /// The mail `targets` name as one mbox file, in the order given: each
     /// conversation oldest message first, or the one message a target
-    /// names. The window's Export and the assistant both write this.
+    /// names. The window's Export writes this.
     pub async fn export_mbox(&self, targets: &[Target]) -> Result<Vec<u8>, SyncError> {
         let mut mbox = Vec::new();
         self.export_mbox_to(targets, &mut mbox).await?;

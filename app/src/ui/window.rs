@@ -30,7 +30,6 @@ use super::sidebar::Sidebar;
 use super::thread_list::{Picked, ThreadList};
 use super::{Mailbox, welcome};
 use crate::app::{App, Signature};
-use crate::assistant::ToolRequest;
 use crate::compose::{self, ReplyKind};
 use crate::core::Core;
 use crate::offered::Filing;
@@ -49,7 +48,6 @@ use reach::Reach;
 mod across;
 mod aftermath;
 mod arrange;
-mod assistant;
 mod attachments;
 mod categories;
 mod column_width;
@@ -89,7 +87,6 @@ mod smart_trash;
 mod spaces;
 mod storage;
 mod thread;
-mod translation;
 mod trash;
 mod triage;
 mod undo_send;
@@ -183,12 +180,8 @@ pub struct MainWindow {
     accounts_read: RefCell<Option<Shared<LocalBoxFuture<'static, ()>>>>,
     authorizing: Cell<bool>,
     emptying_trash: Cell<bool>,
-    assistant: Rc<super::assistant::AssistantPane>,
-    assistant_split: adw::OverlaySplitView,
-    assistant_window: RefCell<Option<adw::Window>>,
     /// The group must outlive construction to keep the adjoining toolbars aligned.
-    toolbar_heights: gtk::SizeGroup,
-    assistant_top_bar: Option<gtk::Widget>,
+    _toolbar_heights: gtk::SizeGroup,
     categories: categories::CategoryBar,
     /// Focused and Other, over one Microsoft account's inbox.
     focus: categories::CategoryBar,
@@ -518,12 +511,7 @@ impl MainWindow {
     fn fit_column_width(&self, column: crate::settings::MailColumn, width: i32) -> i32 {
         let (reading, reading_buttons) = self.conversation.least_width();
         let (calendar, calendar_buttons) = self.calendar.least_width();
-        let controls =
-            if self.assistant_split.shows_sidebar() && !self.assistant_split.is_collapsed() {
-                0
-            } else {
-                reading_buttons.max(calendar_buttons)
-            };
+        let controls = reading_buttons.max(calendar_buttons);
         let available = match column {
             crate::settings::MailColumn::Mailboxes => {
                 let list = self
@@ -541,7 +529,6 @@ impl MainWindow {
     }
 
     pub fn new(app: &Rc<App>) -> Rc<MainWindow> {
-        let (tool_requests, tool_calls) = async_channel::unbounded::<ToolRequest>();
         let window = Rc::new_cyclic(|weak: &Weak<MainWindow>| {
             let w = weak.clone();
             let d = weak.clone();
@@ -810,67 +797,9 @@ impl MainWindow {
                     }
                 },
             );
-            let (s, w) = (Rc::downgrade(app), weak.clone());
-            let assistant = super::assistant::AssistantPane::new(
-                Rc::clone(&app.core),
-                tool_requests.clone(),
-                move || s.upgrade().map(|a| a.settings()).unwrap_or_default(),
-                move || {
-                    if let Some(win) = w.upgrade() {
-                        win.show_preferences_page("assistant");
-                    }
-                },
-                {
-                    let app = Rc::downgrade(app);
-                    move |key| {
-                        if let Some(app) = app.upgrade() {
-                            app.change_settings(crate::settings::Change::AllowTool(key));
-                        }
-                    }
-                },
-                {
-                    let app = Rc::downgrade(app);
-                    move |change| {
-                        if let Some(app) = app.upgrade() {
-                            app.change_settings(change);
-                        }
-                    }
-                },
-                {
-                    let weak = weak.clone();
-                    move |action| {
-                        if let Some(win) = weak.upgrade() {
-                            win.analyze(&win.conversation, action);
-                        }
-                    }
-                },
-            );
             let toolbar_heights = gtk::SizeGroup::new(gtk::SizeGroupMode::Vertical);
-            let assistant_top_bar = super::top_bar(&assistant.header);
-            if let Some(bar) = &assistant_top_bar {
-                toolbar_heights.add_widget(bar);
-            }
             conversation.group_toolbar_height(&toolbar_heights);
             calendar.group_toolbar_height(&toolbar_heights);
-            let assistant_split = adw::OverlaySplitView::builder()
-                .sidebar(&assistant.page)
-                .content(&split)
-                .sidebar_position(gtk::PackType::End)
-                .show_sidebar(false)
-                .min_sidebar_width(320.0)
-                .max_sidebar_width(460.0)
-                .sidebar_width_fraction(0.3)
-                .pin_sidebar(true)
-                .build();
-            // Unpinned, libadwaita shows the sidebar again whenever the
-            // window grows past a breakpoint, so the assistant would open
-            // by itself after the window had been narrow. Pinned, it stays
-            // as the person left it; narrowing the window still closes it.
-            assistant_split.connect_collapsed_notify(|split| {
-                if split.is_collapsed() {
-                    split.set_show_sidebar(false);
-                }
-            });
             // Only the page on screen sets the width. Measured whole, the
             // hidden first-run page's row of provider tiles held the mail
             // at about 600 px, and a narrower window clipped it.
@@ -883,7 +812,6 @@ impl MainWindow {
                     |widget: &gtk::Widget| widget.measure(gtk::Orientation::Horizontal, -1).0;
                 let mailboxes = sidebar_body.clone().upcast::<gtk::Widget>().downgrade();
                 let list_page = list.page.clone().upcast::<gtk::Widget>().downgrade();
-                let panel = assistant.page.clone().upcast::<gtk::Widget>().downgrade();
                 let sidebar_panes = split.downgrade();
                 let (columns, reading, days) = (
                     nav.downgrade(),
@@ -898,7 +826,7 @@ impl MainWindow {
                 // are. The mail needs its list beside the conversation's
                 // bar of buttons, whether or not they stack now: the room
                 // decides from that width when they stack.
-                arranged_room(&split, &assistant_split, &nav, move || {
+                arranged_room(&split, &nav, move || {
                     let list = list_page.upgrade().map_or(0, |w| least(&w));
                     let list = columns
                         .upgrade()
@@ -918,10 +846,6 @@ impl MainWindow {
                         space: mail.max(calendar),
                         columns: mail,
                         controls: buttons.get(),
-                        panel: panel
-                            .upgrade()
-                            .map_or(0, |w| least(&w))
-                            .max(room::PANEL_LEAST),
                     }
                 })
             };
@@ -958,11 +882,10 @@ impl MainWindow {
                 .height_request(480)
                 .content(&toasts)
                 .build();
-            // Whether the mailboxes fold, the assistant slides over the
-            // space and the list stacks over the conversation follow from
-            // the widths the panes need (room.rs), not from fixed
-            // breakpoints: those drifted from what the panes needed, and
-            // libadwaita clips a pane that does not fit.
+            // Whether the mailboxes fold and the list stacks over the
+            // conversation follow from the widths the panes need
+            // (room.rs), not from fixed breakpoints: those drifted from what
+            // the panes needed, and libadwaita clips a pane that does not fit.
             // The calendar's header folds its own view switch when short
             // of room (calendar/header.rs).
             let narrow = adw::Breakpoint::new(
@@ -1021,6 +944,7 @@ impl MainWindow {
                 spaces,
                 nav,
                 calendar,
+                _toolbar_heights: toolbar_heights,
                 space_restored: Cell::new(false),
                 startup_account_applied: Cell::new(false),
                 sidebar,
@@ -1034,11 +958,6 @@ impl MainWindow {
                 accounts_read: RefCell::new(None),
                 authorizing: Cell::new(false),
                 emptying_trash: Cell::new(false),
-                assistant,
-                assistant_split,
-                assistant_window: RefCell::new(None),
-                toolbar_heights,
-                assistant_top_bar,
                 categories: categories::CategoryBar::new(
                     app.settings_with(|s| s.default_category),
                     &Category::ALL,
@@ -1075,62 +994,6 @@ impl MainWindow {
             .set_create_popup_func(move |button| {
                 if let Some(win) = weak.upgrade() {
                     button.set_popover(Some(&win.tag_popover()));
-                }
-            });
-        // Both header buttons run the same toggle_assistant path as
-        // Ctrl+J and the menu (R12); the panel's own show-sidebar keeps
-        // them in the pressed state it puts on screen, whatever opened
-        // or closed it.
-        let weak = Rc::downgrade(&window);
-        window
-            .conversation
-            .assistant_toggle
-            .connect_clicked(move |_| {
-                if let Some(win) = weak.upgrade() {
-                    win.toggle_assistant();
-                }
-            });
-        let weak = Rc::downgrade(&window);
-        window.calendar.assistant_toggle.connect_clicked(move |_| {
-            if let Some(win) = weak.upgrade() {
-                win.toggle_assistant();
-            }
-        });
-        let weak = Rc::downgrade(&window);
-        window
-            .assistant_split
-            .connect_show_sidebar_notify(move |split| {
-                if let Some(win) = weak.upgrade() {
-                    win.sync_assistant_toggle();
-                }
-                if let Some(room) = split.parent().and_downcast::<room::Room>() {
-                    room.rearrange();
-                }
-            });
-        let weak = Rc::downgrade(&window);
-        window.assistant.detach.connect_clicked(move |_| {
-            if let Some(win) = weak.upgrade() {
-                if win.assistant_window.borrow().is_some() {
-                    win.dock_assistant(true);
-                } else {
-                    win.detach_assistant();
-                }
-            }
-        });
-        let weak = Rc::downgrade(&window);
-        window.assistant.close.connect_clicked(move |_| {
-            if let Some(win) = weak.upgrade() {
-                win.assistant_split.set_show_sidebar(false);
-            }
-        });
-        let weak = Rc::downgrade(&window);
-        window
-            .assistant_split
-            .connect_collapsed_notify(move |split| {
-                if let Some(win) = weak.upgrade() {
-                    win.assistant.close.set_visible(
-                        split.is_collapsed() && win.assistant_window.borrow().is_none(),
-                    );
                 }
             });
         // Rows ask for photos as they bind and redraw themselves; an open
@@ -1174,22 +1037,9 @@ impl MainWindow {
         });
         window.install_actions();
         window.install_arrange_actions();
-        // The assistant's tool calls, one at a time, on this thread.
-        let weak = Rc::downgrade(&window);
-        glib::spawn_future_local(async move {
-            while let Ok(request) = tool_calls.recv().await {
-                let Some(win) = weak.upgrade() else { break };
-                let outcome = win
-                    .run_tool(&request.name, request.input, request.picked_files)
-                    .await;
-                let _ = request.reply.send(outcome).await;
-            }
-        });
         window.install_follow_ups();
         window.install_categories();
         window.install_search_typing();
-        window.offer_summary();
-        window.sync_assistant_toggle();
         window.install_undo_send();
         window.install_next_event();
         let labels_of = Rc::downgrade(&window);
@@ -1432,9 +1282,9 @@ impl MainWindow {
             })
             .collect();
         self.listing.mailboxes_live(&mailboxes);
-        // A label deleted elsewhere, by the assistant or in the browser,
-        // leaves the window on a mailbox that is no longer there, so the
-        // inbox takes over as it does for a signed-out account.
+        // A label deleted elsewhere leaves the window on a mailbox that is
+        // no longer there, so the inbox takes over as it does for a
+        // signed-out account.
         let still_there = still_there(&self.shown(), &data);
         let vanished = self
             .listing
@@ -1889,8 +1739,6 @@ impl MainWindow {
     pub(super) fn act(self: &Rc<Self>, view: &Rc<ConversationView>, action: Action) {
         match action {
             Action::Invitation(action) => self.invitation_action(view, action),
-            Action::Summarize => self.analyze(view, crate::assistant::Analysis::Summarize),
-            Action::Explain => self.analyze(view, crate::assistant::Analysis::Explain),
             Action::Receipt { message_id, send } => self.answer_receipt(view, message_id, send),
             Action::Reply(kind) => self.reply(view, kind),
             Action::EditDraft => self.edit_draft_from(view),
@@ -1924,8 +1772,6 @@ impl MainWindow {
             Action::MessageMenu { message_id, x, y } => {
                 self.open_message_menu(view, &message_id, x, y)
             }
-            Action::Translate => self.translate_message(view),
-            Action::NeverTranslate(language) => self.never_translate(language),
         }
     }
 
@@ -2178,10 +2024,10 @@ impl MainWindow {
         }
     }
 
-    /// Explains what `permission` adds for the account and offers to ask
-    /// the provider for it. Every `Permitted::NeedsPermission` answer the window
-    /// or the assistant gets comes here; `occasion` decides whether the
-    /// question comes each time or once a run.
+    /// Says what `permission` adds for the account and offers to ask
+    /// the provider for it. Every `Permitted::NeedsPermission` answer the
+    /// window gets comes here; `occasion` decides whether the question
+    /// comes each time or once a run.
     pub fn ask_permission(
         self: &Rc<Self>,
         account_id: AccountId,
@@ -2343,9 +2189,8 @@ impl MainWindow {
         });
     }
 
-    /// Reverses the organizing action on top of the undo stack, whether
-    /// the window or the assistant took it. The one before it is left for
-    /// the next press.
+    /// Reverses the organizing action on top of the undo stack. The one
+    /// before it is left for the next press.
     fn undo(self: &Rc<Self>) {
         // An action still on its way is not on the stack yet, and pressing
         // Undo right after it means that one.
@@ -3715,7 +3560,6 @@ impl MainWindow {
             if let (Some(win), Some(app)) =
                 (weak.upgrade(), weak.upgrade().and_then(|w| w.app.upgrade()))
             {
-                win.dock_assistant(false);
                 win.conversation.stop_rendering();
                 win.previews.forget_decrypted();
                 // A held calendar change whose Undo toast is still up
@@ -3743,14 +3587,6 @@ impl MainWindow {
         calendar.append_item(&declined);
         menu.append_section(None, &calendar);
         let first = gio::Menu::new();
-        // The header in both spaces carries a button for this now (R12);
-        // the menu item stays too, so its key shows here as well.
-        let assistant = gio::MenuItem::new(Some(&gettext("Assistant")), Some("win.assistant"));
-        assistant.set_attribute_value(
-            "accel",
-            Some(&crate::ui::primary_accelerator("<Primary>j").to_variant()),
-        );
-        first.append_item(&assistant);
         first.append(Some(&gettext("Check for Mail")), Some("win.check"));
         first.append(Some(&gettext("Add Account…")), Some("win.add-account"));
         first.append(Some(&gettext("New Smart Mailbox…")), Some("win.smart-new"));
@@ -3818,137 +3654,6 @@ impl MainWindow {
             self.conversation.leave();
         } else if self.list.search_open() {
             self.list.close_search();
-        }
-    }
-
-    /// Moves the same pane, keeping its chat and any approval in place.
-    fn detach_assistant(self: &Rc<Self>) {
-        self.assistant_split.set_show_sidebar(false);
-        self.assistant_split.set_sidebar(None::<&gtk::Widget>);
-        if let Some(bar) = &self.assistant_top_bar {
-            self.toolbar_heights.remove_widget(bar);
-        }
-        self.assistant.page.remove_css_class("assistant-docked");
-        self.assistant
-            .page
-            .set_top_bar_style(adw::ToolbarStyle::Flat);
-        let window = adw::Window::builder()
-            .title(gettext("Assistant"))
-            .default_width(440)
-            .default_height(700)
-            .content(&self.assistant.page)
-            .build();
-        window.set_application(self.window.application().as_ref());
-        track_dark_class(&window);
-        self.assistant.header.set_show_end_title_buttons(true);
-        self.assistant.close.set_visible(false);
-        self.assistant.detach.set_icon_name("view-restore-symbolic");
-        self.assistant
-            .detach
-            .set_tooltip_text(Some(&gettext("Dock")));
-        super::name(&self.assistant.detach, &gettext("Dock"));
-        let weak = Rc::downgrade(self);
-        window.connect_close_request(move |_| {
-            if let Some(win) = weak.upgrade() {
-                win.dock_assistant(false);
-            }
-            glib::Propagation::Stop
-        });
-        *self.assistant_window.borrow_mut() = Some(window.clone());
-        self.sync_assistant_toggle();
-        window.present();
-        self.assistant.focus();
-    }
-
-    fn dock_assistant(&self, show: bool) {
-        let Some(window) = self.assistant_window.borrow_mut().take() else {
-            return;
-        };
-        window.set_content(None::<&gtk::Widget>);
-        self.assistant.header.set_show_end_title_buttons(true);
-        self.assistant_split.set_sidebar(Some(&self.assistant.page));
-        if let Some(bar) = &self.assistant_top_bar {
-            self.toolbar_heights.add_widget(bar);
-        }
-        self.assistant.page.add_css_class("assistant-docked");
-        self.assistant
-            .page
-            .set_top_bar_style(adw::ToolbarStyle::Flat);
-        self.assistant
-            .close
-            .set_visible(self.assistant_split.is_collapsed());
-        self.assistant.detach.set_icon_name("window-new-symbolic");
-        self.assistant
-            .detach
-            .set_tooltip_text(Some(&gettext("Detach")));
-        super::name(&self.assistant.detach, &gettext("Detach"));
-        self.assistant_split.set_show_sidebar(show);
-        window.destroy();
-        self.sync_assistant_toggle();
-        if show {
-            self.assistant.focus();
-        }
-    }
-
-    /// Shows the assistant beside the mail and puts the cursor in it, or
-    /// hides it again.
-    fn toggle_assistant(&self) {
-        let detached = self.assistant_window.borrow().clone();
-        if let Some(window) = detached {
-            window.present();
-            self.assistant.focus();
-            return;
-        }
-        let show = !self.assistant_split.shows_sidebar();
-        self.assistant_split.set_show_sidebar(show);
-        if show {
-            self.assistant.focus();
-        }
-    }
-
-    /// Opens the assistant beside the mail if it is closed, and asks it to
-    /// summarize the conversation on screen, as the suggestion in an empty
-    /// chat does.
-    fn analyze(self: &Rc<Self>, view: &Rc<ConversationView>, action: crate::assistant::Analysis) {
-        if view.detached() {
-            return;
-        }
-        let detached = self.assistant_window.borrow().clone();
-        if let Some(window) = detached {
-            window.present();
-        } else {
-            self.assistant_split.set_show_sidebar(true);
-        }
-        match view.read(crate::assistant::analysis_context) {
-            Some(Ok(context)) => self.assistant.analyze(action, context),
-            Some(Err(problem)) => self.toast(&problem),
-            None => self.toast(&gettext("Open a conversation first.")),
-        }
-    }
-
-    /// Offers Summarize above the conversation while the assistant has a
-    /// model to answer with.
-    fn offer_summary(&self) {
-        let offered = self.settings_with(|s| crate::assistant::offers_summary(&s.ai));
-        self.conversation.offer_summary(offered);
-    }
-
-    /// Shows or hides the assistant toggle in the reading pane's and the
-    /// calendar's headers, and keeps it pressed with the panel (R12).
-    fn sync_assistant_toggle(&self) {
-        let panel_open =
-            self.assistant_split.shows_sidebar() || self.assistant_window.borrow().is_some();
-        let docked =
-            self.assistant_split.shows_sidebar() && self.assistant_window.borrow().is_none();
-        self.conversation.set_assistant_docked(docked);
-        self.calendar.set_assistant_docked(docked);
-        let state = self.settings_with(|s| crate::assistant::assistant_toggle(&s.ai, panel_open));
-        for button in [
-            &self.conversation.assistant_toggle,
-            &self.calendar.assistant_toggle,
-        ] {
-            button.set_visible(state.visible);
-            button.set_active(state.pressed);
         }
     }
 
@@ -4125,9 +3830,9 @@ impl MainWindow {
     /// Switches to Mail and opens thread `thread_id` wherever it is filed,
     /// for the calendar's doors into an invitation's mail. An invitation
     /// the person archived, or one older than the list's first page, has
-    /// no row in the list, so this opens the conversation the way the
-    /// assistant does and leaves the list on the mailbox it showed. The
-    /// row is selected only when the list holds it.
+    /// no row in the list, so this opens the conversation directly and
+    /// leaves the list on the mailbox it showed. The row is selected only
+    /// when the list holds it.
     fn open_invitation_mail(self: &Rc<Self>, account_id: AccountId, thread_id: String) {
         self.show_space(crate::settings::Space::Mail);
         let this = Rc::clone(self);
@@ -4289,33 +3994,6 @@ impl MainWindow {
         );
     }
 
-    /// Opens Preferences on one page, such as "assistant".
-    fn show_preferences_page(self: &Rc<Self>, page: &str) {
-        let Some(app) = self.app.upgrade() else {
-            return;
-        };
-        if let Some(open) = self.open_preferences() {
-            open.set_visible_page_name(page);
-            return;
-        }
-        let accounts = app.accounts();
-        let weak = Rc::downgrade(self);
-        let dialog = super::preferences::present_page(
-            &app,
-            &accounts,
-            |id| self.offers(id),
-            |id| self.withheld(id),
-            move |id| {
-                if let Some(win) = weak.upgrade() {
-                    win.grant_access(id);
-                }
-            },
-            &self.window,
-            page,
-        );
-        self.keep_preferences(dialog);
-    }
-
     fn show_vacation(self: &Rc<Self>, account: Account) {
         let (grant, saved) = (Rc::downgrade(self), Rc::downgrade(self));
         let email = account.email.clone();
@@ -4403,11 +4081,6 @@ impl MainWindow {
                 self.listing
                     .change(|screen| Some(screen.categories_changed()));
             }
-            Effect::Assistant => {
-                self.assistant.refresh();
-                self.offer_summary();
-                self.sync_assistant_toggle();
-            }
             Effect::Toolbar => {
                 for view in self.views() {
                     view.set_toolbar(settings.toolbar.as_deref());
@@ -4428,11 +4101,6 @@ impl MainWindow {
             Effect::Calendar => {
                 self.calendar.preferences_changed();
                 self.refresh_next_event();
-            }
-            Effect::Translation => {
-                for view in self.views() {
-                    self.thread_run(&view).offer_translation_again();
-                }
             }
         }
     }
@@ -4800,21 +4468,16 @@ fn still_there(mailbox: &Mailbox, data: &[(Account, Vec<Label>)]) -> bool {
     }
 }
 
-/// Wraps the assistant's split view in a [`room::Room`] that folds the
-/// mailboxes and lays the assistant over the space as the window's width
-/// requires, from what `needs` measures.
+/// Wraps the mail in a [`room::Room`] that folds the mailboxes and stacks
+/// the list over the conversation as the window's width requires, from
+/// what `needs` measures.
 fn arranged_room(
     split: &adw::OverlaySplitView,
-    assistant_split: &adw::OverlaySplitView,
     columns: &adw::NavigationSplitView,
     needs: impl Fn() -> room::Needs + 'static,
 ) -> room::Room {
-    let open = assistant_split.downgrade();
-    let decide = move |width: i32| {
-        let panel_open = open.upgrade().is_some_and(|s| s.shows_sidebar());
-        room::arrange(width, panel_open, needs())
-    };
-    let (split_weak, assistant_weak) = (split.downgrade(), assistant_split.downgrade());
+    let decide = move |width: i32| room::arrange(width, needs());
+    let split_weak = split.downgrade();
     let columns = columns.downgrade();
     let apply = move |arranged: room::Arrangement| {
         if let Some(columns) = columns.upgrade() {
@@ -4826,15 +4489,8 @@ fn arranged_room(
             split.set_collapsed(arranged.mailboxes_fold);
             split.set_show_sidebar(!arranged.mailboxes_fold);
         }
-        if let Some(assistant) = assistant_weak.upgrade() {
-            let width = f64::from(arranged.panel_width);
-            assistant.set_max_sidebar_width(width.max(assistant.min_sidebar_width()));
-            assistant.set_min_sidebar_width(width);
-            assistant.set_max_sidebar_width(width);
-            assistant.set_collapsed(arranged.panel_overlays);
-        }
     };
-    room::Room::new(assistant_split, decide, apply)
+    room::Room::new(split, decide, apply)
 }
 
 #[cfg(test)]

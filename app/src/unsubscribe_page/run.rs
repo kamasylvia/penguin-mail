@@ -6,7 +6,7 @@
 //! can see as an act: it loads the page out of sight and works out what
 //! would be pressed, so the confirmation can name the button and the
 //! address. [`finish`] runs after the yes and submits. A page the rules
-//! and the model cannot read ends as [`Step::Browser`], which is the
+//! cannot read ends as [`Step::Browser`], which is the
 //! page opening in the person's own browser, as it did before any of
 //! this existed.
 //!
@@ -14,7 +14,7 @@
 //! view is one adapter behind it and the fake is the other, so every
 //! rule above tests without a widget.
 
-use super::{Outcome, PageError, PageForm, Pick, Plan, Unsure, rules};
+use super::{Outcome, PageError, PageForm, Pick, Plan, rules};
 pub use crate::wanted::Answer;
 
 /// The hidden view, as the run needs it.
@@ -33,12 +33,6 @@ pub trait Browser {
     /// batch, so the page a plan was read off is not always the one
     /// still loaded when the person says yes.
     fn at(&self) -> String;
-}
-
-/// The model that answers when the rules cannot. It sees the page as
-/// data and never as markup.
-pub trait Adviser {
-    fn advise(&self, form: &PageForm, address: &str) -> Answer<'_, Option<Plan>>;
 }
 
 /// One list's page, read and decided on, waiting for the person.
@@ -65,14 +59,9 @@ pub enum Step {
 }
 
 /// Reads the page at `url` and decides what would be pressed. Nothing is
-/// submitted here, and `adviser` is asked only where the rules give up
-/// on a page that has no captcha and no login.
-pub async fn prepare(
-    browser: &dyn Browser,
-    adviser: Option<&dyn Adviser>,
-    url: &str,
-    address: &str,
-) -> Prepared {
+/// submitted here. A page the rules give up on opens in the person's own
+/// browser.
+pub async fn prepare(browser: &dyn Browser, url: &str, address: &str) -> Prepared {
     let page = match browser.load(url).await {
         Ok(page) => page,
         Err(err) => {
@@ -88,11 +77,7 @@ pub async fn prepare(
     let step = match rules::pick(&page, address) {
         Pick::Submit(plan) => Step::Submit(plan),
         Pick::AlreadyOff => Step::AlreadyOff,
-        Pick::Unsure(Unsure::Captcha | Unsure::Login) => Step::Browser(page.url.clone()),
-        Pick::Unsure(_) => match advised(adviser, &page, address).await {
-            Some(plan) => Step::Submit(plan),
-            None => Step::Browser(page.url.clone()),
-        },
+        Pick::Unsure(_) => Step::Browser(page.url.clone()),
     };
     Prepared {
         address: address.to_string(),
@@ -182,9 +167,3 @@ async fn standing_on(
     }
 }
 
-/// What the model makes of a page the rules could not read, held to the
-/// same rules as a plan the rules wrote themselves.
-async fn advised(adviser: Option<&dyn Adviser>, page: &PageForm, address: &str) -> Option<Plan> {
-    let plan = adviser?.advise(page, address).await?;
-    rules::valid(page, &plan, address).then_some(plan)
-}

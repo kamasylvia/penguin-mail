@@ -3,19 +3,17 @@
 //!
 //! One injected script turns the page into a [`PageForm`]: its address,
 //! its title, its visible text, and the fields and buttons of its forms.
-//! The script hands back no markup, so neither the rules here nor a model
-//! ever see what the sender wrote. [`pick`] reads that data and answers
-//! either a [`Plan`], which names by id the fields to fill, the boxes to
-//! tick and the button to press, or that it is [`Unsure`]. A model may
-//! answer a plan of its own when the rules cannot, and [`valid`] holds it
-//! to the same rules, so the only text that reaches a page is the address
-//! the newsletter was sent to.
+//! The script hands back no markup, so nothing here ever sees what the
+//! sender wrote. [`pick`] reads that data and answers either a [`Plan`],
+//! which names by id the fields to fill, the boxes to tick and the button
+//! to press, or that it is [`Unsure`], so the only text that reaches a
+//! page is the address the newsletter was sent to.
 //!
 //! Nothing here starts a widget or a network request. [`Browser`] is the
 //! one way out to a web engine, with the hidden view behind it
 //! ([`PageBrowser`]) and a table in memory behind the fake, and
-//! [`prepare`] and [`finish`] are the run the window and the assistant
-//! share: prepare reads the page and decides, the person confirms, finish
+//! [`prepare`] and [`finish`] are the run the window uses: prepare reads
+//! the page and decides, the person confirms, finish
 //! submits and reads the page back.
 //!
 //! The dialog and the toasts are the window's words, not this module's.
@@ -26,7 +24,6 @@
 use mailrs_domain::translate::{fill, gettext};
 use serde::{Deserialize, Serialize};
 
-mod adviser;
 mod hidden;
 mod rules;
 mod run;
@@ -47,11 +44,10 @@ pub type PageBrowser = hidden::Hidden<webkit::WebkitEngine>;
 /// The hidden page that loads a real unsubscribe page.
 #[cfg(target_os = "macos")]
 pub type PageBrowser = hidden::Hidden<wkwebview::WkEngine>;
-pub use adviser::model_adviser;
 #[cfg(test)]
 pub use hidden::Waits;
-pub use run::{Adviser, Answer, Browser, Prepared, Step, finish, prepare};
-// The run is what the window and the assistant use, and the rules under
+pub use run::{Answer, Browser, Prepared, Step, finish, prepare};
+// The run is what the window uses, and the rules under
 // it answer to nobody else. The tests reach past the run on purpose: the
 // GTK one puts a real page through the extraction script and then asks
 // the rules what they make of it.
@@ -145,7 +141,7 @@ pub struct Plan {
     pub press: usize,
 }
 
-/// What the rules, or a model, make of a page.
+/// What the rules make of a page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Pick {
     Submit(Plan),

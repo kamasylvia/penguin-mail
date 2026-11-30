@@ -1,7 +1,7 @@
 //! Starting a message: which account it comes from, the identity it
-//! carries, and whether it gets a signature. The window, the assistant,
-//! the tray and the command line all open composers through here, so the
-//! rules live in one place.
+//! carries, and whether it gets a signature. The window, the tray and the
+//! command line all open composers through here, so the rules live in one
+//! place.
 
 use std::rc::Rc;
 

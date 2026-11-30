@@ -33,6 +33,7 @@ pub fn open(path: &Path) -> Opened {
             };
         }
     };
+    super::Settings::retired_ai_keys(&text);
     match toml::from_str(&text) {
         Ok(settings) => Opened {
             settings,

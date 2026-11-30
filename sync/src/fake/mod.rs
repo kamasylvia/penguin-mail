@@ -2431,7 +2431,7 @@ fn gmail_payload(state: &mut FakeState, message_id: &str, raw: &[u8]) -> Message
 /// mailbox would: the labels, the history cursor, and every message in the
 /// window, stored by sync's own bootstrap and backfill. The engine runs the
 /// same steps a tick at a time; this runs them back to back, so the demo
-/// and the assistant's tests start on a full store that cannot disagree
+/// and the integration tests start on a full store that cannot disagree
 /// with what sync would have written.
 pub async fn fill_store(sync: &AccountSync) -> Result<(), SyncError> {
     sync.bootstrap().await?;

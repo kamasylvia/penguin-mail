@@ -255,8 +255,8 @@ impl MainWindow {
 
     /// Opens a composer on a message whose only copy this computer holds,
     /// marked unsaved, so closing it asks before the message is lost. The
-    /// window's Cancel Send and Edit and the assistant's cancel_send all
-    /// reopen a queued message this way. False when the app is closing.
+    /// window's Cancel Send and Edit reopen a queued message this way.
+    /// False when the app is closing.
     pub(super) fn open_unsent(&self, draft: Draft) -> bool {
         let Some(app) = self.app.upgrade() else {
             return false;

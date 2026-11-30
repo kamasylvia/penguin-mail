@@ -4,9 +4,8 @@
 //! maps it to its own pacing; the Google adapter maps it to Gmail's quota
 //! bucket.
 
-/// Anything the person asked for, and anything the assistant does on
-/// their behalf, is foreground; the sync loops that backfill the window
-/// and poll for changes are background.
+/// Anything the person asked for is foreground; the sync loops that
+/// backfill the window and poll for changes are background.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Priority {
     Foreground,
