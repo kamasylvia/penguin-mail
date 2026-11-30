@@ -2,44 +2,7 @@
 
 pub mod customize;
 
-use serde::{Deserialize, Serialize};
-
-/// One button of the header bar.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Slot {
-    Reply,
-    ReplyAll,
-    Forward,
-    Edit,
-    Archive,
-    Trash,
-    Junk,
-    Read,
-    Flag,
-    Labels,
-    Tags,
-    Print,
-    Source,
-}
-
-impl Slot {
-    pub const ALL: [Slot; 13] = [
-        Slot::Reply,
-        Slot::ReplyAll,
-        Slot::Forward,
-        Slot::Edit,
-        Slot::Archive,
-        Slot::Trash,
-        Slot::Junk,
-        Slot::Read,
-        Slot::Flag,
-        Slot::Labels,
-        Slot::Tags,
-        Slot::Print,
-        Slot::Source,
-    ];
-}
+pub use crate::settings::ToolbarSlot as Slot;
 
 /// What the conversation pane holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

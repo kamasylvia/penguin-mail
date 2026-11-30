@@ -2,7 +2,7 @@
 //! last read, linking an account to it, and the watch that restarts an
 //! account when Online Accounts changes.
 
-use std::rc::Rc;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
@@ -159,8 +159,8 @@ impl Core {
 
     /// Records whether an account reads through Online Accounts, and
     /// starts or stops the watch to match.
-    pub fn set_goa_linked(self: &Rc<Self>, linked: bool, on_change: impl Fn() + 'static) {
-        self.goa_linked.set(linked);
+    pub fn set_goa_linked(self: &Arc<Self>, linked: bool, on_change: impl Fn() + 'static) {
+        self.goa_linked.store(linked, Ordering::SeqCst);
         self.match_goa_watch(on_change);
     }
 
@@ -169,9 +169,9 @@ impl Core {
     /// wakes its daemon. When it changes under a linked account, that
     /// account stops and starts again on what it holds now. `on_change`
     /// runs on the main loop after each change and each failure.
-    fn match_goa_watch(self: &Rc<Self>, on_change: impl Fn() + 'static) {
-        let wanted = cfg!(target_os = "linux") && !self.demo && self.goa_linked.get();
-        let mut watch = self.goa_watch.borrow_mut();
+    fn match_goa_watch(self: &Arc<Self>, on_change: impl Fn() + 'static) {
+        let wanted = cfg!(target_os = "linux") && !self.demo && self.goa_linked.load(Ordering::SeqCst);
+        let mut watch = self.goa_watch.lock().unwrap();
         match (wanted, watch.is_some()) {
             (true, false) => *watch = Some(self.watch_goa(on_change)),
             (false, true) => {
@@ -183,7 +183,7 @@ impl Core {
         }
     }
 
-    fn watch_goa(self: &Rc<Self>, on_change: impl Fn() + 'static) -> tokio::task::JoinHandle<()> {
+    fn watch_goa(self: &Arc<Self>, on_change: impl Fn() + 'static) -> tokio::task::JoinHandle<()> {
         let (tx, rx) = async_channel::unbounded::<()>();
         let (goa, state, db) = (self.goa.clone(), self.goa_state.clone(), self.db.clone());
         let reach = Reach {

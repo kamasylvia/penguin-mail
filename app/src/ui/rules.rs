@@ -5,6 +5,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::glib;
@@ -25,7 +26,7 @@ use mailrs_domain::translate::{fill, gettext, with_reason};
 type Retry = dyn Fn(&Rc<Rules>);
 
 struct Rules {
-    core: Rc<Core>,
+    core: Arc<Core>,
     account: Account,
     labels: Vec<Label>,
     filing: Filing,
@@ -50,7 +51,7 @@ struct Rules {
 /// is a Gmail account. `grant` runs when Gmail wants the settings
 /// permission first.
 pub fn present(
-    core: &Rc<Core>,
+    core: &Arc<Core>,
     account: &Account,
     route: Option<MailRoute>,
     labels: Vec<Label>,
@@ -132,7 +133,7 @@ pub fn present(
         .collect();
     labels.sort_by_key(|l| l.name.to_lowercase());
     let rules = Rc::new(Rules {
-        core: Rc::clone(core),
+        core: Arc::clone(core),
         account: account.clone(),
         labels,
         filing,

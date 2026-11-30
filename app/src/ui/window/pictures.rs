@@ -16,8 +16,10 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::rc::Rc;
 use std::sync::Arc;
+
+#[cfg(test)]
+use std::rc::Rc;
 
 use futures::StreamExt;
 use futures::future::LocalBoxFuture;
@@ -164,13 +166,13 @@ pub(super) async fn gather<'a, V: Weighed>(
 
 /// What the window keeps of the pictures it fetched.
 pub(super) struct Pictures {
-    core: Rc<Core>,
+    core: Arc<Core>,
     inline: RefCell<Recent<InlineImage>>,
     thumbnails: RefCell<Recent>,
 }
 
 impl Pictures {
-    pub(super) fn new(core: Rc<Core>) -> Pictures {
+    pub(super) fn new(core: Arc<Core>) -> Pictures {
         Pictures {
             core,
             inline: RefCell::new(Recent::new(INLINE_BYTES)),
@@ -192,7 +194,7 @@ impl Pictures {
             .map(|(id, _)| (id.clone(), HashMap::new()))
             .collect();
         let fetch = |picture: Picture| -> LocalBoxFuture<'static, Option<InlineImage>> {
-            let (core, sync) = (Rc::clone(&self.core), Arc::clone(sync));
+            let (core, sync) = (Arc::clone(&self.core), Arc::clone(sync));
             Box::pin(async move {
                 let mime = picture.mime_type.clone();
                 let bytes = core
@@ -229,7 +231,7 @@ impl Pictures {
         bodies: &[(String, Arc<MessageBody>)],
     ) -> HashMap<String, String> {
         let fetch = |picture: Picture| -> LocalBoxFuture<'static, Option<String>> {
-            let (core, sync) = (Rc::clone(&self.core), Arc::clone(sync));
+            let (core, sync) = (Arc::clone(&self.core), Arc::clone(sync));
             Box::pin(async move {
                 let made = core
                     .call(async move {

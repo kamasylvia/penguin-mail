@@ -27,7 +27,7 @@ pub enum Change {
     BoldUnread(bool),
     BoldSenders(bool),
     ShowAvatars(bool),
-    Toolbar(Option<Vec<crate::ui::toolbar::Slot>>),
+    Toolbar(Option<Vec<super::ToolbarSlot>>),
     Sidebar(super::SidebarLayout),
     SoftwareRendering(bool),
     /// Moves one step up or down the text sizes; `0` goes back to the default.

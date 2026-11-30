@@ -22,6 +22,7 @@ mod work;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
@@ -203,7 +204,7 @@ struct Asked {
 }
 
 pub struct Composer {
-    core: Rc<Core>,
+    core: Arc<Core>,
     window: adw::Window,
     toasts: adw::ToastOverlay,
     title: adw::WindowTitle,
@@ -349,7 +350,7 @@ impl Composer {
     /// finished message and what the composer built of it; the composer
     /// closes itself.
     pub fn open(
-        core: Rc<Core>,
+        core: Arc<Core>,
         writing: Writing,
         contacts: Contacts,
         draft: Draft,
@@ -2743,7 +2744,7 @@ impl Composer {
                     self.attachments.borrow_mut().push(OutgoingAttachment {
                         filename,
                         mime_type,
-                        data: glib::Bytes::from_owned(bytes).into(),
+                        data: bytes.to_vec().into(),
                         content_id: None,
                     });
                     self.dirty.set(true);

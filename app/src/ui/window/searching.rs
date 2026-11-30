@@ -174,12 +174,12 @@ impl Pane for ListPane {
 
 /// The store, the servers and the main loop, as the listing run asks them.
 pub(super) struct CoreLists(
-    Rc<Core>,
+    Arc<Core>,
     RefCell<Option<(Mailbox, Arc<crate::core::Lists>)>>,
 );
 
 impl CoreLists {
-    pub(super) fn new(core: Rc<Core>) -> Self {
+    pub(super) fn new(core: Arc<Core>) -> Self {
         Self(core, RefCell::new(None))
     }
 

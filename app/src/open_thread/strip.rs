@@ -12,7 +12,10 @@ use mailrs_domain::EpochMillis;
 use mailrs_domain::calendar::Occurrence;
 use mailrs_domain::translate::{date_locale, fill, fill_plural, gettext};
 
-use crate::ui::calendar::layout::MOST_LANES;
+/// The most lanes an hour's events share before the rest fold into a
+/// "+N" card. The calendar's own layout shares this number; the strip is
+/// drawn to match it.
+pub const MOST_LANES: usize = 4;
 
 /// How many hours the strip shows.
 pub const HOURS: i64 = 5;

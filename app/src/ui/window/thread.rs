@@ -48,7 +48,7 @@ impl MainWindow {
     pub(super) fn ports(self: &Rc<Self>, view: &Rc<ConversationView>) -> Rc<Ports> {
         Rc::new(Ports {
             window: Rc::downgrade(self),
-            core: Rc::clone(&self.core),
+            core: Arc::clone(&self.core),
             view: Rc::clone(view),
             pictures: Rc::clone(&self.pictures),
         })
@@ -130,7 +130,7 @@ impl MainWindow {
 /// The window as a run sees it.
 pub(super) struct Ports {
     pub(super) window: Weak<MainWindow>,
-    pub(super) core: Rc<Core>,
+    pub(super) core: Arc<Core>,
     pub(super) view: Rc<ConversationView>,
     pub(super) pictures: Rc<Pictures>,
 }

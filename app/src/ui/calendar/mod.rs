@@ -43,6 +43,7 @@ pub mod words;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 
 use adw::prelude::*;
 use chrono::{Datelike, Days, NaiveDate};
@@ -154,7 +155,7 @@ pub struct CalendarView {
     pub sidebar: gtk::Box,
     /// Shows the sidebar when the window is too narrow to keep it open.
     pub sidebar_button: gtk::ToggleButton,
-    core: Rc<Core>,
+    core: Arc<Core>,
     settings: Box<dyn Fn() -> Settings>,
     hooks: Hooks,
     calendar_sidebar: Rc<CalendarSidebar>,
@@ -273,7 +274,7 @@ impl CalendarView {
     }
 
     pub fn new(
-        core: Rc<Core>,
+        core: Arc<Core>,
         settings: impl Fn() -> Settings + 'static,
         hooks: Hooks,
     ) -> Rc<CalendarView> {
@@ -2311,7 +2312,7 @@ impl CalendarView {
         let account_id = o.account_id;
         let invitations = self.core.invitations();
         let weak = Rc::downgrade(self);
-        let core = Rc::clone(&self.core);
+        let core = Arc::clone(&self.core);
         let page = self.page.clone();
         glib::spawn_future_local(async move {
             let offered = series::answer_scopes(&o.event);
@@ -2726,7 +2727,7 @@ impl CalendarView {
     /// the sync runtime.
     fn attaching(self: &Rc<Self>) -> editor::Attaching {
         let (withheld_view, ask_view) = (Rc::downgrade(self), Rc::downgrade(self));
-        let core = Rc::clone(&self.core);
+        let core = Arc::clone(&self.core);
         let offered_view = Rc::downgrade(self);
         editor::Attaching {
             offered: Box::new(move |account| {
@@ -2842,7 +2843,7 @@ impl CalendarView {
             entry.shown = shown;
         }
         let weak = Rc::downgrade(self);
-        let core = Rc::clone(&self.core);
+        let core = Arc::clone(&self.core);
         let copy = self.core.calendar_copy();
         glib::spawn_future_local(async move {
             let saved = core

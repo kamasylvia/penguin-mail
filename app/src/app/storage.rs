@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 use futures::future::{AbortHandle, Abortable, LocalBoxFuture};
@@ -27,11 +28,11 @@ pub(super) trait Reads {
     fn read(&self, account_id: AccountId) -> LocalBoxFuture<'static, Answer>;
 }
 
-pub(super) struct CoreStorage(pub(super) Rc<Core>);
+pub(super) struct CoreStorage(pub(super) Arc<Core>);
 
 impl Reads for CoreStorage {
     fn read(&self, account_id: AccountId) -> LocalBoxFuture<'static, Answer> {
-        let core = Rc::clone(&self.0);
+        let core = Arc::clone(&self.0);
         async move {
             let sync = core.account(account_id).ok_or(())?;
             // Core's worker continues if its caller goes away. Bound that work

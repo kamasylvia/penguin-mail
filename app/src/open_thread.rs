@@ -13,13 +13,16 @@ use crate::protection::run::{Claimed, Installed};
 use crate::protection::{self, Engine, Mark};
 
 pub mod inline;
+mod card;
 pub mod loose;
 mod page;
 pub mod queued;
 mod receipt;
 pub mod run;
+pub mod strip;
 
 pub use inline::{InlineImage, Served};
+pub use card::{AddTo, Proposal, Showing, targets_of};
 pub use loose::{Loose, Origin, Parsed, loose_id};
 #[cfg(test)]
 pub use page::Document;

@@ -4,6 +4,7 @@
 //! place.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gtk::prelude::*;
 
@@ -126,7 +127,7 @@ impl App {
         let this = Rc::downgrade(self);
         let format = self.settings.borrow().compose_format;
         let composer = Composer::open(
-            Rc::clone(&self.core),
+            Arc::clone(&self.core),
             writing,
             Rc::clone(&self.contacts),
             draft,

@@ -7,6 +7,7 @@
 
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::glib;
@@ -202,7 +203,7 @@ fn offer_calendars(
     uid: String,
     accounts: Vec<(AccountId, String)>,
 ) {
-    let (calendar, core) = (app.core.calendar(), Rc::clone(&app.core));
+    let (calendar, core) = (app.core.calendar(), Arc::clone(&app.core));
     let (card, several) = (Rc::downgrade(card), accounts.len() > 1);
     glib::spawn_future_local(async move {
         let mut targets: Vec<AddTo> = Vec::new();
@@ -225,8 +226,6 @@ fn offer_calendars(
     });
 }
 
-use std::sync::Arc;
-
 fn import(
     app: &Rc<App>,
     card: &Rc<EventCard>,
@@ -238,7 +237,7 @@ fn import(
         return;
     };
     let calendar = app.core.calendar();
-    let (core, app) = (Rc::clone(&app.core), Rc::clone(app));
+    let (core, app) = (Arc::clone(&app.core), Rc::clone(app));
     let (card, toasts) = (Rc::downgrade(card), toasts.downgrade());
     glib::spawn_future_local(async move {
         let account_id = target.account_id;

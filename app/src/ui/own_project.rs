@@ -3,6 +3,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
@@ -118,7 +119,7 @@ struct WarningPage {
 
 /// The setup's pages, built once.
 pub struct OwnProject {
-    core: Rc<Core>,
+    core: Arc<Core>,
     hooks: Hooks,
     /// The view the pages live in, and the tag of its first page, which
     /// Start Over goes back to.
@@ -147,9 +148,9 @@ const CLOUD_STEPS: [Step; 5] = [
 ];
 
 impl OwnProject {
-    pub fn new(core: &Rc<Core>, hooks: Hooks) -> Rc<OwnProject> {
+    pub fn new(core: &Arc<Core>, hooks: Hooks) -> Rc<OwnProject> {
         let this = Rc::new(OwnProject {
-            core: Rc::clone(core),
+            core: Arc::clone(core),
             hooks,
             nav: RefCell::new(None),
             resumed: Cell::new(false),

@@ -10,6 +10,7 @@
 
 use std::future::Future;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::glib;
@@ -202,7 +203,7 @@ impl CalendarView {
         finished: impl FnOnce(bool) + 'static,
     ) {
         let weak = Rc::downgrade(self);
-        let core = Rc::clone(&self.core);
+        let core = Arc::clone(&self.core);
         glib::spawn_future_local(async move {
             let done = core.call(edit).await;
             let Some(view) = weak.upgrade() else { return };

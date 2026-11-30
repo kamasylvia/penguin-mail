@@ -96,7 +96,7 @@ impl Effects for Ports {
 
     fn remembered(&self, opening: Engine, message_id: &str) -> Option<Read> {
         let keyring = self.core.keyring_stamp(opening);
-        self.core.verdicts.borrow().get(message_id, keyring)
+        self.core.verdicts.read().unwrap().get(message_id, keyring)
     }
 
     fn remember(&self, opening: Engine, message_id: String, read: &Read) {
@@ -108,7 +108,8 @@ impl Effects for Ports {
         let keyring = self.core.keyring_stamp(opening);
         self.core
             .verdicts
-            .borrow_mut()
+            .write()
+            .unwrap()
             .keep(message_id, keyring, read);
     }
 

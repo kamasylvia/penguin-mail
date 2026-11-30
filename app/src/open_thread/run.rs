@@ -39,8 +39,8 @@ use super::{Loose, Parsed, loose_id};
 
 use super::{Cleaned, InlineImage, OpenThread, ToClean, Unsent};
 use crate::protection::Read;
-use crate::ui::invitation::strip::Strip;
-use crate::ui::invitation::{AddTo, Showing};
+use super::strip::Strip;
+use super::card::{AddTo, Showing};
 pub use crate::wanted::Answer;
 use crate::wanted::{Screen, Wanted};
 

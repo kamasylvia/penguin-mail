@@ -38,15 +38,16 @@ pub struct Theme {
     pub font: String,
 }
 
-/// The family of a GTK font name such as "Ubuntu Sans 11", quoted for
-/// CSS. Quotes, braces, semicolons, angle brackets and backslashes drop
-/// out, so a setting cannot close the string or the rule it sits in.
-pub fn css_family(gtk_font_name: &str) -> String {
-    let description = gtk::pango::FontDescription::from_string(gtk_font_name);
-    let family = description
-        .family()
-        .map(|f| f.to_string())
-        .unwrap_or_default();
+/// The family of a font name such as "Ubuntu Sans 11", quoted for CSS.
+/// Quotes, braces, semicolons, angle brackets and backslashes drop out,
+/// so a setting cannot close the string or the rule it sits in. The name
+/// carries its size last, after a space; everything before it is the
+/// family.
+pub fn css_family(font_name: &str) -> String {
+    let family = font_name
+        .rsplit_once(' ')
+        .map(|(family, _)| family)
+        .unwrap_or(font_name);
     let clean: String = family
         .chars()
         .filter(|c| !matches!(c, '"' | '\'' | '{' | '}' | ';' | '<' | '>' | '\\'))
@@ -937,16 +938,15 @@ pub(crate) fn themed_palette(dark: bool, colors: &PageColors) -> PagePalette {
 /// A theme may already make its foreground translucent, so its alpha
 /// cannot be multiplied by the page's dimming share again.
 fn themed_dim(colors: &PageColors, strength: u8, surface: u8) -> String {
-    use gtk::gdk::RGBA;
-    let (Ok(mut fg), Ok(bg)) = (RGBA::parse(&colors.fg), RGBA::parse(&colors.bg)) else {
+    let (Some(fg), Some(bg)) = (parse_color(&colors.fg), parse_color(&colors.bg)) else {
         return colors.fg.clone();
     };
-    let ink = [fg.red(), fg.green(), fg.blue()];
-    let page = [bg.red(), bg.green(), bg.blue()];
+    let (ink, mut alpha) = (fg.rgb, fg.alpha);
+    let page = bg.rgb;
     let blend = |under: [f32; 3], alpha: f32| {
         std::array::from_fn::<_, 3, _>(|i| ink[i] * alpha + under[i] * (1.0 - alpha))
     };
-    let message = blend(page, fg.alpha() * f32::from(surface) / 100.0);
+    let message = blend(page, alpha * f32::from(surface) / 100.0);
     let luminance = |rgb: [f32; 3]| {
         let [r, g, b] = rgb.map(|c| {
             let c = f64::from(c);
@@ -959,8 +959,7 @@ fn themed_dim(colors: &PageColors, strength: u8, surface: u8) -> String {
         0.2126 * r + 0.7152 * g + 0.0722 * b
     };
     for opacity in strength..=100 {
-        let alpha = f32::from(opacity) / 100.0;
-        fg.set_alpha(alpha);
+        alpha = f32::from(opacity) / 100.0;
         if [page, message].into_iter().all(|under| {
             let paper = luminance(under);
             let text = luminance(blend(under, alpha));
@@ -969,7 +968,49 @@ fn themed_dim(colors: &PageColors, strength: u8, surface: u8) -> String {
             break;
         }
     }
-    fg.to_str().to_string()
+    let [r, g, b] = ink.map(|c| (c * 255.0).round() as u8);
+    format!("rgba({r},{g},{b},{alpha})")
+}
+
+/// One parsed CSS colour: sRGB channels in 0..=1 with an alpha.
+struct ParsedColor {
+    rgb: [f32; 3],
+    alpha: f32,
+}
+
+/// `#rgb`, `#rrggbb`, `rgb()` and `rgba()` as the theme hands them over.
+/// Anything else is `None`, and the caller keeps the colour it had.
+fn parse_color(color: &str) -> Option<ParsedColor> {
+    let color = color.trim();
+    if let Some(hex) = color.strip_prefix('#') {
+        let channel = |at: usize, len: usize| {
+            u8::from_str_radix(hex.get(at..at + len)?, 16).ok()
+        };
+        let (r, g, b) = match hex.len() {
+            3 => (channel(0, 1)? * 17, channel(1, 1)? * 17, channel(2, 1)? * 17),
+            6 => (channel(0, 2)?, channel(2, 2)?, channel(4, 2)?),
+            _ => return None,
+        };
+        return Some(ParsedColor {
+            rgb: [r, g, b].map(|c| f32::from(c) / 255.0),
+            alpha: 1.0,
+        });
+    }
+    let (name, args) = color.split_once('(')?;
+    let args = args.strip_suffix(')')?;
+    let mut parts = args.split(',');
+    let channel = |part: &str| part.trim().parse::<f32>().ok().map(|c| c / 255.0);
+    let rgb = [
+        channel(parts.next()?)?,
+        channel(parts.next()?)?,
+        channel(parts.next()?)?,
+    ];
+    let alpha = match name.trim() {
+        "rgb" => 1.0,
+        "rgba" => parts.next()?.trim().parse().ok()?,
+        _ => return None,
+    };
+    Some(ParsedColor { rgb, alpha })
 }
 
 /// A message sits on a surface a step away from the page: lighter in a
@@ -1151,7 +1192,6 @@ const DOWN: &str = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/s
 mod tests {
     #[test]
     fn translucent_theme_text_keeps_contrast_on_page_and_message() {
-        use gtk::gdk::RGBA;
         for (dark, bg, fg, surface) in [
             (false, "#f6f5f4", "rgba(0,0,0,0.8)", "#eeedec"),
             (true, "#303030", "rgba(255,255,255,0.8)", "#3c3c3c"),
@@ -1163,16 +1203,14 @@ mod tests {
                     fg: fg.into(),
                 },
             );
-            let dim = RGBA::parse(&palette.dim).unwrap();
+            let dim = super::parse_color(&palette.dim).expect("a colour");
             for under in [bg, surface] {
-                let under_color = RGBA::parse(under).unwrap();
-                let rgb = [dim.red(), dim.green(), dim.blue()];
-                let back = [under_color.red(), under_color.green(), under_color.blue()];
+                let under_color = super::parse_color(under).expect("a colour");
                 let mut hex = String::from("#");
-                for (ink, paper) in rgb.into_iter().zip(back) {
+                for (ink, paper) in dim.rgb.into_iter().zip(under_color.rgb) {
                     hex.push_str(&format!(
                         "{:02x}",
-                        ((ink * dim.alpha() + paper * (1.0 - dim.alpha())) * 255.0).round() as u8
+                        ((ink * dim.alpha + paper * (1.0 - dim.alpha)) * 255.0).round() as u8
                     ));
                 }
                 let ratio = crate::accent_contrast::contrast(&hex, under);

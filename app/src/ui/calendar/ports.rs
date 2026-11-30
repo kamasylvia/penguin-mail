@@ -8,6 +8,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 
 use adw::prelude::*;
 use chrono::NaiveDate;
@@ -155,7 +156,7 @@ impl Effects for Ports {
         let Some(view) = self.view() else {
             return Box::pin(async { closed() });
         };
-        let (core, copy) = (Rc::clone(&view.core), view.core.calendar_copy());
+        let (core, copy) = (Arc::clone(&view.core), view.core.calendar_copy());
         Box::pin(async move {
             core.call(async move {
                 copy.occurrences(&accounts, from, to, CalendarScope::Shown)
@@ -175,7 +176,7 @@ impl Effects for Ports {
         let Some(view) = self.view() else {
             return Box::pin(async { closed() });
         };
-        let (core, copy) = (Rc::clone(&view.core), view.core.calendar_copy());
+        let (core, copy) = (Arc::clone(&view.core), view.core.calendar_copy());
         Box::pin(async move {
             core.call(async move {
                 let listed = copy.listed(&accounts).await?;
@@ -197,7 +198,7 @@ impl Effects for Ports {
         let Some(view) = self.view() else {
             return Box::pin(async { closed() });
         };
-        let (core, invitations) = (Rc::clone(&view.core), view.core.invitations());
+        let (core, invitations) = (Arc::clone(&view.core), view.core.invitations());
         Box::pin(async move {
             // `Db::read`'s `spawn_blocking` needs the tokio runtime, which
             // `call` gives it and the GTK loop does not.
@@ -216,7 +217,7 @@ impl Effects for Ports {
         let Some(view) = self.view() else {
             return Box::pin(async { closed() });
         };
-        let (core, copy) = (Rc::clone(&view.core), view.core.calendar_copy());
+        let (core, copy) = (Arc::clone(&view.core), view.core.calendar_copy());
         Box::pin(async move {
             core.call(async move {
                 copy.search(&accounts, &text, now, CalendarScope::Shown, SEARCH_LIMIT)
@@ -231,7 +232,7 @@ impl Effects for Ports {
         let Some(view) = self.view() else {
             return Box::pin(async { closed() });
         };
-        let (core, copy) = (Rc::clone(&view.core), view.core.calendar_copy());
+        let (core, copy) = (Arc::clone(&view.core), view.core.calendar_copy());
         let (account_id, calendar, id) = key;
         Box::pin(async move {
             core.call(async move { copy.event(account_id, &calendar, &id).await })
@@ -248,7 +249,7 @@ impl Effects for Ports {
         let Some(view) = self.view() else {
             return Box::pin(async { closed() });
         };
-        let (core, copy) = (Rc::clone(&view.core), view.core.calendar_copy());
+        let (core, copy) = (Arc::clone(&view.core), view.core.calendar_copy());
         Box::pin(async move {
             core.call(async move { copy.older_missing(&accounts, from).await })
                 .await
@@ -264,7 +265,7 @@ impl Effects for Ports {
         let Some(view) = self.view() else {
             return Box::pin(async { Err(Unreached::Failed("the calendar closed".to_string())) });
         };
-        let (core, copy) = (Rc::clone(&view.core), view.core.calendar_copy());
+        let (core, copy) = (Arc::clone(&view.core), view.core.calendar_copy());
         Box::pin(async move {
             match core
                 .call(async move { copy.reach_back(&accounts, from).await })
@@ -511,7 +512,7 @@ impl Effects for Ports {
         let Some(view) = self.view() else {
             return Box::pin(async { closed() });
         };
-        let (core, copy) = (Rc::clone(&view.core), view.core.calendar_copy());
+        let (core, copy) = (Arc::clone(&view.core), view.core.calendar_copy());
         let weak = Rc::downgrade(&view);
         Box::pin(async move {
             let written = core

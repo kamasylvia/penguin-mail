@@ -2595,19 +2595,17 @@ fn stand_in_picture(attachment_id: &str) -> Option<Vec<u8>> {
     Some(png(pixels, WIDTH, HEIGHT))
 }
 
-/// RGB `pixels`, `width` by `height`, as a PNG. GDK writes it in this
-/// process; gdk-pixbuf would start a sandboxed glycin process for it.
+/// RGB `pixels`, `width` by `height`, as a PNG.
 fn png(pixels: Vec<u8>, width: usize, height: usize) -> Vec<u8> {
-    use gtk::prelude::TextureExt;
-    gtk::gdk::MemoryTexture::new(
-        width as i32,
-        height as i32,
-        gtk::gdk::MemoryFormat::R8g8b8,
-        &gtk::glib::Bytes::from_owned(pixels),
-        width * 3,
-    )
-    .save_to_png_bytes()
-    .to_vec()
+    let mut out = Vec::new();
+    let mut encoder = png::Encoder::new(&mut out, width as u32, height as u32);
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder
+        .write_header()
+        .and_then(|mut writer| writer.write_image_data(&pixels))
+        .expect("an in-memory PNG encodes");
+    out
 }
 
 impl Sample {

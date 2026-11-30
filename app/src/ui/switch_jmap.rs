@@ -7,6 +7,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -28,7 +29,7 @@ const SPACING: i32 = 18;
 const PAGE_FOOT: i32 = 22;
 
 struct Dialog {
-    core: Rc<Core>,
+    core: Arc<Core>,
     account: Account,
     proposal: JmapProposal,
     token: bool,
@@ -63,7 +64,7 @@ struct Dialog {
 /// the dialog closes.
 pub fn present(
     parent: &impl IsA<gtk::Widget>,
-    core: Rc<Core>,
+    core: Arc<Core>,
     account: Account,
     found: JmapFound,
     calendars: bool,
@@ -333,7 +334,7 @@ pub fn present(
         .as_deref()
         .is_some_and(|stage| stage.starts_with("browser") || stage == "other-account");
     glib::spawn_future_local(async move {
-        let Some(core) = weak.upgrade().map(|this| Rc::clone(&this.core)) else {
+        let Some(core) = weak.upgrade().map(|this| Arc::clone(&this.core)) else {
             return;
         };
         let ready = previewed || core.jmap_browser_ready(offer).await;

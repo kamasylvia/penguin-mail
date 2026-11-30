@@ -1,15 +1,15 @@
-//! The bridge between GTK and the sync core. GTK owns the main thread; a
-//! tokio runtime runs the engine and every database and network call. The
-//! UI hands futures to `Core::call` and awaits the result on the main loop.
+//! The bridge between the window and the sync core. The window owns the
+//! main thread; a tokio runtime runs the engine and every database and
+//! network call. The UI hands futures to `Core::call` and awaits the
+//! result on its own loop. `Core` is `Send + Sync`, so GTK and GPUI hold
+//! the same core behind `Arc`.
 
-use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use anyhow::{Context, Result, anyhow, bail};
 use mailrs_discover::{Found, JmapFound, Net, RealNet, Security, SrvRecord};
@@ -126,7 +126,7 @@ pub struct Core {
     rules: Arc<mailrs_sync::rules::RulesEngine<RunningEngine>>,
     /// The sync settings and, for accounts added through the old setup
     /// page, their own Google client.
-    config: RefCell<Config>,
+    config: std::sync::RwLock<Config>,
     /// The person's own gpg, found once at startup. With none, every
     /// OpenPGP control stays out of the window rather than failing later.
     pgp: Option<Pgp>,
@@ -135,24 +135,24 @@ pub struct Core {
     smime: Option<Smime>,
     /// What the engines said about signed messages this run, so reopening
     /// one does not start gpg again. Memory only.
-    pub verdicts: RefCell<crate::protection::remembered::Verdicts>,
+    pub verdicts: std::sync::RwLock<crate::protection::remembered::Verdicts>,
     /// Why the last search found no calendar or contacts server for an
     /// account, read from the store at startup and kept by each search, so
     /// Preferences words its Not Available lines without waiting.
-    misses: RefCell<HashMap<(AccountId, ServiceKind), Miss>>,
+    misses: std::sync::RwLock<HashMap<(AccountId, ServiceKind), Miss>>,
     /// The IMAP accounts whose server also speaks JMAP, with the session
     /// to sign in to, as `look_for_jmap` found them.
-    switch_offers: RefCell<HashMap<AccountId, JmapFound>>,
+    switch_offers: std::sync::RwLock<HashMap<AccountId, JmapFound>>,
     /// The desktop's Online Accounts, or a stand-in in the demo.
     goa: Arc<dyn mailrs_sync::goa::OnlineAccounts>,
     /// What the app last read from it.
     goa_state: Arc<goa::GoaState>,
     /// The watch on it, while one runs.
-    goa_watch: RefCell<Option<tokio::task::JoinHandle<()>>>,
+    goa_watch: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
     /// Whether an account reads through Online Accounts.
-    goa_linked: Cell<bool>,
+    goa_linked: AtomicBool,
     /// The accounts `look_for_jmap` has looked at this run, found or not.
-    switch_looked: RefCell<HashSet<AccountId>>,
+    switch_looked: std::sync::Mutex<HashSet<AccountId>>,
     /// Where each kind of account keeps what signs it in: the keyring, or
     /// memory in the demo, which never touches the person's keyring.
     secrets: Secrets,
@@ -165,13 +165,13 @@ pub struct Core {
     /// Whether the computer has a network, as the network monitor last
     /// said. A new engine, after a change to the sync settings, starts
     /// from this rather than from the engine's own guess.
-    network: Cell<bool>,
+    network: AtomicBool,
     /// Whether the main window is open, as `set_window_open` last said.
     /// False until the first `show_window`, so a process that starts in
     /// the tray with `--background` polls at the tray's own pace rather
     /// than the window's; a new engine, after a change to the sync
     /// settings, starts from this rather than reopening as the window.
-    window_open: Cell<bool>,
+    window_open: AtomicBool,
     /// Keeps `penguin-mail-cli sync` off this store while the app runs.
     /// Changing the sync settings restarts the engine in this process, so
     /// the lock stays with the core rather than with one engine.
@@ -206,7 +206,7 @@ impl Core {
     }
 
     /// Opens the store and starts syncing every account.
-    pub fn open(demo: bool) -> Result<Rc<Core>> {
+    pub fn open(demo: bool) -> Result<Arc<Core>> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .thread_name("mailrs-sync")
@@ -312,7 +312,7 @@ impl Core {
             .into_iter()
             .map(|(account, kind, miss)| ((account, kind), miss))
             .collect();
-        let core = Rc::new(Core {
+        let core = Arc::new(Core {
             runtime,
             db,
             demo,
@@ -328,17 +328,17 @@ impl Core {
             calendar_copy,
             outbox,
             rules,
-            config: RefCell::new(config),
+            config: std::sync::RwLock::new(config),
             pgp: Pgp::find().ok(),
             smime: Smime::find().ok(),
-            verdicts: RefCell::default(),
-            misses: RefCell::new(misses),
-            switch_offers: RefCell::default(),
+            verdicts: std::sync::RwLock::default(),
+            misses: std::sync::RwLock::new(misses),
+            switch_offers: std::sync::RwLock::default(),
             goa: online_accounts(demo),
             goa_state: Arc::default(),
-            goa_watch: RefCell::new(None),
-            goa_linked: Cell::new(false),
-            switch_looked: RefCell::default(),
+            goa_watch: std::sync::Mutex::new(None),
+            goa_linked: AtomicBool::new(false),
+            switch_looked: std::sync::Mutex::new(HashSet::new()),
             secrets: match demo {
                 true => Secrets::memory(),
                 false => Secrets::keyring(),
@@ -348,8 +348,8 @@ impl Core {
             started_tx,
             started,
             in_flight: Arc::new(AtomicUsize::new(0)),
-            network: Cell::new(true),
-            window_open: Cell::new(false),
+            network: AtomicBool::new(true),
+            window_open: AtomicBool::new(false),
             _sync_lock: sync_lock,
             demo_folder,
         });
@@ -395,7 +395,7 @@ impl Core {
     fn connector(&self) -> Connector {
         Connector {
             db: self.db.clone(),
-            config: self.config.borrow().clone(),
+            config: self.config.read().unwrap().clone(),
             clients: Clients::current(),
             secrets: self.secrets.clone(),
             goa: self.goa.clone(),
@@ -404,7 +404,7 @@ impl Core {
 
     /// The sync section of `config.toml`.
     pub fn sync_config(&self) -> mailrs_sync::config::SyncConfig {
-        self.config.borrow().sync.clone()
+        self.config.read().unwrap().sync.clone()
     }
 
     /// Where the client of a Google sign-in for `address` would come
@@ -482,7 +482,7 @@ impl Core {
 
     /// The step of the own Google project setup the person reached.
     pub fn google_setup_step(&self) -> Option<u8> {
-        self.config.borrow().google_setup_step
+        self.config.read().unwrap().google_setup_step
     }
 
     /// Remembers the setup step reached, or `None` once the setup ends.
@@ -490,7 +490,7 @@ impl Core {
     /// `update_sync` it leaves the engine running.
     pub fn set_google_setup_step(&self, step: Option<u8>) -> Result<()> {
         let updated = {
-            let mut config = self.config.borrow_mut();
+            let mut config = self.config.write().unwrap();
             if config.google_setup_step == step {
                 return Ok(());
             }
@@ -515,7 +515,7 @@ impl Core {
     /// Demo mode keeps them in memory only.
     pub fn update_sync(&self, sync: mailrs_sync::config::SyncConfig) -> Result<()> {
         let updated = {
-            let mut config = self.config.borrow_mut();
+            let mut config = self.config.write().unwrap();
             if config.sync == sync {
                 return Ok(());
             }
@@ -533,11 +533,11 @@ impl Core {
     }
 
     fn start_engine(&self) {
-        let config = self.config.borrow().clone();
+        let config = self.config.read().unwrap().clone();
         let (engine, engine_events) = SyncEngine::new(self.db.clone(), config.engine_config());
         let engine = Arc::new(engine);
-        engine.set_network(self.network.get());
-        engine.set_window_open(self.window_open.get());
+        engine.set_network(self.network.load(Ordering::SeqCst));
+        engine.set_window_open(self.window_open.load(Ordering::SeqCst));
         self.engine.replace(Some(Arc::clone(&engine)));
         let forward = self.events_tx.clone();
         self.runtime.spawn(async move {
@@ -926,7 +926,7 @@ impl Core {
         if self.demo {
             return;
         }
-        self.network.set(available);
+        self.network.store(available, Ordering::SeqCst);
         if let Some(engine) = self.engine.current() {
             engine.set_network(available);
         }
@@ -935,13 +935,13 @@ impl Core {
     /// Whether the computer has a network, as `set_network` last said.
     /// Always true in the demo, which never talks to a real network.
     pub fn network(&self) -> bool {
-        self.network.get()
+        self.network.load(Ordering::SeqCst)
     }
 
     /// Tells sync whether the main window is open, so an account looks at
     /// mailboxes other than its inbox less often while only the tray runs.
     pub fn set_window_open(&self, open: bool) {
-        self.window_open.set(open);
+        self.window_open.store(open, Ordering::SeqCst);
         if let Some(engine) = self.engine.current() {
             engine.set_window_open(open);
         }
@@ -949,7 +949,7 @@ impl Core {
 
     /// Whether the main window is open, as `set_window_open` last said.
     pub fn window_open(&self) -> bool {
-        self.window_open.get()
+        self.window_open.load(Ordering::SeqCst)
     }
 
     /// Drops the Gmail search the last folder or search listing kept, so
@@ -1130,7 +1130,7 @@ impl Core {
             .current()
             .ok_or_else(|| anyhow!("sync is not running"))?;
         let (db, passwords) = (self.db.clone(), Arc::clone(&self.secrets.passwords));
-        let window_days = self.config.borrow().engine_config().window_days;
+        let window_days = self.config.read().unwrap().engine_config().window_days;
         self.call(async move {
             let Attempt {
                 address,
@@ -1338,7 +1338,7 @@ impl Core {
             .current()
             .ok_or_else(|| anyhow!("sync is not running"))?;
         let (db, secrets) = (self.db.clone(), self.secrets.clone());
-        let window_days = self.config.borrow().engine_config().window_days;
+        let window_days = self.config.read().unwrap().engine_config().window_days;
         self.call(async move {
             let JmapAttempt {
                 address,
@@ -1553,7 +1553,7 @@ impl Core {
                 })
             })
             .await?;
-        let mut misses = self.misses.borrow_mut();
+        let mut misses = self.misses.write().unwrap();
         for (kind, missed) in [
             (ServiceKind::CalDav, found.calendar_missed),
             (ServiceKind::CardDav, found.contacts_missed),
@@ -1574,7 +1574,7 @@ impl Core {
             mailrs_sync::Missing::Contacts => ServiceKind::CardDav,
             _ => return None,
         };
-        self.misses.borrow().get(&(account_id, kind)).copied()
+        self.misses.read().unwrap().get(&(account_id, kind)).copied()
     }
 
     /// What was found for the account, for the Preferences rows.
@@ -1842,14 +1842,15 @@ impl Core {
     /// The IMAP accounts whose server also speaks JMAP, as far as the
     /// looks so far found.
     pub fn switchable(&self) -> HashSet<AccountId> {
-        self.switch_offers.borrow().keys().copied().collect()
+        self.switch_offers.read().unwrap().keys().copied().collect()
     }
 
     /// The JMAP session `account` can switch to: the one a look found, or
     /// the table's before the look has run.
     pub fn offer_of(&self, account: &Account) -> Option<JmapFound> {
         self.switch_offers
-            .borrow()
+            .read()
+            .unwrap()
             .get(&account.id)
             .cloned()
             .or_else(|| table_offer(account))
@@ -1861,8 +1862,8 @@ impl Core {
     /// the address's domain that the table does not name is no offer: the
     /// switch dialog has no place to ask whether the person trusts it.
     pub async fn look_for_jmap(&self, accounts: Vec<Account>) -> bool {
-        let online = self.demo || self.network.get();
-        let fresh = to_look(accounts, &mut self.switch_looked.borrow_mut(), online);
+        let online = self.demo || self.network.load(Ordering::SeqCst);
+        let fresh = to_look(accounts, &mut self.switch_looked.lock().unwrap(), online);
         let mut found_any = false;
         for account in fresh {
             let found = match table_offer(&account) {
@@ -1879,13 +1880,13 @@ impl Core {
                     // A look that could not start says nothing about the
                     // server, so the account is looked at again later.
                     if looked.is_err() {
-                        self.switch_looked.borrow_mut().remove(&account.id);
+                        self.switch_looked.lock().unwrap().remove(&account.id);
                     }
                     looked.ok().flatten().filter(|found| !found.confirm)
                 }
             };
             if let Some(found) = found {
-                self.switch_offers.borrow_mut().insert(account.id, found);
+                self.switch_offers.write().unwrap().insert(account.id, found);
                 found_any = true;
             }
         }
@@ -1944,7 +1945,7 @@ impl Core {
             })
             .await?;
         let id = switched.account.id;
-        self.switch_offers.borrow_mut().remove(&id);
+        self.switch_offers.write().unwrap().remove(&id);
         // Undo would reverse an action through the IMAP ids the switch
         // replaced.
         self.actions.forget_account(id);
@@ -2227,13 +2228,15 @@ fn online_accounts(demo: bool) -> Arc<dyn mailrs_sync::goa::OnlineAccounts> {
 
 /// Where contact photos are kept: the cache directory, since Google
 /// serves them again whenever they are wanted. Demo photos sit beside the
-/// demo's throwaway store.
-fn contact_photo_dir(demo: bool, data_dir: &std::path::Path) -> PathBuf {
+/// demo's throwaway store. A machine with no cache directory keeps them
+/// beside the mail store instead, which always exists.
+pub(crate) fn contact_photo_dir(demo: bool, data_dir: &std::path::Path) -> PathBuf {
     if demo {
         return data_dir.join("contact-photos");
     }
-    gtk::glib::user_cache_dir()
-        .join(mailrs_sync::config::DIR_NAME)
+    dirs::cache_dir()
+        .map(|cache| cache.join(mailrs_sync::config::DIR_NAME))
+        .unwrap_or_else(|| data_dir.to_path_buf())
         .join("contact-photos")
 }
 

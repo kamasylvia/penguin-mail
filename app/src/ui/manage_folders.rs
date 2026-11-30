@@ -9,6 +9,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -169,7 +170,7 @@ impl Sends {
 const INDENT: i32 = 18;
 
 struct Dialog {
-    core: Rc<Core>,
+    core: Arc<Core>,
     account: Account,
     folders: RefCell<Vec<FolderSubscription>>,
     /// The paths whose children show.
@@ -183,7 +184,7 @@ struct Dialog {
 
 /// Opens Manage Folders for `account` over `parent`, and reads the
 /// folders from the server.
-pub fn present(core: &Rc<Core>, parent: &impl IsA<gtk::Widget>, account: Account) {
+pub fn present(core: &Arc<Core>, parent: &impl IsA<gtk::Widget>, account: Account) {
     let search = gtk::SearchEntry::builder()
         .placeholder_text(gettext("Search folders"))
         .hexpand(true)
@@ -247,7 +248,7 @@ pub fn present(core: &Rc<Core>, parent: &impl IsA<gtk::Widget>, account: Account
         .child(&toasts)
         .build();
     let this = Rc::new(Dialog {
-        core: Rc::clone(core),
+        core: Arc::clone(core),
         account,
         folders: Default::default(),
         expanded: Default::default(),

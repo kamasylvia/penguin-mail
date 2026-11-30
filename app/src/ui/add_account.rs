@@ -13,6 +13,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use adw::prelude::*;
@@ -138,7 +139,7 @@ enum Flow {
 }
 
 pub fn present(
-    core: &Rc<Core>,
+    core: &Arc<Core>,
     parent: &impl IsA<gtk::Widget>,
     opening: Opening,
     done: impl Fn(Done) + 'static,
@@ -1875,7 +1876,7 @@ struct BandState {
 }
 
 struct Dialog {
-    core: Rc<Core>,
+    core: Arc<Core>,
     window: adw::Dialog,
     nav: adw::NavigationView,
     band: PostBand,
@@ -1999,7 +2000,7 @@ struct Dialog {
 
 /// The own Google project setup's pages, whose sign-in and links go
 /// through `dialog`.
-fn own_setup(core: &Rc<Core>, dialog: &std::rc::Weak<Dialog>) -> Rc<OwnProject> {
+fn own_setup(core: &Arc<Core>, dialog: &std::rc::Weak<Dialog>) -> Rc<OwnProject> {
     let (signs, opens, switches) = (dialog.clone(), dialog.clone(), dialog.clone());
     OwnProject::new(
         core,
@@ -2034,7 +2035,7 @@ impl Dialog {
         signs_in_to_microsoft(&self.core)
     }
 
-    fn new(core: &Rc<Core>, again: Option<Account>, done: Box<dyn Fn(Done)>) -> Rc<Dialog> {
+    fn new(core: &Arc<Core>, again: Option<Account>, done: Box<dyn Fn(Done)>) -> Rc<Dialog> {
         let nav = adw::NavigationView::new();
         let band = PostBand::new(BAND, 1.0);
         let under = gtk::Box::builder()
@@ -2075,7 +2076,7 @@ impl Dialog {
             browser_chosen: RefCell::new(None),
             own_back: RefCell::new(None),
             saved: RefCell::new(None),
-            core: Rc::clone(core),
+            core: Arc::clone(core),
             window,
             nav,
             band,

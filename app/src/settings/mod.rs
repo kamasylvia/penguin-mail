@@ -14,6 +14,7 @@ mod change;
 mod file;
 mod sidebar;
 mod signatures;
+mod toolbar;
 
 pub use accounts::{AccountChoice, AccountDefaults, AccountUse, accounts_for, preferred_calendar};
 pub use change::{Change, Effect, Effects};
@@ -21,6 +22,7 @@ pub use file::{Opened, Saver};
 pub(crate) use sidebar::reorder_siblings;
 pub use sidebar::{FavoriteMailbox, SidebarLayout};
 pub use signatures::SignatureMode;
+pub use toolbar::Slot as ToolbarSlot;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -37,7 +39,7 @@ pub struct Settings {
     pub bold_senders: bool,
     pub show_avatars: bool,
     /// None keeps the default toolbar; an empty list hides all optional buttons.
-    pub toolbar: Option<Vec<crate::ui::toolbar::Slot>>,
+    pub toolbar: Option<Vec<ToolbarSlot>>,
     /// Visible sidebar rows and favorites.
     pub sidebar: SidebarLayout,
     /// Draw messages on the CPU rather than through the GPU, for a
@@ -1318,7 +1320,7 @@ mod tests {
 
     #[test]
     fn toolbar_choices_survive_restart_and_old_settings_keep_the_defaults() {
-        use crate::ui::toolbar::Slot;
+        use super::ToolbarSlot as Slot;
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.toml");
         for toolbar in [

@@ -55,7 +55,7 @@ type AppAction = Box<dyn Fn(&Rc<App>)>;
 
 pub struct App {
     pub gio: gio::Application,
-    pub core: Rc<Core>,
+    pub core: Arc<Core>,
     window: RefCell<Option<Rc<MainWindow>>>,
     /// Main windows that closed while a conversation window of theirs
     /// was still up. Everything such a window does, from Reply to its
@@ -163,7 +163,7 @@ pub struct App {
 impl App {
     pub fn new(
         gio_app: &gio::Application,
-        core: Rc<Core>,
+        core: Arc<Core>,
         background: bool,
         compose: Option<String>,
         file: Option<crate::NamedFile>,
@@ -180,8 +180,8 @@ impl App {
             Settings::default_path()
         };
         let opened = Settings::open(&settings_path);
-        let counted_by = Rc::clone(&core);
-        let storage = storage::ServerSpace::new(storage::CoreStorage(Rc::clone(&core)));
+        let counted_by = Arc::clone(&core);
+        let storage = storage::ServerSpace::new(storage::CoreStorage(Arc::clone(&core)));
         let app_id = gio_app
             .application_id()
             .map_or_else(|| crate::APP_ID.to_string(), |id| id.to_string());
@@ -1029,7 +1029,7 @@ impl App {
                 continue;
             }
             let (core, settings, id) = (
-                Rc::clone(&self.core),
+                Arc::clone(&self.core),
                 self.core.gmail_settings(),
                 account.id,
             );
@@ -2060,7 +2060,7 @@ impl App {
 }
 
 /// The unread counts, read through the core's runtime.
-pub(crate) struct CoreCounts(Rc<Core>);
+pub(crate) struct CoreCounts(Arc<Core>);
 
 impl Counter for CoreCounts {
     async fn count(&self, ask: Ask) -> Result<Counts, String> {

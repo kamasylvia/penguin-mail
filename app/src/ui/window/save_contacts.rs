@@ -10,6 +10,7 @@
 
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::glib;
@@ -166,7 +167,7 @@ impl MainWindow {
             let Some(win) = win.upgrade() else { return };
             let emails: Vec<String> = people.iter().map(|p| p.email.clone()).collect();
             let book = win.core.contacts();
-            let core = Rc::clone(&win.core);
+            let core = Arc::clone(&win.core);
             let ended = Rc::clone(&ended);
             glib::spawn_future_local(async move {
                 // Save also dismisses the toast, and the two signals may

@@ -19,7 +19,7 @@ use mailrs_domain::translate::{fill, gettext, with_reason};
 /// the settings permission, to send the user through consent again. `saved`
 /// receives a confirmation to show once the reply is stored.
 pub fn present(
-    core: &Rc<Core>,
+    core: &Arc<Core>,
     account: &Account,
     route: Option<MailRoute>,
     parent: &impl IsA<gtk::Widget>,
@@ -102,7 +102,7 @@ pub fn present(
         stack.set_visible_child_name("error");
         return;
     }
-    let (core, email, account_id) = (Rc::clone(core), account.email.clone(), account.id);
+    let (core, email, account_id) = (Arc::clone(core), account.email.clone(), account.id);
     let provider = account.provider;
     let provider_name = account.provider_name().to_string();
     let offers = crate::offered::offers_for(
@@ -151,7 +151,7 @@ pub fn present(
             let wanted = form.reply(&reply);
             button.set_sensitive(false);
             let (core, settings, dialog, toasts, button) = (
-                Rc::clone(&core),
+                Arc::clone(&core),
                 Arc::clone(&settings),
                 dialog.clone(),
                 toasts.clone(),

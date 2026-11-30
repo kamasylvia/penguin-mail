@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::glib;
@@ -29,7 +30,7 @@ impl Card for NextPort {
         let Some(win) = self.0.upgrade() else {
             return Box::pin(async { Err("the window closed".to_string()) });
         };
-        let (core, copy) = (Rc::clone(&win.core), win.core.calendar_copy());
+        let (core, copy) = (Arc::clone(&win.core), win.core.calendar_copy());
         Box::pin(async move {
             core.call(async move {
                 let accounts = copy.every_account().await?;

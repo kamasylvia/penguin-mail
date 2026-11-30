@@ -189,7 +189,7 @@ mod attachment_bytes {
 /// composer to the builder, Undo Send and the outbox. A 25 MB file was
 /// held three times over while it was sent.
 #[derive(Clone, PartialEq, Eq)]
-pub struct FileBytes(gtk::glib::Bytes);
+pub struct FileBytes(std::sync::Arc<[u8]>);
 
 impl std::ops::Deref for FileBytes {
     type Target = [u8];
@@ -201,13 +201,13 @@ impl std::ops::Deref for FileBytes {
 
 impl From<Vec<u8>> for FileBytes {
     fn from(data: Vec<u8>) -> Self {
-        FileBytes(gtk::glib::Bytes::from_owned(data))
+        FileBytes(data.into())
     }
 }
 
-impl From<gtk::glib::Bytes> for FileBytes {
-    fn from(data: gtk::glib::Bytes) -> Self {
-        FileBytes(data)
+impl From<&[u8]> for FileBytes {
+    fn from(data: &[u8]) -> Self {
+        FileBytes(data.into())
     }
 }
 

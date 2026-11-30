@@ -6,6 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -121,7 +122,7 @@ pub struct MainWindow {
     pub window: adw::Window,
     actions: gio::SimpleActionGroup,
     app: Weak<App>,
-    core: Rc<Core>,
+    core: Arc<Core>,
     toasts: adw::ToastOverlay,
     /// Mail actions still on their way to the server: the rows they took
     /// out of the list and the toast that speaks for them.
@@ -626,7 +627,7 @@ impl MainWindow {
             let refresh_app = Rc::downgrade(app);
             let p = weak.clone();
             let calendar = CalendarView::new(
-                Rc::clone(&app.core),
+                Arc::clone(&app.core),
                 move || {
                     read_settings
                         .upgrade()
@@ -926,7 +927,7 @@ impl MainWindow {
                 window,
                 actions,
                 app: Rc::downgrade(app),
-                core: Rc::clone(&app.core),
+                core: Arc::clone(&app.core),
                 toasts,
                 in_flight: in_flight::InFlight::default(),
                 update_banner,
@@ -953,7 +954,7 @@ impl MainWindow {
                 listing: Rc::new(ListingRun::new(
                     app.settings_with(|s| s.default_category),
                     Rc::new(searching::ListPane(weak.clone())),
-                    Rc::new(searching::CoreLists::new(Rc::clone(&app.core))),
+                    Rc::new(searching::CoreLists::new(Arc::clone(&app.core))),
                 )),
                 accounts_read: RefCell::new(None),
                 authorizing: Cell::new(false),
@@ -964,7 +965,7 @@ impl MainWindow {
                 ),
                 focus: categories::CategoryBar::new(Category::Focused, &Category::FOCUS),
                 follow_up: followup::FollowUpBanner::new(),
-                pictures: Rc::new(pictures::Pictures::new(Rc::clone(&app.core))),
+                pictures: Rc::new(pictures::Pictures::new(Arc::clone(&app.core))),
                 image_senders: RefCell::new(Vec::new()),
                 detached: RefCell::new(Vec::new()),
                 previews: previews::Previews::default(),
@@ -4158,7 +4159,7 @@ impl MainWindow {
             let done = Rc::clone(&win);
             crate::ui::switch_jmap::present(
                 &win.window,
-                Rc::clone(&win.core),
+                Arc::clone(&win.core),
                 account,
                 found,
                 calendars,

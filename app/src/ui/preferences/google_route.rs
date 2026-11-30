@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::glib;
@@ -118,9 +119,9 @@ pub fn rows(
         return;
     }
     if let Some(sign_in) = app.google_sign_in(account.id) {
-        let core = Rc::clone(&app.core);
+        let core = Arc::clone(&app.core);
         let find_project: FindProject = Rc::new(move |address, link| {
-            let (core, address, link) = (Rc::clone(&core), address.to_string(), link.downgrade());
+            let (core, address, link) = (Arc::clone(&core), address.to_string(), link.downgrade());
             glib::spawn_future_local(async move {
                 let page = core.own_project_page(address).await;
                 if let Some(link) = link.upgrade() {
