@@ -100,13 +100,6 @@ msgstr "Siz istemedikçe engellenen uzak resimler"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:33
 msgid ""
-"An assistant that runs on a local model or on Claude, off until you pick one"
-msgstr ""
-"Yerel model veya Claude üzerinde çalışan, siz birini seçene kadar kapalı "
-"kalan asistan"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:34
-msgid ""
 "Every control named for screen readers and reachable from the keyboard, in "
 "American English, British English, French, German, Greek, Indonesian, "
 "Italian, Japanese, Korean, Polish, Romanian, Russian, Spanish, European "
@@ -120,7 +113,7 @@ msgstr ""
 "Geleneksel Çince (Tayvan), Türkçe, Ukraynaca ve Vietnamca olarak "
 "kullanılabilir"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:36
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:35
 msgid ""
 "Adding a Gmail or Microsoft account takes one sign-in in your browser. "
 "Penguin Mail is built with GTK and libadwaita and fits best on GNOME, but it "
@@ -130,29 +123,25 @@ msgstr ""
 "açmanız yeterlidir. Penguin Mail, GTK ve libadwaita ile geliştirilmiştir ve "
 "GNOME'a uyumludur, ancak tüm Linux masaüstlerinde çalışır."
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:85
 msgid "All your accounts in one inbox, with a reply open"
 msgstr "Yanıt penceresi açıkken tüm hesaplarınız tek gelen kutusunda"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:90
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:89
 msgid "The same inbox in dark mode"
 msgstr "Aynı gelen kutusu koyu kipte"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:94
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:93
 msgid "The calendar's week, with working hours and where you work"
 msgstr "Çalışma saatleri ve çalışma konumuyla takvimin hafta görünümü"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:98
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:97
 msgid "An invitation in a message, with the hours around the meeting"
 msgstr "Toplantının öncesindeki ve sonrasındaki saatlerle ileti içindeki davet"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:102
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:101
 msgid "Replying, with the quoted history folded away"
 msgstr "Alıntılanan geçmiş daraltılmışken yanıtlama"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:106
-msgid "The assistant beside your mail"
-msgstr "Postanızın yanındaki asistan"
 
 #: app/src/add_account.rs:114
 msgid "Did you mean {address}?"
@@ -1650,14 +1639,14 @@ msgid "Report a Problem"
 msgstr "Sorun Bildir"
 
 #: app/src/notify.rs:61 app/src/ui/conversation.rs:441
-#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1067
+#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1068
 #: app/src/ui/smart_editor.rs:119 app/src/ui/toolbar/customize.rs:20
 #: app/src/ui/window/message_menu.rs:146 app/src/ui/window/shortcuts.rs:396
 msgid "Archive"
 msgstr "Arşivle"
 
 #: app/src/notify.rs:62 app/src/ui/conversation.rs:442
-#: app/src/ui/conversation.rs:1111 app/src/ui/preferences.rs:178
+#: app/src/ui/conversation.rs:1112 app/src/ui/preferences.rs:178
 #: app/src/ui/rules.rs:460 app/src/ui/window/message_menu.rs:149
 msgid "Mark as Read"
 msgstr "Okundu İşaretle"
@@ -5956,7 +5945,7 @@ msgstr "Şifrele"
 msgid "Request Read Receipt"
 msgstr "Okundu Bildirimi İste"
 
-#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1708
+#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1709
 msgid "Choose a Time…"
 msgstr "Zaman Seç…"
 
@@ -6517,24 +6506,24 @@ msgstr "Resimleri Yükle"
 msgid "This message is from a mailing list"
 msgstr "Bu ileti bir posta listesinden geliyor"
 
-#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1118
+#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1119
 #: app/src/ui/toolbar/customize.rs:24 app/src/ui/window/message_menu.rs:151
 msgid "Flag"
 msgstr "Bayrak Ekle"
 
 #: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:590
-#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1123
+#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1124
 msgid "Mute"
 msgstr "Sessize Al"
 
 #: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:582
-#: app/src/ui/conversation.rs:1060 app/src/ui/smart_editor.rs:120
+#: app/src/ui/conversation.rs:1061 app/src/ui/smart_editor.rs:120
 #: app/src/ui/toolbar/customize.rs:22 app/src/ui/window/shortcuts.rs:415
 msgid "Junk"
 msgstr "Gereksiz"
 
 #: app/src/ui/conversation.rs:446 app/src/ui/conversation.rs:581
-#: app/src/ui/conversation.rs:1055 app/src/ui/toolbar/customize.rs:21
+#: app/src/ui/conversation.rs:1056 app/src/ui/toolbar/customize.rs:21
 #: app/src/ui/window/message_menu.rs:147 app/src/ui/window/smart_trash.rs:82
 msgid "Move to Trash"
 msgstr "Çöp Kutusu'na Taşı"
@@ -6551,11 +6540,11 @@ msgstr "İşlemler ve kısayollar tümüne uygulanır. Esc seçimi temizler."
 msgid "Archive (E or Ctrl+Alt+A)"
 msgstr "Arşivle (E veya Ctrl+Alt+A)"
 
-#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1038
+#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1039
 msgid "Move to Trash (Delete)"
 msgstr "Çöp Kutusu'na Taşı (Delete)"
 
-#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1048
+#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1049
 msgid "Junk (Ctrl+Shift+J)"
 msgstr "Gereksiz (Ctrl+Shift+J)"
 
@@ -6564,7 +6553,7 @@ msgid "Mark as Unread (Ctrl+Shift+U)"
 msgstr "Okunmadı İşaretle (Ctrl+Shift+U)"
 
 #: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:529
-#: app/src/ui/conversation.rs:1749
+#: app/src/ui/conversation.rs:1750
 msgid "Flag (Ctrl+Shift+L)"
 msgstr "Bayrak Ekle (Ctrl+Shift+L)"
 
@@ -6649,64 +6638,64 @@ msgstr "Yazışma"
 msgid "Remove Sender from VIPs"
 msgstr "Göndereni VIP'lerden Kaldır"
 
-#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1121
+#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1122
 msgid "Unmute"
 msgstr "Sesi Aç"
 
-#: app/src/ui/conversation.rs:1037
+#: app/src/ui/conversation.rs:1038
 msgid "Delete Forever (Delete)"
 msgstr "Kalıcı Olarak Sil (Delete)"
 
-#: app/src/ui/conversation.rs:1046
+#: app/src/ui/conversation.rs:1047
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "Gereksiz Değil (Ctrl+Shift+J)"
 
-#: app/src/ui/conversation.rs:1054 app/src/ui/window/message_menu.rs:148
+#: app/src/ui/conversation.rs:1055 app/src/ui/window/message_menu.rs:148
 #: app/src/ui/window/press.rs:475
 msgid "Delete Forever"
 msgstr "Kalıcı Olarak Sil"
 
-#: app/src/ui/conversation.rs:1059
+#: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "Gereksiz Değil"
 
-#: app/src/ui/conversation.rs:1113 app/src/ui/window/message_menu.rs:150
+#: app/src/ui/conversation.rs:1114 app/src/ui/window/message_menu.rs:150
 msgid "Mark as Unread"
 msgstr "Okunmadı İşaretle"
 
-#: app/src/ui/conversation.rs:1116 app/src/ui/window/message_menu.rs:152
+#: app/src/ui/conversation.rs:1117 app/src/ui/window/message_menu.rs:152
 msgid "Unflag"
 msgstr "Bayrağı Kaldır"
 
-#: app/src/ui/conversation.rs:1132
+#: app/src/ui/conversation.rs:1133
 msgid "{count} Conversation Selected"
 msgid_plural "{count} Conversations Selected"
 msgstr[0] "{count} Yazışma Seçildi"
 msgstr[1] "{count} Yazışma Seçildi"
 
-#: app/src/ui/conversation.rs:1138
+#: app/src/ui/conversation.rs:1139
 msgid "{count} Message Selected"
 msgid_plural "{count} Messages Selected"
 msgstr[0] "{count} İleti Seçildi"
 msgstr[1] "{count} İleti Seçildi"
 
-#: app/src/ui/conversation.rs:1748
+#: app/src/ui/conversation.rs:1749
 msgid "Unflag (Ctrl+Shift+L)"
 msgstr "Bayrağı Kaldır (Ctrl+Shift+L)"
 
-#: app/src/ui/conversation.rs:1761
+#: app/src/ui/conversation.rs:1762
 msgid "Mark as Read (U)"
 msgstr "Okundu İşaretle (U)"
 
-#: app/src/ui/conversation.rs:1762
+#: app/src/ui/conversation.rs:1763
 msgid "Mark as Unread (U)"
 msgstr "Okunmadı İşaretle (U)"
 
-#: app/src/ui/conversation.rs:2056
+#: app/src/ui/conversation.rs:2057
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color} (Ctrl+Alt+{number})"
 
-#: app/src/ui/conversation.rs:2073 app/src/ui/window/message_menu.rs:288
+#: app/src/ui/conversation.rs:2074 app/src/ui/window/message_menu.rs:288
 msgid "Clear Flag"
 msgstr "Bayrağı Temizle"
 
@@ -9243,7 +9232,7 @@ msgstr "İletileri Filtrele (Etkin)"
 msgid "Pull to check for mail"
 msgstr "Postaları kontrol et"
 
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:849
+#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
 msgid "Checking for mail"
 msgstr "Postalar kontrol ediliyor"
 
@@ -9763,7 +9752,7 @@ msgstr "Yeni Akıllı Posta Kutusu…"
 msgid "Customize Mailboxes…"
 msgstr "Araç Çubuğunu Özelleştir…"
 
-#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:810
+#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:808
 msgid "Keyboard Shortcuts"
 msgstr "Klavye Kısayolları"
 
@@ -12096,6 +12085,16 @@ msgstr "Gereksiz değil işaretle"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "{folder} klasörüne taşı"
+
+#~ msgid ""
+#~ "An assistant that runs on a local model or on Claude, off until you pick "
+#~ "one"
+#~ msgstr ""
+#~ "Yerel model veya Claude üzerinde çalışan, siz birini seçene kadar kapalı "
+#~ "kalan asistan"
+
+#~ msgid "The assistant beside your mail"
+#~ msgstr "Postanızın yanındaki asistan"
 
 #~ msgid "The assistant is off. Choose a model in Preferences."
 #~ msgstr "Asistan kapalı. Tercihler'den bir model seçin."

@@ -102,13 +102,6 @@ msgstr "Blokowanie obrazów zdalnych do czasu ich wczytania na Twoje żądanie"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:33
 msgid ""
-"An assistant that runs on a local model or on Claude, off until you pick one"
-msgstr ""
-"Asystent korzystający z modelu lokalnego lub Claude, wyłączony do czasu "
-"wyboru modelu"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:34
-msgid ""
 "Every control named for screen readers and reachable from the keyboard, in "
 "American English, British English, French, German, Greek, Indonesian, "
 "Italian, Japanese, Korean, Polish, Romanian, Russian, Spanish, European "
@@ -122,7 +115,7 @@ msgstr ""
 "odmianie portugalskiego, w chińskim uproszczonym i tradycyjnym (Tajwan), po "
 "turecku, ukraińsku i wietnamsku"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:36
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:35
 msgid ""
 "Adding a Gmail or Microsoft account takes one sign-in in your browser. "
 "Penguin Mail is built with GTK and libadwaita and fits best on GNOME, but it "
@@ -132,29 +125,25 @@ msgstr ""
 "Penguin Mail korzysta z GTK i libadwaita. Najlepiej pasuje do GNOME, ale "
 "działa w każdym środowisku graficznym Linuksa."
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:85
 msgid "All your accounts in one inbox, with a reply open"
 msgstr "Wszystkie konta we wspólnej skrzynce odbiorczej, z otwartą odpowiedzią"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:90
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:89
 msgid "The same inbox in dark mode"
 msgstr "Ta sama skrzynka odbiorcza w trybie ciemnym"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:94
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:93
 msgid "The calendar's week, with working hours and where you work"
 msgstr "Tygodniowy widok kalendarza z godzinami i miejscem pracy"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:98
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:97
 msgid "An invitation in a message, with the hours around the meeting"
 msgstr "Zaproszenie w wiadomości z godzinami wokół spotkania"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:102
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:101
 msgid "Replying, with the quoted history folded away"
 msgstr "Pisanie odpowiedzi ze zwiniętą historią rozmowy"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:106
-msgid "The assistant beside your mail"
-msgstr "Asystent obok poczty"
 
 #: app/src/add_account.rs:114
 msgid "Did you mean {address}?"
@@ -1682,14 +1671,14 @@ msgid "Report a Problem"
 msgstr "Zgłoś problem"
 
 #: app/src/notify.rs:61 app/src/ui/conversation.rs:441
-#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1067
+#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1068
 #: app/src/ui/smart_editor.rs:119 app/src/ui/toolbar/customize.rs:20
 #: app/src/ui/window/message_menu.rs:146 app/src/ui/window/shortcuts.rs:396
 msgid "Archive"
 msgstr "Archiwum"
 
 #: app/src/notify.rs:62 app/src/ui/conversation.rs:442
-#: app/src/ui/conversation.rs:1111 app/src/ui/preferences.rs:178
+#: app/src/ui/conversation.rs:1112 app/src/ui/preferences.rs:178
 #: app/src/ui/rules.rs:460 app/src/ui/window/message_menu.rs:149
 msgid "Mark as Read"
 msgstr "Oznacz jako przeczytane"
@@ -6046,7 +6035,7 @@ msgstr "Zaszyfruj"
 msgid "Request Read Receipt"
 msgstr "Poproś o potwierdzenie przeczytania"
 
-#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1708
+#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1709
 msgid "Choose a Time…"
 msgstr "Wybierz termin…"
 
@@ -6611,24 +6600,24 @@ msgstr "Wczytaj obrazy"
 msgid "This message is from a mailing list"
 msgstr "Ta wiadomość pochodzi z listy dyskusyjnej"
 
-#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1118
+#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1119
 #: app/src/ui/toolbar/customize.rs:24 app/src/ui/window/message_menu.rs:151
 msgid "Flag"
 msgstr "Oznacz flagą"
 
 #: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:590
-#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1123
+#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1124
 msgid "Mute"
 msgstr "Wycisz"
 
 #: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:582
-#: app/src/ui/conversation.rs:1060 app/src/ui/smart_editor.rs:120
+#: app/src/ui/conversation.rs:1061 app/src/ui/smart_editor.rs:120
 #: app/src/ui/toolbar/customize.rs:22 app/src/ui/window/shortcuts.rs:415
 msgid "Junk"
 msgstr "Niechciana poczta"
 
 #: app/src/ui/conversation.rs:446 app/src/ui/conversation.rs:581
-#: app/src/ui/conversation.rs:1055 app/src/ui/toolbar/customize.rs:21
+#: app/src/ui/conversation.rs:1056 app/src/ui/toolbar/customize.rs:21
 #: app/src/ui/window/message_menu.rs:147 app/src/ui/window/smart_trash.rs:82
 msgid "Move to Trash"
 msgstr "Przenieś do kosza"
@@ -6645,11 +6634,11 @@ msgstr "Działania i skróty dotyczą ich wszystkich. Esc usuwa zaznaczenie."
 msgid "Archive (E or Ctrl+Alt+A)"
 msgstr "Archiwizuj (E lub Ctrl+Alt+A)"
 
-#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1038
+#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1039
 msgid "Move to Trash (Delete)"
 msgstr "Przenieś do kosza (Delete)"
 
-#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1048
+#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1049
 msgid "Junk (Ctrl+Shift+J)"
 msgstr "Niechciana poczta (Ctrl+Shift+J)"
 
@@ -6658,7 +6647,7 @@ msgid "Mark as Unread (Ctrl+Shift+U)"
 msgstr "Oznacz jako nieprzeczytane (Ctrl+Shift+U)"
 
 #: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:529
-#: app/src/ui/conversation.rs:1749
+#: app/src/ui/conversation.rs:1750
 msgid "Flag (Ctrl+Shift+L)"
 msgstr "Oznacz flagą (Ctrl+Shift+L)"
 
@@ -6743,66 +6732,66 @@ msgstr "Rozmowa"
 msgid "Remove Sender from VIPs"
 msgstr "Usuń nadawcę z VIP-ów"
 
-#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1121
+#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1122
 msgid "Unmute"
 msgstr "Wyłącz wyciszenie"
 
-#: app/src/ui/conversation.rs:1037
+#: app/src/ui/conversation.rs:1038
 msgid "Delete Forever (Delete)"
 msgstr "Usuń trwale (Delete)"
 
-#: app/src/ui/conversation.rs:1046
+#: app/src/ui/conversation.rs:1047
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "To nie jest niechciana poczta (Ctrl+Shift+J)"
 
-#: app/src/ui/conversation.rs:1054 app/src/ui/window/message_menu.rs:148
+#: app/src/ui/conversation.rs:1055 app/src/ui/window/message_menu.rs:148
 #: app/src/ui/window/press.rs:475
 msgid "Delete Forever"
 msgstr "Usuń trwale"
 
-#: app/src/ui/conversation.rs:1059
+#: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "To nie jest niechciana poczta"
 
-#: app/src/ui/conversation.rs:1113 app/src/ui/window/message_menu.rs:150
+#: app/src/ui/conversation.rs:1114 app/src/ui/window/message_menu.rs:150
 msgid "Mark as Unread"
 msgstr "Oznacz jako nieprzeczytane"
 
-#: app/src/ui/conversation.rs:1116 app/src/ui/window/message_menu.rs:152
+#: app/src/ui/conversation.rs:1117 app/src/ui/window/message_menu.rs:152
 msgid "Unflag"
 msgstr "Usuń flagę"
 
-#: app/src/ui/conversation.rs:1132
+#: app/src/ui/conversation.rs:1133
 msgid "{count} Conversation Selected"
 msgid_plural "{count} Conversations Selected"
 msgstr[0] "Wybrano {count} rozmowę"
 msgstr[1] "Wybrano {count} rozmowy"
 msgstr[2] "Wybrano {count} rozmów"
 
-#: app/src/ui/conversation.rs:1138
+#: app/src/ui/conversation.rs:1139
 msgid "{count} Message Selected"
 msgid_plural "{count} Messages Selected"
 msgstr[0] "Wybrano {count} wiadomość"
 msgstr[1] "Wybrano {count} wiadomości"
 msgstr[2] "Wybrano {count} wiadomości"
 
-#: app/src/ui/conversation.rs:1748
+#: app/src/ui/conversation.rs:1749
 msgid "Unflag (Ctrl+Shift+L)"
 msgstr "Usuń flagę (Ctrl+Shift+L)"
 
-#: app/src/ui/conversation.rs:1761
+#: app/src/ui/conversation.rs:1762
 msgid "Mark as Read (U)"
 msgstr "Oznacz jako przeczytane (U)"
 
-#: app/src/ui/conversation.rs:1762
+#: app/src/ui/conversation.rs:1763
 msgid "Mark as Unread (U)"
 msgstr "Oznacz jako nieprzeczytane (U)"
 
-#: app/src/ui/conversation.rs:2056
+#: app/src/ui/conversation.rs:2057
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color} (Ctrl+Alt+{number})"
 
-#: app/src/ui/conversation.rs:2073 app/src/ui/window/message_menu.rs:288
+#: app/src/ui/conversation.rs:2074 app/src/ui/window/message_menu.rs:288
 msgid "Clear Flag"
 msgstr "Usuń flagę"
 
@@ -9363,7 +9352,7 @@ msgstr "Filtruj wiadomości (aktywne)"
 msgid "Pull to check for mail"
 msgstr "Sprawdź pocztę"
 
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:849
+#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
 msgid "Checking for mail"
 msgstr "Sprawdzanie poczty"
 
@@ -9898,7 +9887,7 @@ msgstr "Nowa inteligentna skrzynka…"
 msgid "Customize Mailboxes…"
 msgstr "Dostosuj pasek narzędzi…"
 
-#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:810
+#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:808
 msgid "Keyboard Shortcuts"
 msgstr "Skróty klawiszowe"
 
@@ -12268,6 +12257,16 @@ msgstr "Oznacz jako pożądaną pocztę"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "Przenieś do {folder}"
+
+#~ msgid ""
+#~ "An assistant that runs on a local model or on Claude, off until you pick "
+#~ "one"
+#~ msgstr ""
+#~ "Asystent korzystający z modelu lokalnego lub Claude, wyłączony do czasu "
+#~ "wyboru modelu"
+
+#~ msgid "The assistant beside your mail"
+#~ msgstr "Asystent obok poczty"
 
 #~ msgid "The assistant is off. Choose a model in Preferences."
 #~ msgstr "Asystent jest wyłączony. Wybierz model w preferencjach."

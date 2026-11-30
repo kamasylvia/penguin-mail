@@ -103,13 +103,6 @@ msgstr "Οι απομακρυσμένες εικόνες αποκλείοντα�
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:33
 msgid ""
-"An assistant that runs on a local model or on Claude, off until you pick one"
-msgstr ""
-"Βοηθός που λειτουργεί με τοπικό μοντέλο ή με το Claude, ανενεργός μέχρι να "
-"επιλέξετε ένα"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:34
-msgid ""
 "Every control named for screen readers and reachable from the keyboard, in "
 "American English, British English, French, German, Greek, Indonesian, "
 "Italian, Japanese, Korean, Polish, Romanian, Russian, Spanish, European "
@@ -122,7 +115,7 @@ msgstr ""
 "ρουμανικά, ρωσικά, ισπανικά, πορτογαλικά Πορτογαλίας, απλοποιημένα κινεζικά, "
 "παραδοσιακά κινεζικά (Ταϊβάν), τουρκικά, ουκρανικά και βιετναμικά"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:36
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:35
 msgid ""
 "Adding a Gmail or Microsoft account takes one sign-in in your browser. "
 "Penguin Mail is built with GTK and libadwaita and fits best on GNOME, but it "
@@ -133,29 +126,25 @@ msgstr ""
 "και ταιριάζει καλύτερα στο GNOME, αλλά λειτουργεί σε κάθε επιφάνεια εργασίας "
 "Linux."
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:85
 msgid "All your accounts in one inbox, with a reply open"
 msgstr "Όλοι οι λογαριασμοί σας σε κοινά εισερχόμενα, με μια απάντηση ανοιχτή"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:90
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:89
 msgid "The same inbox in dark mode"
 msgstr "Τα ίδια εισερχόμενα σε σκοτεινή λειτουργία"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:94
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:93
 msgid "The calendar's week, with working hours and where you work"
 msgstr "Η εβδομάδα του ημερολογίου, με τις ώρες εργασίας και το πού εργάζεστε"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:98
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:97
 msgid "An invitation in a message, with the hours around the meeting"
 msgstr "Μια πρόσκληση μέσα σε μήνυμα, με τις ώρες γύρω από τη σύσκεψη"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:102
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:101
 msgid "Replying, with the quoted history folded away"
 msgstr "Απάντηση, με το παρατιθέμενο ιστορικό συμπτυγμένο"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:106
-msgid "The assistant beside your mail"
-msgstr "Ο βοηθός δίπλα στην αλληλογραφία σας"
 
 #: app/src/add_account.rs:114
 msgid "Did you mean {address}?"
@@ -1708,14 +1697,14 @@ msgid "Report a Problem"
 msgstr "Αναφορά προβλήματος"
 
 #: app/src/notify.rs:61 app/src/ui/conversation.rs:441
-#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1067
+#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1068
 #: app/src/ui/smart_editor.rs:119 app/src/ui/toolbar/customize.rs:20
 #: app/src/ui/window/message_menu.rs:146 app/src/ui/window/shortcuts.rs:396
 msgid "Archive"
 msgstr "Αρχειοθέτηση"
 
 #: app/src/notify.rs:62 app/src/ui/conversation.rs:442
-#: app/src/ui/conversation.rs:1111 app/src/ui/preferences.rs:178
+#: app/src/ui/conversation.rs:1112 app/src/ui/preferences.rs:178
 #: app/src/ui/rules.rs:460 app/src/ui/window/message_menu.rs:149
 msgid "Mark as Read"
 msgstr "Σήμανση ως αναγνωσμένο"
@@ -6131,7 +6120,7 @@ msgstr "Κρυπτογράφηση"
 msgid "Request Read Receipt"
 msgstr "Αίτηση απόδειξης ανάγνωσης"
 
-#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1708
+#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1709
 msgid "Choose a Time…"
 msgstr "Επιλογή ώρας…"
 
@@ -6704,24 +6693,24 @@ msgstr "Φόρτωση εικόνων"
 msgid "This message is from a mailing list"
 msgstr "Αυτό το μήνυμα προέρχεται από λίστα αλληλογραφίας"
 
-#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1118
+#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1119
 #: app/src/ui/toolbar/customize.rs:24 app/src/ui/window/message_menu.rs:151
 msgid "Flag"
 msgstr "Σήμανση με σημαία"
 
 #: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:590
-#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1123
+#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1124
 msgid "Mute"
 msgstr "Σίγαση"
 
 #: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:582
-#: app/src/ui/conversation.rs:1060 app/src/ui/smart_editor.rs:120
+#: app/src/ui/conversation.rs:1061 app/src/ui/smart_editor.rs:120
 #: app/src/ui/toolbar/customize.rs:22 app/src/ui/window/shortcuts.rs:415
 msgid "Junk"
 msgstr "Ανεπιθύμητα"
 
 #: app/src/ui/conversation.rs:446 app/src/ui/conversation.rs:581
-#: app/src/ui/conversation.rs:1055 app/src/ui/toolbar/customize.rs:21
+#: app/src/ui/conversation.rs:1056 app/src/ui/toolbar/customize.rs:21
 #: app/src/ui/window/message_menu.rs:147 app/src/ui/window/smart_trash.rs:82
 msgid "Move to Trash"
 msgstr "Μετακίνηση στον Κάδο"
@@ -6740,11 +6729,11 @@ msgstr ""
 msgid "Archive (E or Ctrl+Alt+A)"
 msgstr "Αρχειοθέτηση (E ή Ctrl+Alt+A)"
 
-#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1038
+#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1039
 msgid "Move to Trash (Delete)"
 msgstr "Μετακίνηση στον Κάδο (Delete)"
 
-#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1048
+#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1049
 msgid "Junk (Ctrl+Shift+J)"
 msgstr "Ανεπιθύμητο (Ctrl+Shift+J)"
 
@@ -6753,7 +6742,7 @@ msgid "Mark as Unread (Ctrl+Shift+U)"
 msgstr "Σήμανση ως μη αναγνωσμένο (Ctrl+Shift+U)"
 
 #: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:529
-#: app/src/ui/conversation.rs:1749
+#: app/src/ui/conversation.rs:1750
 msgid "Flag (Ctrl+Shift+L)"
 msgstr "Σήμανση με σημαία (Ctrl+Shift+L)"
 
@@ -6839,64 +6828,64 @@ msgstr "Συζήτηση"
 msgid "Remove Sender from VIPs"
 msgstr "Αφαίρεση αποστολέα από τις επαφές VIP"
 
-#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1121
+#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1122
 msgid "Unmute"
 msgstr "Κατάργηση σίγασης"
 
-#: app/src/ui/conversation.rs:1037
+#: app/src/ui/conversation.rs:1038
 msgid "Delete Forever (Delete)"
 msgstr "Οριστική διαγραφή (Delete)"
 
-#: app/src/ui/conversation.rs:1046
+#: app/src/ui/conversation.rs:1047
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "Όχι ανεπιθύμητο (Ctrl+Shift+J)"
 
-#: app/src/ui/conversation.rs:1054 app/src/ui/window/message_menu.rs:148
+#: app/src/ui/conversation.rs:1055 app/src/ui/window/message_menu.rs:148
 #: app/src/ui/window/press.rs:475
 msgid "Delete Forever"
 msgstr "Οριστική διαγραφή"
 
-#: app/src/ui/conversation.rs:1059
+#: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "Όχι ανεπιθύμητο"
 
-#: app/src/ui/conversation.rs:1113 app/src/ui/window/message_menu.rs:150
+#: app/src/ui/conversation.rs:1114 app/src/ui/window/message_menu.rs:150
 msgid "Mark as Unread"
 msgstr "Σήμανση ως μη αναγνωσμένο"
 
-#: app/src/ui/conversation.rs:1116 app/src/ui/window/message_menu.rs:152
+#: app/src/ui/conversation.rs:1117 app/src/ui/window/message_menu.rs:152
 msgid "Unflag"
 msgstr "Αφαίρεση σημαίας"
 
-#: app/src/ui/conversation.rs:1132
+#: app/src/ui/conversation.rs:1133
 msgid "{count} Conversation Selected"
 msgid_plural "{count} Conversations Selected"
 msgstr[0] "Επιλέχθηκε {count} συζήτηση"
 msgstr[1] "Επιλέχθηκαν {count} συζητήσεις"
 
-#: app/src/ui/conversation.rs:1138
+#: app/src/ui/conversation.rs:1139
 msgid "{count} Message Selected"
 msgid_plural "{count} Messages Selected"
 msgstr[0] "Επιλέχθηκε {count} μήνυμα"
 msgstr[1] "Επιλέχθηκαν {count} μηνύματα"
 
-#: app/src/ui/conversation.rs:1748
+#: app/src/ui/conversation.rs:1749
 msgid "Unflag (Ctrl+Shift+L)"
 msgstr "Αφαίρεση σημαίας (Ctrl+Shift+L)"
 
-#: app/src/ui/conversation.rs:1761
+#: app/src/ui/conversation.rs:1762
 msgid "Mark as Read (U)"
 msgstr "Σήμανση ως αναγνωσμένο (U)"
 
-#: app/src/ui/conversation.rs:1762
+#: app/src/ui/conversation.rs:1763
 msgid "Mark as Unread (U)"
 msgstr "Σήμανση ως μη αναγνωσμένο (U)"
 
-#: app/src/ui/conversation.rs:2056
+#: app/src/ui/conversation.rs:2057
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color} (Ctrl+Alt+{number})"
 
-#: app/src/ui/conversation.rs:2073 app/src/ui/window/message_menu.rs:288
+#: app/src/ui/conversation.rs:2074 app/src/ui/window/message_menu.rs:288
 msgid "Clear Flag"
 msgstr "Αφαίρεση σημαίας"
 
@@ -9490,7 +9479,7 @@ msgstr "Φιλτράρισμα μηνυμάτων (ενεργό)"
 msgid "Pull to check for mail"
 msgstr "Έλεγχος για αλληλογραφία"
 
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:849
+#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
 msgid "Checking for mail"
 msgstr "Έλεγχος για νέα αλληλογραφία"
 
@@ -10016,7 +10005,7 @@ msgstr "Νέο έξυπνο γραμματοκιβώτιο…"
 msgid "Customize Mailboxes…"
 msgstr "Προσαρμογή γραμμής εργαλείων…"
 
-#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:810
+#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:808
 msgid "Keyboard Shortcuts"
 msgstr "Συντομεύσεις πληκτρολογίου"
 
@@ -12429,6 +12418,16 @@ msgstr "Σήμανση ως μη ανεπιθύμητο"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "Μετακίνηση σε {folder}"
+
+#~ msgid ""
+#~ "An assistant that runs on a local model or on Claude, off until you pick "
+#~ "one"
+#~ msgstr ""
+#~ "Βοηθός που λειτουργεί με τοπικό μοντέλο ή με το Claude, ανενεργός μέχρι "
+#~ "να επιλέξετε ένα"
+
+#~ msgid "The assistant beside your mail"
+#~ msgstr "Ο βοηθός δίπλα στην αλληλογραφία σας"
 
 #~ msgid "The assistant is off. Choose a model in Preferences."
 #~ msgstr "Ο βοηθός είναι ανενεργός. Επιλέξτε μοντέλο στις «Προτιμήσεις»."

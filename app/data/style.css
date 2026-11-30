@@ -512,91 +512,6 @@ toolbarview.sidebar-card.undershoot-bottom > .bottom-bar { box-shadow: none; bor
 .undo-pill:active { background: alpha(var(--accent-bg-color), 0.3); }
 .undo-pill .undo-left { font-size: 0.85em; font-weight: 600; font-feature-settings: "tnum"; }
 
-/* The assistant pane. */
-.assistant-pane { background: var(--view-bg-color); }
-.assistant-pane headerbar { background: var(--view-bg-color); box-shadow: none; }
-.assistant-pane.assistant-docked,
-.assistant-pane.assistant-docked > .top-bar,
-.assistant-pane.assistant-docked headerbar { background: var(--window-bg-color); }
-.assistant-pane.assistant-docked:dir(ltr) { border-left: 1px solid var(--sidebar-border-color); }
-.assistant-pane.assistant-docked:dir(rtl) { border-right: 1px solid var(--sidebar-border-color); }
-.assistant-model { border-radius: 999px; background: transparent; }
-.assistant-model > button label { font-size: 0.86em; font-weight: 600; }
-.toolbar-capsule > menubutton.assistant-model > button { padding: 0 10px; min-width: 0; }
-.assistant-model > button:hover { background: alpha(currentColor, 0.12); }
-.assistant-model-popover list,
-.assistant-model-popover row,
-.assistant-model-popover scrolledwindow,
-.assistant-model-popover viewport { background: transparent; box-shadow: none; }
-.assistant-model-popover row { padding: 0; }
-.assistant-model-popover button.model-choice { font-weight: 400; padding: 7px 10px; border-radius: 8px; }
-.assistant-model-popover button.model-current { background: alpha(var(--accent-bg-color), 0.12); font-weight: 600; }
-.assistant-model-popover button.model-choice:hover { background: alpha(currentColor, 0.08); }
-/* Prose follows the desktop font size; headings use a small relative
-   lift in markup instead of Pango's full larger-size step. */
-.assistant-bubble {
-  padding: 0;
-  font-size: 1em;
-  font-weight: 400;
-  line-height: 1.18;
-}
-.assistant-intro { font-size: 0.96em; line-height: 1.18; }
-.assistant-starters .caption-heading { font-size: 0.94em; font-weight: 600; }
-.assistant-question {
-  background: transparent;
-}
-.assistant-reply { padding: 8px 0; }
-.assistant-work-body { border-left: 1px solid alpha(currentColor, 0.12); padding-left: 8px; }
-/* A turn's thinking and tool rows: one quiet line each until opened. */
-/* GTK 4 puts a box between the expander and its title, so these match
-   any depth. The row reads as a quiet aside to the reply: a size smaller
-   than the reply text, with a small chevron. */
-.assistant-step title { padding: 2px 2px; border-radius: 6px; font-size: 0.86em; }
-.assistant-step title:hover { background: alpha(currentColor, 0.06); }
-/* The row draws its own arrow after the status icon; GTK's goes. */
-.assistant-step title > expander {
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  -gtk-icon-source: none;
-  -gtk-icon-size: 0;
-}
-/* Dimmer than the reply, and the summary beside it dimmer still, so the
-   answer is what the eye lands on. */
-.assistant-step-title { font-weight: 600; opacity: 0.72; }
-.assistant-step-arrow { opacity: 0.6; }
-.assistant-step-body { margin-top: 4px; margin-bottom: 4px; }
-.assistant-thinking { margin-top: 2px; margin-bottom: 4px; }
-.assistant-detail {
-  background: alpha(currentColor, 0.05);
-  border-radius: 8px;
-}
-.assistant-detail > viewport > label { padding: 6px 8px; }
-.assistant-status { margin-left: 2px; }
-.assistant-note.error { color: var(--error-color); }
-.assistant-suggestion { padding: 6px 10px; border-radius: 10px; font-size: 0.96em; font-weight: 400; line-height: 1.12; }
-.assistant-confirm label { font-weight: 400; }
-/* The question box: filled like an entry, with an entry's focus ring, and
-   as round as the Send button beside it while it holds one line. */
-.assistant-input {
-  background-color: transparent;
-  border-radius: 0;
-}
-.assistant-input-card:focus-within {
-  outline: 2px solid color-mix(in srgb, var(--accent-color) 50%, transparent);
-  outline-offset: -2px;
-}
- .assistant-input-card {
-  padding: 6px;
-  border: 1px solid alpha(currentColor, 0.18);
-  border-radius: 12px;
-}
-.assistant-file { background: alpha(currentColor, 0.1); border-radius: 999px; padding-left: 8px; }
-.assistant-file button { min-width: 20px; min-height: 20px; padding: 0; }
-.assistant-file image { -gtk-icon-size: 12px; }
-.assistant-input textview,
-.assistant-input textview > text { background: none; }
-
 /* Inbox categories as chips that wrap onto up to three lines, 6 px apart
    both ways (strip.rs). The chosen one is a filled accent pill; the
    others are neutral pills in the `pill` surface. Each shows its icon,
@@ -1480,17 +1395,6 @@ popover.event-popover button.popover-open-mail {
   color: var(--accent-color);
 }
 
-/* The assistant toggle in the reading pane's and the calendar's headers
-   (R12): a plain flat circular button like More or the calendar's own
-   icon buttons until the panel is open, when its sparkle turns the
-   accent colour a symbolic icon takes from its foreground. */
-/* A pressed toggle gets a filled background from the theme; this one stays
-   flat like its neighbours, and only its sparkle shows the panel is open. */
-.assistant-toggle:checked,
-.assistant-toggle:checked:hover { background: none; box-shadow: none; }
-.assistant-toggle:checked { color: var(--accent-color); }
-.assistant-toggle:checked:hover { background-color: alpha(currentColor, 0.07); }
-
 /* The conversation header's buttons, grouped into capsules the way the
    mockup draws them (calendar-mockup/mockups.py, capsule()): replying,
    filing, Move, then the flag, each a 32 px pill of 34 px buttons with
@@ -2034,7 +1938,6 @@ row.expander:checked > box > list > row.header image.expander-row-arrow {
   font-weight: 400;
 }
 
-.assistant-stop { background: transparent; border: 1px solid alpha(currentColor, 0.22); }
 
 /* The command an AppImage shows when the sandbox is blocked. */
 .sandbox-command {

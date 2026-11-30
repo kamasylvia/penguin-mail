@@ -98,12 +98,6 @@ msgstr "許可するまで外部画像をブロック"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:33
 msgid ""
-"An assistant that runs on a local model or on Claude, off until you pick one"
-msgstr ""
-"ローカルモデルまたは Claude で動作するアシスタント。モデルを選ぶまで無効"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:34
-msgid ""
 "Every control named for screen readers and reachable from the keyboard, in "
 "American English, British English, French, German, Greek, Indonesian, "
 "Italian, Japanese, Korean, Polish, Romanian, Russian, Spanish, European "
@@ -116,7 +110,7 @@ msgstr ""
 "ア語、スペイン語、ヨーロッパポルトガル語、簡体字中国語、繁体字中国語（台"
 "湾）、トルコ語、ウクライナ語、ベトナム語に対応しています"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:36
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:35
 msgid ""
 "Adding a Gmail or Microsoft account takes one sign-in in your browser. "
 "Penguin Mail is built with GTK and libadwaita and fits best on GNOME, but it "
@@ -126,29 +120,25 @@ msgstr ""
 "す。Penguin Mail は GTK と libadwaita を使って作られており、GNOME に適した外"
 "観ですが、どの Linux デスクトップでも動作します。"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:86
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:85
 msgid "All your accounts in one inbox, with a reply open"
 msgstr "すべてのアカウントを一つの受信トレイにまとめ、返信を開いた画面"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:90
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:89
 msgid "The same inbox in dark mode"
 msgstr "同じ受信トレイのダークモード表示"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:94
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:93
 msgid "The calendar's week, with working hours and where you work"
 msgstr "勤務時間と勤務場所を表示した週表示カレンダー"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:98
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:97
 msgid "An invitation in a message, with the hours around the meeting"
 msgstr "会議前後の時間帯を表示したメール内の招待"
 
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:102
+#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:101
 msgid "Replying, with the quoted history folded away"
 msgstr "引用した履歴を折りたたんだ返信画面"
-
-#: app/data/io.github.c9dev.PenguinMail.metainfo.xml:106
-msgid "The assistant beside your mail"
-msgstr "メールの横に表示したアシスタント"
 
 #: app/src/add_account.rs:114
 msgid "Did you mean {address}?"
@@ -1625,14 +1615,14 @@ msgid "Report a Problem"
 msgstr "問題を報告"
 
 #: app/src/notify.rs:61 app/src/ui/conversation.rs:441
-#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1067
+#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1068
 #: app/src/ui/smart_editor.rs:119 app/src/ui/toolbar/customize.rs:20
 #: app/src/ui/window/message_menu.rs:146 app/src/ui/window/shortcuts.rs:396
 msgid "Archive"
 msgstr "アーカイブ"
 
 #: app/src/notify.rs:62 app/src/ui/conversation.rs:442
-#: app/src/ui/conversation.rs:1111 app/src/ui/preferences.rs:178
+#: app/src/ui/conversation.rs:1112 app/src/ui/preferences.rs:178
 #: app/src/ui/rules.rs:460 app/src/ui/window/message_menu.rs:149
 msgid "Mark as Read"
 msgstr "既読にする"
@@ -5877,7 +5867,7 @@ msgstr "暗号化"
 msgid "Request Read Receipt"
 msgstr "開封通知を要求"
 
-#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1708
+#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1709
 msgid "Choose a Time…"
 msgstr "日時を選択…"
 
@@ -6431,24 +6421,24 @@ msgstr "画像を読み込む"
 msgid "This message is from a mailing list"
 msgstr "このメッセージはメーリングリストから届きました"
 
-#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1118
+#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1119
 #: app/src/ui/toolbar/customize.rs:24 app/src/ui/window/message_menu.rs:151
 msgid "Flag"
 msgstr "フラグ"
 
 #: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:590
-#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1123
+#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1124
 msgid "Mute"
 msgstr "ミュート"
 
 #: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:582
-#: app/src/ui/conversation.rs:1060 app/src/ui/smart_editor.rs:120
+#: app/src/ui/conversation.rs:1061 app/src/ui/smart_editor.rs:120
 #: app/src/ui/toolbar/customize.rs:22 app/src/ui/window/shortcuts.rs:415
 msgid "Junk"
 msgstr "迷惑メール"
 
 #: app/src/ui/conversation.rs:446 app/src/ui/conversation.rs:581
-#: app/src/ui/conversation.rs:1055 app/src/ui/toolbar/customize.rs:21
+#: app/src/ui/conversation.rs:1056 app/src/ui/toolbar/customize.rs:21
 #: app/src/ui/window/message_menu.rs:147 app/src/ui/window/smart_trash.rs:82
 msgid "Move to Trash"
 msgstr "ゴミ箱に移動"
@@ -6467,11 +6457,11 @@ msgstr ""
 msgid "Archive (E or Ctrl+Alt+A)"
 msgstr "アーカイブ（E または Ctrl+Alt+A）"
 
-#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1038
+#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1039
 msgid "Move to Trash (Delete)"
 msgstr "ゴミ箱に移動（Delete）"
 
-#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1048
+#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1049
 msgid "Junk (Ctrl+Shift+J)"
 msgstr "迷惑メール（Ctrl+Shift+J）"
 
@@ -6480,7 +6470,7 @@ msgid "Mark as Unread (Ctrl+Shift+U)"
 msgstr "未読にする（Ctrl+Shift+U）"
 
 #: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:529
-#: app/src/ui/conversation.rs:1749
+#: app/src/ui/conversation.rs:1750
 msgid "Flag (Ctrl+Shift+L)"
 msgstr "フラグ（Ctrl+Shift+L）"
 
@@ -6565,62 +6555,62 @@ msgstr "会話"
 msgid "Remove Sender from VIPs"
 msgstr "差出人をVIPから削除"
 
-#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1121
+#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1122
 msgid "Unmute"
 msgstr "ミュートを解除"
 
-#: app/src/ui/conversation.rs:1037
+#: app/src/ui/conversation.rs:1038
 msgid "Delete Forever (Delete)"
 msgstr "完全に削除（Delete）"
 
-#: app/src/ui/conversation.rs:1046
+#: app/src/ui/conversation.rs:1047
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "迷惑メールではない（Ctrl+Shift+J）"
 
-#: app/src/ui/conversation.rs:1054 app/src/ui/window/message_menu.rs:148
+#: app/src/ui/conversation.rs:1055 app/src/ui/window/message_menu.rs:148
 #: app/src/ui/window/press.rs:475
 msgid "Delete Forever"
 msgstr "完全に削除"
 
-#: app/src/ui/conversation.rs:1059
+#: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "迷惑メールではない"
 
-#: app/src/ui/conversation.rs:1113 app/src/ui/window/message_menu.rs:150
+#: app/src/ui/conversation.rs:1114 app/src/ui/window/message_menu.rs:150
 msgid "Mark as Unread"
 msgstr "未読にする"
 
-#: app/src/ui/conversation.rs:1116 app/src/ui/window/message_menu.rs:152
+#: app/src/ui/conversation.rs:1117 app/src/ui/window/message_menu.rs:152
 msgid "Unflag"
 msgstr "フラグを外す"
 
-#: app/src/ui/conversation.rs:1132
+#: app/src/ui/conversation.rs:1133
 msgid "{count} Conversation Selected"
 msgid_plural "{count} Conversations Selected"
 msgstr[0] "{count}件のスレッドを選択中"
 
-#: app/src/ui/conversation.rs:1138
+#: app/src/ui/conversation.rs:1139
 msgid "{count} Message Selected"
 msgid_plural "{count} Messages Selected"
 msgstr[0] "{count}件のメッセージを選択中"
 
-#: app/src/ui/conversation.rs:1748
+#: app/src/ui/conversation.rs:1749
 msgid "Unflag (Ctrl+Shift+L)"
 msgstr "フラグを外す（Ctrl+Shift+L）"
 
-#: app/src/ui/conversation.rs:1761
+#: app/src/ui/conversation.rs:1762
 msgid "Mark as Read (U)"
 msgstr "既読にする（U）"
 
-#: app/src/ui/conversation.rs:1762
+#: app/src/ui/conversation.rs:1763
 msgid "Mark as Unread (U)"
 msgstr "未読にする（U）"
 
-#: app/src/ui/conversation.rs:2056
+#: app/src/ui/conversation.rs:2057
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color}（Ctrl+Alt+{number}）"
 
-#: app/src/ui/conversation.rs:2073 app/src/ui/window/message_menu.rs:288
+#: app/src/ui/conversation.rs:2074 app/src/ui/window/message_menu.rs:288
 msgid "Clear Flag"
 msgstr "フラグを解除"
 
@@ -9122,7 +9112,7 @@ msgstr "メッセージを絞り込む (有効)"
 msgid "Pull to check for mail"
 msgstr "新着メールを確認"
 
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:849
+#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
 msgid "Checking for mail"
 msgstr "新着メールを確認中"
 
@@ -9623,7 +9613,7 @@ msgstr "新しいスマートメールボックス…"
 msgid "Customize Mailboxes…"
 msgstr "ツールバーをカスタマイズ…"
 
-#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:810
+#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:808
 msgid "Keyboard Shortcuts"
 msgstr "キーボードショートカット"
 
@@ -11925,6 +11915,15 @@ msgstr "迷惑メールではないとする"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "{folder}に移動"
+
+#~ msgid ""
+#~ "An assistant that runs on a local model or on Claude, off until you pick "
+#~ "one"
+#~ msgstr ""
+#~ "ローカルモデルまたは Claude で動作するアシスタント。モデルを選ぶまで無効"
+
+#~ msgid "The assistant beside your mail"
+#~ msgstr "メールの横に表示したアシスタント"
 
 #~ msgid "The assistant is off. Choose a model in Preferences."
 #~ msgstr "アシスタントは無効です。設定でモデルを選んでください。"
