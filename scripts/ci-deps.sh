@@ -20,14 +20,14 @@ elif command -v apt-get >/dev/null; then
     apt-get update
     apt-get install -y --no-install-recommends \
         build-essential ca-certificates curl git pkg-config \
-        libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev libglib2.0-dev-bin \
+        libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev libglib2.0-dev-bin libxkbcommon-x11-dev \
         gettext dpkg-dev file zip appstream desktop-file-utils \
         gnupg gpgsm openssl \
         xvfb dbus-daemon at-spi2-core python3-gi gir1.2-atspi-2.0 libxtst6
 elif command -v dnf >/dev/null; then
     dnf install -y \
         gcc curl git pkgconf-pkg-config \
-        gtk4-devel libadwaita-devel webkitgtk6.0-devel glib2-devel \
+        gtk4-devel libadwaita-devel webkitgtk6.0-devel glib2-devel libxkbcommon-x11-devel \
         gettext rpm-build rpm-sign appstream desktop-file-utils \
         gnupg2 gnupg2-smime openssl \
         xorg-x11-server-Xvfb dbus-daemon
@@ -37,7 +37,7 @@ elif command -v pacman >/dev/null; then
     # pacman's own wiki warns against.
     pacman -Syu --noconfirm --needed \
         base-devel git curl \
-        gtk4 libadwaita webkitgtk-6.0 glib2 \
+        gtk4 libadwaita webkitgtk-6.0 glib2 libxkbcommon-x11 \
         gettext appstream desktop-file-utils \
         gnupg openssl \
         xorg-server-xvfb dbus at-spi2-core python-gobject libxtst zip

@@ -1,7 +1,7 @@
-//! The GPUI shell's read-only mail window. Three panes: mailbox list,
-//! message list, and reader. All reads run synchronously off local SQLite,
-//! which answers in milliseconds. Background tasks and the change feed join
-//! with the first write.
+//! The GPUI shell's mail window. Three panes: mailbox list, message
+//! list, and reader. Commands run on GPUI background tasks and apply on
+//! the UI thread; a late answer for a mailbox no longer on screen is
+//! dropped. One feed task relists while the window is open.
 
 use std::sync::Arc;
 
@@ -28,11 +28,15 @@ pub struct MailShell {
     selected_thread: Option<usize>,
     body_text: String,
     error: Option<String>,
+    /// Counts listing loads, so a late answer does not clobber a newer
+    /// mailbox's rows.
+    ticket: u64,
 }
 
 impl MailShell {
-    /// Preloads accounts, the unified inbox, and its first thread.
-    pub fn new(bridge: Arc<Bridge>) -> Self {
+    /// Opens over `bridge` and loads the unified inbox on a background
+    /// task, with the feed following behind it.
+    pub fn new(bridge: Arc<Bridge>, cx: &mut Context<Self>) -> Self {
         let mut shell = MailShell {
             bridge,
             accounts: Vec::new(),
@@ -43,84 +47,183 @@ impl MailShell {
             selected_thread: None,
             body_text: String::new(),
             error: None,
+            ticket: 0,
         };
-        shell.reload_all();
+        shell.reload_all(cx);
+        shell.follow_feed(cx);
         shell
     }
 
-    fn reload_all(&mut self) {
+    fn reload_all(&mut self, cx: &mut Context<Self>) {
         self.error = None;
-        let accounts = match self.bridge.accounts() {
-            Ok(accounts) => accounts,
-            Err(err) => {
-                self.error = Some(err.to_string());
-                return;
-            }
-        };
-        self.scope = Scope::of_mail_accounts(&accounts);
-        let mail = mail_accounts(&accounts);
-        let mut mailboxes = Vec::with_capacity(mail.len() + 1);
-        mailboxes.push(Mailbox::Unified(Standard::Inbox));
-        for account in &mail {
-            mailboxes.push(Mailbox::Standard {
-                account_id: account.id,
-                which: Standard::Inbox,
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let accounts = match bridge.accounts().await {
+                Ok(accounts) => accounts,
+                Err(err) => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.error = Some(err.to_string());
+                        cx.notify();
+                    });
+                    return;
+                }
+            };
+            let _ = this.update(cx, |this, cx| {
+                this.scope = Scope::of_mail_accounts(&accounts);
+                let mail = mail_accounts(&accounts);
+                let mut mailboxes = Vec::with_capacity(mail.len() + 1);
+                mailboxes.push(Mailbox::Unified(Standard::Inbox));
+                for account in &mail {
+                    mailboxes.push(Mailbox::Standard {
+                        account_id: account.id,
+                        which: Standard::Inbox,
+                    });
+                }
+                this.accounts = accounts;
+                this.mailboxes = mailboxes;
+                this.selected_mailbox = 0;
+                this.load_listing(cx);
             });
-        }
-        self.accounts = accounts;
-        self.mailboxes = mailboxes;
-        self.selected_mailbox = 0;
-        self.load_listing();
+        })
+        .detach();
     }
 
-    fn select_mailbox(&mut self, index: usize) {
+    /// Relists the mailbox on screen whenever the engine says mail
+    /// changed, and rebuilds the mailbox list when an account starts,
+    /// until the window closes.
+    fn follow_feed(&self, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| loop {
+            if bridge.next_event().await.is_err() {
+                return;
+            }
+            let relist = this
+                .update(cx, |this, cx| {
+                    this.load_listing(cx);
+                })
+                .is_ok();
+            if !relist {
+                return;
+            }
+        })
+        .detach();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| loop {
+            if bridge.next_started().await.is_err() {
+                return;
+            }
+            let rebuild = this
+                .update(cx, |this, cx| {
+                    this.reload_all(cx);
+                })
+                .is_ok();
+            if !rebuild {
+                return;
+            }
+        })
+        .detach();
+    }
+
+    fn select_mailbox(&mut self, index: usize, cx: &mut Context<Self>) {
         if index >= self.mailboxes.len() || index == self.selected_mailbox {
             return;
         }
         self.selected_mailbox = index;
-        self.load_listing();
+        self.load_listing(cx);
     }
 
-    fn load_listing(&mut self) {
-        let Some(mailbox) = self.mailboxes.get(self.selected_mailbox) else {
+    fn load_listing(&mut self, cx: &mut Context<Self>) {
+        let Some(mailbox) = self.mailboxes.get(self.selected_mailbox).cloned() else {
             self.listing = Listing::default();
             self.selected_thread = None;
             self.body_text.clear();
             return;
         };
-        let view = View {
-            now: now_millis(),
-            ..View::default()
-        };
-        match self.bridge.list(mailbox, &self.scope, &view) {
-            Ok(listing) => {
-                self.listing = listing;
-                self.selected_thread = None;
-                self.body_text.clear();
-                if !self.listing.rows.is_empty() {
-                    self.select_thread(0);
+        self.ticket += 1;
+        let ticket = self.ticket;
+        let (bridge, scope) = (Arc::clone(&self.bridge), self.scope.clone());
+        cx.spawn(async move |this, cx| {
+            let view = View {
+                now: now_millis(),
+                ..View::default()
+            };
+            let listing = bridge.list(&mailbox, &scope, &view).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.ticket != ticket {
+                    return;
                 }
-            }
-            Err(err) => {
-                self.error = Some(err.to_string());
-            }
-        }
+                match listing {
+                    Ok(listing) => {
+                        this.listing = listing;
+                        this.selected_thread = None;
+                        this.body_text.clear();
+                        if !this.listing.rows.is_empty() {
+                            this.select_thread(0, cx);
+                        } else {
+                            cx.notify();
+                        }
+                    }
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
     }
 
-    fn select_thread(&mut self, index: usize) {
+    fn select_thread(&mut self, index: usize, cx: &mut Context<Self>) {
         let Some(row) = self.listing.rows.get(index) else {
             return;
         };
-        match self.bridge.thread_reader(row.account_id, &row.id) {
-            Ok(text) => {
-                self.selected_thread = Some(index);
-                self.body_text = text;
-            }
-            Err(err) => {
-                self.error = Some(err.to_string());
-            }
-        }
+        let (account_id, thread_id) = (row.account_id, row.id.clone());
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let text = bridge.thread_reader(account_id, &thread_id).await;
+            let _ = this.update(cx, |this, cx| {
+                match text {
+                    Ok(text) => {
+                        this.selected_thread = Some(index);
+                        this.body_text = text;
+                    }
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
+    /// Flags the selected thread, to prove a write round-trips. Phase 2
+    /// grows real toolbar actions from this shape.
+    fn flag_selected(&mut self, cx: &mut Context<Self>) {
+        let Some(index) = self.selected_thread else {
+            return;
+        };
+        let Some(row) = self.listing.rows.get(index) else {
+            return;
+        };
+        let target = mailrs_domain::Target::thread(row.account_id, row.id.clone());
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let outcome = bridge
+                .act(&[target], mailrs_sync::MailAction::Triage(mailrs_sync::TriageAction::Star))
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match outcome {
+                    Ok(_) => this.load_listing(cx),
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
 }
 
 impl Render for MailShell {
@@ -149,7 +252,7 @@ impl Render for MailShell {
                 button = button.primary();
             }
             button = button.on_click(cx.listener(move |this, _, _, cx| {
-                this.select_mailbox(index);
+                this.select_mailbox(index, cx);
                 cx.notify();
             }));
             mailbox_pane = mailbox_pane.child(button);
@@ -174,7 +277,7 @@ impl Render for MailShell {
                     button = button.primary();
                 }
                 button = button.on_click(cx.listener(move |this, _, _, cx| {
-                    this.select_thread(index);
+                    this.select_thread(index, cx);
                     cx.notify();
                 }));
                 message_pane = message_pane.child(button);
@@ -187,6 +290,12 @@ impl Render for MailShell {
             .p_2()
             .gap_1()
             .child(Label::new(gettext("Reader")).id("reader-heading"));
+        let flag = Button::new("flag-selected").label(gettext("Flag"));
+        let flag = flag.on_click(cx.listener(move |this, _, _, cx| {
+            this.flag_selected(cx);
+            cx.notify();
+        }));
+        reader_pane = reader_pane.child(flag);
         if let Some(error) = &self.error {
             reader_pane =
                 reader_pane.child(Label::new(error.as_str()).id("reader-error"));

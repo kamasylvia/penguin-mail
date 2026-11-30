@@ -10,7 +10,7 @@ GPUI is a second adapter behind the same seam. It reuses the same `Send + Sync` 
 
 ## What each side owns
 
-GTK owns the GTK main loop and `Rc<Core>`. GPUI owns its UI thread and GPUI entities. Both share one set of core handles:
+GTK owns the GTK main loop and GPUI owns its UI thread and entities. Both hold the same `Arc<Core>`, which is `Send + Sync`, and share one set of core handles:
 
 - `Db`, cloneable and `Send + Sync`. Reads run on pooled read connections in `spawn_blocking`. Writes run on the single writer thread.
 - `RunningEngine`, behind `Arc`. Mail actions look the current engine up per call, so a settings change that replaces the engine never leaves a stale handle.
@@ -18,11 +18,11 @@ GTK owns the GTK main loop and `Rc<Core>`. GPUI owns its UI thread and GPUI enti
 - The change feed: `async_channel::Receiver<ChangeEvent>` and `Receiver<AccountId>` for started accounts.
 - The tokio runtime that runs the engine and every `Db` future.
 
-`Core::open` builds all of these today and returns `Rc<Core>` for GTK. The GPUI shell builds the same set without GTK and holds the `Send + Sync` subset in its bridge. No GTK type crosses the seam.
+`Core::open` builds all of these once and returns `Arc<Core>` for either window. `Bridge` wraps that same core with GPUI-shaped commands. No GTK type crosses the seam.
 
 ## Commands
 
-A command is one async call a window makes and awaits. The bridge exposes the same calls both windows need. Read-only first. Writes follow the same shape through `MailActions` and `AccountSettings`, so the GTK window and the GPUI window cannot drift apart.
+A command is one async call a window makes and awaits. The bridge exposes the same calls both windows need, through `Core::call` onto the shared runtime, so the GTK window and the GPUI window cannot drift apart.
 
 Read commands:
 
@@ -31,12 +31,12 @@ Read commands:
 3. `thread_messages` returns a thread's stored `MessageMeta` rows, oldest first.
 4. `peek_body` returns a cached `MessageBody` without recording a read.
 
-Write commands, later:
+Write commands:
 
 1. `act` runs one `MailAction` over targets through `MailActions` and returns its `Outcome`.
-2. `undo` reverses one recorded action.
-3. `settings` changes one account setting through `AccountSettings`.
-4. `send` queues and sends through `Outbox`.
+2. `undo` reverses one recorded action (later).
+3. `settings` changes one account setting through `AccountSettings` (later).
+4. `send` queues and sends through `Outbox` (later).
 
 Each command takes plain data and returns plain data. No window type, no GTK type, and no GPUI type crosses. Errors arrive as `anyhow::Error` with context at the boundary. Fallible store and sync errors keep their source for callers that inspect them.
 
@@ -56,15 +56,20 @@ Three kinds of threads exist. Each does one job.
 
 A GPUI command crosses from the UI thread to the runtime and back:
 
-1. The UI entity spawns a background task with `cx.background_spawn`.
-2. The background task calls `runtime.block_on` with the core future. Background threads are never tokio workers, so `block_on` never nests.
-3. The background task returns plain data. The UI thread applies it in `cx.update`.
+1. The UI entity spawns a task with `cx.spawn`, which runs on GPUI's
+   background threads.
+2. The task awaits the `Bridge` command, which enters the core runtime
+   through `Core::call`. Background threads are never tokio workers, so
+   the runtime's `spawn` never nests.
+3. The task hands plain data to the UI thread with `this.update(cx, …)`.
 
-The feed follows the same path in reverse. The background listener blocks on the channel, then updates the UI thread with the event.
+The feed follows the same path in reverse. The background listener
+awaits the channel, then updates the UI thread with the event.
 
 Two rules hold everywhere:
 
-1. Never call `block_on` from a tokio worker. Commands always enter from GPUI threads.
+1. Never `block_on` from a tokio worker. Commands always enter from GPUI
+   threads through `Core::call`.
 2. Never hold a UI handle across an await that outlives the screen. A late answer for a mailbox no longer on screen is dropped, as the GTK list feed does.
 
 ## Coexistence
@@ -75,6 +80,6 @@ Both frontends open the same store through the same lock. Only one copy syncs a 
 
 Strings a person reads go through `mailrs_domain::translate` on both sides, so both read the same catalogues. Accessibility names follow the same wording on both sides. GPUI exposes them through AccessKit roles. The GTK naming helpers stay GTK-only.
 
-## What the spike shows
+## What the shell shows
 
-The spike opens one window with three panes: mailbox list, message list, and reader. It opens the demo store, lists mail accounts, lists the unified inbox, and shows a thread's messages with cached bodies. All reads. No actions, no composer, no calendar, no preferences. The next screens follow the order in `docs/gpui-parity.md`.
+One window with three panes: mailbox list, message list, and reader. It opens the store through the shared `Core`, lists mail accounts, lists the unified inbox with the change feed relisting it, and shows a thread's messages with cached bodies. A Flag button proves one write round-trips. No composer, no calendar, no preferences. The next screens follow the order in `docs/gpui-parity.md`.

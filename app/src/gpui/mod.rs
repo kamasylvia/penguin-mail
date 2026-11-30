@@ -24,7 +24,7 @@ pub fn run(demo: bool) -> Result<()> {
         if let Err(err) = gpui_kit::open_window(
             gpui_kit::WindowOptions::default(),
             cx,
-            move |_, cx| cx.new(move |_| shell::MailShell::new(bridge)),
+            move |_, cx| cx.new(move |cx| shell::MailShell::new(bridge, cx)),
         ) {
             tracing::error!("could not open the GPUI window: {err}");
         }
