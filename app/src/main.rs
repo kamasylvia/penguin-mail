@@ -116,7 +116,7 @@ fn usage() -> String {
         text.push('\n');
         text.push_str("  ");
         text.push_str(&gettext(
-            "--gpui           open the GPUI shell instead of GTK (read-only spike)",
+            "--gpui           open the GPUI shell instead of GTK (spike)",
         ));
         text
     };

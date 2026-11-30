@@ -49,6 +49,9 @@ impl MailShell {
             error: None,
             ticket: 0,
         };
+        // The shell is the main window under `--gpui`, so sync keeps the
+        // window-open pace rather than the tray's.
+        shell.bridge.set_window_open(true);
         shell.reload_all(cx);
         shell.follow_feed(cx);
         shell

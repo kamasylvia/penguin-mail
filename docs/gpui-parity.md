@@ -1,6 +1,6 @@
 # GPUI parity tracker
 
-Which screens the GPUI shell covers and which still need GTK. Status values: `missing`, `spike` (read-only shell), `partial`, `parity`. A screen reaches `parity` when it lists, acts, and reads the same as GTK, with the same translated words and accessible names.
+Which screens the GPUI shell covers and which still need GTK. Status values: `missing`, `spike` (shell with one write proof), `partial`, `parity`. A screen reaches `parity` when it lists, acts, and reads the same as GTK, with the same translated words and accessible names.
 
 The port order follows the issue: mailbox, message, and reader first, then composer, then calendars and contacts, then preferences. The assistant screens stay out. Issue #2 removed the built-in AI module, so no assistant screen is ported.
 

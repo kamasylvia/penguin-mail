@@ -1,5 +1,5 @@
 //! The GPUI shell behind the `gpui` feature. It opens the same store
-//! through the bridge and shows one read-only window. GTK stays the default
+//! through the bridge and shows one window. GTK stays the default
 //! until the parity tracker in `docs/gpui-parity.md` closes.
 
 mod bridge;

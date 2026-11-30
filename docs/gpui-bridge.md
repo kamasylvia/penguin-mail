@@ -14,7 +14,8 @@ GTK owns the GTK main loop and GPUI owns its UI thread and entities. Both hold t
 
 - `Db`, cloneable and `Send + Sync`. Reads run on pooled read connections in `spawn_blocking`. Writes run on the single writer thread.
 - `RunningEngine`, behind `Arc`. Mail actions look the current engine up per call, so a settings change that replaces the engine never leaves a stale handle.
-- `Mailboxes`, `MailActions`, `AccountSettings`, `ContactBook`, `Invitations`, `Outbox`, `Calendar`, and the rules engine, each behind `Arc`.
+- `Mailboxes`, `MailActions`, `AccountSettings`, `ContactBook`, `Invitations`, `Outbox`, `Calendar`, and the rules engine, each behind `Arc`. The bridge re-exposes each handle, so GPUI reads `bridge.outbox()` the way GTK reads `core.outbox()`.
+- Secrets stay inside `Core`: every sign-in keeps them and starts syncing, so the shell never holds a token. PGP and S/MIME presence reads through `has_gpg` and `has_gpgsm`; their runs take closures and stay behind `core()` until the protection cards land.
 - The change feed: `async_channel::Receiver<ChangeEvent>` and `Receiver<AccountId>` for started accounts.
 - The tokio runtime that runs the engine and every `Db` future.
 
@@ -34,9 +35,9 @@ Read commands:
 Write commands:
 
 1. `act` runs one `MailAction` over targets through `MailActions` and returns its `Outcome`.
-2. `undo` reverses one recorded action (later).
-3. `settings` changes one account setting through `AccountSettings` (later).
-4. `send` queues and sends through `Outbox` (later).
+2. `undo` and `undo_this` reverse a recorded action through the shared undo stack.
+
+Settings changes and sends run through the shared `AccountSettings` and `Waiting` handles on `Core::call`, the same calls the GTK dialogs and outbox rows make, so there is no separate command shape to drift.
 
 Each command takes plain data and returns plain data. No window type, no GTK type, and no GPUI type crosses. Errors arrive as `anyhow::Error` with context at the boundary. Fallible store and sync errors keep their source for callers that inspect them.
 

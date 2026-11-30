@@ -10,9 +10,11 @@ use anyhow::Result;
 use mailrs_domain::translate::gettext;
 use mailrs_domain::{Account, AccountId, ChangeEvent, MessageBody, Target};
 use mailrs_store::{accounts, bodies, messages};
-use mailrs_sync::{History, Listing, Loaded, MailAction, Mailbox, Outcome, Scope, View};
+use mailrs_sync::{
+    History, Listing, Loaded, MailAction, Mailbox, Outcome, Recorded, Scope, Undone, View,
+};
 
-use crate::core::Core;
+use crate::core::{CalendarCopy, Contacts, Core, Events, GmailSettings, RunningEngine, Waiting};
 
 /// The core handles the GPUI shell shares.
 pub struct Bridge {
@@ -71,6 +73,12 @@ impl Bridge {
         .await
     }
 
+    /// Tells sync whether the main window is open, so an account looks at
+    /// mailboxes other than its inbox less often while only the tray runs.
+    pub fn set_window_open(&self, open: bool) {
+        self.core.set_window_open(open);
+    }
+
     /// Reader text for a thread, oldest message first, built from cached
     /// bodies. A message without a cached body shows its snippet.
     pub async fn thread_reader(
@@ -122,5 +130,95 @@ impl Bridge {
     /// The next account whose sync started, for the window's feed listener.
     pub async fn next_started(&self) -> Result<AccountId, async_channel::RecvError> {
         self.core.started.recv().await
+    }
+}
+
+/// The handles the screens read: undo, mail settings, contacts, invitations,
+/// calendars, the outbox, the rules engine, and what PGP offers here. GTK reads
+/// them off `Core`; the GPUI screens reach them through the bridge. The shell
+/// reads none of them yet, so one allow covers the block rather than one per
+/// accessor.
+#[allow(dead_code)]
+impl Bridge {
+    /// Reverses the action on top of the undo stack. `None` when the stack
+    /// is empty.
+    pub async fn undo(&self) -> Option<Undone> {
+        self.core.undo().await
+    }
+
+    /// Reverses the one action `recorded` names, wherever it sits on the
+    /// undo stack. `None` when it is no longer there.
+    pub async fn undo_this(&self, recorded: Recorded) -> Option<Undone> {
+        self.core.undo_this(recorded).await
+    }
+
+    /// The Gmail settings of every account: automatic replies, rules,
+    /// blocked senders, and hidden addresses. Settings changes run through
+    /// this handle on [`Core::call`], the same calls the GTK dialogs make.
+    pub fn gmail_settings(&self) -> Arc<GmailSettings> {
+        self.core.gmail_settings()
+    }
+
+    /// The accounts' Google contacts: names, photos, and the rest.
+    pub fn contacts(&self) -> Arc<Contacts> {
+        self.core.contacts()
+    }
+
+    /// The invitations in mail: what one says, and the answer the user
+    /// sends back.
+    pub fn invitations(&self) -> Arc<Events> {
+        self.core.invitations()
+    }
+
+    /// The account's calendars and the events on them.
+    pub fn calendar(&self) -> Arc<mailrs_sync::Calendar<RunningEngine>> {
+        self.core.calendar()
+    }
+
+    /// The local copy of every account's calendars, kept fresh on a timer.
+    pub fn calendar_copy(&self) -> Arc<CalendarCopy> {
+        self.core.calendar_copy()
+    }
+
+    /// The messages waiting to go out: Send Later, and whatever could not
+    /// be sent when it was written. Sends run through this handle on
+    /// [`Core::call`], the same calls the GTK outbox rows make.
+    pub fn outbox(&self) -> Arc<Waiting> {
+        self.core.outbox()
+    }
+
+    /// Whether the account's rules, or some of them, run on this computer.
+    pub fn rules_here(&self, account_id: AccountId) -> bool {
+        self.core.rules_here(account_id)
+    }
+
+    /// Runs the account's local rules over its new Inbox mail.
+    pub async fn run_rules(&self, account_id: AccountId) -> Result<mailrs_sync::rules::Ran> {
+        self.core.run_rules(account_id).await
+    }
+
+    /// Sends rule changes that waited for a ManageSieve server.
+    pub async fn send_rule_changes(
+        &self,
+        account_id: AccountId,
+    ) -> Result<mailrs_sync::SentRules> {
+        self.core.send_rule_changes(account_id).await
+    }
+
+    /// Whether this computer has a gpg to run. Without one the protection
+    /// cards offer nothing about OpenPGP.
+    pub fn has_gpg(&self) -> bool {
+        self.core.has_gpg()
+    }
+
+    /// Whether this computer has a gpgsm to run, for the S/MIME half of
+    /// the same controls.
+    pub fn has_gpgsm(&self) -> bool {
+        self.core.has_gpgsm()
+    }
+
+    /// Checks every account now instead of at its next tick.
+    pub fn poke_all(&self) {
+        self.core.poke_all();
     }
 }
