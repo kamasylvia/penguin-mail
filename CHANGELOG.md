@@ -33,6 +33,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - Moving mail on an IMAP account offers the folders the sidebar shows, and its search finds every other folder on the server.
 - Drag a message onto a collapsed account and hold it there: the account opens so the message can be dropped on a folder that was out of sight.
 - External agents can list, search, read, file, draft and send mail through the `penguin-mail-mcp` server, which takes over from the removed built-in assistant.
+- Copy a message's mail ID from its right-click menu or the reader's More Actions, for an external agent to read back through the MCP server.
 
 ### Improved
 

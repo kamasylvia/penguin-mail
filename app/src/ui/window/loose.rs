@@ -36,6 +36,7 @@ const LOOSE_ACTIONS: &[&str] = &[
     "message-forward",
     "message-export",
     "message-copy-address",
+    "message-copy-mail-id",
 ];
 
 /// The actions among [`LOOSE_ACTIONS`] that send something out, turned

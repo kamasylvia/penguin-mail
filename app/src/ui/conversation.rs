@@ -262,6 +262,7 @@ fn loose_menu() -> gio::Menu {
     views.append(Some(&gettext("Print…")), Some("win.print"));
     views.append(Some(&gettext("View Source")), Some("win.view-source"));
     views.append(Some(&gettext("Export…")), Some("win.export"));
+    views.append(Some(&gettext("Copy Mail ID")), Some("win.copy-mail-id"));
     more.append_section(None, &views);
     more.append(
         Some(&gettext("Customize Toolbar…")),
@@ -605,6 +606,7 @@ impl ConversationView {
         views.append(Some(&gettext("Print…")), Some("win.print"));
         views.append(Some(&gettext("View Source")), Some("win.view-source"));
         views.append(Some(&gettext("Export…")), Some("win.export"));
+        views.append(Some(&gettext("Copy Mail ID")), Some("win.copy-mail-id"));
         more.append_section(None, &views);
         more.append(
             Some(&gettext("Customize Toolbar…")),

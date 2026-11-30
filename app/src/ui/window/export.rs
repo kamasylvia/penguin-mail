@@ -160,6 +160,62 @@ impl MainWindow {
         });
     }
 
+    /// Puts the mail id the reader is on onto the clipboard, for an agent
+    /// to read back. A separate window copies its conversation's; the main
+    /// window copies one selected row's, or its conversation's when one row
+    /// or none is selected. With several rows selected there is no one
+    /// mail id, so nothing is copied. A loose message's window copies its
+    /// Message-ID, since it has no stored id.
+    pub(super) fn copy_mail_id_of(self: &Rc<Self>, view: &ConversationView) {
+        if view.read(OpenThread::is_loose) == Some(true) {
+            return self.copy_loose_id(view);
+        }
+        let rows = match view.detached() {
+            true => Vec::new(),
+            false => self.list.selected_rows(),
+        };
+        if rows.len() > 1 {
+            return;
+        }
+        if let Some(id) = rows
+            .first()
+            .and_then(|row| row.message_id.as_ref())
+            .map(|message| mailrs_mcp::MailId::new(rows[0].account_id, message))
+        {
+            return self.copy_id(view, &id.to_string());
+        }
+        let Some(id) = view.find(|open| {
+            let shown = open.only_message.as_ref().or_else(|| {
+                (open.messages.len() == 1)
+                    .then(|| open.messages.first())
+                    .flatten()
+                    .map(|meta| &meta.id)
+            })?;
+            super::message_menu::copyable_id(open, shown)
+        }) else {
+            return self.toast(&gettext("Open a conversation first"));
+        };
+        self.copy_id(view, &id);
+    }
+
+    /// Puts a loose message's Message-ID on the clipboard.
+    fn copy_loose_id(self: &Rc<Self>, view: &ConversationView) {
+        let Some(id) = view.find(|open| {
+            open.only_message
+                .as_ref()
+                .or_else(|| open.messages.first().map(|meta| &meta.id))
+                .and_then(|shown| super::message_menu::copyable_id(open, shown))
+        }) else {
+            return self.toast(&gettext("Open a conversation first"));
+        };
+        self.copy_id(view, &id);
+    }
+
+    fn copy_id(self: &Rc<Self>, view: &ConversationView, id: &str) {
+        view.page.clipboard().set_text(id);
+        self.toast(&fill(&gettext("Copied {id}"), &[("id", id)]));
+    }
+
     /// Writes the conversation `view` shows.
     fn export_conversation(self: &Rc<Self>, view: &ConversationView) {
         let open = view.read(|open| {

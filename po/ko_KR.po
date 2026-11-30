@@ -1603,23 +1603,23 @@ msgstr "Penguin Mail을 시작할 수 없습니다"
 msgid "Report a Problem"
 msgstr "문제 보고"
 
-#: app/src/notify.rs:61 app/src/ui/conversation.rs:440
-#: app/src/ui/conversation.rs:579 app/src/ui/conversation.rs:1066
+#: app/src/notify.rs:61 app/src/ui/conversation.rs:441
+#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1067
 #: app/src/ui/smart_editor.rs:119 app/src/ui/toolbar/customize.rs:20
-#: app/src/ui/window/message_menu.rs:132 app/src/ui/window/shortcuts.rs:396
+#: app/src/ui/window/message_menu.rs:146 app/src/ui/window/shortcuts.rs:396
 msgid "Archive"
 msgstr "보관"
 
-#: app/src/notify.rs:62 app/src/ui/conversation.rs:441
-#: app/src/ui/conversation.rs:1110 app/src/ui/preferences.rs:178
-#: app/src/ui/rules.rs:460 app/src/ui/window/message_menu.rs:135
+#: app/src/notify.rs:62 app/src/ui/conversation.rs:442
+#: app/src/ui/conversation.rs:1111 app/src/ui/preferences.rs:178
+#: app/src/ui/rules.rs:460 app/src/ui/window/message_menu.rs:149
 msgid "Mark as Read"
 msgstr "읽음으로 표시"
 
 #: app/src/notify.rs:63 app/src/ui/calendar/manage.rs:337
 #: app/src/ui/calendar/popover.rs:217 app/src/ui/calendar/popover.rs:219
 #: app/src/ui/calendar/popover.rs:756 app/src/ui/calendar/scope.rs:151
-#: app/src/ui/conversation.rs:565 app/src/ui/hide_my_email.rs:574
+#: app/src/ui/conversation.rs:566 app/src/ui/hide_my_email.rs:574
 #: app/src/ui/hide_my_email.rs:604 app/src/ui/queued.rs:58
 #: app/src/ui/templates.rs:150 app/src/ui/window/arrange.rs:129
 #: app/src/ui/window/organize.rs:217
@@ -1627,8 +1627,8 @@ msgid "Delete"
 msgstr "삭제"
 
 #: app/src/notify.rs:64 app/src/ui/conversation.rs:257
-#: app/src/ui/conversation.rs:573 app/src/ui/toolbar/customize.rs:16
-#: app/src/ui/window/message_menu.rs:129 app/src/ui/window/shortcuts.rs:475
+#: app/src/ui/conversation.rs:574 app/src/ui/toolbar/customize.rs:16
+#: app/src/ui/window/message_menu.rs:143 app/src/ui/window/shortcuts.rs:475
 msgid "Reply"
 msgstr "답장"
 
@@ -3098,7 +3098,7 @@ msgid "This message could not be displayed"
 msgstr "메시지를 표시할 수 없습니다"
 
 #: app/src/render.rs:421 app/src/ui/conversation.rs:263
-#: app/src/ui/conversation.rs:510 app/src/ui/conversation.rs:606
+#: app/src/ui/conversation.rs:511 app/src/ui/conversation.rs:607
 #: app/src/ui/toolbar/customize.rs:28
 msgid "View Source"
 msgstr "원본 보기"
@@ -4471,8 +4471,8 @@ msgstr "새 회의 및 기존 회의"
 
 #: app/src/ui/calendar/editor.rs:634 app/src/ui/composer/mod.rs:592
 #: app/src/ui/eml_file.rs:67 app/src/ui/vacation.rs:289
-#: app/src/ui/vacation.rs:317 app/src/ui/window/loose.rs:76
-#: app/src/ui/window/loose.rs:158
+#: app/src/ui/vacation.rs:317 app/src/ui/window/loose.rs:77
+#: app/src/ui/window/loose.rs:159
 msgid "Message"
 msgstr "메시지"
 
@@ -5046,7 +5046,7 @@ msgstr ""
 "모든 기기의 Google Calendar 목록에서 제거합니다. 나중에 다시 구독할 수 있습니"
 "다."
 
-#: app/src/ui/calendar/manage.rs:377 app/src/ui/conversation.rs:429
+#: app/src/ui/calendar/manage.rs:377 app/src/ui/conversation.rs:430
 #: app/src/ui/unsubscribe.rs:143
 msgid "Unsubscribe"
 msgstr "구독 해지"
@@ -5593,7 +5593,7 @@ msgstr "이름 변경…"
 msgid "Delete…"
 msgstr "삭제…"
 
-#: app/src/ui/calendar/sidebar.rs:1519 app/src/ui/conversation.rs:615
+#: app/src/ui/calendar/sidebar.rs:1519 app/src/ui/conversation.rs:617
 msgid "Unsubscribe…"
 msgstr "구독 해지…"
 
@@ -5833,7 +5833,7 @@ msgstr "암호화"
 msgid "Request Read Receipt"
 msgstr "수신 확인 요청"
 
-#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1707
+#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1708
 msgid "Choose a Time…"
 msgstr "시간 선택…"
 
@@ -6277,7 +6277,7 @@ msgstr "{account}에 {host} 사용"
 msgid "Find Again"
 msgstr "다시 찾기"
 
-#: app/src/ui/contacts_prefs.rs:175 app/src/ui/conversation.rs:563
+#: app/src/ui/contacts_prefs.rs:175 app/src/ui/conversation.rs:564
 #: app/src/ui/queued.rs:60 app/src/ui/sidebar.rs:2121
 msgid "Edit…"
 msgstr "편집…"
@@ -6338,241 +6338,248 @@ msgstr "{account}을(를) GNOME 온라인 계정에 추가"
 msgid "Not allowed when you signed in"
 msgstr "로그인할 때 허용하지 않음"
 
-#: app/src/ui/conversation.rs:258 app/src/ui/conversation.rs:574
-#: app/src/ui/toolbar/customize.rs:17 app/src/ui/window/message_menu.rs:130
+#: app/src/ui/conversation.rs:258 app/src/ui/conversation.rs:575
+#: app/src/ui/toolbar/customize.rs:17 app/src/ui/window/message_menu.rs:144
 msgid "Reply All"
 msgstr "전체 답장"
 
-#: app/src/ui/conversation.rs:259 app/src/ui/conversation.rs:575
-#: app/src/ui/toolbar/customize.rs:18 app/src/ui/window/message_menu.rs:131
+#: app/src/ui/conversation.rs:259 app/src/ui/conversation.rs:576
+#: app/src/ui/toolbar/customize.rs:18 app/src/ui/window/message_menu.rs:145
 #: app/src/ui/window/shortcuts.rs:488
 msgid "Forward"
 msgstr "전달"
 
-#: app/src/ui/conversation.rs:262 app/src/ui/conversation.rs:509
-#: app/src/ui/conversation.rs:605 app/src/ui/toolbar/customize.rs:27
+#: app/src/ui/conversation.rs:262 app/src/ui/conversation.rs:510
+#: app/src/ui/conversation.rs:606 app/src/ui/toolbar/customize.rs:27
 msgid "Print…"
 msgstr "인쇄…"
 
-#: app/src/ui/conversation.rs:264 app/src/ui/conversation.rs:607
-#: app/src/ui/window/message_menu.rs:143
+#: app/src/ui/conversation.rs:264 app/src/ui/conversation.rs:608
+#: app/src/ui/window/message_menu.rs:157
 msgid "Export…"
 msgstr "내보내기…"
 
-#: app/src/ui/conversation.rs:267 app/src/ui/conversation.rs:610
+#: app/src/ui/conversation.rs:265 app/src/ui/conversation.rs:609
+#: app/src/ui/window/message_menu.rs:159
+#, fuzzy
+#| msgid "No Mail"
+msgid "Copy Mail ID"
+msgstr "메일 없음"
+
+#: app/src/ui/conversation.rs:268 app/src/ui/conversation.rs:612
 #: app/src/ui/window.rs:3600
 msgid "Customize Toolbar…"
 msgstr "도구 모음 사용자 지정…"
 
-#: app/src/ui/conversation.rs:272 app/src/ui/conversation.rs:617
+#: app/src/ui/conversation.rs:273 app/src/ui/conversation.rs:619
 msgid "Always Load Images…"
 msgstr "이미지 항상 불러오기…"
 
-#: app/src/ui/conversation.rs:417
+#: app/src/ui/conversation.rs:418
 msgid "No Conversation Selected"
 msgstr "선택한 대화 없음"
 
-#: app/src/ui/conversation.rs:423
+#: app/src/ui/conversation.rs:424
 msgid "Remote images are hidden to protect your privacy"
 msgstr "개인정보 보호를 위해 외부 이미지를 숨겼습니다"
 
-#: app/src/ui/conversation.rs:424 app/src/ui/window/images.rs:88
+#: app/src/ui/conversation.rs:425 app/src/ui/window/images.rs:88
 msgid "Load Images"
 msgstr "이미지 불러오기"
 
-#: app/src/ui/conversation.rs:428
+#: app/src/ui/conversation.rs:429
 msgid "This message is from a mailing list"
 msgstr "메일링 리스트에서 보낸 메시지입니다"
 
-#: app/src/ui/conversation.rs:442 app/src/ui/conversation.rs:1117
-#: app/src/ui/toolbar/customize.rs:24 app/src/ui/window/message_menu.rs:137
+#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1118
+#: app/src/ui/toolbar/customize.rs:24 app/src/ui/window/message_menu.rs:151
 msgid "Flag"
 msgstr "깃발 표시"
 
-#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:589
-#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1122
+#: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:590
+#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1123
 msgid "Mute"
 msgstr "알림 끄기"
 
-#: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:581
-#: app/src/ui/conversation.rs:1059 app/src/ui/smart_editor.rs:120
+#: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:582
+#: app/src/ui/conversation.rs:1060 app/src/ui/smart_editor.rs:120
 #: app/src/ui/toolbar/customize.rs:22 app/src/ui/window/shortcuts.rs:415
 msgid "Junk"
 msgstr "스팸"
 
-#: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:580
-#: app/src/ui/conversation.rs:1054 app/src/ui/toolbar/customize.rs:21
-#: app/src/ui/window/message_menu.rs:133 app/src/ui/window/smart_trash.rs:82
+#: app/src/ui/conversation.rs:446 app/src/ui/conversation.rs:581
+#: app/src/ui/conversation.rs:1055 app/src/ui/toolbar/customize.rs:21
+#: app/src/ui/window/message_menu.rs:147 app/src/ui/window/smart_trash.rs:82
 msgid "Move to Trash"
 msgstr "휴지통으로 이동"
 
-#: app/src/ui/conversation.rs:472
+#: app/src/ui/conversation.rs:473
 msgid "Several Conversations Selected"
 msgstr "여러 대화 선택됨"
 
-#: app/src/ui/conversation.rs:474
+#: app/src/ui/conversation.rs:475
 msgid "Actions and shortcuts apply to all of them. Esc clears the selection."
 msgstr ""
 "작업과 단축키는 선택한 모든 대화에 적용합니다. Esc로 선택을 해제합니다."
 
-#: app/src/ui/conversation.rs:513
+#: app/src/ui/conversation.rs:514
 msgid "Archive (E or Ctrl+Alt+A)"
 msgstr "보관(E 또는 Ctrl+Alt+A)"
 
-#: app/src/ui/conversation.rs:515 app/src/ui/conversation.rs:1037
+#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1038
 msgid "Move to Trash (Delete)"
 msgstr "휴지통으로 이동(Delete)"
 
-#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1047
+#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1048
 msgid "Junk (Ctrl+Shift+J)"
 msgstr "스팸(Ctrl+Shift+J)"
 
-#: app/src/ui/conversation.rs:519
+#: app/src/ui/conversation.rs:520
 msgid "Mark as Unread (Ctrl+Shift+U)"
 msgstr "읽지 않음으로 표시(Ctrl+Shift+U)"
 
-#: app/src/ui/conversation.rs:524 app/src/ui/conversation.rs:528
-#: app/src/ui/conversation.rs:1748
+#: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:529
+#: app/src/ui/conversation.rs:1749
 msgid "Flag (Ctrl+Shift+L)"
 msgstr "깃발 표시(Ctrl+Shift+L)"
 
-#: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:531
+#: app/src/ui/conversation.rs:526 app/src/ui/conversation.rs:532
 msgid "Choose Flag Color"
 msgstr "깃발 색 선택"
 
-#: app/src/ui/conversation.rs:532
+#: app/src/ui/conversation.rs:533
 msgid "Flags it in the color you chose last, or takes the flag off"
 msgstr "마지막에 선택한 색으로 깃발을 표시하거나 제거합니다"
 
-#: app/src/ui/conversation.rs:536
+#: app/src/ui/conversation.rs:537
 msgid "Reply (Ctrl+R)"
 msgstr "답장(Ctrl+R)"
 
-#: app/src/ui/conversation.rs:539
+#: app/src/ui/conversation.rs:540
 msgid "Reply All (Ctrl+Shift+R)"
 msgstr "전체 답장(Ctrl+Shift+R)"
 
-#: app/src/ui/conversation.rs:541
+#: app/src/ui/conversation.rs:542
 msgid "Forward (Ctrl+Shift+F)"
 msgstr "전달(Ctrl+Shift+F)"
 
-#: app/src/ui/conversation.rs:543 app/src/ui/toolbar/customize.rs:19
+#: app/src/ui/conversation.rs:544 app/src/ui/toolbar/customize.rs:19
 msgid "Edit Draft"
 msgstr "임시보관 메일 편집"
 
-#: app/src/ui/conversation.rs:550 app/src/ui/conversation.rs:553
+#: app/src/ui/conversation.rs:551 app/src/ui/conversation.rs:554
 msgid "More Actions"
 msgstr "추가 작업"
 
-#: app/src/ui/conversation.rs:564 app/src/ui/queued.rs:56
+#: app/src/ui/conversation.rs:565 app/src/ui/queued.rs:56
 msgid "Send Now"
 msgstr "지금 보내기"
 
-#: app/src/ui/conversation.rs:584
+#: app/src/ui/conversation.rs:585
 msgid "Flag or Unflag"
 msgstr "깃발 표시 또는 해제"
 
-#: app/src/ui/conversation.rs:586 app/src/ui/toolbar/customize.rs:23
+#: app/src/ui/conversation.rs:587 app/src/ui/toolbar/customize.rs:23
 msgid "Mark Read or Unread"
 msgstr "읽음 또는 읽지 않음으로 표시"
 
-#: app/src/ui/conversation.rs:594 app/src/ui/window/message_menu.rs:142
+#: app/src/ui/conversation.rs:595 app/src/ui/window/message_menu.rs:156
 msgid "Tags…"
 msgstr "태그…"
 
-#: app/src/ui/conversation.rs:598 app/src/ui/sidebar.rs:1485
+#: app/src/ui/conversation.rs:599 app/src/ui/sidebar.rs:1485
 #: app/src/ui/sidebar.rs:2013 app/src/ui/window/reminders.rs:25
 #: app/src/ui/window/reminders.rs:30
 msgid "Remind Me"
 msgstr "나중에 알림"
 
-#: app/src/ui/conversation.rs:602
+#: app/src/ui/conversation.rs:603
 msgid "Open in New Window"
 msgstr "새 창에서 열기"
 
-#: app/src/ui/conversation.rs:614 app/src/ui/conversation.rs:858
+#: app/src/ui/conversation.rs:616 app/src/ui/conversation.rs:860
 msgid "Add Sender to VIPs"
 msgstr "발신자를 VIP에 추가"
 
 #. Both sender items leave a rule on the server, so an account
 #. without rules turns them off, and the menu leaves them out.
-#: app/src/ui/conversation.rs:622
+#: app/src/ui/conversation.rs:624
 msgid "Block Sender…"
 msgstr "발신자 차단…"
 
-#: app/src/ui/conversation.rs:630 app/src/ui/conversation.rs:878
+#: app/src/ui/conversation.rs:632 app/src/ui/conversation.rs:880
 msgid "Categorize Sender"
 msgstr "발신자 분류"
 
-#: app/src/ui/conversation.rs:658 app/src/ui/conversation.rs:660
+#: app/src/ui/conversation.rs:660 app/src/ui/conversation.rs:662
 #: app/src/ui/toolbar/customize.rs:26
 msgid "Tags"
 msgstr "태그"
 
-#: app/src/ui/conversation.rs:674 app/src/ui/window/detached.rs:70
+#: app/src/ui/conversation.rs:676 app/src/ui/window/detached.rs:70
 msgid "Conversation"
 msgstr "대화"
 
-#: app/src/ui/conversation.rs:856
+#: app/src/ui/conversation.rs:858
 msgid "Remove Sender from VIPs"
 msgstr "발신자를 VIP에서 제거"
 
-#: app/src/ui/conversation.rs:889 app/src/ui/conversation.rs:1120
+#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1121
 msgid "Unmute"
 msgstr "알림 켜기"
 
-#: app/src/ui/conversation.rs:1036
+#: app/src/ui/conversation.rs:1037
 msgid "Delete Forever (Delete)"
 msgstr "영구 삭제(Delete)"
 
-#: app/src/ui/conversation.rs:1045
+#: app/src/ui/conversation.rs:1046
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "스팸 아님(Ctrl+Shift+J)"
 
-#: app/src/ui/conversation.rs:1053 app/src/ui/window/message_menu.rs:134
+#: app/src/ui/conversation.rs:1054 app/src/ui/window/message_menu.rs:148
 #: app/src/ui/window/press.rs:475
 msgid "Delete Forever"
 msgstr "영구 삭제"
 
-#: app/src/ui/conversation.rs:1058
+#: app/src/ui/conversation.rs:1059
 msgid "Not Junk"
 msgstr "스팸 아님"
 
-#: app/src/ui/conversation.rs:1112 app/src/ui/window/message_menu.rs:136
+#: app/src/ui/conversation.rs:1113 app/src/ui/window/message_menu.rs:150
 msgid "Mark as Unread"
 msgstr "읽지 않음으로 표시"
 
-#: app/src/ui/conversation.rs:1115 app/src/ui/window/message_menu.rs:138
+#: app/src/ui/conversation.rs:1116 app/src/ui/window/message_menu.rs:152
 msgid "Unflag"
 msgstr "깃발 해제"
 
-#: app/src/ui/conversation.rs:1131
+#: app/src/ui/conversation.rs:1132
 msgid "{count} Conversation Selected"
 msgid_plural "{count} Conversations Selected"
 msgstr[0] "대화 {count}개 선택됨"
 
-#: app/src/ui/conversation.rs:1137
+#: app/src/ui/conversation.rs:1138
 msgid "{count} Message Selected"
 msgid_plural "{count} Messages Selected"
 msgstr[0] "메시지 {count}개 선택됨"
 
-#: app/src/ui/conversation.rs:1747
+#: app/src/ui/conversation.rs:1748
 msgid "Unflag (Ctrl+Shift+L)"
 msgstr "깃발 해제(Ctrl+Shift+L)"
 
-#: app/src/ui/conversation.rs:1760
+#: app/src/ui/conversation.rs:1761
 msgid "Mark as Read (U)"
 msgstr "읽음으로 표시(U)"
 
-#: app/src/ui/conversation.rs:1761
+#: app/src/ui/conversation.rs:1762
 msgid "Mark as Unread (U)"
 msgstr "읽지 않음으로 표시(U)"
 
-#: app/src/ui/conversation.rs:2055
+#: app/src/ui/conversation.rs:2056
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color}(Ctrl+Alt+{number})"
 
-#: app/src/ui/conversation.rs:2072 app/src/ui/window/message_menu.rs:269
+#: app/src/ui/conversation.rs:2073 app/src/ui/window/message_menu.rs:288
 msgid "Clear Flag"
 msgstr "깃발 지우기"
 
@@ -6856,7 +6863,7 @@ msgid "Off: mail goes to the Trash"
 msgstr "꺼짐: 메일을 휴지통으로 이동"
 
 #: app/src/ui/hide_my_email.rs:410 app/src/ui/hide_my_email.rs:497
-#: app/src/ui/window/message_menu.rs:144
+#: app/src/ui/window/message_menu.rs:158
 msgid "Copy Address"
 msgstr "주소 복사"
 
@@ -9057,7 +9064,7 @@ msgstr "메시지 필터 (사용 중)"
 msgid "Pull to check for mail"
 msgstr "메일 확인"
 
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
+#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:849
 msgid "Checking for mail"
 msgstr "메일 확인 중"
 
@@ -9553,7 +9560,7 @@ msgstr "새 스마트 메일함…"
 msgid "Customize Mailboxes…"
 msgstr "도구 모음 사용자 지정…"
 
-#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:808
+#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:810
 msgid "Keyboard Shortcuts"
 msgstr "키보드 단축키"
 
@@ -9645,7 +9652,7 @@ msgid "Could not save {file}: {reason}"
 msgstr "{file}을(를) 저장할 수 없습니다: {reason}"
 
 #: app/src/ui/window/attachments.rs:316 app/src/ui/window/export.rs:111
-#: app/src/ui/window/export.rs:153 app/src/ui/window/export.rs:214
+#: app/src/ui/window/export.rs:153 app/src/ui/window/export.rs:270
 msgid "Saved {file}"
 msgstr "{file}을(를) 저장했습니다"
 
@@ -9738,12 +9745,13 @@ msgid "Customize Mailboxes"
 msgstr "메일함 표시"
 
 #: app/src/ui/window/detached.rs:41 app/src/ui/window/export.rs:79
-#: app/src/ui/window/export.rs:136 app/src/ui/window/export.rs:177
+#: app/src/ui/window/export.rs:136 app/src/ui/window/export.rs:196
+#: app/src/ui/window/export.rs:209 app/src/ui/window/export.rs:233
 msgid "Open a conversation first"
 msgstr "먼저 대화를 여세요"
 
 #: app/src/ui/window/detached.rs:258 app/src/ui/window/export.rs:82
-#: app/src/ui/window/export.rs:192 app/src/ui/window/organize.rs:94
+#: app/src/ui/window/export.rs:248 app/src/ui/window/organize.rs:94
 #: app/src/ui/window/organize.rs:143 app/src/ui/window/organize.rs:187
 #: app/src/ui/window/organize.rs:226 app/src/ui/window/organize.rs:255
 #: app/src/ui/window/senders.rs:292
@@ -9768,22 +9776,28 @@ msgid "Save Message"
 msgstr "메시지 저장"
 
 #: app/src/ui/window/export.rs:86 app/src/ui/window/export.rs:139
-#: app/src/ui/window/export.rs:196
+#: app/src/ui/window/export.rs:252
 msgid "Export Mail"
 msgstr "메일 내보내기"
 
-#: app/src/ui/window/export.rs:100 app/src/ui/window/export.rs:205
+#: app/src/ui/window/export.rs:100 app/src/ui/window/export.rs:261
 msgid "Exporting…"
 msgstr "내보내는 중…"
 
 #: app/src/ui/window/export.rs:112 app/src/ui/window/export.rs:154
-#: app/src/ui/window/export.rs:156 app/src/ui/window/export.rs:215
+#: app/src/ui/window/export.rs:156 app/src/ui/window/export.rs:271
 msgid "Could not export the mail: {reason}"
 msgstr "메일을 내보낼 수 없습니다: {reason}"
 
 #: app/src/ui/window/export.rs:157
 msgid "the write was interrupted"
 msgstr "쓰기가 중단되었습니다"
+
+#: app/src/ui/window/export.rs:216 app/src/ui/window/message_menu.rs:430
+#, fuzzy
+#| msgid "Copied {address}"
+msgid "Copied {id}"
+msgstr "{address}을(를) 복사했습니다"
 
 #: app/src/ui/window/followup.rs:34
 msgid "Review"
@@ -9955,23 +9969,23 @@ msgstr "{organizer}에게 이메일로 답장했습니다"
 msgid "Replied by email"
 msgstr "이메일로 답장했습니다"
 
-#: app/src/ui/window/loose.rs:167
+#: app/src/ui/window/loose.rs:168
 msgid "Attached to {subject}"
 msgstr "{subject}에 첨부됨"
 
-#: app/src/ui/window/message_menu.rs:139
+#: app/src/ui/window/message_menu.rs:153
 msgid "Flag Color"
 msgstr "깃발 색상"
 
-#: app/src/ui/window/message_menu.rs:230
+#: app/src/ui/window/message_menu.rs:249
 msgid "Message from {sender}"
 msgstr "{sender}의 메시지"
 
-#: app/src/ui/window/message_menu.rs:231
+#: app/src/ui/window/message_menu.rs:250
 msgid "This Message"
 msgstr "이 메시지"
 
-#: app/src/ui/window/message_menu.rs:398
+#: app/src/ui/window/message_menu.rs:417
 msgid "Copied {address}"
 msgstr "{address}을(를) 복사했습니다"
 

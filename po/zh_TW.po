@@ -1561,23 +1561,23 @@ msgstr "Penguin Mail 無法啟動"
 msgid "Report a Problem"
 msgstr "回報問題"
 
-#: app/src/notify.rs:61 app/src/ui/conversation.rs:440
-#: app/src/ui/conversation.rs:579 app/src/ui/conversation.rs:1066
+#: app/src/notify.rs:61 app/src/ui/conversation.rs:441
+#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1067
 #: app/src/ui/smart_editor.rs:119 app/src/ui/toolbar/customize.rs:20
-#: app/src/ui/window/message_menu.rs:132 app/src/ui/window/shortcuts.rs:396
+#: app/src/ui/window/message_menu.rs:146 app/src/ui/window/shortcuts.rs:396
 msgid "Archive"
 msgstr "封存"
 
-#: app/src/notify.rs:62 app/src/ui/conversation.rs:441
-#: app/src/ui/conversation.rs:1110 app/src/ui/preferences.rs:178
-#: app/src/ui/rules.rs:460 app/src/ui/window/message_menu.rs:135
+#: app/src/notify.rs:62 app/src/ui/conversation.rs:442
+#: app/src/ui/conversation.rs:1111 app/src/ui/preferences.rs:178
+#: app/src/ui/rules.rs:460 app/src/ui/window/message_menu.rs:149
 msgid "Mark as Read"
 msgstr "標示為已讀"
 
 #: app/src/notify.rs:63 app/src/ui/calendar/manage.rs:337
 #: app/src/ui/calendar/popover.rs:217 app/src/ui/calendar/popover.rs:219
 #: app/src/ui/calendar/popover.rs:756 app/src/ui/calendar/scope.rs:151
-#: app/src/ui/conversation.rs:565 app/src/ui/hide_my_email.rs:574
+#: app/src/ui/conversation.rs:566 app/src/ui/hide_my_email.rs:574
 #: app/src/ui/hide_my_email.rs:604 app/src/ui/queued.rs:58
 #: app/src/ui/templates.rs:150 app/src/ui/window/arrange.rs:129
 #: app/src/ui/window/organize.rs:217
@@ -1585,8 +1585,8 @@ msgid "Delete"
 msgstr "刪除"
 
 #: app/src/notify.rs:64 app/src/ui/conversation.rs:257
-#: app/src/ui/conversation.rs:573 app/src/ui/toolbar/customize.rs:16
-#: app/src/ui/window/message_menu.rs:129 app/src/ui/window/shortcuts.rs:475
+#: app/src/ui/conversation.rs:574 app/src/ui/toolbar/customize.rs:16
+#: app/src/ui/window/message_menu.rs:143 app/src/ui/window/shortcuts.rs:475
 msgid "Reply"
 msgstr "回覆"
 
@@ -3023,7 +3023,7 @@ msgid "This message could not be displayed"
 msgstr "無法顯示此郵件"
 
 #: app/src/render.rs:421 app/src/ui/conversation.rs:263
-#: app/src/ui/conversation.rs:510 app/src/ui/conversation.rs:606
+#: app/src/ui/conversation.rs:511 app/src/ui/conversation.rs:607
 #: app/src/ui/toolbar/customize.rs:28
 msgid "View Source"
 msgstr "檢視原始碼"
@@ -4376,8 +4376,8 @@ msgstr "新舊會議"
 
 #: app/src/ui/calendar/editor.rs:634 app/src/ui/composer/mod.rs:592
 #: app/src/ui/eml_file.rs:67 app/src/ui/vacation.rs:289
-#: app/src/ui/vacation.rs:317 app/src/ui/window/loose.rs:76
-#: app/src/ui/window/loose.rs:158
+#: app/src/ui/vacation.rs:317 app/src/ui/window/loose.rs:77
+#: app/src/ui/window/loose.rs:159
 msgid "Message"
 msgstr "訊息"
 
@@ -4944,7 +4944,7 @@ msgid ""
 "subscribe to it again later."
 msgstr "所有裝置的 Google 日曆清單都會移除此行事曆。之後仍可重新訂閱。"
 
-#: app/src/ui/calendar/manage.rs:377 app/src/ui/conversation.rs:429
+#: app/src/ui/calendar/manage.rs:377 app/src/ui/conversation.rs:430
 #: app/src/ui/unsubscribe.rs:143
 msgid "Unsubscribe"
 msgstr "取消訂閱"
@@ -5490,7 +5490,7 @@ msgstr "重新命名…"
 msgid "Delete…"
 msgstr "刪除…"
 
-#: app/src/ui/calendar/sidebar.rs:1519 app/src/ui/conversation.rs:615
+#: app/src/ui/calendar/sidebar.rs:1519 app/src/ui/conversation.rs:617
 msgid "Unsubscribe…"
 msgstr "取消訂閱…"
 
@@ -5728,7 +5728,7 @@ msgstr "加密"
 msgid "Request Read Receipt"
 msgstr "要求讀取回條"
 
-#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1707
+#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1708
 msgid "Choose a Time…"
 msgstr "選擇時間…"
 
@@ -6166,7 +6166,7 @@ msgstr "使用 {host}（帳號：{account}）"
 msgid "Find Again"
 msgstr "再次尋找"
 
-#: app/src/ui/contacts_prefs.rs:175 app/src/ui/conversation.rs:563
+#: app/src/ui/contacts_prefs.rs:175 app/src/ui/conversation.rs:564
 #: app/src/ui/queued.rs:60 app/src/ui/sidebar.rs:2121
 msgid "Edit…"
 msgstr "編輯…"
@@ -6224,240 +6224,247 @@ msgstr "將 {account} 加入 GNOME 線上帳號"
 msgid "Not allowed when you signed in"
 msgstr "登入時未允許"
 
-#: app/src/ui/conversation.rs:258 app/src/ui/conversation.rs:574
-#: app/src/ui/toolbar/customize.rs:17 app/src/ui/window/message_menu.rs:130
+#: app/src/ui/conversation.rs:258 app/src/ui/conversation.rs:575
+#: app/src/ui/toolbar/customize.rs:17 app/src/ui/window/message_menu.rs:144
 msgid "Reply All"
 msgstr "全部回覆"
 
-#: app/src/ui/conversation.rs:259 app/src/ui/conversation.rs:575
-#: app/src/ui/toolbar/customize.rs:18 app/src/ui/window/message_menu.rs:131
+#: app/src/ui/conversation.rs:259 app/src/ui/conversation.rs:576
+#: app/src/ui/toolbar/customize.rs:18 app/src/ui/window/message_menu.rs:145
 #: app/src/ui/window/shortcuts.rs:488
 msgid "Forward"
 msgstr "轉寄"
 
-#: app/src/ui/conversation.rs:262 app/src/ui/conversation.rs:509
-#: app/src/ui/conversation.rs:605 app/src/ui/toolbar/customize.rs:27
+#: app/src/ui/conversation.rs:262 app/src/ui/conversation.rs:510
+#: app/src/ui/conversation.rs:606 app/src/ui/toolbar/customize.rs:27
 msgid "Print…"
 msgstr "列印…"
 
-#: app/src/ui/conversation.rs:264 app/src/ui/conversation.rs:607
-#: app/src/ui/window/message_menu.rs:143
+#: app/src/ui/conversation.rs:264 app/src/ui/conversation.rs:608
+#: app/src/ui/window/message_menu.rs:157
 msgid "Export…"
 msgstr "匯出…"
 
-#: app/src/ui/conversation.rs:267 app/src/ui/conversation.rs:610
+#: app/src/ui/conversation.rs:265 app/src/ui/conversation.rs:609
+#: app/src/ui/window/message_menu.rs:159
+#, fuzzy
+#| msgid "No Mail"
+msgid "Copy Mail ID"
+msgstr "沒有郵件"
+
+#: app/src/ui/conversation.rs:268 app/src/ui/conversation.rs:612
 #: app/src/ui/window.rs:3600
 msgid "Customize Toolbar…"
 msgstr "自訂工具列…"
 
-#: app/src/ui/conversation.rs:272 app/src/ui/conversation.rs:617
+#: app/src/ui/conversation.rs:273 app/src/ui/conversation.rs:619
 msgid "Always Load Images…"
 msgstr "一律載入圖片…"
 
-#: app/src/ui/conversation.rs:417
+#: app/src/ui/conversation.rs:418
 msgid "No Conversation Selected"
 msgstr "未選取對話"
 
-#: app/src/ui/conversation.rs:423
+#: app/src/ui/conversation.rs:424
 msgid "Remote images are hidden to protect your privacy"
 msgstr "已隱藏遠端圖片以保護隱私"
 
-#: app/src/ui/conversation.rs:424 app/src/ui/window/images.rs:88
+#: app/src/ui/conversation.rs:425 app/src/ui/window/images.rs:88
 msgid "Load Images"
 msgstr "載入圖片"
 
-#: app/src/ui/conversation.rs:428
+#: app/src/ui/conversation.rs:429
 msgid "This message is from a mailing list"
 msgstr "此郵件來自郵件群組"
 
-#: app/src/ui/conversation.rs:442 app/src/ui/conversation.rs:1117
-#: app/src/ui/toolbar/customize.rs:24 app/src/ui/window/message_menu.rs:137
+#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1118
+#: app/src/ui/toolbar/customize.rs:24 app/src/ui/window/message_menu.rs:151
 msgid "Flag"
 msgstr "旗標"
 
-#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:589
-#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1122
+#: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:590
+#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1123
 msgid "Mute"
 msgstr "靜音"
 
-#: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:581
-#: app/src/ui/conversation.rs:1059 app/src/ui/smart_editor.rs:120
+#: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:582
+#: app/src/ui/conversation.rs:1060 app/src/ui/smart_editor.rs:120
 #: app/src/ui/toolbar/customize.rs:22 app/src/ui/window/shortcuts.rs:415
 msgid "Junk"
 msgstr "垃圾郵件"
 
-#: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:580
-#: app/src/ui/conversation.rs:1054 app/src/ui/toolbar/customize.rs:21
-#: app/src/ui/window/message_menu.rs:133 app/src/ui/window/smart_trash.rs:82
+#: app/src/ui/conversation.rs:446 app/src/ui/conversation.rs:581
+#: app/src/ui/conversation.rs:1055 app/src/ui/toolbar/customize.rs:21
+#: app/src/ui/window/message_menu.rs:147 app/src/ui/window/smart_trash.rs:82
 msgid "Move to Trash"
 msgstr "移至垃圾桶"
 
-#: app/src/ui/conversation.rs:472
+#: app/src/ui/conversation.rs:473
 msgid "Several Conversations Selected"
 msgstr "已選取多個對話"
 
-#: app/src/ui/conversation.rs:474
+#: app/src/ui/conversation.rs:475
 msgid "Actions and shortcuts apply to all of them. Esc clears the selection."
 msgstr "操作與快速鍵會套用至所有選取的對話。Esc 可清除選取。"
 
-#: app/src/ui/conversation.rs:513
+#: app/src/ui/conversation.rs:514
 msgid "Archive (E or Ctrl+Alt+A)"
 msgstr "封存（E 或 Ctrl+Alt+A）"
 
-#: app/src/ui/conversation.rs:515 app/src/ui/conversation.rs:1037
+#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1038
 msgid "Move to Trash (Delete)"
 msgstr "移至垃圾桶（Delete）"
 
-#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1047
+#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1048
 msgid "Junk (Ctrl+Shift+J)"
 msgstr "垃圾郵件（Ctrl+Shift+J）"
 
-#: app/src/ui/conversation.rs:519
+#: app/src/ui/conversation.rs:520
 msgid "Mark as Unread (Ctrl+Shift+U)"
 msgstr "標示為未讀（Ctrl+Shift+U）"
 
-#: app/src/ui/conversation.rs:524 app/src/ui/conversation.rs:528
-#: app/src/ui/conversation.rs:1748
+#: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:529
+#: app/src/ui/conversation.rs:1749
 msgid "Flag (Ctrl+Shift+L)"
 msgstr "旗標（Ctrl+Shift+L）"
 
-#: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:531
+#: app/src/ui/conversation.rs:526 app/src/ui/conversation.rs:532
 msgid "Choose Flag Color"
 msgstr "選擇旗標顏色"
 
-#: app/src/ui/conversation.rs:532
+#: app/src/ui/conversation.rs:533
 msgid "Flags it in the color you chose last, or takes the flag off"
 msgstr "以上次選擇的顏色加上旗標，或移除旗標"
 
-#: app/src/ui/conversation.rs:536
+#: app/src/ui/conversation.rs:537
 msgid "Reply (Ctrl+R)"
 msgstr "回覆（Ctrl+R）"
 
-#: app/src/ui/conversation.rs:539
+#: app/src/ui/conversation.rs:540
 msgid "Reply All (Ctrl+Shift+R)"
 msgstr "全部回覆（Ctrl+Shift+R）"
 
-#: app/src/ui/conversation.rs:541
+#: app/src/ui/conversation.rs:542
 msgid "Forward (Ctrl+Shift+F)"
 msgstr "轉寄（Ctrl+Shift+F）"
 
-#: app/src/ui/conversation.rs:543 app/src/ui/toolbar/customize.rs:19
+#: app/src/ui/conversation.rs:544 app/src/ui/toolbar/customize.rs:19
 msgid "Edit Draft"
 msgstr "編輯草稿"
 
-#: app/src/ui/conversation.rs:550 app/src/ui/conversation.rs:553
+#: app/src/ui/conversation.rs:551 app/src/ui/conversation.rs:554
 msgid "More Actions"
 msgstr "更多操作"
 
-#: app/src/ui/conversation.rs:564 app/src/ui/queued.rs:56
+#: app/src/ui/conversation.rs:565 app/src/ui/queued.rs:56
 msgid "Send Now"
 msgstr "立即傳送"
 
-#: app/src/ui/conversation.rs:584
+#: app/src/ui/conversation.rs:585
 msgid "Flag or Unflag"
 msgstr "加上或移除旗標"
 
-#: app/src/ui/conversation.rs:586 app/src/ui/toolbar/customize.rs:23
+#: app/src/ui/conversation.rs:587 app/src/ui/toolbar/customize.rs:23
 msgid "Mark Read or Unread"
 msgstr "標示為已讀或未讀"
 
-#: app/src/ui/conversation.rs:594 app/src/ui/window/message_menu.rs:142
+#: app/src/ui/conversation.rs:595 app/src/ui/window/message_menu.rs:156
 msgid "Tags…"
 msgstr "標記…"
 
-#: app/src/ui/conversation.rs:598 app/src/ui/sidebar.rs:1485
+#: app/src/ui/conversation.rs:599 app/src/ui/sidebar.rs:1485
 #: app/src/ui/sidebar.rs:2013 app/src/ui/window/reminders.rs:25
 #: app/src/ui/window/reminders.rs:30
 msgid "Remind Me"
 msgstr "提醒我"
 
-#: app/src/ui/conversation.rs:602
+#: app/src/ui/conversation.rs:603
 msgid "Open in New Window"
 msgstr "在新視窗中開啟"
 
-#: app/src/ui/conversation.rs:614 app/src/ui/conversation.rs:858
+#: app/src/ui/conversation.rs:616 app/src/ui/conversation.rs:860
 msgid "Add Sender to VIPs"
 msgstr "將寄件者加入 VIP"
 
 #. Both sender items leave a rule on the server, so an account
 #. without rules turns them off, and the menu leaves them out.
-#: app/src/ui/conversation.rs:622
+#: app/src/ui/conversation.rs:624
 msgid "Block Sender…"
 msgstr "封鎖寄件者…"
 
-#: app/src/ui/conversation.rs:630 app/src/ui/conversation.rs:878
+#: app/src/ui/conversation.rs:632 app/src/ui/conversation.rs:880
 msgid "Categorize Sender"
 msgstr "將寄件者分類"
 
-#: app/src/ui/conversation.rs:658 app/src/ui/conversation.rs:660
+#: app/src/ui/conversation.rs:660 app/src/ui/conversation.rs:662
 #: app/src/ui/toolbar/customize.rs:26
 msgid "Tags"
 msgstr "標記"
 
-#: app/src/ui/conversation.rs:674 app/src/ui/window/detached.rs:70
+#: app/src/ui/conversation.rs:676 app/src/ui/window/detached.rs:70
 msgid "Conversation"
 msgstr "對話"
 
-#: app/src/ui/conversation.rs:856
+#: app/src/ui/conversation.rs:858
 msgid "Remove Sender from VIPs"
 msgstr "將寄件者從 VIP 移除"
 
-#: app/src/ui/conversation.rs:889 app/src/ui/conversation.rs:1120
+#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1121
 msgid "Unmute"
 msgstr "取消靜音"
 
-#: app/src/ui/conversation.rs:1036
+#: app/src/ui/conversation.rs:1037
 msgid "Delete Forever (Delete)"
 msgstr "永久刪除（Delete）"
 
-#: app/src/ui/conversation.rs:1045
+#: app/src/ui/conversation.rs:1046
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "非垃圾郵件（Ctrl+Shift+J）"
 
-#: app/src/ui/conversation.rs:1053 app/src/ui/window/message_menu.rs:134
+#: app/src/ui/conversation.rs:1054 app/src/ui/window/message_menu.rs:148
 #: app/src/ui/window/press.rs:475
 msgid "Delete Forever"
 msgstr "永久刪除"
 
-#: app/src/ui/conversation.rs:1058
+#: app/src/ui/conversation.rs:1059
 msgid "Not Junk"
 msgstr "非垃圾郵件"
 
-#: app/src/ui/conversation.rs:1112 app/src/ui/window/message_menu.rs:136
+#: app/src/ui/conversation.rs:1113 app/src/ui/window/message_menu.rs:150
 msgid "Mark as Unread"
 msgstr "標示為未讀"
 
-#: app/src/ui/conversation.rs:1115 app/src/ui/window/message_menu.rs:138
+#: app/src/ui/conversation.rs:1116 app/src/ui/window/message_menu.rs:152
 msgid "Unflag"
 msgstr "移除旗標"
 
-#: app/src/ui/conversation.rs:1131
+#: app/src/ui/conversation.rs:1132
 msgid "{count} Conversation Selected"
 msgid_plural "{count} Conversations Selected"
 msgstr[0] "已選取 {count} 個對話"
 
-#: app/src/ui/conversation.rs:1137
+#: app/src/ui/conversation.rs:1138
 msgid "{count} Message Selected"
 msgid_plural "{count} Messages Selected"
 msgstr[0] "已選取 {count} 封郵件"
 
-#: app/src/ui/conversation.rs:1747
+#: app/src/ui/conversation.rs:1748
 msgid "Unflag (Ctrl+Shift+L)"
 msgstr "移除旗標（Ctrl+Shift+L）"
 
-#: app/src/ui/conversation.rs:1760
+#: app/src/ui/conversation.rs:1761
 msgid "Mark as Read (U)"
 msgstr "標示為已讀（U）"
 
-#: app/src/ui/conversation.rs:1761
+#: app/src/ui/conversation.rs:1762
 msgid "Mark as Unread (U)"
 msgstr "標示為未讀（U）"
 
-#: app/src/ui/conversation.rs:2055
+#: app/src/ui/conversation.rs:2056
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color}（Ctrl+Alt+{number}）"
 
-#: app/src/ui/conversation.rs:2072 app/src/ui/window/message_menu.rs:269
+#: app/src/ui/conversation.rs:2073 app/src/ui/window/message_menu.rs:288
 msgid "Clear Flag"
 msgstr "清除旗標"
 
@@ -6731,7 +6738,7 @@ msgid "Off: mail goes to the Trash"
 msgstr "已停用：郵件會移至垃圾桶"
 
 #: app/src/ui/hide_my_email.rs:410 app/src/ui/hide_my_email.rs:497
-#: app/src/ui/window/message_menu.rs:144
+#: app/src/ui/window/message_menu.rs:158
 msgid "Copy Address"
 msgstr "複製地址"
 
@@ -8908,7 +8915,7 @@ msgstr "篩選郵件（已啟用）"
 msgid "Pull to check for mail"
 msgstr "檢查郵件"
 
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
+#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:849
 msgid "Checking for mail"
 msgstr "正在檢查郵件"
 
@@ -9399,7 +9406,7 @@ msgstr "新增智慧信箱…"
 msgid "Customize Mailboxes…"
 msgstr "自訂工具列…"
 
-#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:808
+#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:810
 msgid "Keyboard Shortcuts"
 msgstr "鍵盤快速鍵"
 
@@ -9490,7 +9497,7 @@ msgid "Could not save {file}: {reason}"
 msgstr "無法儲存 {file}：{reason}"
 
 #: app/src/ui/window/attachments.rs:316 app/src/ui/window/export.rs:111
-#: app/src/ui/window/export.rs:153 app/src/ui/window/export.rs:214
+#: app/src/ui/window/export.rs:153 app/src/ui/window/export.rs:270
 msgid "Saved {file}"
 msgstr "已儲存 {file}"
 
@@ -9581,12 +9588,13 @@ msgid "Customize Mailboxes"
 msgstr "顯示信箱"
 
 #: app/src/ui/window/detached.rs:41 app/src/ui/window/export.rs:79
-#: app/src/ui/window/export.rs:136 app/src/ui/window/export.rs:177
+#: app/src/ui/window/export.rs:136 app/src/ui/window/export.rs:196
+#: app/src/ui/window/export.rs:209 app/src/ui/window/export.rs:233
 msgid "Open a conversation first"
 msgstr "請先開啟對話"
 
 #: app/src/ui/window/detached.rs:258 app/src/ui/window/export.rs:82
-#: app/src/ui/window/export.rs:192 app/src/ui/window/organize.rs:94
+#: app/src/ui/window/export.rs:248 app/src/ui/window/organize.rs:94
 #: app/src/ui/window/organize.rs:143 app/src/ui/window/organize.rs:187
 #: app/src/ui/window/organize.rs:226 app/src/ui/window/organize.rs:255
 #: app/src/ui/window/senders.rs:292
@@ -9611,22 +9619,28 @@ msgid "Save Message"
 msgstr "儲存郵件"
 
 #: app/src/ui/window/export.rs:86 app/src/ui/window/export.rs:139
-#: app/src/ui/window/export.rs:196
+#: app/src/ui/window/export.rs:252
 msgid "Export Mail"
 msgstr "匯出郵件"
 
-#: app/src/ui/window/export.rs:100 app/src/ui/window/export.rs:205
+#: app/src/ui/window/export.rs:100 app/src/ui/window/export.rs:261
 msgid "Exporting…"
 msgstr "正在匯出…"
 
 #: app/src/ui/window/export.rs:112 app/src/ui/window/export.rs:154
-#: app/src/ui/window/export.rs:156 app/src/ui/window/export.rs:215
+#: app/src/ui/window/export.rs:156 app/src/ui/window/export.rs:271
 msgid "Could not export the mail: {reason}"
 msgstr "無法匯出郵件：{reason}"
 
 #: app/src/ui/window/export.rs:157
 msgid "the write was interrupted"
 msgstr "寫入已中斷"
+
+#: app/src/ui/window/export.rs:216 app/src/ui/window/message_menu.rs:430
+#, fuzzy
+#| msgid "Copied {address}"
+msgid "Copied {id}"
+msgstr "已複製 {address}"
 
 #: app/src/ui/window/followup.rs:34
 msgid "Review"
@@ -9798,23 +9812,23 @@ msgstr "已以電子郵件回覆 {organizer}"
 msgid "Replied by email"
 msgstr "已以電子郵件回覆"
 
-#: app/src/ui/window/loose.rs:167
+#: app/src/ui/window/loose.rs:168
 msgid "Attached to {subject}"
 msgstr "附加於 {subject}"
 
-#: app/src/ui/window/message_menu.rs:139
+#: app/src/ui/window/message_menu.rs:153
 msgid "Flag Color"
 msgstr "旗標顏色"
 
-#: app/src/ui/window/message_menu.rs:230
+#: app/src/ui/window/message_menu.rs:249
 msgid "Message from {sender}"
 msgstr "{sender} 的郵件"
 
-#: app/src/ui/window/message_menu.rs:231
+#: app/src/ui/window/message_menu.rs:250
 msgid "This Message"
 msgstr "此郵件"
 
-#: app/src/ui/window/message_menu.rs:398
+#: app/src/ui/window/message_menu.rs:417
 msgid "Copied {address}"
 msgstr "已複製 {address}"
 

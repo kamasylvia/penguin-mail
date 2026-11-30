@@ -1692,23 +1692,23 @@ msgstr "Penguin Mail n’a pas pu démarrer"
 msgid "Report a Problem"
 msgstr "Signaler un problème"
 
-#: app/src/notify.rs:61 app/src/ui/conversation.rs:440
-#: app/src/ui/conversation.rs:579 app/src/ui/conversation.rs:1066
+#: app/src/notify.rs:61 app/src/ui/conversation.rs:441
+#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1067
 #: app/src/ui/smart_editor.rs:119 app/src/ui/toolbar/customize.rs:20
-#: app/src/ui/window/message_menu.rs:132 app/src/ui/window/shortcuts.rs:396
+#: app/src/ui/window/message_menu.rs:146 app/src/ui/window/shortcuts.rs:396
 msgid "Archive"
 msgstr "Archiver"
 
-#: app/src/notify.rs:62 app/src/ui/conversation.rs:441
-#: app/src/ui/conversation.rs:1110 app/src/ui/preferences.rs:178
-#: app/src/ui/rules.rs:460 app/src/ui/window/message_menu.rs:135
+#: app/src/notify.rs:62 app/src/ui/conversation.rs:442
+#: app/src/ui/conversation.rs:1111 app/src/ui/preferences.rs:178
+#: app/src/ui/rules.rs:460 app/src/ui/window/message_menu.rs:149
 msgid "Mark as Read"
 msgstr "Marquer comme lu"
 
 #: app/src/notify.rs:63 app/src/ui/calendar/manage.rs:337
 #: app/src/ui/calendar/popover.rs:217 app/src/ui/calendar/popover.rs:219
 #: app/src/ui/calendar/popover.rs:756 app/src/ui/calendar/scope.rs:151
-#: app/src/ui/conversation.rs:565 app/src/ui/hide_my_email.rs:574
+#: app/src/ui/conversation.rs:566 app/src/ui/hide_my_email.rs:574
 #: app/src/ui/hide_my_email.rs:604 app/src/ui/queued.rs:58
 #: app/src/ui/templates.rs:150 app/src/ui/window/arrange.rs:129
 #: app/src/ui/window/organize.rs:217
@@ -1716,8 +1716,8 @@ msgid "Delete"
 msgstr "Supprimer"
 
 #: app/src/notify.rs:64 app/src/ui/conversation.rs:257
-#: app/src/ui/conversation.rs:573 app/src/ui/toolbar/customize.rs:16
-#: app/src/ui/window/message_menu.rs:129 app/src/ui/window/shortcuts.rs:475
+#: app/src/ui/conversation.rs:574 app/src/ui/toolbar/customize.rs:16
+#: app/src/ui/window/message_menu.rs:143 app/src/ui/window/shortcuts.rs:475
 msgid "Reply"
 msgstr "Répondre"
 
@@ -3264,7 +3264,7 @@ msgid "This message could not be displayed"
 msgstr "Ce message n’a pas pu être affiché"
 
 #: app/src/render.rs:421 app/src/ui/conversation.rs:263
-#: app/src/ui/conversation.rs:510 app/src/ui/conversation.rs:606
+#: app/src/ui/conversation.rs:511 app/src/ui/conversation.rs:607
 #: app/src/ui/toolbar/customize.rs:28
 msgid "View Source"
 msgstr "Afficher la source"
@@ -4669,8 +4669,8 @@ msgstr "Nouvelles et existantes"
 
 #: app/src/ui/calendar/editor.rs:634 app/src/ui/composer/mod.rs:592
 #: app/src/ui/eml_file.rs:67 app/src/ui/vacation.rs:289
-#: app/src/ui/vacation.rs:317 app/src/ui/window/loose.rs:76
-#: app/src/ui/window/loose.rs:158
+#: app/src/ui/vacation.rs:317 app/src/ui/window/loose.rs:77
+#: app/src/ui/window/loose.rs:159
 msgid "Message"
 msgstr "Message"
 
@@ -5255,7 +5255,7 @@ msgstr ""
 "Il quitte votre liste d’agendas dans Google Agenda sur tous les appareils. "
 "Vous pourrez vous y réabonner plus tard."
 
-#: app/src/ui/calendar/manage.rs:377 app/src/ui/conversation.rs:429
+#: app/src/ui/calendar/manage.rs:377 app/src/ui/conversation.rs:430
 #: app/src/ui/unsubscribe.rs:143
 msgid "Unsubscribe"
 msgstr "Se désabonner"
@@ -5810,7 +5810,7 @@ msgstr "Renommer…"
 msgid "Delete…"
 msgstr "Supprimer…"
 
-#: app/src/ui/calendar/sidebar.rs:1519 app/src/ui/conversation.rs:615
+#: app/src/ui/calendar/sidebar.rs:1519 app/src/ui/conversation.rs:617
 msgid "Unsubscribe…"
 msgstr "Se désabonner…"
 
@@ -6059,7 +6059,7 @@ msgstr "Chiffrer"
 msgid "Request Read Receipt"
 msgstr "Demander un accusé de lecture"
 
-#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1707
+#: app/src/ui/composer/mod.rs:381 app/src/ui/conversation.rs:1708
 msgid "Choose a Time…"
 msgstr "Choisir une heure…"
 
@@ -6506,7 +6506,7 @@ msgstr "Utiliser {host} pour {account}"
 msgid "Find Again"
 msgstr "Rechercher à nouveau"
 
-#: app/src/ui/contacts_prefs.rs:175 app/src/ui/conversation.rs:563
+#: app/src/ui/contacts_prefs.rs:175 app/src/ui/conversation.rs:564
 #: app/src/ui/queued.rs:60 app/src/ui/sidebar.rs:2121
 msgid "Edit…"
 msgstr "Modifier…"
@@ -6570,244 +6570,251 @@ msgstr "Ajouter {account} aux Comptes en ligne GNOME"
 msgid "Not allowed when you signed in"
 msgstr "Non autorisé lors de votre connexion"
 
-#: app/src/ui/conversation.rs:258 app/src/ui/conversation.rs:574
-#: app/src/ui/toolbar/customize.rs:17 app/src/ui/window/message_menu.rs:130
+#: app/src/ui/conversation.rs:258 app/src/ui/conversation.rs:575
+#: app/src/ui/toolbar/customize.rs:17 app/src/ui/window/message_menu.rs:144
 msgid "Reply All"
 msgstr "Répondre à tous"
 
-#: app/src/ui/conversation.rs:259 app/src/ui/conversation.rs:575
-#: app/src/ui/toolbar/customize.rs:18 app/src/ui/window/message_menu.rs:131
+#: app/src/ui/conversation.rs:259 app/src/ui/conversation.rs:576
+#: app/src/ui/toolbar/customize.rs:18 app/src/ui/window/message_menu.rs:145
 #: app/src/ui/window/shortcuts.rs:488
 msgid "Forward"
 msgstr "Transférer"
 
-#: app/src/ui/conversation.rs:262 app/src/ui/conversation.rs:509
-#: app/src/ui/conversation.rs:605 app/src/ui/toolbar/customize.rs:27
+#: app/src/ui/conversation.rs:262 app/src/ui/conversation.rs:510
+#: app/src/ui/conversation.rs:606 app/src/ui/toolbar/customize.rs:27
 msgid "Print…"
 msgstr "Imprimer…"
 
-#: app/src/ui/conversation.rs:264 app/src/ui/conversation.rs:607
-#: app/src/ui/window/message_menu.rs:143
+#: app/src/ui/conversation.rs:264 app/src/ui/conversation.rs:608
+#: app/src/ui/window/message_menu.rs:157
 msgid "Export…"
 msgstr "Exporter…"
 
-#: app/src/ui/conversation.rs:267 app/src/ui/conversation.rs:610
+#: app/src/ui/conversation.rs:265 app/src/ui/conversation.rs:609
+#: app/src/ui/window/message_menu.rs:159
+#, fuzzy
+#| msgid "No Mail"
+msgid "Copy Mail ID"
+msgstr "Aucun courrier"
+
+#: app/src/ui/conversation.rs:268 app/src/ui/conversation.rs:612
 #: app/src/ui/window.rs:3600
 msgid "Customize Toolbar…"
 msgstr "Personnaliser la barre d'outils…"
 
-#: app/src/ui/conversation.rs:272 app/src/ui/conversation.rs:617
+#: app/src/ui/conversation.rs:273 app/src/ui/conversation.rs:619
 msgid "Always Load Images…"
 msgstr "Toujours charger les images…"
 
-#: app/src/ui/conversation.rs:417
+#: app/src/ui/conversation.rs:418
 msgid "No Conversation Selected"
 msgstr "Aucune conversation sélectionnée"
 
-#: app/src/ui/conversation.rs:423
+#: app/src/ui/conversation.rs:424
 msgid "Remote images are hidden to protect your privacy"
 msgstr "Les images distantes sont masquées pour protéger votre vie privée"
 
-#: app/src/ui/conversation.rs:424 app/src/ui/window/images.rs:88
+#: app/src/ui/conversation.rs:425 app/src/ui/window/images.rs:88
 msgid "Load Images"
 msgstr "Charger les images"
 
-#: app/src/ui/conversation.rs:428
+#: app/src/ui/conversation.rs:429
 msgid "This message is from a mailing list"
 msgstr "Ce message provient d’une liste de diffusion"
 
-#: app/src/ui/conversation.rs:442 app/src/ui/conversation.rs:1117
-#: app/src/ui/toolbar/customize.rs:24 app/src/ui/window/message_menu.rs:137
+#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:1118
+#: app/src/ui/toolbar/customize.rs:24 app/src/ui/window/message_menu.rs:151
 msgid "Flag"
 msgstr "Drapeau"
 
-#: app/src/ui/conversation.rs:443 app/src/ui/conversation.rs:589
-#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1122
+#: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:590
+#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1123
 msgid "Mute"
 msgstr "Sourdine"
 
-#: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:581
-#: app/src/ui/conversation.rs:1059 app/src/ui/smart_editor.rs:120
+#: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:582
+#: app/src/ui/conversation.rs:1060 app/src/ui/smart_editor.rs:120
 #: app/src/ui/toolbar/customize.rs:22 app/src/ui/window/shortcuts.rs:415
 msgid "Junk"
 msgstr "Indésirable"
 
-#: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:580
-#: app/src/ui/conversation.rs:1054 app/src/ui/toolbar/customize.rs:21
-#: app/src/ui/window/message_menu.rs:133 app/src/ui/window/smart_trash.rs:82
+#: app/src/ui/conversation.rs:446 app/src/ui/conversation.rs:581
+#: app/src/ui/conversation.rs:1055 app/src/ui/toolbar/customize.rs:21
+#: app/src/ui/window/message_menu.rs:147 app/src/ui/window/smart_trash.rs:82
 msgid "Move to Trash"
 msgstr "Mettre à la corbeille"
 
-#: app/src/ui/conversation.rs:472
+#: app/src/ui/conversation.rs:473
 msgid "Several Conversations Selected"
 msgstr "Plusieurs conversations sélectionnées"
 
-#: app/src/ui/conversation.rs:474
+#: app/src/ui/conversation.rs:475
 msgid "Actions and shortcuts apply to all of them. Esc clears the selection."
 msgstr ""
 "Les actions et les raccourcis s’appliquent à toutes. Échap efface la "
 "sélection."
 
-#: app/src/ui/conversation.rs:513
+#: app/src/ui/conversation.rs:514
 msgid "Archive (E or Ctrl+Alt+A)"
 msgstr "Archiver (E ou Ctrl+Alt+A)"
 
-#: app/src/ui/conversation.rs:515 app/src/ui/conversation.rs:1037
+#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1038
 msgid "Move to Trash (Delete)"
 msgstr "Mettre à la corbeille (Suppr)"
 
-#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1047
+#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1048
 msgid "Junk (Ctrl+Shift+J)"
 msgstr "Indésirable (Ctrl+Maj+J)"
 
-#: app/src/ui/conversation.rs:519
+#: app/src/ui/conversation.rs:520
 msgid "Mark as Unread (Ctrl+Shift+U)"
 msgstr "Marquer comme non lu (Ctrl+Maj+U)"
 
-#: app/src/ui/conversation.rs:524 app/src/ui/conversation.rs:528
-#: app/src/ui/conversation.rs:1748
+#: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:529
+#: app/src/ui/conversation.rs:1749
 msgid "Flag (Ctrl+Shift+L)"
 msgstr "Drapeau (Ctrl+Maj+L)"
 
-#: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:531
+#: app/src/ui/conversation.rs:526 app/src/ui/conversation.rs:532
 msgid "Choose Flag Color"
 msgstr "Choisir la couleur du drapeau"
 
-#: app/src/ui/conversation.rs:532
+#: app/src/ui/conversation.rs:533
 msgid "Flags it in the color you chose last, or takes the flag off"
 msgstr "Ajoute un drapeau de la dernière couleur choisie, ou retire le drapeau"
 
-#: app/src/ui/conversation.rs:536
+#: app/src/ui/conversation.rs:537
 msgid "Reply (Ctrl+R)"
 msgstr "Répondre (Ctrl+R)"
 
-#: app/src/ui/conversation.rs:539
+#: app/src/ui/conversation.rs:540
 msgid "Reply All (Ctrl+Shift+R)"
 msgstr "Répondre à tous (Ctrl+Maj+R)"
 
-#: app/src/ui/conversation.rs:541
+#: app/src/ui/conversation.rs:542
 msgid "Forward (Ctrl+Shift+F)"
 msgstr "Transférer (Ctrl+Maj+F)"
 
-#: app/src/ui/conversation.rs:543 app/src/ui/toolbar/customize.rs:19
+#: app/src/ui/conversation.rs:544 app/src/ui/toolbar/customize.rs:19
 msgid "Edit Draft"
 msgstr "Modifier le brouillon"
 
-#: app/src/ui/conversation.rs:550 app/src/ui/conversation.rs:553
+#: app/src/ui/conversation.rs:551 app/src/ui/conversation.rs:554
 msgid "More Actions"
 msgstr "Plus d’actions"
 
-#: app/src/ui/conversation.rs:564 app/src/ui/queued.rs:56
+#: app/src/ui/conversation.rs:565 app/src/ui/queued.rs:56
 msgid "Send Now"
 msgstr "Envoyer maintenant"
 
-#: app/src/ui/conversation.rs:584
+#: app/src/ui/conversation.rs:585
 msgid "Flag or Unflag"
 msgstr "Ajouter ou retirer le drapeau"
 
-#: app/src/ui/conversation.rs:586 app/src/ui/toolbar/customize.rs:23
+#: app/src/ui/conversation.rs:587 app/src/ui/toolbar/customize.rs:23
 msgid "Mark Read or Unread"
 msgstr "Marquer comme lu ou non lu"
 
-#: app/src/ui/conversation.rs:594 app/src/ui/window/message_menu.rs:142
+#: app/src/ui/conversation.rs:595 app/src/ui/window/message_menu.rs:156
 msgid "Tags…"
 msgstr "Mots-clés…"
 
-#: app/src/ui/conversation.rs:598 app/src/ui/sidebar.rs:1485
+#: app/src/ui/conversation.rs:599 app/src/ui/sidebar.rs:1485
 #: app/src/ui/sidebar.rs:2013 app/src/ui/window/reminders.rs:25
 #: app/src/ui/window/reminders.rs:30
 msgid "Remind Me"
 msgstr "Me le rappeler"
 
-#: app/src/ui/conversation.rs:602
+#: app/src/ui/conversation.rs:603
 msgid "Open in New Window"
 msgstr "Ouvrir dans une nouvelle fenêtre"
 
-#: app/src/ui/conversation.rs:614 app/src/ui/conversation.rs:858
+#: app/src/ui/conversation.rs:616 app/src/ui/conversation.rs:860
 msgid "Add Sender to VIPs"
 msgstr "Ajouter l’expéditeur aux VIP"
 
 #. Both sender items leave a rule on the server, so an account
 #. without rules turns them off, and the menu leaves them out.
-#: app/src/ui/conversation.rs:622
+#: app/src/ui/conversation.rs:624
 msgid "Block Sender…"
 msgstr "Bloquer l’expéditeur…"
 
-#: app/src/ui/conversation.rs:630 app/src/ui/conversation.rs:878
+#: app/src/ui/conversation.rs:632 app/src/ui/conversation.rs:880
 msgid "Categorize Sender"
 msgstr "Classer l’expéditeur"
 
-#: app/src/ui/conversation.rs:658 app/src/ui/conversation.rs:660
+#: app/src/ui/conversation.rs:660 app/src/ui/conversation.rs:662
 #: app/src/ui/toolbar/customize.rs:26
 msgid "Tags"
 msgstr "Mots-clés"
 
-#: app/src/ui/conversation.rs:674 app/src/ui/window/detached.rs:70
+#: app/src/ui/conversation.rs:676 app/src/ui/window/detached.rs:70
 msgid "Conversation"
 msgstr "Conversation"
 
-#: app/src/ui/conversation.rs:856
+#: app/src/ui/conversation.rs:858
 msgid "Remove Sender from VIPs"
 msgstr "Retirer l’expéditeur des VIP"
 
-#: app/src/ui/conversation.rs:889 app/src/ui/conversation.rs:1120
+#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1121
 msgid "Unmute"
 msgstr "Retirer la sourdine"
 
-#: app/src/ui/conversation.rs:1036
+#: app/src/ui/conversation.rs:1037
 msgid "Delete Forever (Delete)"
 msgstr "Supprimer définitivement (Suppr)"
 
-#: app/src/ui/conversation.rs:1045
+#: app/src/ui/conversation.rs:1046
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "Non indésirable (Ctrl+Maj+J)"
 
-#: app/src/ui/conversation.rs:1053 app/src/ui/window/message_menu.rs:134
+#: app/src/ui/conversation.rs:1054 app/src/ui/window/message_menu.rs:148
 #: app/src/ui/window/press.rs:475
 msgid "Delete Forever"
 msgstr "Supprimer définitivement"
 
-#: app/src/ui/conversation.rs:1058
+#: app/src/ui/conversation.rs:1059
 msgid "Not Junk"
 msgstr "Non indésirable"
 
-#: app/src/ui/conversation.rs:1112 app/src/ui/window/message_menu.rs:136
+#: app/src/ui/conversation.rs:1113 app/src/ui/window/message_menu.rs:150
 msgid "Mark as Unread"
 msgstr "Marquer comme non lu"
 
-#: app/src/ui/conversation.rs:1115 app/src/ui/window/message_menu.rs:138
+#: app/src/ui/conversation.rs:1116 app/src/ui/window/message_menu.rs:152
 msgid "Unflag"
 msgstr "Retirer le drapeau"
 
-#: app/src/ui/conversation.rs:1131
+#: app/src/ui/conversation.rs:1132
 msgid "{count} Conversation Selected"
 msgid_plural "{count} Conversations Selected"
 msgstr[0] "{count} conversation sélectionnée"
 msgstr[1] "{count} conversations sélectionnées"
 
-#: app/src/ui/conversation.rs:1137
+#: app/src/ui/conversation.rs:1138
 msgid "{count} Message Selected"
 msgid_plural "{count} Messages Selected"
 msgstr[0] "{count} message sélectionné"
 msgstr[1] "{count} messages sélectionnés"
 
-#: app/src/ui/conversation.rs:1747
+#: app/src/ui/conversation.rs:1748
 msgid "Unflag (Ctrl+Shift+L)"
 msgstr "Retirer le drapeau (Ctrl+Maj+L)"
 
-#: app/src/ui/conversation.rs:1760
+#: app/src/ui/conversation.rs:1761
 msgid "Mark as Read (U)"
 msgstr "Marquer comme lu (U)"
 
-#: app/src/ui/conversation.rs:1761
+#: app/src/ui/conversation.rs:1762
 msgid "Mark as Unread (U)"
 msgstr "Marquer comme non lu (U)"
 
-#: app/src/ui/conversation.rs:2055
+#: app/src/ui/conversation.rs:2056
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color} (Ctrl+Alt+{number})"
 
-#: app/src/ui/conversation.rs:2072 app/src/ui/window/message_menu.rs:269
+#: app/src/ui/conversation.rs:2073 app/src/ui/window/message_menu.rs:288
 msgid "Clear Flag"
 msgstr "Retirer le drapeau"
 
@@ -7100,7 +7107,7 @@ msgid "Off: mail goes to the Trash"
 msgstr "Désactivée : le courrier va à la corbeille"
 
 #: app/src/ui/hide_my_email.rs:410 app/src/ui/hide_my_email.rs:497
-#: app/src/ui/window/message_menu.rs:144
+#: app/src/ui/window/message_menu.rs:158
 msgid "Copy Address"
 msgstr "Copier l’adresse"
 
@@ -9380,7 +9387,7 @@ msgstr "Filtrer les messages (actif)"
 msgid "Pull to check for mail"
 msgstr "Relever le courrier"
 
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
+#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:849
 msgid "Checking for mail"
 msgstr "Relève du courrier"
 
@@ -9904,7 +9911,7 @@ msgstr "Nouvelle boîte intelligente…"
 msgid "Customize Mailboxes…"
 msgstr "Personnaliser la barre d'outils…"
 
-#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:808
+#: app/src/ui/window.rs:3608 app/src/ui/window/shortcuts.rs:810
 msgid "Keyboard Shortcuts"
 msgstr "Raccourcis clavier"
 
@@ -10002,7 +10009,7 @@ msgid "Could not save {file}: {reason}"
 msgstr "Impossible d’enregistrer {file} : {reason}"
 
 #: app/src/ui/window/attachments.rs:316 app/src/ui/window/export.rs:111
-#: app/src/ui/window/export.rs:153 app/src/ui/window/export.rs:214
+#: app/src/ui/window/export.rs:153 app/src/ui/window/export.rs:270
 msgid "Saved {file}"
 msgstr "{file} enregistré"
 
@@ -10096,12 +10103,13 @@ msgid "Customize Mailboxes"
 msgstr "Afficher les boîtes aux lettres"
 
 #: app/src/ui/window/detached.rs:41 app/src/ui/window/export.rs:79
-#: app/src/ui/window/export.rs:136 app/src/ui/window/export.rs:177
+#: app/src/ui/window/export.rs:136 app/src/ui/window/export.rs:196
+#: app/src/ui/window/export.rs:209 app/src/ui/window/export.rs:233
 msgid "Open a conversation first"
 msgstr "Ouvrez d’abord une conversation"
 
 #: app/src/ui/window/detached.rs:258 app/src/ui/window/export.rs:82
-#: app/src/ui/window/export.rs:192 app/src/ui/window/organize.rs:94
+#: app/src/ui/window/export.rs:248 app/src/ui/window/organize.rs:94
 #: app/src/ui/window/organize.rs:143 app/src/ui/window/organize.rs:187
 #: app/src/ui/window/organize.rs:226 app/src/ui/window/organize.rs:255
 #: app/src/ui/window/senders.rs:292
@@ -10126,22 +10134,28 @@ msgid "Save Message"
 msgstr "Enregistrer le message"
 
 #: app/src/ui/window/export.rs:86 app/src/ui/window/export.rs:139
-#: app/src/ui/window/export.rs:196
+#: app/src/ui/window/export.rs:252
 msgid "Export Mail"
 msgstr "Exporter le courrier"
 
-#: app/src/ui/window/export.rs:100 app/src/ui/window/export.rs:205
+#: app/src/ui/window/export.rs:100 app/src/ui/window/export.rs:261
 msgid "Exporting…"
 msgstr "Exportation…"
 
 #: app/src/ui/window/export.rs:112 app/src/ui/window/export.rs:154
-#: app/src/ui/window/export.rs:156 app/src/ui/window/export.rs:215
+#: app/src/ui/window/export.rs:156 app/src/ui/window/export.rs:271
 msgid "Could not export the mail: {reason}"
 msgstr "Impossible d’exporter le courrier : {reason}"
 
 #: app/src/ui/window/export.rs:157
 msgid "the write was interrupted"
 msgstr "l’écriture a été interrompue"
+
+#: app/src/ui/window/export.rs:216 app/src/ui/window/message_menu.rs:430
+#, fuzzy
+#| msgid "Copied {address}"
+msgid "Copied {id}"
+msgstr "{address} copiée"
 
 #: app/src/ui/window/followup.rs:34
 msgid "Review"
@@ -10322,23 +10336,23 @@ msgstr "Répondu par courriel à {organizer}"
 msgid "Replied by email"
 msgstr "Répondu par courriel"
 
-#: app/src/ui/window/loose.rs:167
+#: app/src/ui/window/loose.rs:168
 msgid "Attached to {subject}"
 msgstr "Joint à {subject}"
 
-#: app/src/ui/window/message_menu.rs:139
+#: app/src/ui/window/message_menu.rs:153
 msgid "Flag Color"
 msgstr "Couleur du drapeau"
 
-#: app/src/ui/window/message_menu.rs:230
+#: app/src/ui/window/message_menu.rs:249
 msgid "Message from {sender}"
 msgstr "Message de {sender}"
 
-#: app/src/ui/window/message_menu.rs:231
+#: app/src/ui/window/message_menu.rs:250
 msgid "This Message"
 msgstr "Ce message"
 
-#: app/src/ui/window/message_menu.rs:398
+#: app/src/ui/window/message_menu.rs:417
 msgid "Copied {address}"
 msgstr "{address} copiée"
 

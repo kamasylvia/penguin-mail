@@ -908,6 +908,7 @@ pub(super) static VIEW_ACTIONS: &[(&str, ViewRun)] = &[
     ("view-source", |win, view| win.view_source(view)),
     ("export", |win, view| win.export(view)),
     ("unsubscribe", |win, view| win.unsubscribe(Rc::clone(view))),
+    ("copy-mail-id", |win, view| win.copy_mail_id_of(view)),
     ("block-sender", |win, view| {
         win.block_sender(Rc::clone(view))
     }),
@@ -951,6 +952,9 @@ pub(super) static MESSAGE_ACTIONS: &[(&str, MessageRun)] = &[
     }),
     ("message-copy-address", |win, view, id| {
         win.copy_sender_address(view, id)
+    }),
+    ("message-copy-mail-id", |win, view, id| {
+        win.copy_mail_id(view, id)
     }),
 ];
 

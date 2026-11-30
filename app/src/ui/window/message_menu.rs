@@ -95,6 +95,19 @@ pub(super) fn target_of(open: &OpenThread, message_id: &str) -> Option<Target> {
     })
 }
 
+/// The string copying `message_id` of `open` leaves behind: its mail id, or
+/// its Message-ID when the thread holds no stored mail, as a queued or a
+/// loose one does not. `None` when the thread has moved on since the menu
+/// opened, or when even the Message-ID is missing.
+pub(super) fn copyable_id(open: &OpenThread, message_id: &str) -> Option<String> {
+    if open.queued.is_some() || open.is_loose() {
+        let meta = open.messages.iter().find(|m| m.id == message_id)?;
+        return meta.rfc822_msgid.clone();
+    }
+    target_of(open, message_id)
+        .map(|target| mailrs_mcp::MailId::new(target.account_id, message_id).to_string())
+}
+
 /// One entry of a message's menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Item {
@@ -118,6 +131,7 @@ pub(super) enum Item {
     Tags,
     Export,
     CopyAddress,
+    CopyMailId,
 }
 
 impl Item {
@@ -142,6 +156,7 @@ impl Item {
             Item::Tags => gettext("Tags…"),
             Item::Export => gettext("Export…"),
             Item::CopyAddress => gettext("Copy Address"),
+            Item::CopyMailId => gettext("Copy Mail ID"),
         }
     }
 
@@ -163,6 +178,7 @@ impl Item {
             Item::Tags => "win.message-tag",
             Item::Export => "win.message-export",
             Item::CopyAddress => "win.message-copy-address",
+            Item::CopyMailId => "win.message-copy-mail-id",
         })
     }
 }
@@ -183,6 +199,8 @@ pub(super) fn groups(message: &Message, mailbox: &Mailbox, offers: Offers) -> Ve
         groups.push(out);
         return groups;
     }
+    // Copy Mail ID sits with the other copies rather than in `out`: a loose
+    // message has no stored id, so it must not offer one.
     let mut filing = vec![Item::Archive];
     filing.extend(delete_item(mailbox, offers.delete_forever));
     filing.push(match message.unread {
@@ -205,6 +223,7 @@ pub(super) fn groups(message: &Message, mailbox: &Mailbox, offers: Offers) -> Ve
         marks.push(Item::Tags);
     }
     groups.push(marks);
+    out.push(Item::CopyMailId);
     groups.push(out);
     groups
 }
@@ -400,6 +419,17 @@ impl MainWindow {
         ));
     }
 
+    /// Puts one message's mail id on the clipboard: the canonical name the
+    /// MCP tools take back. A message that somehow has none, which a queued
+    /// thread always is, leaves the Message-ID instead.
+    pub(super) fn copy_mail_id(self: &Rc<Self>, view: &Rc<ConversationView>, message_id: &str) {
+        let Some(id) = view.find(|open| copyable_id(open, message_id)) else {
+            return;
+        };
+        view.page.clipboard().set_text(&id);
+        self.toast(&fill(&gettext("Copied {id}"), &[("id", &id)]));
+    }
+
     /// What an action on one message of `view` applies to.
     fn message_target(&self, view: &ConversationView, message_id: &str) -> Option<Target> {
         view.find(|open| target_of(open, message_id))
@@ -585,6 +615,7 @@ mod tests {
                 Item::Label,
                 Item::Export,
                 Item::CopyAddress,
+                Item::CopyMailId,
             ]
         );
     }
@@ -710,5 +741,55 @@ mod tests {
                 }
             }
         }
+    }
+    #[test]
+    fn copying_a_message_leaves_its_mail_id() {
+        let thread = open(vec![meta("INBOX/9/42", &[gmail::INBOX])]);
+        let id = copyable_id(&thread, "INBOX/9/42").expect("the mail id");
+        assert_eq!(id, "1/INBOX/9/42");
+        let back = id
+            .parse::<mailrs_mcp::MailId>()
+            .expect("the id parses back");
+        assert_eq!(back.account_id, ACCOUNT);
+        assert_eq!(back.message_id, "INBOX/9/42");
+        assert_eq!(copyable_id(&thread, "missing"), None);
+    }
+
+    #[test]
+    fn copying_a_queued_message_leaves_its_message_id() {
+        let mut with_id = meta("queued-7", &[]);
+        with_id.rfc822_msgid = Some("<q7@example.com>".to_string());
+        let mut thread = open(vec![with_id]);
+        thread.queued = Some(crate::open_thread::Unsent {
+            line: "Sends in a minute".to_string(),
+            stuck: false,
+        });
+        assert_eq!(
+            copyable_id(&thread, "queued-7").as_deref(),
+            Some("<q7@example.com>")
+        );
+        let mut thread = open(vec![meta("queued-8", &[])]);
+        thread.queued = Some(crate::open_thread::Unsent {
+            line: "Sends in a minute".to_string(),
+            stuck: false,
+        });
+        assert_eq!(copyable_id(&thread, "queued-8"), None);
+    }
+
+    #[test]
+    fn copying_a_loose_message_leaves_its_message_id() {
+        let mut with_id = meta("loose-1", &[]);
+        with_id.rfc822_msgid = Some("<kites@example.com>".to_string());
+        let mut thread = open(vec![with_id]);
+        thread.loose = Some(crate::open_thread::Loose {
+            raw: std::sync::Arc::new(Vec::new()),
+            account_id: ACCOUNT,
+            has_account: true,
+            origin: crate::open_thread::Origin::File("kites.eml".into()),
+        });
+        assert_eq!(
+            copyable_id(&thread, "loose-1").as_deref(),
+            Some("<kites@example.com>")
+        );
     }
 }
