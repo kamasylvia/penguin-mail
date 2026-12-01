@@ -3,19 +3,24 @@
 //! the UI thread; a late answer for a mailbox no longer on screen is
 //! dropped. One feed task relists while the window is open.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use gpui_kit::component::button::*;
 use gpui_kit::component::label::Label;
+#[cfg(not(target_os = "macos"))]
+use gpui_kit::component::text::TextView;
 use gpui_kit::*;
 use gpui_kit::component::StyledExt;
+#[cfg(target_os = "macos")]
+use gpui_webview::WebView;
 
 use mailrs_domain::translate::gettext;
 use mailrs_domain::{Account, mail_accounts};
 use mailrs_sync::mailbox::Standard;
 use mailrs_sync::{Listing, Mailbox, Scope, View, now_millis};
 
-use super::bridge::Bridge;
+use super::bridge::{Bridge, ReaderBody};
 
 /// Mail, message list, and reader over one [`Bridge`].
 pub struct MailShell {
@@ -26,7 +31,12 @@ pub struct MailShell {
     selected_mailbox: usize,
     listing: Listing,
     selected_thread: Option<usize>,
-    body_text: String,
+    bodies: Vec<ReaderBody>,
+    /// Reader web views by message index, macOS only. Built lazily in
+    /// `render`, which alone holds both the window and the app context;
+    /// cleared whenever another thread's bodies arrive.
+    #[cfg(target_os = "macos")]
+    views: HashMap<usize, Entity<WebView>>,
     error: Option<String>,
     /// Counts listing loads, so a late answer does not clobber a newer
     /// mailbox's rows.
@@ -52,7 +62,9 @@ impl MailShell {
             selected_mailbox: 0,
             listing: Listing::default(),
             selected_thread: None,
-            body_text: String::new(),
+            bodies: Vec::new(),
+            #[cfg(target_os = "macos")]
+            views: HashMap::new(),
             error: None,
             ticket: 0,
             loading: false,
@@ -162,8 +174,9 @@ impl MailShell {
     fn load_listing(&mut self, cx: &mut Context<Self>) {
         let Some(mailbox) = self.mailboxes.get(self.selected_mailbox).cloned() else {
             self.listing = Listing::default();
-            self.selected_thread = None;
-            self.body_text.clear();
+            self.bodies.clear();
+            #[cfg(target_os = "macos")]
+            self.views.clear();
             return;
         };
         self.loading = true;
@@ -181,8 +194,9 @@ impl MailShell {
                     match listing {
                         Ok(listing) => {
                             this.listing = listing;
-                            this.selected_thread = None;
-                            this.body_text.clear();
+                            this.bodies.clear();
+                            #[cfg(target_os = "macos")]
+                            this.views.clear();
                             if !this.listing.rows.is_empty() {
                                 this.select_thread(0, cx);
                             } else {
@@ -211,12 +225,14 @@ impl MailShell {
         let (account_id, thread_id) = (row.account_id, row.id.clone());
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let text = bridge.thread_reader(account_id, &thread_id).await;
+            let bodies = bridge.thread_bodies(account_id, &thread_id).await;
             let _ = this.update(cx, |this, cx| {
-                match text {
-                    Ok(text) => {
+                match bodies {
+                    Ok(bodies) => {
                         this.selected_thread = Some(index);
-                        this.body_text = text;
+                        #[cfg(target_os = "macos")]
+                        this.views.clear();
+                        this.bodies = bodies;
                     }
                     Err(err) => {
                         this.error = Some(err.to_string());
@@ -254,11 +270,81 @@ impl MailShell {
         })
         .detach();
     }
+}
 
+#[cfg(not(target_os = "macos"))]
+/// The link preview bubble for the reader spike.
+struct LinkTip(SharedString);
+
+#[cfg(not(target_os = "macos"))]
+impl Render for LinkTip {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        Label::new(self.0.clone())
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+/// Blocks every reader image for the spike, so remote pictures load
+/// nowhere while the resolver shape is proven.
+fn spike_block_images(uri: &SharedUri) -> ImageSource {
+    let uri = uri.to_string();
+    ImageSource::Custom(Arc::new(move |_, _| {
+        Some(Err(ImageCacheError::Other(Arc::new(anyhow::anyhow!(
+            "blocked in spike: {uri}"
+        )))))
+    }))
+}
+#[cfg(target_os = "macos")]
+/// Rewrites remote pictures to `about:blank` for the reader spike, so
+/// nothing loads off the computer. The read cleaner takes this over.
+fn spike_gate_remote_images(html: &str) -> String {
+    let mut gated = html.to_string();
+    for quote in ['"', '\''] {
+        let needle = format!("src={quote}http");
+        let mut start = 0;
+        while let Some(found) = gated[start..].find(&needle) {
+            let url = start + found + 5;
+            let end = gated[url..].find(quote).map_or(gated.len(), |i| url + i);
+            eprintln!("spike: gated {}", &gated[url..end]);
+            gated.replace_range(url..end, "about:blank");
+            start = url + "about:blank".len();
+        }
+    }
+    gated
 }
 
 impl Render for MailShell {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // macOS builds each message's web view once, here, where both the
+        // window and the app context are at hand.
+        #[cfg(target_os = "macos")]
+        for (index, html) in self
+            .bodies
+            .iter()
+            .enumerate()
+            .filter_map(|(index, body)| body.html.clone().map(|html| (index, html)))
+        {
+            self.views.entry(index).or_insert_with(|| {
+                let gated = spike_gate_remote_images(&html);
+                let builder = wry::WebViewBuilder::new()
+                    .with_html(gated)
+                    .with_custom_protocol("cid".to_string(), |_, request| {
+                        eprintln!("spike: cid {}", request.uri());
+                        wry::http::Response::builder()
+                            .status(404)
+                            .body(std::borrow::Cow::Owned(Vec::new()))
+                            .unwrap()
+                    })
+                    .with_navigation_handler(|url| {
+                        eprintln!("spike: nav {url}");
+                        url.starts_with("about:")
+                    });
+                cx.new(|cx| {
+                    gpui_webview::WebView::build(builder, _window, cx)
+                        .expect("the reader web view builds")
+                })
+            });
+        }
         let mut mailbox_pane = div()
             .v_flex()
             .w(px(220.))
@@ -331,15 +417,47 @@ impl Render for MailShell {
             reader_pane =
                 reader_pane.child(Label::new(error.as_str()).id("reader-error"));
         }
-        if self.body_text.is_empty() {
+        if self.bodies.is_empty() {
             let empty = match self.selected_thread {
                 Some(_) => gettext("No Preview"),
                 None => gettext("No thread selected"),
             };
             reader_pane = reader_pane.child(Label::new(empty).id("reader-empty"));
         } else {
-            reader_pane =
-                reader_pane.child(Label::new(self.body_text.as_str()).id("reader-body"));
+            let from_label = gettext("From");
+            let subject_label = gettext("Subject");
+            for (index, body) in self.bodies.iter().enumerate() {
+                reader_pane = reader_pane
+                    .child(
+                        Label::new(format!("{}: {}", from_label, body.from))
+                            .id(format!("reader-from-{index}")),
+                    )
+                    .child(
+                        Label::new(format!("{}: {}", subject_label, body.subject))
+                            .id(format!("reader-subject-{index}")),
+                    );
+                match &body.html {
+                    #[cfg(target_os = "macos")]
+                    Some(_) => {
+                        let view = self.views.get(&index).expect("built above");
+                        reader_pane = reader_pane.child(div().h(px(600.)).child(view.clone()));
+                    }
+                    #[cfg(not(target_os = "macos"))]
+                    Some(html) => {
+                        reader_pane = reader_pane.child(
+                            TextView::html(format!("reader-body-{index}"), html.clone())
+                                .image_source(spike_block_images)
+                                .on_link_click(|url, _, _, _| eprintln!("spike: link {url}"))
+                                .link_tooltip(|url, _, cx| cx.new(|_| LinkTip(url.clone())).into()),
+                        );
+                    }
+                    None => {
+                        reader_pane = reader_pane.child(
+                            Label::new(body.text.as_str()).id(format!("reader-text-{index}")),
+                        );
+                    }
+                }
+            }
         }
 
         div()

@@ -77,6 +77,12 @@ gpui-kit = { version = "0.12", optional = true, features = ["gpui-fast"] }
 webkit.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
+# The GPUI reader's web view, macOS only: WKWebView. Linux stays on
+# TextView until the reader decision lands there; wry would pull
+# WebKitGTK and defeat the migration.
+gpui-webview = { version = "0.12", optional = true, features = ["gpui-fast"] }
+# Builds the reader's web views; same version gpui-webview names.
+wry = { version = "0.57", optional = true }
 block2.workspace = true
 objc2.workspace = true
 objc2-app-kit.workspace = true
@@ -115,4 +121,4 @@ packaging-nix = []
 packaging-flatpak = ["mailrs-gmail/packaging-flatpak", "mailrs-sync/packaging-flatpak"]
 packaging-snap = []
 # GPUI shell; see docs/gpui-bridge.md. Off by default until parity removes GTK.
-gpui = ["dep:gpui-kit"]
+gpui = ["dep:gpui-kit", "dep:gpui-webview", "dep:wry"]

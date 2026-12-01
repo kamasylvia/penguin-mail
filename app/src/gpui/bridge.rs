@@ -7,7 +7,6 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use mailrs_domain::translate::gettext;
 use mailrs_domain::{Account, AccountId, ChangeEvent, MessageBody, Target};
 use mailrs_store::{accounts, bodies, messages};
 use mailrs_sync::{
@@ -19,6 +18,16 @@ use crate::core::{CalendarCopy, Contacts, Core, Events, GmailSettings, RunningEn
 /// The core handles the GPUI shell shares.
 pub struct Bridge {
     core: Arc<Core>,
+}
+
+/// One message's cached body for the reader.
+#[derive(Debug, Clone, Default)]
+pub struct ReaderBody {
+    pub from: String,
+    pub subject: String,
+    pub html: Option<String>,
+    /// Plain text, or the snippet when no body is cached.
+    pub text: String,
 }
 
 impl Bridge {
@@ -79,13 +88,12 @@ impl Bridge {
         self.core.set_window_open(open);
     }
 
-    /// Reader text for a thread, oldest message first, built from cached
-    /// bodies. A message without a cached body shows its snippet.
-    pub async fn thread_reader(
+    /// The thread's messages with cached bodies, oldest first.
+    pub async fn thread_bodies(
         &self,
         account_id: AccountId,
         thread_id: &str,
-    ) -> Result<String> {
+    ) -> Result<Vec<ReaderBody>> {
         let core = Arc::clone(&self.core);
         let db = core.db.clone();
         let thread_id = thread_id.to_string();
@@ -93,31 +101,24 @@ impl Bridge {
             let held = db
                 .read(move |c| messages::thread_messages(c, account_id, &thread_id))
                 .await?;
-            let from_label = gettext("From");
-            let subject_label = gettext("Subject");
-            let mut text = String::new();
+            let mut bodies = Vec::with_capacity(held.len());
             for msg in &held {
                 let message_id = msg.id.clone();
                 let body: Option<MessageBody> = db
                     .read(move |c| bodies::peek_body(c, account_id, &message_id))
                     .await?;
-                if !text.is_empty() {
-                    text.push_str("\n\n---\n\n");
-                }
-                let from = msg.from.as_ref().map_or("", |a| a.display());
-                text.push_str(&from_label);
-                text.push_str(": ");
-                text.push_str(from);
-                text.push('\n');
-                text.push_str(&subject_label);
-                text.push_str(": ");
-                text.push_str(&msg.subject);
-                text.push_str("\n\n");
-                let body_text =
-                    body.and_then(|b| b.text).unwrap_or_else(|| msg.snippet.clone());
-                text.push_str(&body_text);
+                let (html, text) = match body {
+                    Some(body) => (body.html, body.text.unwrap_or_else(|| msg.snippet.clone())),
+                    None => (None, msg.snippet.clone()),
+                };
+                bodies.push(ReaderBody {
+                    from: msg.from.as_ref().map_or("", |a| a.display()).to_string(),
+                    subject: msg.subject.clone(),
+                    html,
+                    text,
+                });
             }
-            Ok::<_, anyhow::Error>(text)
+            Ok::<_, anyhow::Error>(bodies)
         })
         .await
     }

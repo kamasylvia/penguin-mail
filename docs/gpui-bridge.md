@@ -83,4 +83,4 @@ Strings a person reads go through `mailrs_domain::translate` on both sides, so b
 
 ## What the shell shows
 
-One window with three panes: mailbox list, message list, and reader. It opens the store through the shared `Core`, lists mail accounts, lists the unified inbox with the change feed relisting it, and shows a thread's messages with cached bodies. A Flag button proves one write round-trips. No composer, no calendar, no preferences. The next screens follow the order in `docs/gpui-parity.md`.
+One window with three panes: mailbox list, message list, and reader. It opens the store through the shared `Core`, lists mail accounts, lists the unified inbox with the change feed relisting it, and shows a thread's messages with cached bodies: full HTML in a web view on macOS, styled text elsewhere. A Flag button proves one write round-trips. No composer, no calendar, no preferences. The next screens follow the order in `docs/gpui-parity.md`.
