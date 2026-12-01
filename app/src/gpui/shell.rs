@@ -31,6 +31,13 @@ pub struct MailShell {
     /// Counts listing loads, so a late answer does not clobber a newer
     /// mailbox's rows.
     ticket: u64,
+    /// A listing load is on its way; change events during it set `dirty`
+    /// instead of starting another, so answers cannot invalidate each
+    /// other faster than they land.
+    loading: bool,
+    /// Mail changed while a load was on its way; the load chains another
+    /// when it lands.
+    dirty: bool,
 }
 
 impl MailShell {
@@ -48,6 +55,8 @@ impl MailShell {
             body_text: String::new(),
             error: None,
             ticket: 0,
+            loading: false,
+            dirty: false,
         };
         // The shell is the main window under `--gpui`, so sync keeps the
         // window-open pace rather than the tray's.
@@ -85,7 +94,10 @@ impl MailShell {
                 this.accounts = accounts;
                 this.mailboxes = mailboxes;
                 this.selected_mailbox = 0;
-                this.load_listing(cx);
+                // The mailboxes changed under any load on its way.
+                this.ticket += 1;
+                this.request_listing(cx);
+                cx.notify();
             });
         })
         .detach();
@@ -102,7 +114,7 @@ impl MailShell {
             }
             let relist = this
                 .update(cx, |this, cx| {
-                    this.load_listing(cx);
+                    this.request_listing(cx);
                 })
                 .is_ok();
             if !relist {
@@ -132,7 +144,19 @@ impl MailShell {
             return;
         }
         self.selected_mailbox = index;
-        self.load_listing(cx);
+        // The rows on their way belong to another mailbox.
+        self.ticket += 1;
+        self.request_listing(cx);
+    }
+
+    /// Starts a listing load unless one is on its way, in which case the
+    /// load chains one when it lands.
+    fn request_listing(&mut self, cx: &mut Context<Self>) {
+        if self.loading {
+            self.dirty = true;
+        } else {
+            self.load_listing(cx);
+        }
     }
 
     fn load_listing(&mut self, cx: &mut Context<Self>) {
@@ -142,7 +166,7 @@ impl MailShell {
             self.body_text.clear();
             return;
         };
-        self.ticket += 1;
+        self.loading = true;
         let ticket = self.ticket;
         let (bridge, scope) = (Arc::clone(&self.bridge), self.scope.clone());
         cx.spawn(async move |this, cx| {
@@ -152,24 +176,28 @@ impl MailShell {
             };
             let listing = bridge.list(&mailbox, &scope, &view).await;
             let _ = this.update(cx, |this, cx| {
-                if this.ticket != ticket {
-                    return;
-                }
-                match listing {
-                    Ok(listing) => {
-                        this.listing = listing;
-                        this.selected_thread = None;
-                        this.body_text.clear();
-                        if !this.listing.rows.is_empty() {
-                            this.select_thread(0, cx);
-                        } else {
+                this.loading = false;
+                if this.ticket == ticket {
+                    match listing {
+                        Ok(listing) => {
+                            this.listing = listing;
+                            this.selected_thread = None;
+                            this.body_text.clear();
+                            if !this.listing.rows.is_empty() {
+                                this.select_thread(0, cx);
+                            } else {
+                                cx.notify();
+                            }
+                        }
+                        Err(err) => {
+                            this.error = Some(err.to_string());
                             cx.notify();
                         }
                     }
-                    Err(err) => {
-                        this.error = Some(err.to_string());
-                        cx.notify();
-                    }
+                }
+                if this.dirty {
+                    this.dirty = false;
+                    this.request_listing(cx);
                 }
             });
         })
@@ -216,7 +244,7 @@ impl MailShell {
                 .await;
             let _ = this.update(cx, |this, cx| {
                 match outcome {
-                    Ok(_) => this.load_listing(cx),
+                    Ok(_) => this.request_listing(cx),
                     Err(err) => {
                         this.error = Some(err.to_string());
                         cx.notify();
