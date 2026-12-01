@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Language-Name: Bahasa Indonesia\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:6
+#: app/data/io.github.c9dev.PenguinMail.desktop:5
 msgid "Mail and calendar for Linux"
 msgstr "Email dan kalender untuk Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:11
+#: app/data/io.github.c9dev.PenguinMail.desktop:10
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr "mail;email;gmail;imap;kotak masuk;kalender;kontak;"
 
@@ -1549,31 +1549,35 @@ msgstr "Dari"
 msgid "Subject"
 msgstr "Subjek"
 
-#: app/src/gpui/shell.rs:239
+#: app/src/gpui/mod.rs:31
+msgid "Penguin Mail"
+msgstr "Penguin Mail"
+
+#: app/src/gpui/shell.rs:267
 msgid "Mailboxes"
 msgstr "Kotak Surat"
 
-#: app/src/gpui/shell.rs:269
+#: app/src/gpui/shell.rs:297
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Pesan"
 
-#: app/src/gpui/shell.rs:295
+#: app/src/gpui/shell.rs:323
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Membaca"
 
-#: app/src/gpui/shell.rs:296
+#: app/src/gpui/shell.rs:324
 msgid "Flag"
 msgstr "Beri Bendera"
 
-#: app/src/gpui/shell.rs:308
+#: app/src/gpui/shell.rs:336
 msgid "No Preview"
 msgstr "Tanpa Pratinjau"
 
-#: app/src/gpui/shell.rs:309
+#: app/src/gpui/shell.rs:337
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
@@ -1604,8 +1608,8 @@ msgid ""
 "  mailto:...     the same as --compose mailto:...\n"
 "  FILE.ics       open a calendar file, to add its events to a calendar"
 msgstr ""
-"Penggunaan: penguin-mail [--background] [--demo] [--compose [mailto:"
-"ADDRESS]] [FILE.ics]\n"
+"Penggunaan: penguin-mail [--background] [--demo] [--compose "
+"[mailto:ADDRESS]] [FILE.ics]\n"
 "\n"
 "  --version      tampilkan versi dan keluar\n"
 "  --background   mulai di baki tanpa membuka jendela\n"
@@ -1619,23 +1623,19 @@ msgstr ""
 msgid "--gpui           open the GPUI shell instead of GTK (spike)"
 msgstr ""
 
-#: app/src/main.rs:204
+#: app/src/main.rs:203
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: opsi tidak dikenal {option}"
 
-#: app/src/main.rs:234
+#: app/src/main.rs:233
 msgid "penguin-mail: built without the GPUI shell"
 msgstr ""
 
-#: app/src/main.rs:245 app/src/ui/about.rs:47 app/src/ui/window.rs:878
-msgid "Penguin Mail"
-msgstr "Penguin Mail"
-
-#: app/src/main.rs:494
+#: app/src/main.rs:498
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail Tidak Dapat Dimulai"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:503 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Laporkan Masalah"
 
@@ -7153,11 +7153,11 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as name+kite.fern482@gmail."
-"com. Give it to one site only."
+"You get a new address that ends in your own, such as "
+"name+kite.fern482@gmail.com. Give it to one site only."
 msgstr ""
-"Anda mendapat alamat baru yang berakhiran alamat Anda sendiri, seperti name"
-"+kite.fern482@gmail.com. Berikan hanya kepada satu situs."
+"Anda mendapat alamat baru yang berakhiran alamat Anda sendiri, seperti "
+"name+kite.fern482@gmail.com. Berikan hanya kepada satu situs."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -8741,13 +8741,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
-"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
-"penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
+"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
+"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"Atau pasang Penguin Mail dari <a href=\"https://flathub.org/apps/io.github."
-"c9dev.penguin-mail\">Flathub</a> atau <a href=\"https://snapcraft.io/penguin-"
-"mail\">Snap Store</a>, yang tidak memerlukan penyiapan."
+"Atau pasang Penguin Mail dari <a href=\"https://flathub.org/apps/"
+"io.github.c9dev.penguin-mail\">Flathub</a> atau <a href=\"https://"
+"snapcraft.io/penguin-mail\">Snap Store</a>, yang tidak memerlukan penyiapan."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"

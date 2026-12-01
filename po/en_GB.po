@@ -15,11 +15,11 @@ msgstr ""
 "Language: en_GB\n"
 "X-Language-Name: English (United Kingdom)\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:6
+#: app/data/io.github.c9dev.PenguinMail.desktop:5
 msgid "Mail and calendar for Linux"
 msgstr "Mail and calendar for Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:11
+#: app/data/io.github.c9dev.PenguinMail.desktop:10
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr "mail;email;gmail;imap;inbox;calendar;contacts;"
 
@@ -1337,27 +1337,31 @@ msgstr "From"
 msgid "Subject"
 msgstr "Subject"
 
-#: app/src/gpui/shell.rs:239
+#: app/src/gpui/mod.rs:31
+msgid "Penguin Mail"
+msgstr "Penguin Mail"
+
+#: app/src/gpui/shell.rs:267
 msgid "Mailboxes"
 msgstr "Mailboxes"
 
-#: app/src/gpui/shell.rs:269
+#: app/src/gpui/shell.rs:297
 msgid "Messages"
 msgstr "Messages"
 
-#: app/src/gpui/shell.rs:295
+#: app/src/gpui/shell.rs:323
 msgid "Reader"
 msgstr "Reader"
 
-#: app/src/gpui/shell.rs:296
+#: app/src/gpui/shell.rs:324
 msgid "Flag"
 msgstr "Flag"
 
-#: app/src/gpui/shell.rs:308
+#: app/src/gpui/shell.rs:336
 msgid "No Preview"
 msgstr "No Preview"
 
-#: app/src/gpui/shell.rs:309
+#: app/src/gpui/shell.rs:337
 msgid "No thread selected"
 msgstr "No thread selected"
 
@@ -1393,23 +1397,19 @@ msgstr ""
 msgid "--gpui           open the GPUI shell instead of GTK (spike)"
 msgstr "--gpui           open the GPUI shell instead of GTK (spike)"
 
-#: app/src/main.rs:204
+#: app/src/main.rs:203
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: unknown option {option}"
 
-#: app/src/main.rs:234
+#: app/src/main.rs:233
 msgid "penguin-mail: built without the GPUI shell"
 msgstr "penguin-mail: built without the GPUI shell"
 
-#: app/src/main.rs:245 app/src/ui/about.rs:47 app/src/ui/window.rs:878
-msgid "Penguin Mail"
-msgstr "Penguin Mail"
-
-#: app/src/main.rs:494
+#: app/src/main.rs:498
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail Could Not Start"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:503 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Report a Problem"
 

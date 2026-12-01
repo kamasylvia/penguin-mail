@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Language-Name: 正體中文（台灣）\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:6
+#: app/data/io.github.c9dev.PenguinMail.desktop:5
 msgid "Mail and calendar for Linux"
 msgstr "Linux 郵件與行事曆"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:11
+#: app/data/io.github.c9dev.PenguinMail.desktop:10
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
 "mail;email;gmail;imap;inbox;calendar;contacts;郵件;電子郵件;收件匣;行事曆;聯"
@@ -1468,31 +1468,35 @@ msgstr "寄件者"
 msgid "Subject"
 msgstr "主旨"
 
-#: app/src/gpui/shell.rs:239
+#: app/src/gpui/mod.rs:31
+msgid "Penguin Mail"
+msgstr "Penguin Mail"
+
+#: app/src/gpui/shell.rs:267
 msgid "Mailboxes"
 msgstr "信箱"
 
-#: app/src/gpui/shell.rs:269
+#: app/src/gpui/shell.rs:297
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "訊息"
 
-#: app/src/gpui/shell.rs:295
+#: app/src/gpui/shell.rs:323
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "閱讀"
 
-#: app/src/gpui/shell.rs:296
+#: app/src/gpui/shell.rs:324
 msgid "Flag"
 msgstr "旗標"
 
-#: app/src/gpui/shell.rs:308
+#: app/src/gpui/shell.rs:336
 msgid "No Preview"
 msgstr "不顯示預覽"
 
-#: app/src/gpui/shell.rs:309
+#: app/src/gpui/shell.rs:337
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
@@ -1536,23 +1540,19 @@ msgstr ""
 msgid "--gpui           open the GPUI shell instead of GTK (spike)"
 msgstr ""
 
-#: app/src/main.rs:204
+#: app/src/main.rs:203
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail：未知選項 {option}"
 
-#: app/src/main.rs:234
+#: app/src/main.rs:233
 msgid "penguin-mail: built without the GPUI shell"
 msgstr ""
 
-#: app/src/main.rs:245 app/src/ui/about.rs:47 app/src/ui/window.rs:878
-msgid "Penguin Mail"
-msgstr "Penguin Mail"
-
-#: app/src/main.rs:494
+#: app/src/main.rs:498
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail 無法啟動"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:503 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "回報問題"
 
@@ -6859,8 +6859,8 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as name+kite.fern482@gmail."
-"com. Give it to one site only."
+"You get a new address that ends in your own, such as "
+"name+kite.fern482@gmail.com. Give it to one site only."
 msgstr ""
 "新地址會以自己的地址結尾，例如 name+kite.fern482@gmail.com。請只將此地址提供"
 "給一個網站。"
@@ -8385,13 +8385,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
-"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
-"penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
+"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
+"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"或從 <a href=\"https://flathub.org/apps/io.github.c9dev.penguin-mail"
-"\">Flathub</a> 或 <a href=\"https://snapcraft.io/penguin-mail\">Snap Store</"
-"a> 安裝 Penguin Mail，不需任何設定。"
+"或從 <a href=\"https://flathub.org/apps/io.github.c9dev.penguin-"
+"mail\">Flathub</a> 或 <a href=\"https://snapcraft.io/penguin-mail\">Snap "
+"Store</a> 安裝 Penguin Mail，不需任何設定。"
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"

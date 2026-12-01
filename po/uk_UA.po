@@ -12,19 +12,19 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n"
-"%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "X-Language-Name: Українська\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:6
+#: app/data/io.github.c9dev.PenguinMail.desktop:5
 msgid "Mail and calendar for Linux"
 msgstr "Пошта і календар для Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:11
+#: app/data/io.github.c9dev.PenguinMail.desktop:10
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
-"пошта;електронна пошта;mail;email;gmail;imap;вхідні;inbox;календар;calendar;"
-"контакти;contacts;"
+"пошта;електронна "
+"пошта;mail;email;gmail;imap;вхідні;inbox;календар;calendar;контакти;contacts;"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:15
 msgid ""
@@ -1578,31 +1578,35 @@ msgstr "Від"
 msgid "Subject"
 msgstr "Тема"
 
-#: app/src/gpui/shell.rs:239
+#: app/src/gpui/mod.rs:31
+msgid "Penguin Mail"
+msgstr "Penguin Mail"
+
+#: app/src/gpui/shell.rs:267
 msgid "Mailboxes"
 msgstr "Пошта"
 
-#: app/src/gpui/shell.rs:269
+#: app/src/gpui/shell.rs:297
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Повідомлення"
 
-#: app/src/gpui/shell.rs:295
+#: app/src/gpui/shell.rs:323
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Читання"
 
-#: app/src/gpui/shell.rs:296
+#: app/src/gpui/shell.rs:324
 msgid "Flag"
 msgstr "Позначити прапорцем"
 
-#: app/src/gpui/shell.rs:308
+#: app/src/gpui/shell.rs:336
 msgid "No Preview"
 msgstr "Без попереднього перегляду"
 
-#: app/src/gpui/shell.rs:309
+#: app/src/gpui/shell.rs:337
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
@@ -1633,8 +1637,8 @@ msgid ""
 "  mailto:...     the same as --compose mailto:...\n"
 "  FILE.ics       open a calendar file, to add its events to a calendar"
 msgstr ""
-"Використання: penguin-mail [--background] [--demo] [--compose [mailto:"
-"АДРЕСА]] [ФАЙЛ.ics]\n"
+"Використання: penguin-mail [--background] [--demo] [--compose "
+"[mailto:АДРЕСА]] [ФАЙЛ.ics]\n"
 "\n"
 "  --version      показати версію і вийти\n"
 "  --background   запуститися в системному лотку без відкриття вікна\n"
@@ -1649,23 +1653,19 @@ msgstr ""
 msgid "--gpui           open the GPUI shell instead of GTK (spike)"
 msgstr ""
 
-#: app/src/main.rs:204
+#: app/src/main.rs:203
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: невідомий параметр {option}"
 
-#: app/src/main.rs:234
+#: app/src/main.rs:233
 msgid "penguin-mail: built without the GPUI shell"
 msgstr ""
 
-#: app/src/main.rs:245 app/src/ui/about.rs:47 app/src/ui/window.rs:878
-msgid "Penguin Mail"
-msgstr "Penguin Mail"
-
-#: app/src/main.rs:494
+#: app/src/main.rs:498
 msgid "Penguin Mail Could Not Start"
 msgstr "Не вдалося запустити Penguin Mail"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:503 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Повідомити про проблему"
 
@@ -7216,11 +7216,11 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as name+kite.fern482@gmail."
-"com. Give it to one site only."
+"You get a new address that ends in your own, such as "
+"name+kite.fern482@gmail.com. Give it to one site only."
 msgstr ""
-"Ви отримаєте нову адресу на основі вашої, наприклад name+kite.fern482@gmail."
-"com. Давайте її лише одному сайту."
+"Ви отримаєте нову адресу на основі вашої, наприклад "
+"name+kite.fern482@gmail.com. Давайте її лише одному сайту."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -8823,13 +8823,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
-"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
-"penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
+"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
+"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"Або встановіть Penguin Mail із <a href=\"https://flathub.org/apps/io.github."
-"c9dev.penguin-mail\">Flathub</a> чи <a href=\"https://snapcraft.io/penguin-"
-"mail\">Snap Store</a>, де нічого не треба налаштовувати."
+"Або встановіть Penguin Mail із <a href=\"https://flathub.org/apps/"
+"io.github.c9dev.penguin-mail\">Flathub</a> чи <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, де нічого не треба налаштовувати."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -12233,8 +12233,8 @@ msgstr "Вставте і ідентифікатор клієнта, і секр
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Знову скопіюйте ідентифікатор клієнта з кроку 5. Він закінчується на .apps."
-"googleusercontent.com."
+"Знову скопіюйте ідентифікатор клієнта з кроку 5. Він закінчується "
+"на .apps.googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202
@@ -13687,8 +13687,8 @@ msgstr "Перемістити до {folder}"
 #~ "skills."
 #~ msgstr ""
 #~ "Скрипти навичок працюють у власній пісочниці, яка не може запуститися "
-#~ "всередині пісочниці {sandbox}, у якій працює Penguin Mail. У пакунках ."
-#~ "deb і rpm навички є."
+#~ "всередині пісочниці {sandbox}, у якій працює Penguin Mail. У "
+#~ "пакунках .deb і rpm навички є."
 
 #~ msgid "{origin}: {description}"
 #~ msgstr "{origin}: {description}"

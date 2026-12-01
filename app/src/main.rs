@@ -128,8 +128,7 @@ fn main() -> glib::ExitCode {
     appimage::prepare().expect("could not prepare the AppImage");
     #[cfg(target_os = "macos")]
     bundle::prepare().expect("could not prepare the application bundle");
-    // On macOS this has to come before GTK starts; see `web`.
-    web::prepare();
+
     #[cfg(all(target_os = "macos", debug_assertions))]
     drive::from_env();
     // async-imap logs passwords and mail at trace level; `quiet` drops
@@ -237,6 +236,11 @@ fn main() -> glib::ExitCode {
     if !demo {
         old_id::carry_over_on_start();
     }
+
+    // On macOS this has to come before GTK starts; see `web`. It also
+    // fixes the shared application's class, so it stays below the
+    // `--gpui` return above, where GPUI registers its own instead.
+    web::prepare();
 
     // Wayland and X11 name the window after the program; matching the
     // desktop entry lets the dock show the right icon.

@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Language-Name: Ελληνικά\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:6
+#: app/data/io.github.c9dev.PenguinMail.desktop:5
 msgid "Mail and calendar for Linux"
 msgstr "Αλληλογραφία και ημερολόγιο για Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:11
+#: app/data/io.github.c9dev.PenguinMail.desktop:10
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
 "mail;email;gmail;imap;inbox;calendar;contacts;αλληλογραφία;ηλεκτρονικό "
@@ -1609,31 +1609,35 @@ msgstr "Από"
 msgid "Subject"
 msgstr "Θέμα"
 
-#: app/src/gpui/shell.rs:239
+#: app/src/gpui/mod.rs:31
+msgid "Penguin Mail"
+msgstr "Penguin Mail"
+
+#: app/src/gpui/shell.rs:267
 msgid "Mailboxes"
 msgstr "Αλληλογραφία"
 
-#: app/src/gpui/shell.rs:269
+#: app/src/gpui/shell.rs:297
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Μήνυμα"
 
-#: app/src/gpui/shell.rs:295
+#: app/src/gpui/shell.rs:323
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Ανάγνωση"
 
-#: app/src/gpui/shell.rs:296
+#: app/src/gpui/shell.rs:324
 msgid "Flag"
 msgstr "Σήμανση με σημαία"
 
-#: app/src/gpui/shell.rs:308
+#: app/src/gpui/shell.rs:336
 msgid "No Preview"
 msgstr "Χωρίς προεπισκόπηση"
 
-#: app/src/gpui/shell.rs:309
+#: app/src/gpui/shell.rs:337
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
@@ -1680,23 +1684,19 @@ msgstr ""
 msgid "--gpui           open the GPUI shell instead of GTK (spike)"
 msgstr ""
 
-#: app/src/main.rs:204
+#: app/src/main.rs:203
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: άγνωστη επιλογή {option}"
 
-#: app/src/main.rs:234
+#: app/src/main.rs:233
 msgid "penguin-mail: built without the GPUI shell"
 msgstr ""
 
-#: app/src/main.rs:245 app/src/ui/about.rs:47 app/src/ui/window.rs:878
-msgid "Penguin Mail"
-msgstr "Penguin Mail"
-
-#: app/src/main.rs:494
+#: app/src/main.rs:498
 msgid "Penguin Mail Could Not Start"
 msgstr "Δεν ήταν δυνατή η εκκίνηση του Penguin Mail"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:503 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Αναφορά προβλήματος"
 
@@ -7317,11 +7317,11 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as name+kite.fern482@gmail."
-"com. Give it to one site only."
+"You get a new address that ends in your own, such as "
+"name+kite.fern482@gmail.com. Give it to one site only."
 msgstr ""
-"Λαμβάνετε μια νέα διεύθυνση που τελειώνει με τη δική σας, όπως name+kite."
-"fern482@gmail.com. Δώστε την σε έναν μόνο ιστότοπο."
+"Λαμβάνετε μια νέα διεύθυνση που τελειώνει με τη δική σας, όπως "
+"name+kite.fern482@gmail.com. Δώστε την σε έναν μόνο ιστότοπο."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -8940,13 +8940,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
-"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
-"penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
+"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
+"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"Ή εγκαταστήστε το Penguin Mail από το <a href=\"https://flathub.org/apps/io."
-"github.c9dev.penguin-mail\">Flathub</a> ή το <a href=\"https://snapcraft.io/"
-"penguin-mail\">Snap Store</a>, που δεν χρειάζονται ρύθμιση."
+"Ή εγκαταστήστε το Penguin Mail από το <a href=\"https://flathub.org/apps/"
+"io.github.c9dev.penguin-mail\">Flathub</a> ή το <a href=\"https://"
+"snapcraft.io/penguin-mail\">Snap Store</a>, που δεν χρειάζονται ρύθμιση."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -12370,8 +12370,8 @@ msgstr "Επικολλήστε και το Αναγνωριστικό πελάτ
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Αντιγράψτε ξανά το Αναγνωριστικό πελάτη από το βήμα 5. Τελειώνει σε .apps."
-"googleusercontent.com."
+"Αντιγράψτε ξανά το Αναγνωριστικό πελάτη από το βήμα 5. Τελειώνει "
+"σε .apps.googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202

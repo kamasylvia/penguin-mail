@@ -11,14 +11,25 @@ fn executable(path: &Path, body: &str) {
 
 #[test]
 fn the_driver_preserves_failure_and_limits_the_watchdog_to_its_child() {
+    check_drive_script("drive-macos.sh");
+}
+
+#[test]
+fn the_gpui_driver_preserves_failure_and_limits_the_watchdog_to_its_child() {
+    check_drive_script("drive-gpui-macos.sh");
+}
+
+fn check_drive_script(script: &str) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     for name in ["scripts", "bin", "target/debug"] {
         std::fs::create_dir_all(root.join(name)).unwrap();
     }
     std::fs::copy(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts/drive-macos.sh"),
-        root.join("scripts/drive-macos.sh"),
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../scripts")
+            .join(script),
+        root.join("scripts").join(script),
     )
     .unwrap();
     executable(&root.join("bin/cargo"), "#!/bin/sh\nexit 0\n");
@@ -26,7 +37,7 @@ fn the_driver_preserves_failure_and_limits_the_watchdog_to_its_child() {
     std::fs::write(root.join("steps.txt"), "quit\n").unwrap();
     let run = || {
         Command::new("sh")
-            .arg(root.join("scripts/drive-macos.sh"))
+            .arg(root.join("scripts").join(script))
             .arg(root.join("steps.txt"))
             .env(
                 "PATH",

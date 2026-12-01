@@ -3,12 +3,15 @@
 //! until the parity tracker in `docs/gpui-parity.md` closes.
 
 mod bridge;
+#[cfg(all(target_os = "macos", debug_assertions))]
+mod drive;
 mod shell;
 
 use std::sync::Arc;
 
 use anyhow::Result;
 use gpui_kit::AppContext;
+use mailrs_domain::translate::gettext;
 
 /// Opens the store and runs the GPUI shell to its windows closing.
 ///
@@ -20,14 +23,28 @@ pub fn run(demo: bool) -> Result<()> {
     let bridge = Arc::new(bridge::Bridge::open(demo)?);
     gpui_kit::application().run(move |cx| {
         gpui_kit::init(cx);
+        // An app that never activates draws its first frames and then no
+        // more: AppKit pauses the display link for inactive windows.
+        cx.activate(true);
         let bridge = Arc::clone(&bridge);
+        // The driver finds the window by this title; GTK names its own
+        // the same way.
+        let options = gpui_kit::WindowOptions {
+            titlebar: Some(gpui_kit::TitlebarOptions {
+                title: Some(gettext("Penguin Mail").into()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
         if let Err(err) = gpui_kit::open_window(
-            gpui_kit::WindowOptions::default(),
+            options,
             cx,
             move |_, cx| cx.new(move |cx| shell::MailShell::new(bridge, cx)),
         ) {
             tracing::error!("could not open the GPUI window: {err}");
         }
+        #[cfg(all(target_os = "macos", debug_assertions))]
+        drive::from_env(cx);
     });
     Ok(())
 }

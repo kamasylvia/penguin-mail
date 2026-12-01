@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Language-Name: Deutsch\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:6
+#: app/data/io.github.c9dev.PenguinMail.desktop:5
 msgid "Mail and calendar for Linux"
 msgstr "E-Mail und Kalender für Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:11
+#: app/data/io.github.c9dev.PenguinMail.desktop:10
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr "mail;email;e-mail;gmail;imap;posteingang;kalender;kontakte;"
 
@@ -1589,31 +1589,35 @@ msgstr "Von"
 msgid "Subject"
 msgstr "Betreff"
 
-#: app/src/gpui/shell.rs:239
+#: app/src/gpui/mod.rs:31
+msgid "Penguin Mail"
+msgstr "Penguin Mail"
+
+#: app/src/gpui/shell.rs:267
 msgid "Mailboxes"
 msgstr "Postfächer"
 
-#: app/src/gpui/shell.rs:269
+#: app/src/gpui/shell.rs:297
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Nachricht"
 
-#: app/src/gpui/shell.rs:295
+#: app/src/gpui/shell.rs:323
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lesen"
 
-#: app/src/gpui/shell.rs:296
+#: app/src/gpui/shell.rs:324
 msgid "Flag"
 msgstr "Markieren"
 
-#: app/src/gpui/shell.rs:308
+#: app/src/gpui/shell.rs:336
 msgid "No Preview"
 msgstr "Keine Vorschau"
 
-#: app/src/gpui/shell.rs:309
+#: app/src/gpui/shell.rs:337
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
@@ -1660,23 +1664,19 @@ msgstr ""
 msgid "--gpui           open the GPUI shell instead of GTK (spike)"
 msgstr ""
 
-#: app/src/main.rs:204
+#: app/src/main.rs:203
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: Unbekannte Option {option}"
 
-#: app/src/main.rs:234
+#: app/src/main.rs:233
 msgid "penguin-mail: built without the GPUI shell"
 msgstr ""
 
-#: app/src/main.rs:245 app/src/ui/about.rs:47 app/src/ui/window.rs:878
-msgid "Penguin Mail"
-msgstr "Penguin Mail"
-
-#: app/src/main.rs:494
+#: app/src/main.rs:498
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail konnte nicht starten"
 
-#: app/src/main.rs:499 app/src/ui/about.rs:181
+#: app/src/main.rs:503 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Problem melden"
 
@@ -5895,8 +5895,8 @@ msgid ""
 "Shift+Up or Shift+Down moves it; Shift+Alt+Up or Shift+Alt+Down changes when "
 "it ends."
 msgstr ""
-"Umschalt+Pfeil hoch oder Umschalt+Pfeil runter verschiebt ihn; Umschalt+Alt"
-"+Pfeil hoch oder Umschalt+Alt+Pfeil runter ändert das Ende."
+"Umschalt+Pfeil hoch oder Umschalt+Pfeil runter verschiebt ihn; "
+"Umschalt+Alt+Pfeil hoch oder Umschalt+Alt+Pfeil runter ändert das Ende."
 
 #: app/src/ui/calendar/time_grid.rs:353
 msgid "{base} {hint}"
@@ -7257,11 +7257,12 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as name+kite.fern482@gmail."
-"com. Give it to one site only."
+"You get a new address that ends in your own, such as "
+"name+kite.fern482@gmail.com. Give it to one site only."
 msgstr ""
-"Sie erhalten eine neue Adresse, die auf Ihrer eigenen aufbaut, etwa name"
-"+kite.fern482@gmail.com. Geben Sie sie nur an eine einzige Website weiter."
+"Sie erhalten eine neue Adresse, die auf Ihrer eigenen aufbaut, etwa "
+"name+kite.fern482@gmail.com. Geben Sie sie nur an eine einzige Website "
+"weiter."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -8862,9 +8863,9 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
-"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
-"penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
+"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
+"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
 "Oder installieren Sie Penguin Mail über <a href=\"https://flathub.org/apps/"
 "io.github.c9dev.penguin-mail\">Flathub</a> oder den <a href=\"https://"
@@ -12259,8 +12260,8 @@ msgstr "Fügen Sie die Client-ID und den Clientschlüssel ein"
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Kopieren Sie die Client-ID aus Schritt 5 noch einmal. Sie endet auf .apps."
-"googleusercontent.com."
+"Kopieren Sie die Client-ID aus Schritt 5 noch einmal. Sie endet "
+"auf .apps.googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202
@@ -13717,8 +13718,8 @@ msgstr "Nach {folder} verschieben"
 #~ "skills."
 #~ msgstr ""
 #~ "Skill-Skripte laufen in einer eigenen Sandbox, die innerhalb der "
-#~ "{sandbox}-Sandbox, in der Penguin Mail läuft, nicht starten kann. Das ."
-#~ "deb- und das rpm-Paket haben Skills."
+#~ "{sandbox}-Sandbox, in der Penguin Mail läuft, nicht starten kann. "
+#~ "Das .deb- und das rpm-Paket haben Skills."
 
 #~ msgid "{origin}: {description}"
 #~ msgstr "{origin}: {description}"

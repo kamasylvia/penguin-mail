@@ -32,6 +32,9 @@
 //!
 //! Linux has `scripts/demo-shot.sh`, which drives the app over the
 //! accessibility bus instead.
+//!
+//! The GPUI shell runs the same script language through `run_steps` with
+//! its own sleeps; see `gpui/drive.rs`.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -46,7 +49,7 @@ use objc2_foundation::{NSPoint, NSString};
 
 /// One line of a script.
 #[derive(Debug, Clone, PartialEq)]
-enum Step {
+pub(crate) enum Step {
     Wait(u64),
     Window(String),
     Resize {
@@ -78,7 +81,7 @@ enum Step {
     Quit,
 }
 
-fn parse(script: &str) -> Result<Vec<Step>, String> {
+pub(crate) fn parse(script: &str) -> Result<Vec<Step>, String> {
     let mut steps = Vec::new();
     for (number, line) in script.lines().enumerate() {
         let line = line.trim();
@@ -176,7 +179,7 @@ fn parse(script: &str) -> Result<Vec<Step>, String> {
 }
 
 /// The AppKit key code and the text a key types, on a US layout.
-fn key_of(name: &str) -> Option<(u16, String)> {
+pub(crate) fn key_of(name: &str) -> Option<(u16, String)> {
     let named = match name {
         "Return" => Some((36, "\r")),
         "Tab" => Some((48, "\t")),
@@ -261,9 +264,24 @@ fn key_of(name: &str) -> Option<(u16, String)> {
 /// Starts the script `PENGUIN_MAIL_DRIVE` names, if it names one, once the
 /// first window is up.
 pub fn from_env() {
-    let Some(path) = std::env::var_os("PENGUIN_MAIL_DRIVE").map(PathBuf::from) else {
+    // Under `--gpui` no glib loop runs, so the future below would never
+    // execute; the GPUI driver reads the same variable there.
+    if std::env::args_os().any(|arg| arg == "--gpui") {
+        return;
+    }
+    let Some((steps, shots)) = script_from_env() else {
         return;
     };
+    glib::spawn_future_local(async move {
+        run_steps(steps, shots, glib::timeout_future, gtk_step).await;
+    });
+}
+
+/// The script `PENGUIN_MAIL_DRIVE` names and where its shots land, or
+/// `None` when it names none. A script that cannot be read or parsed is
+/// reported and counts as none.
+pub(crate) fn script_from_env() -> Option<(Vec<Step>, PathBuf)> {
+    let path = std::env::var_os("PENGUIN_MAIL_DRIVE").map(PathBuf::from)?;
     let steps = match std::fs::read_to_string(&path)
         .map_err(|err| err.to_string())
         .and_then(|script| parse(&script))
@@ -271,31 +289,108 @@ pub fn from_env() {
         Ok(steps) => steps,
         Err(err) => {
             eprintln!("drive: {}: {err}", path.display());
-            return;
+            return None;
         }
     };
     let shots = std::env::var_os("PENGUIN_MAIL_DRIVE_SHOTS")
         .map(PathBuf::from)
         .or_else(|| path.parent().map(Path::to_path_buf))
         .unwrap_or_default();
-    glib::spawn_future_local(async move {
-        let mut driver = Driver {
-            window: None,
-            title: "Penguin Mail".to_string(),
-            shots,
-        };
-        // GTK starts on the first window, a moment after the loop does.
-        while driver.target().is_none() {
-            glib::timeout_future(Duration::from_millis(200)).await;
-        }
-        glib::timeout_future(Duration::from_millis(800)).await;
-        for step in steps {
-            driver.run(step).await;
-        }
-    });
+    Some((steps, shots))
 }
 
-struct Driver {
+/// Runs `steps` against the window `Driver` finds, waiting out each
+/// pause through `sleep`. The steps only the GTK window answers go to
+/// `gtk_step`; the GPUI driver refuses those.
+pub(crate) async fn run_steps<S, SFut, G, GFut>(
+    steps: Vec<Step>,
+    shots: PathBuf,
+    sleep: S,
+    gtk_step: G,
+) where
+    S: Fn(Duration) -> SFut,
+    SFut: Future<Output = ()>,
+    G: Fn(Step) -> GFut,
+    GFut: Future<Output = ()>,
+{
+    let mut driver = Driver {
+        window: None,
+        title: "Penguin Mail".to_string(),
+        shots,
+    };
+    // The first window arrives a moment after the loop does.
+    while driver.target().is_none() {
+        sleep(Duration::from_millis(200)).await;
+    }
+    sleep(Duration::from_millis(800)).await;
+    for step in steps {
+        driver.run(step, &sleep, &gtk_step).await;
+    }
+}
+
+/// The steps only the GTK window answers: running a GTK action,
+/// checking the native Settings menu, and the web fixture check.
+async fn gtk_step(step: Step) {
+    match step {
+        Step::CheckWeb(url) => crate::web::check_macos(&url).await,
+        Step::Action(name) => {
+            let app = gio::Application::default()
+                .unwrap()
+                .downcast::<gtk::Application>()
+                .unwrap();
+            let window = app.active_window().expect("GTK tracks the active window");
+            gtk::prelude::WidgetExt::activate_action(&window, &name, None)
+                .expect("the action exists");
+            glib::timeout_future(Duration::from_millis(120)).await;
+        }
+        Step::CheckMenu => {
+            let native = NSApplication::sharedApplication(MainThreadMarker::new().unwrap());
+            let menu = native
+                .mainMenu()
+                .expect("the application owns a native menu");
+            let app_menu = menu.itemArray().firstObject().unwrap().submenu().unwrap();
+            let settings = app_menu
+                .itemArray()
+                .iter()
+                .find(|item| item.keyEquivalent().to_string() == ",")
+                .expect("Settings has the Command-comma shortcut");
+            assert!(
+                settings
+                    .keyEquivalentModifierMask()
+                    .contains(NSEventModifierFlags::Command)
+            );
+            let app = gio::Application::default()
+                .unwrap()
+                .downcast::<gtk::Application>()
+                .unwrap();
+            let window = app
+                .active_window()
+                .expect("GTK tracks the active window")
+                .downcast::<adw::Window>()
+                .unwrap();
+            assert!(app.is_action_enabled("preferences"));
+            assert!(window.visible_dialog().is_none());
+            app_menu.performActionForItemAtIndex(app_menu.indexOfItem(&settings));
+            glib::timeout_future(Duration::from_millis(400)).await;
+            let dialog = window
+                .visible_dialog()
+                .expect("the native menu opens Settings");
+            assert!(dialog.has_css_class("mail-preferences"));
+            app_menu.performActionForItemAtIndex(app_menu.indexOfItem(&settings));
+            glib::timeout_future(Duration::from_millis(400)).await;
+            dialog.close();
+            glib::timeout_future(Duration::from_millis(600)).await;
+            assert!(
+                window.visible_dialog().is_none(),
+                "a second Settings press opens no second dialog"
+            );
+            eprintln!("drive: native Settings menu and Command-comma passed");
+        }
+        other => eprintln!("drive: {other:?} is no GTK step"),
+    }
+}
+
+pub(crate) struct Driver {
     window: Option<Retained<NSWindow>>,
     title: String,
     shots: PathBuf,
@@ -319,10 +414,23 @@ impl Driver {
         found
     }
 
-    async fn run(&mut self, step: Step) {
+    async fn run<S, SFut, G, GFut>(&mut self, step: Step, sleep: &S, gtk_step: &G)
+    where
+        S: Fn(Duration) -> SFut,
+        SFut: Future<Output = ()>,
+        G: Fn(Step) -> GFut,
+        GFut: Future<Output = ()>,
+    {
+        if matches!(
+            step,
+            Step::Action(_) | Step::CheckMenu | Step::CheckWeb(_)
+        ) {
+            gtk_step(step).await;
+            return;
+        }
         let pause = Duration::from_millis(120);
         match step {
-            Step::Wait(ms) => glib::timeout_future(Duration::from_millis(ms)).await,
+            Step::Wait(ms) => sleep(Duration::from_millis(ms)).await,
             Step::Window(title) => {
                 self.title = title;
                 self.window = None;
@@ -334,7 +442,7 @@ impl Driver {
                 if let Some(window) = self.target() {
                     window.setContentSize(objc2_foundation::NSSize::new(width, height));
                 }
-                glib::timeout_future(Duration::from_millis(400)).await;
+                sleep(Duration::from_millis(400)).await;
             }
             Step::Click { x, y, right } => {
                 let (down, up) = match right {
@@ -342,11 +450,11 @@ impl Driver {
                     false => (NSEventType::LeftMouseDown, NSEventType::LeftMouseUp),
                 };
                 self.mouse(NSEventType::MouseMoved, x, y);
-                glib::timeout_future(Duration::from_millis(40)).await;
+                sleep(Duration::from_millis(40)).await;
                 self.mouse(down, x, y);
-                glib::timeout_future(Duration::from_millis(40)).await;
+                sleep(Duration::from_millis(40)).await;
                 self.mouse(up, x, y);
-                glib::timeout_future(pause).await;
+                sleep(pause).await;
             }
             Step::Scroll { x, y, dy, phase } => {
                 self.mouse(NSEventType::MouseMoved, x, y);
@@ -356,42 +464,31 @@ impl Driver {
                     // Ten small steps, as a wheel sends them.
                     for _ in 0..10 {
                         self.scroll(x, y, dy / 10, None);
-                        glib::timeout_future(Duration::from_millis(16)).await;
+                        sleep(Duration::from_millis(16)).await;
                     }
                 }
-                glib::timeout_future(pause).await;
+                sleep(pause).await;
             }
             Step::Key { name, modifiers } => {
                 match key_of(&name) {
                     Some((code, text)) => self.key(code, &text, &modifiers),
                     None => eprintln!("drive: no key called {name}"),
                 }
-                glib::timeout_future(pause).await;
+                sleep(pause).await;
             }
             Step::Type(text) => {
                 for c in text.chars() {
                     let (code, typed) = key_of(&c.to_string()).unwrap_or((0, c.to_string()));
                     let shift = c.is_ascii_uppercase().then(|| "shift".to_string());
                     self.key(code, &typed, &shift.into_iter().collect::<Vec<_>>());
-                    glib::timeout_future(Duration::from_millis(30)).await;
+                    sleep(Duration::from_millis(30)).await;
                 }
-                glib::timeout_future(pause).await;
+                sleep(pause).await;
             }
             Step::Shot(name) => {
                 // Let whatever the last step set off draw first.
-                glib::timeout_future(Duration::from_millis(300)).await;
+                sleep(Duration::from_millis(300)).await;
                 self.shot(&name);
-            }
-            Step::CheckWeb(url) => crate::web::check_macos(&url).await,
-            Step::Action(name) => {
-                let app = gio::Application::default()
-                    .unwrap()
-                    .downcast::<gtk::Application>()
-                    .unwrap();
-                let window = app.active_window().expect("GTK tracks the active window");
-                gtk::prelude::WidgetExt::activate_action(&window, &name, None)
-                    .expect("the action exists");
-                glib::timeout_future(pause).await;
             }
             Step::CheckDock(unread) => {
                 let native = NSApplication::sharedApplication(MainThreadMarker::new().unwrap());
@@ -407,53 +504,11 @@ impl Driver {
                 eprintln!("drive: Dock unread count is {unread}");
             }
             Step::Log(words) => eprintln!("drive: {words}"),
-            Step::CheckMenu => {
-                let native = NSApplication::sharedApplication(MainThreadMarker::new().unwrap());
-                let menu = native
-                    .mainMenu()
-                    .expect("the application owns a native menu");
-                let app_menu = menu.itemArray().firstObject().unwrap().submenu().unwrap();
-                let settings = app_menu
-                    .itemArray()
-                    .iter()
-                    .find(|item| item.keyEquivalent().to_string() == ",")
-                    .expect("Settings has the Command-comma shortcut");
-                assert!(
-                    settings
-                        .keyEquivalentModifierMask()
-                        .contains(NSEventModifierFlags::Command)
-                );
-                let app = gio::Application::default()
-                    .unwrap()
-                    .downcast::<gtk::Application>()
-                    .unwrap();
-                let window = app
-                    .active_window()
-                    .expect("GTK tracks the active window")
-                    .downcast::<adw::Window>()
-                    .unwrap();
-                assert!(app.is_action_enabled("preferences"));
-                assert!(window.visible_dialog().is_none());
-                app_menu.performActionForItemAtIndex(app_menu.indexOfItem(&settings));
-                glib::timeout_future(Duration::from_millis(400)).await;
-                let dialog = window
-                    .visible_dialog()
-                    .expect("the native menu opens Settings");
-                assert!(dialog.has_css_class("mail-preferences"));
-                app_menu.performActionForItemAtIndex(app_menu.indexOfItem(&settings));
-                glib::timeout_future(Duration::from_millis(400)).await;
-                dialog.close();
-                glib::timeout_future(Duration::from_millis(600)).await;
-                assert!(
-                    window.visible_dialog().is_none(),
-                    "a second Settings press opens no second dialog"
-                );
-                eprintln!("drive: native Settings menu and Command-comma passed");
-            }
             Step::Quit => {
                 eprintln!("drive: done");
                 std::process::exit(0);
             }
+            Step::Action(_) | Step::CheckMenu | Step::CheckWeb(_) => {}
         }
     }
 
