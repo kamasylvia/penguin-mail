@@ -1835,7 +1835,9 @@ pub(crate) mod tests {
         assert_eq!(SearchReader::default().most_uids, MAX_SEARCH_UIDS);
     }
 
-    /// Sorting once at the end keeps 100,000 small answers linear.
+    /// Sorting once at the end keeps 100,000 small answers linear. The
+    /// bound is generous on purpose: debug builds parse slowly, and a
+    /// sort per answer would take hours rather than seconds.
     #[test]
     fn many_small_search_answers_read_in_linear_time() {
         let lines: Vec<String> = (0..100_000u32)
@@ -1849,7 +1851,7 @@ pub(crate) mod tests {
         }
         let uids = reader.finish();
         assert!(
-            started.elapsed() < std::time::Duration::from_secs(2),
+            started.elapsed() < std::time::Duration::from_secs(30),
             "{:?}",
             started.elapsed()
         );
