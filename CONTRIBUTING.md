@@ -41,7 +41,7 @@ GPL-3.0-or-later.
 
 ## Building from source
 
-You need Rust 1.98 and the development packages:
+You need Rust 1.100 and the development packages:
 
 ```sh
 sudo apt install libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev libglib2.0-dev-bin gettext
@@ -85,7 +85,7 @@ account sign-in, and checks.
 
 ### macOS
 
-On a Mac, install Rust 1.98 and the Homebrew build dependencies, then build
+On a Mac, install Rust 1.100 and the Homebrew build dependencies, then build
 a portable app:
 
 ```sh
