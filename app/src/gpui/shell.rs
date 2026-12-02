@@ -14,17 +14,21 @@ use gpui_kit::component::label::Label as UiLabel;
 #[cfg(not(target_os = "macos"))]
 use gpui_kit::component::text::TextView;
 use gpui_kit::*;
+use gpui_kit::component::Disableable;
 use gpui_kit::component::StyledExt;
 #[cfg(target_os = "macos")]
 use gpui_webview::WebView;
 
-use mailrs_domain::translate::gettext;
+use mailrs_domain::translate::{fill, gettext};
 use mailrs_domain::{
     Account, AccountId, Category, FlagColor, Label, ListFilter, SmartMailbox, ThreadSummary,
 };
 use mailrs_sync::mailbox::Standard;
-use mailrs_sync::{Counts, Loaded, Mailbox, Scope, View, now_millis};
+use mailrs_sync::{
+    Counts, History, Loaded, MailAction, Mailbox, Scope, TriageAction, View, now_millis,
+};
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
+use crate::ui::window::done_message;
 use std::time::Duration;
 
 /// Waits for a burst of change events before refreshing, the way the GTK
@@ -78,6 +82,9 @@ pub struct MailShell {
     /// cleared whenever another thread's bodies arrive.
     #[cfg(target_os = "macos")]
     views: HashMap<usize, Entity<WebView>>,
+    /// The last action's toast line, in GTK's words, or nothing when the
+    /// change speaks for itself.
+    toast: Option<String>,
     error: Option<String>,
 }
 
@@ -449,6 +456,7 @@ impl MailShell {
             bodies: Vec::new(),
             #[cfg(target_os = "macos")]
             views: HashMap::new(),
+            toast: None,
             error: None,
         };
         // The shell is the main window under `--gpui`, so sync keeps the
@@ -961,9 +969,10 @@ impl MailShell {
         .detach();
     }
 
-    /// Flags the selected threads, to prove a write round-trips. Phase 2
-    /// grows real toolbar actions from this shape.
-    fn flag_selected(&mut self, cx: &mut Context<Self>) {
+    /// Runs `action` on the selected threads and records it for Undo, the
+    /// way the GTK mail buttons do. The toast carries GTK's words for the
+    /// action, or clears when the change speaks for itself.
+    fn run_action(&mut self, action: MailAction, cx: &mut Context<Self>) {
         let targets: Vec<mailrs_domain::Target> = self
             .selected
             .iter()
@@ -972,21 +981,47 @@ impl MailShell {
         if targets.is_empty() {
             return;
         }
+        let threading = self.bridge.settings().threading;
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let outcome = bridge
-                .act(
-                    &targets,
-                    mailrs_sync::MailAction::Triage(mailrs_sync::TriageAction::Star),
-                )
-                .await;
+            let outcome = bridge.act(&targets, action.clone(), History::Record).await;
             let _ = this.update(cx, |this, cx| {
                 match outcome {
-                    Ok(_) => this.request_listing(cx),
+                    Ok(outcome) => {
+                        this.toast = done_message(&action, outcome.done.len(), threading);
+                        this.request_listing(cx);
+                    }
                     Err(err) => {
                         this.error = Some(err.to_string());
                         cx.notify();
                     }
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Reverses the action on top of the undo stack, with GTK's words for
+    /// what it took back.
+    fn undo(&mut self, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let undone = bridge.undo().await;
+            let _ = this.update(cx, |this, cx| {
+                let Some(undone) = undone else {
+                    this.toast = Some(gettext("Nothing to undo"));
+                    cx.notify();
+                    return;
+                };
+                if let Some(error) = undone.outcome.first_error() {
+                    this.toast = Some(error.to_string());
+                    cx.notify();
+                } else {
+                    this.toast = Some(fill(
+                        &gettext("{action} undone"),
+                        &[("action", &undone.words)],
+                    ));
+                    this.request_listing(cx);
                 }
             });
         })
@@ -1060,6 +1095,34 @@ fn splice_into(rows: &mut Vec<ThreadSummary>, named: &[Named], fresh: Vec<Thread
         });
         rows.insert(at, row);
     }
+}
+
+/// What the read and flag buttons offer for the selection: GTK's
+/// many-selection page reads "Mark as Read" while any row is unread, and
+/// "Flag" unless every row is starred already.
+struct SelectionState {
+    any_unread: bool,
+    all_starred: bool,
+}
+
+/// Reads the state of the selected rows. With nothing selected the answer
+/// reads as all read and all starred; the buttons stay disabled then, so
+/// the words never show.
+fn selection_state(
+    rows: &[ThreadSummary],
+    selected: &std::collections::BTreeSet<(AccountId, String)>,
+) -> SelectionState {
+    let mut state = SelectionState {
+        any_unread: false,
+        all_starred: true,
+    };
+    for row in rows {
+        if selected.contains(&(row.account_id, row.id.clone())) {
+            state.any_unread |= row.unread;
+            state.all_starred &= row.starred;
+        }
+    }
+    state
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -1277,12 +1340,78 @@ impl Render for MailShell {
             .p_2()
             .gap_1()
             .child(UiLabel::new(gettext("Reader")).id("reader-heading"));
-        let flag = Button::new("flag-selected").label(gettext("Flag"));
-        let flag = flag.on_click(cx.listener(move |this, _, _, cx| {
-            this.flag_selected(cx);
-            cx.notify();
-        }));
-        reader_pane = reader_pane.child(flag);
+        let state = selection_state(&self.rows, &self.selected);
+        let empty = self.selected.is_empty();
+        let archive = Button::new("toolbar-archive")
+            .label(gettext("Archive"))
+            .disabled(empty)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.run_action(MailAction::Triage(TriageAction::Archive), cx);
+                cx.notify();
+            }));
+        let trash = Button::new("toolbar-trash")
+            .label(gettext("Move to Trash"))
+            .disabled(empty)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.run_action(MailAction::Triage(TriageAction::Trash), cx);
+                cx.notify();
+            }));
+        let mark_read = state.any_unread;
+        let read_label = if mark_read {
+            gettext("Mark as Read")
+        } else {
+            gettext("Mark as Unread")
+        };
+        let read = Button::new("toolbar-read")
+            .label(read_label)
+            .disabled(empty)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let triage = if mark_read {
+                    TriageAction::MarkRead
+                } else {
+                    TriageAction::MarkUnread
+                };
+                this.run_action(MailAction::Triage(triage), cx);
+                cx.notify();
+            }));
+        let unstar = state.all_starred;
+        let flag_label = if unstar {
+            gettext("Unflag")
+        } else {
+            gettext("Flag")
+        };
+        let flag = Button::new("toolbar-flag")
+            .label(flag_label)
+            .disabled(empty)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let triage = if unstar {
+                    TriageAction::Unstar
+                } else {
+                    TriageAction::Star
+                };
+                this.run_action(MailAction::Triage(triage), cx);
+                cx.notify();
+            }));
+        let undo = Button::new("toolbar-undo")
+            .label(gettext("Undo"))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.undo(cx);
+                cx.notify();
+            }));
+        reader_pane = reader_pane.child(
+            div()
+                .h_flex()
+                .gap_1()
+                .id("toolbar")
+                .child(archive)
+                .child(trash)
+                .child(read)
+                .child(flag)
+                .child(undo),
+        );
+        if let Some(toast) = &self.toast {
+            reader_pane = reader_pane.child(UiLabel::new(toast.as_str()).id("toast"));
+        }
         if let Some(error) = &self.error {
             reader_pane =
                 reader_pane.child(UiLabel::new(error.as_str()).id("reader-error"));
@@ -1364,6 +1493,27 @@ mod tests {
         );
         let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
         assert_eq!(ids, vec!["c", "b", "a", "d"]);
+    }
+
+    #[::core::prelude::v1::test]
+    fn selection_state_names_any_unread_and_all_starred() {
+        let mut fresh = row(1, "c", 30);
+        fresh.unread = true;
+        let mut flagged = row(1, "b", 20);
+        flagged.starred = true;
+        let rows = vec![fresh, flagged, row(1, "a", 10)];
+        let both: std::collections::BTreeSet<(AccountId, String)> =
+            [(1, "b".to_string()), (1, "c".to_string())]
+                .into_iter()
+                .collect();
+        let state = selection_state(&rows, &both);
+        assert!(state.any_unread);
+        assert!(!state.all_starred);
+        let one: std::collections::BTreeSet<(AccountId, String)> =
+            [(1, "b".to_string())].into_iter().collect();
+        let state = selection_state(&rows, &one);
+        assert!(!state.any_unread);
+        assert!(state.all_starred);
     }
 }
 

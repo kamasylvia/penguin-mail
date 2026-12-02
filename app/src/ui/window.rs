@@ -396,7 +396,7 @@ fn flagged_message(color: mailrs_domain::FlagColor) -> String {
 }
 
 /// The toast after an action, or `None` when the change speaks for itself.
-fn done_message(action: &MailAction, count: usize, threaded: bool) -> Option<String> {
+pub(crate) fn done_message(action: &MailAction, count: usize, threaded: bool) -> Option<String> {
     let number = count.to_string();
     let values = [("count", number.as_str())];
     let action = match action {

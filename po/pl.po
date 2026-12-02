@@ -1578,81 +1578,113 @@ msgstr "Otwórz Konta online"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:261 app/src/gpui/shell.rs:263
+#: app/src/gpui/shell.rs:268 app/src/gpui/shell.rs:270
 msgid "VIPs"
 msgstr "VIP-y"
 
-#: app/src/gpui/shell.rs:306
+#: app/src/gpui/shell.rs:313
 msgid "Outbox"
 msgstr "Do wysłania"
 
-#: app/src/gpui/shell.rs:311
+#: app/src/gpui/shell.rs:318
 msgid "Send Later"
 msgstr "Wyślij później"
 
-#: app/src/gpui/shell.rs:316
+#: app/src/gpui/shell.rs:323
 msgid "Remind Me"
 msgstr "Przypomnij mi"
 
-#: app/src/gpui/shell.rs:321
+#: app/src/gpui/shell.rs:328
 msgid "Follow Up"
 msgstr "Ponowienie kontaktu"
 
-#: app/src/gpui/shell.rs:471
+#: app/src/gpui/shell.rs:479
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Szukaj poczty, np. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:1141
+#: app/src/gpui/shell.rs:1012
+msgid "Nothing to undo"
+msgstr "Nie ma czego cofnąć"
+
+#: app/src/gpui/shell.rs:1021
+msgid "{action} undone"
+msgstr "Cofnięto: {action}"
+
+#: app/src/gpui/shell.rs:1204
 msgid "Mailboxes"
 msgstr "Skrzynki pocztowe"
 
-#: app/src/gpui/shell.rs:1186
+#: app/src/gpui/shell.rs:1249
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Wiadomość"
 
-#: app/src/gpui/shell.rs:1208
+#: app/src/gpui/shell.rs:1271
 msgid "Unread Only"
 msgstr "Tylko nieprzeczytane"
 
-#: app/src/gpui/shell.rs:1215
+#: app/src/gpui/shell.rs:1278
 msgid "Flagged Only"
 msgstr "Tylko z flagą"
 
-#: app/src/gpui/shell.rs:1222
+#: app/src/gpui/shell.rs:1285
 msgid "With Attachments"
 msgstr "Z załącznikami"
 
-#: app/src/gpui/shell.rs:1266
+#: app/src/gpui/shell.rs:1329
 msgid "Show more"
 msgstr "Pokaż więcej"
 
-#: app/src/gpui/shell.rs:1279
+#: app/src/gpui/shell.rs:1342
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Czytanie"
 
-#: app/src/gpui/shell.rs:1280
+#: app/src/gpui/shell.rs:1346
+msgid "Archive"
+msgstr "Archiwum"
+
+#: app/src/gpui/shell.rs:1353
+msgid "Move to Trash"
+msgstr "Przenieś do kosza"
+
+#: app/src/gpui/shell.rs:1361
+msgid "Mark as Read"
+msgstr "Oznacz jako przeczytane"
+
+#: app/src/gpui/shell.rs:1363
+msgid "Mark as Unread"
+msgstr "Oznacz jako nieprzeczytane"
+
+#: app/src/gpui/shell.rs:1379
+msgid "Unflag"
+msgstr "Usuń flagę"
+
+#: app/src/gpui/shell.rs:1381
 msgid "Flag"
 msgstr "Oznacz flagą"
 
-#: app/src/gpui/shell.rs:1292
+#: app/src/gpui/shell.rs:1396
+msgid "Undo"
+msgstr "Cofnij"
+
+#: app/src/gpui/shell.rs:1421
 msgid "No Preview"
 msgstr "Bez podglądu"
 
-#: app/src/gpui/shell.rs:1293
+#: app/src/gpui/shell.rs:1422
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Nie wybrano rozmowy"
 
-#: app/src/gpui/shell.rs:1297
+#: app/src/gpui/shell.rs:1426
 msgid "From"
 msgstr "Od"
 
-#: app/src/gpui/shell.rs:1298
+#: app/src/gpui/shell.rs:1427
 msgid "Subject"
 msgstr "Temat"
 
@@ -1713,19 +1745,6 @@ msgstr "Nie udało się uruchomić Penguin Mail"
 #: app/src/main.rs:503 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Zgłoś problem"
-
-#: app/src/notify.rs:61 app/src/ui/conversation.rs:441
-#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1068
-#: app/src/ui/smart_editor.rs:119 app/src/ui/toolbar/customize.rs:20
-#: app/src/ui/window/message_menu.rs:146 app/src/ui/window/shortcuts.rs:396
-msgid "Archive"
-msgstr "Archiwum"
-
-#: app/src/notify.rs:62 app/src/ui/conversation.rs:442
-#: app/src/ui/conversation.rs:1112 app/src/ui/preferences.rs:178
-#: app/src/ui/rules.rs:461 app/src/ui/window/message_menu.rs:149
-msgid "Mark as Read"
-msgstr "Oznacz jako przeczytane"
 
 #: app/src/notify.rs:63 app/src/ui/calendar/manage.rs:338
 #: app/src/ui/calendar/popover.rs:217 app/src/ui/calendar/popover.rs:219
@@ -5462,12 +5481,6 @@ msgstr "Usunięto „{title}”"
 msgid "Could not delete the event: {reason}"
 msgstr "Nie udało się usunąć wydarzenia: {reason}"
 
-#: app/src/ui/calendar/mod.rs:2186 app/src/ui/composer/mod.rs:1403
-#: app/src/ui/window/in_flight.rs:244 app/src/ui/window/scheduled.rs:98
-#: app/src/ui/window/shortcuts.rs:462
-msgid "Undo"
-msgstr "Cofnij"
-
 #: app/src/ui/calendar/mod.rs:2342
 msgid "Could not send your answer: {reason}"
 msgstr "Nie udało się wysłać odpowiedzi: {reason}"
@@ -6685,12 +6698,6 @@ msgstr "Wycisz"
 msgid "Junk"
 msgstr "Niechciana poczta"
 
-#: app/src/ui/conversation.rs:446 app/src/ui/conversation.rs:581
-#: app/src/ui/conversation.rs:1056 app/src/ui/toolbar/customize.rs:21
-#: app/src/ui/window/message_menu.rs:147 app/src/ui/window/smart_trash.rs:82
-msgid "Move to Trash"
-msgstr "Przenieś do kosza"
-
 #: app/src/ui/conversation.rs:473
 msgid "Several Conversations Selected"
 msgstr "Wybrano kilka rozmów"
@@ -6815,14 +6822,6 @@ msgstr "Usuń trwale"
 #: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "To nie jest niechciana poczta"
-
-#: app/src/ui/conversation.rs:1114 app/src/ui/window/message_menu.rs:150
-msgid "Mark as Unread"
-msgstr "Oznacz jako nieprzeczytane"
-
-#: app/src/ui/conversation.rs:1117 app/src/ui/window/message_menu.rs:152
-msgid "Unflag"
-msgstr "Usuń flagę"
 
 #: app/src/ui/conversation.rs:1133
 msgid "{count} Conversation Selected"
@@ -10209,14 +10208,6 @@ msgstr "Nie udało się zapamiętać nadawcy: {reason}"
 #: app/src/ui/window/in_flight.rs:309 app/src/ui/window/in_flight.rs:327
 msgid "Undo will run when this finishes"
 msgstr "Cofnięcie nastąpi po zakończeniu"
-
-#: app/src/ui/window/in_flight.rs:356
-msgid "Nothing to undo"
-msgstr "Nie ma czego cofnąć"
-
-#: app/src/ui/window/in_flight.rs:361
-msgid "{action} undone"
-msgstr "Cofnięto: {action}"
 
 #: app/src/ui/window/invitation.rs:74
 msgid "This invitation names no event, so there is nothing to answer"

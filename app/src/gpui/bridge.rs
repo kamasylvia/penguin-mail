@@ -122,13 +122,18 @@ impl Bridge {
             .await
     }
 
-    /// Runs one mail action over targets, without recording undo, and
-    /// answers what changed.
-    pub async fn act(&self, targets: &[Target], action: MailAction) -> Result<Outcome> {
+    /// Runs one mail action over targets and answers what changed,
+    /// recording it for Undo when `history` asks.
+    pub async fn act(
+        &self,
+        targets: &[Target],
+        action: MailAction,
+        history: History,
+    ) -> Result<Outcome> {
         let core = Arc::clone(&self.core);
         let actions = core.actions();
         let (targets, action) = (targets.to_vec(), action);
-        core.call(async move { Ok::<_, anyhow::Error>(actions.run(&targets, action, History::Skip).await) })
+        core.call(async move { Ok::<_, anyhow::Error>(actions.run(&targets, action, history).await) })
         .await
     }
 

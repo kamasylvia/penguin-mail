@@ -12,7 +12,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 | Thread list | `app/src/ui/thread_list.rs`, `app/src/ui/thread_row.rs`, `app/src/ui/window/listing.rs`, `app/src/ui/list_feed.rs` | spike | Spike lists the unified inbox through the shared list feed: paging ("Show more"), splicing, pruning, stored search, unread/flagged/attachment filters, and the category bar, with multi-select and the reader following the first selected thread by key. Server search, pull to check, unread header counts, and virtual scrolling follow. |
 | Reader | `app/src/ui/conversation.rs`, `app/src/open_thread.rs`, `app/src/ui/link_preview.rs` | spike | Spike renders cached HTML per message: a web view on macOS (WKWebView through gpui-webview, remote pictures rewritten away, link clicks logged), TextView elsewhere until the Linux reader lands. Inline pictures, attachments, link preview, find, zoom, print, and late-answer guards follow. |
 | Message menu | `app/src/ui/window/message_menu.rs` | missing | Per-message actions. Issue #3 adds Copy Mail ID here too. |
-| Toolbar and More | `app/src/ui/toolbar.rs`, `app/src/ui/toolbar/customize.rs`, `app/src/ui/window/press.rs`, `app/src/ui/window/reach.rs` | missing | Header buttons, More overflow, customize dialog, keyboard shortcuts. |
+| Toolbar and More | `app/src/ui/toolbar.rs`, `app/src/ui/toolbar/customize.rs`, `app/src/ui/window/press.rs`, `app/src/ui/window/reach.rs` | partial | Header buttons act on the selection: Archive, Move to Trash, Mark as Read/Unread, Flag/Unflag, and Undo with GTK's toast words. Replies, Junk, labels, More overflow, customize dialog, and keyboard shortcuts follow. |
 | Invitation strip | `app/src/ui/invitation.rs`, `app/src/ui/window/invitation.rs` | missing | Answer, tentative, decline from mail. |
 | Unsubscribe | `app/src/ui/unsubscribe.rs`, `app/src/ui/window/outbox.rs` | missing | One-click and link unsubscribe. |
 | Translation | `app/src/translation.rs`, `app/src/ui/translation.rs`, `app/src/ui/window/translation.rs` | missing | Per-message translation. Depends on AI-module decision in #2. |
@@ -21,7 +21,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 | Loose message | `app/src/ui/eml_file.rs`, `app/src/ui/file_window.rs` | missing | `.eml` files and `message/rfc822` parts. |
 | Find in message | `app/src/ui/find.rs` | missing | In-reader search. |
 | Window chrome | `app/src/ui/window.rs`, `app/src/ui/narrow_header.rs`, `app/src/ui/window/column_width.rs`, `app/src/ui/window/categories.rs`, `app/src/ui/window/storage.rs` | missing | Narrow layout, dividers, category switcher, storage line. |
-| Undo and toasts | `app/src/ui/window/in_flight.rs`, `app/src/ui/window/aftermath.rs`, `app/src/ui/copied.rs`, `app/src/ui/window/undo_send.rs` | missing | In-flight rows, aftermath, undo stack, Undo Send pill. |
+| Undo and toasts | `app/src/ui/window/in_flight.rs`, `app/src/ui/window/aftermath.rs`, `app/src/ui/copied.rs`, `app/src/ui/window/undo_send.rs` | spike | An Undo button reverses the last recorded action with GTK's toast words. In-flight rows, aftermath pruning, joined toasts, and the Undo Send pill follow. |
 
 ## Composer
 

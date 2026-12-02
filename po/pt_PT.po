@@ -1566,75 +1566,107 @@ msgstr "Abrir as Contas online"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:261 app/src/gpui/shell.rs:263
+#: app/src/gpui/shell.rs:268 app/src/gpui/shell.rs:270
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:306
+#: app/src/gpui/shell.rs:313
 msgid "Outbox"
 msgstr "Caixa de saída"
 
-#: app/src/gpui/shell.rs:311
+#: app/src/gpui/shell.rs:318
 msgid "Send Later"
 msgstr "Enviar mais tarde"
 
-#: app/src/gpui/shell.rs:316
+#: app/src/gpui/shell.rs:323
 msgid "Remind Me"
 msgstr "Lembrar-me"
 
-#: app/src/gpui/shell.rs:321
+#: app/src/gpui/shell.rs:328
 msgid "Follow Up"
 msgstr "Seguimento"
 
-#: app/src/gpui/shell.rs:471
+#: app/src/gpui/shell.rs:479
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Pesquisar correio, por exemplo from:ana has:attachment"
 
-#: app/src/gpui/shell.rs:1141
+#: app/src/gpui/shell.rs:1012
+msgid "Nothing to undo"
+msgstr "Nada para anular"
+
+#: app/src/gpui/shell.rs:1021
+msgid "{action} undone"
+msgstr "Anulado: {action}"
+
+#: app/src/gpui/shell.rs:1204
 msgid "Mailboxes"
 msgstr "Caixas de correio"
 
-#: app/src/gpui/shell.rs:1186
+#: app/src/gpui/shell.rs:1249
 msgid "Messages"
 msgstr "Mensagens"
 
-#: app/src/gpui/shell.rs:1208
+#: app/src/gpui/shell.rs:1271
 msgid "Unread Only"
 msgstr "Apenas não lidas"
 
-#: app/src/gpui/shell.rs:1215
+#: app/src/gpui/shell.rs:1278
 msgid "Flagged Only"
 msgstr "Apenas marcadas"
 
-#: app/src/gpui/shell.rs:1222
+#: app/src/gpui/shell.rs:1285
 msgid "With Attachments"
 msgstr "Com anexos"
 
-#: app/src/gpui/shell.rs:1266
+#: app/src/gpui/shell.rs:1329
 msgid "Show more"
 msgstr "Mostrar mais"
 
-#: app/src/gpui/shell.rs:1279
+#: app/src/gpui/shell.rs:1342
 msgid "Reader"
 msgstr "Leitura"
 
-#: app/src/gpui/shell.rs:1280
+#: app/src/gpui/shell.rs:1346
+msgid "Archive"
+msgstr "Arquivar"
+
+#: app/src/gpui/shell.rs:1353
+msgid "Move to Trash"
+msgstr "Mover para o lixo"
+
+#: app/src/gpui/shell.rs:1361
+msgid "Mark as Read"
+msgstr "Marcar como lida"
+
+#: app/src/gpui/shell.rs:1363
+msgid "Mark as Unread"
+msgstr "Marcar como não lida"
+
+#: app/src/gpui/shell.rs:1379
+msgid "Unflag"
+msgstr "Desmarcar"
+
+#: app/src/gpui/shell.rs:1381
 msgid "Flag"
 msgstr "Marcar"
 
-#: app/src/gpui/shell.rs:1292
+#: app/src/gpui/shell.rs:1396
+msgid "Undo"
+msgstr "Anular"
+
+#: app/src/gpui/shell.rs:1421
 msgid "No Preview"
 msgstr "Sem pré-visualização"
 
-#: app/src/gpui/shell.rs:1293
+#: app/src/gpui/shell.rs:1422
 msgid "No thread selected"
 msgstr "Nenhuma conversa selecionada"
 
-#: app/src/gpui/shell.rs:1297
+#: app/src/gpui/shell.rs:1426
 msgid "From"
 msgstr "De"
 
-#: app/src/gpui/shell.rs:1298
+#: app/src/gpui/shell.rs:1427
 msgid "Subject"
 msgstr "Assunto"
 
@@ -1694,19 +1726,6 @@ msgstr "O Penguin Mail não conseguiu arrancar"
 #: app/src/main.rs:503 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Comunicar um problema"
-
-#: app/src/notify.rs:61 app/src/ui/conversation.rs:441
-#: app/src/ui/conversation.rs:580 app/src/ui/conversation.rs:1068
-#: app/src/ui/smart_editor.rs:119 app/src/ui/toolbar/customize.rs:20
-#: app/src/ui/window/message_menu.rs:146 app/src/ui/window/shortcuts.rs:396
-msgid "Archive"
-msgstr "Arquivar"
-
-#: app/src/notify.rs:62 app/src/ui/conversation.rs:442
-#: app/src/ui/conversation.rs:1112 app/src/ui/preferences.rs:178
-#: app/src/ui/rules.rs:461 app/src/ui/window/message_menu.rs:149
-msgid "Mark as Read"
-msgstr "Marcar como lida"
 
 #: app/src/notify.rs:63 app/src/ui/calendar/manage.rs:338
 #: app/src/ui/calendar/popover.rs:217 app/src/ui/calendar/popover.rs:219
@@ -5431,12 +5450,6 @@ msgstr "“{title}” eliminado"
 msgid "Could not delete the event: {reason}"
 msgstr "Não foi possível eliminar o evento: {reason}"
 
-#: app/src/ui/calendar/mod.rs:2186 app/src/ui/composer/mod.rs:1403
-#: app/src/ui/window/in_flight.rs:244 app/src/ui/window/scheduled.rs:98
-#: app/src/ui/window/shortcuts.rs:462
-msgid "Undo"
-msgstr "Anular"
-
 #: app/src/ui/calendar/mod.rs:2342
 msgid "Could not send your answer: {reason}"
 msgstr "Não foi possível enviar a sua resposta: {reason}"
@@ -6637,12 +6650,6 @@ msgstr "Silenciar"
 msgid "Junk"
 msgstr "Spam"
 
-#: app/src/ui/conversation.rs:446 app/src/ui/conversation.rs:581
-#: app/src/ui/conversation.rs:1056 app/src/ui/toolbar/customize.rs:21
-#: app/src/ui/window/message_menu.rs:147 app/src/ui/window/smart_trash.rs:82
-msgid "Move to Trash"
-msgstr "Mover para o lixo"
-
 #: app/src/ui/conversation.rs:473
 msgid "Several Conversations Selected"
 msgstr "Várias conversas selecionadas"
@@ -6767,14 +6774,6 @@ msgstr "Eliminar definitivamente"
 #: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "Não é spam"
-
-#: app/src/ui/conversation.rs:1114 app/src/ui/window/message_menu.rs:150
-msgid "Mark as Unread"
-msgstr "Marcar como não lida"
-
-#: app/src/ui/conversation.rs:1117 app/src/ui/window/message_menu.rs:152
-msgid "Unflag"
-msgstr "Desmarcar"
 
 #: app/src/ui/conversation.rs:1133
 msgid "{count} Conversation Selected"
@@ -10087,14 +10086,6 @@ msgstr "Não foi possível memorizar esse remetente: {reason}"
 #: app/src/ui/window/in_flight.rs:309 app/src/ui/window/in_flight.rs:327
 msgid "Undo will run when this finishes"
 msgstr "A anulação é feita quando isto terminar"
-
-#: app/src/ui/window/in_flight.rs:356
-msgid "Nothing to undo"
-msgstr "Nada para anular"
-
-#: app/src/ui/window/in_flight.rs:361
-msgid "{action} undone"
-msgstr "Anulado: {action}"
 
 #: app/src/ui/window/invitation.rs:74
 msgid "This invitation names no event, so there is nothing to answer"
