@@ -64,6 +64,10 @@ pub struct MailShell {
     /// whether more rows follow.
     held: Loaded,
     more: bool,
+    /// The list header's words, from the last page: the mailbox's title
+    /// and its unread count, as the store words them.
+    title: String,
+    subtitle: String,
     /// The empty-list words the last page brought.
     empty_title: String,
     empty_subtitle: String,
@@ -451,6 +455,8 @@ impl MailShell {
             rows: Vec::new(),
             held: Loaded::nothing(),
             more: false,
+            title: String::new(),
+            subtitle: String::new(),
             empty_title: String::new(),
             empty_subtitle: String::new(),
             selected: std::collections::BTreeSet::new(),
@@ -742,6 +748,8 @@ impl MailShell {
                         this.rows = listing.rows;
                         this.held = Loaded::rows(&this.rows);
                         this.more = listing.more;
+                        this.title = listing.title.clone();
+                        this.subtitle = listing.subtitle.clone();
                         this.empty_title = listing.empty.title.clone();
                         this.empty_subtitle = listing.empty.description.clone();
                         this.bodies.clear();
@@ -787,6 +795,8 @@ impl MailShell {
                         this.rows = listing.rows;
                         this.held = Loaded::nothing();
                         this.more = false;
+                        this.title = listing.title.clone();
+                        this.subtitle = listing.subtitle.clone();
                         this.empty_title = listing.empty.title.clone();
                         this.empty_subtitle = listing.empty.description.clone();
                         this.bodies.clear();
@@ -828,15 +838,22 @@ impl MailShell {
         let this = cx.entity();
         cx.spawn(async move |_, cx| {
             let fresh = bridge.changed(&mailbox, &named, &view).await.unwrap_or(None);
+            let (fresh, subtitle) = match fresh {
+                Some(changed) => (Some(changed.rows), changed.subtitle),
+                None => (None, String::new()),
+            };
             this.update(cx, |this: &mut MailShell, cx| {
                 let prunes = mailbox.folder().is_some() && !this.filter.active();
-                match this.feed.spliced(ticket, fresh.map(|c| c.rows), prunes) {
+                match this.feed.spliced(ticket, fresh, prunes) {
                     Splice::Stale => {}
                     Splice::Reload => this.request_listing(cx),
                     Splice::Put(rows) => {
                         let kept = this.feed.place(rows, &held);
                         splice_into(&mut this.rows, &named, kept);
                         this.held = Loaded::rows(&this.rows);
+                        if !subtitle.is_empty() {
+                            this.subtitle = subtitle.clone();
+                        }
                         cx.notify();
                     }
                     Splice::Prune => {
@@ -1357,13 +1374,24 @@ impl Render for MailShell {
         }
 
         let search = self.search_field(window, cx);
+        // The mailbox's own title and unread line, the words the store
+        // writes for the GTK header. The spike's static "Messages" stands
+        // in until the first page lands.
+        let heading = match self.title.is_empty() {
+            true => gettext("Messages"),
+            false => self.title.clone(),
+        };
         let mut message_pane = div()
             .v_flex()
             .w(px(420.))
             .p_2()
             .gap_1()
             .overflow_y_scrollbar()
-            .child(UiLabel::new(gettext("Messages")).id("messages-heading"));
+            .child(UiLabel::new(heading).id("messages-heading"));
+        if !self.subtitle.is_empty() {
+            message_pane = message_pane
+                .child(UiLabel::new(self.subtitle.as_str()).id("messages-subtitle"));
+        }
         message_pane = message_pane
             .child(Input::new(&search).cleanable(true).id("thread-search"));
         let choices = self.category_choices();
