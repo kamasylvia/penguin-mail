@@ -10,6 +10,8 @@ use std::sync::Arc;
 use gpui_kit::component::button::*;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::list::{List, ListDelegate, ListItem, ListState};
+use gpui_kit::component::IndexPath;
 use gpui_kit::component::label::Label as UiLabel;
 #[cfg(not(target_os = "macos"))]
 use gpui_kit::component::text::TextView;
@@ -58,6 +60,10 @@ pub struct MailShell {
     /// The list's loading state: which answers still belong on screen,
     /// shared with the GTK listing run rather than reimplemented.
     feed: ListFeed<()>,
+    /// The virtual list over [`Self::rows`], built once the window is at
+    /// hand. It keeps its own scroll position, so refreshing the rows
+    /// never jumps the person back to the top.
+    list: Option<Entity<ListState<ThreadRows>>>,
     /// Rows on screen across all loaded pages.
     rows: Vec<ThreadSummary>,
     /// What the last page load left: rows cursor for the next page, and
@@ -452,6 +458,7 @@ impl MailShell {
             mailboxes: Vec::new(),
             selected_mailbox: 0,
             feed: ListFeed::default(),
+            list: None,
             rows: Vec::new(),
             held: Loaded::nothing(),
             more: false,
@@ -734,6 +741,7 @@ impl MailShell {
             self.bodies.clear();
             #[cfg(target_os = "macos")]
             self.views.clear();
+            self.refresh_list(cx);
             return;
         };
         let (bridge, scope, view) = (Arc::clone(&self.bridge), self.scope.clone(), self.view());
@@ -752,6 +760,7 @@ impl MailShell {
                         this.subtitle = listing.subtitle.clone();
                         this.empty_title = listing.empty.title.clone();
                         this.empty_subtitle = listing.empty.description.clone();
+                        this.refresh_list(cx);
                         this.bodies.clear();
                         #[cfg(target_os = "macos")]
                         this.views.clear();
@@ -799,6 +808,7 @@ impl MailShell {
                         this.subtitle = listing.subtitle.clone();
                         this.empty_title = listing.empty.title.clone();
                         this.empty_subtitle = listing.empty.description.clone();
+                        this.refresh_list(cx);
                         this.bodies.clear();
                         #[cfg(target_os = "macos")]
                         this.views.clear();
@@ -854,6 +864,7 @@ impl MailShell {
                         if !subtitle.is_empty() {
                             this.subtitle = subtitle.clone();
                         }
+                        this.refresh_list(cx);
                         cx.notify();
                     }
                     Splice::Prune => {
@@ -861,6 +872,7 @@ impl MailShell {
                             !named.contains(&(row.account_id, row.id.clone()))
                         });
                         this.held = Loaded::rows(&this.rows);
+                        this.refresh_list(cx);
                         cx.notify();
                     }
                 }
@@ -895,6 +907,7 @@ impl MailShell {
                         this.rows.extend(listing.rows);
                         this.held = Loaded::rows(&this.rows);
                         this.more = listing.more;
+                        this.refresh_list(cx);
                         cx.notify();
                     }
                     Err(err) => {
@@ -942,6 +955,7 @@ impl MailShell {
         } else if !self.selected.insert(key.clone()) {
             self.selected.remove(&key);
         }
+        self.refresh_list(cx);
         let Some(first) = self.first_selected() else {
             self.bodies.clear();
             #[cfg(target_os = "macos")]
@@ -1131,6 +1145,26 @@ impl MailShell {
         Some((message_menu::heading(&message), entries))
     }
 
+    /// Hands the rows, the selection and the more flag to the virtual
+    /// list. Called after every change that moves rows, so the list and
+    /// the shell never disagree. Before the first window frame there is
+    /// no list yet; `render` builds it from what it finds.
+    fn refresh_list(&mut self, cx: &mut Context<Self>) {
+        let Some(list) = self.list.clone() else {
+            return;
+        };
+        let rows = Arc::new(self.rows.clone());
+        let selected = Arc::new(self.selected.clone());
+        let more = self.more;
+        list.update(cx, |state, cx| {
+            let delegate = state.delegate_mut();
+            delegate.rows = rows;
+            delegate.selected = selected;
+            delegate.more = more;
+            cx.notify();
+        });
+    }
+
     /// Whether the unread filter or another row filter is on, the state
     /// the filter chips show.
     fn filters(&self) -> ListFilter {
@@ -1187,6 +1221,72 @@ impl MailShell {
 #[cfg(not(target_os = "macos"))]
 /// The link preview bubble for the reader spike.
 struct LinkTip(SharedString);
+
+/// The rows the virtual list draws, and the two things it reports back to
+/// the shell: a click selects, and scrolling to the end asks for the next
+/// page. The shell owns the rows and the selection; this only shows them.
+struct ThreadRows {
+    rows: Arc<Vec<ThreadSummary>>,
+    selected: Arc<std::collections::BTreeSet<(AccountId, String)>>,
+    more: bool,
+    shell: WeakEntity<MailShell>,
+}
+
+impl ListDelegate for ThreadRows {
+    type Item = ListItem;
+
+    fn items_count(&self, _section: usize, _cx: &App) -> usize {
+        self.rows.len()
+    }
+
+    fn render_item(
+        &mut self,
+        ix: IndexPath,
+        _window: &mut Window,
+        _cx: &mut Context<ListState<Self>>,
+    ) -> Option<Self::Item> {
+        let row = self.rows.get(ix.row)?.clone();
+        let label = format!("{}: {}", row.from, row.subject);
+        let mut button = Button::new(format!("thread-{}", ix.row)).label(label.clone());
+        if self.selected.contains(&(row.account_id, row.id.clone())) {
+            button = button.primary();
+        }
+        let index = ix.row;
+        let shell = self.shell.clone();
+        let button = button.w_full().on_click(move |event: &ClickEvent, _, cx: &mut App| {
+            let modifiers = event.modifiers();
+            let replace = !modifiers.secondary(cx) && !modifiers.shift;
+            let _ = shell.update(cx, |shell, cx| shell.select_thread(index, replace, cx));
+        });
+        Some(
+            ListItem::new(format!("thread-row-{}", ix.row))
+                .accessibility_label(label)
+                .child(button),
+        )
+    }
+
+    /// The shell owns the selection, so the list's own index stays unset.
+    fn set_selected_index(
+        &mut self,
+        _ix: Option<IndexPath>,
+        _window: &mut Window,
+        _cx: &mut Context<ListState<Self>>,
+    ) {
+    }
+
+    fn has_more(&self, _cx: &App) -> bool {
+        self.more
+    }
+
+    /// Runs after the list finishes its own update, so the page load can
+    /// refresh the very list it was asked from.
+    fn load_more(&mut self, window: &mut Window, cx: &mut Context<ListState<Self>>) {
+        let shell = self.shell.clone();
+        cx.defer_in(window, move |_state, _window, cx| {
+            let _ = shell.update(cx, |shell, cx| shell.load_next_page(cx));
+        });
+    }
+}
 
 /// Drops the named rows and inserts the fresh ones in sort order, the way
 /// the GTK list does.
@@ -1384,9 +1484,9 @@ impl Render for MailShell {
         let mut message_pane = div()
             .v_flex()
             .w(px(420.))
+            .h_full()
             .p_2()
             .gap_1()
-            .overflow_y_scrollbar()
             .child(UiLabel::new(heading).id("messages-heading"));
         if !self.subtitle.is_empty() {
             message_pane = message_pane
@@ -1452,24 +1552,31 @@ impl Render for MailShell {
                 );
             }
         } else {
-            for (index, row) in self.rows.iter().enumerate() {
-                let selected = self
-                    .selected
-                    .contains(&(row.account_id, row.id.clone()));
-                let mut button = Button::new(format!("thread-{index}"))
-                    .label(format!("{}: {}", row.from, row.subject));
-                if selected {
-                    button = button.primary();
+            // Rows scroll inside the list, which draws only what the
+            // viewport holds and asks for the next page as the end nears.
+            let list = match self.list.clone() {
+                Some(list) => list,
+                None => {
+                    let delegate = ThreadRows {
+                        rows: Arc::new(self.rows.clone()),
+                        selected: Arc::new(self.selected.clone()),
+                        more: self.more,
+                        shell: cx.entity().downgrade(),
+                    };
+                    let list = cx.new(|cx| ListState::new(delegate, window, cx).selectable(false));
+                    self.list = Some(list.clone());
+                    list
                 }
-                button = button.on_click(cx.listener(move |this, event: &gpui_kit::ClickEvent, _, cx| {
-                    let modifiers = event.modifiers();
-                    let replace = !modifiers.secondary(cx) && !modifiers.shift;
-                    this.select_thread(index, replace, cx);
-                    cx.notify();
-                }));
-                message_pane = message_pane.child(button);
-            }
-            // Older rows stay one click away while the mailbox holds more.
+            };
+            message_pane = message_pane.child(
+                div()
+                    .flex_1()
+                    .min_h(px(0.))
+                    .overflow_hidden()
+                    .child(List::new(&list).scrollbar_visible(true)),
+            );
+            // A mailbox shorter than its viewport never scrolls, so the
+            // page after it stays one click away.
             if self.more {
                 let older = Button::new("older").label(gettext("Show more"));
                 let older = older.on_click(cx.listener(move |this, _, _, cx| {
@@ -1482,6 +1589,7 @@ impl Render for MailShell {
         let mut reader_pane = div()
             .v_flex()
             .flex_1()
+            .h_full()
             .p_2()
             .gap_1()
             .child(UiLabel::new(gettext("Reader")).id("reader-heading"));
