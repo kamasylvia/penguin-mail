@@ -3,6 +3,7 @@
 //! the UI thread; a late answer for a mailbox no longer on screen is
 //! dropped. One feed task relists while the window is open.
 
+#[cfg(target_os = "macos")]
 use std::collections::HashMap;
 use std::sync::Arc;
 
