@@ -15,15 +15,15 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Language-Name: Français\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Courrier et agenda pour Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
-"mail;email;e-mail;courriel;courrier;gmail;imap;boîte de "
-"réception;agenda;calendrier;contacts;"
+"mail;email;e-mail;courriel;courrier;gmail;imap;boîte de réception;agenda;"
+"calendrier;contacts;"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:15
 msgid ""
@@ -1588,61 +1588,81 @@ msgstr "Ouvrir les Comptes en ligne"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:237 app/src/gpui/shell.rs:239
+#: app/src/gpui/shell.rs:261 app/src/gpui/shell.rs:263
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:282
+#: app/src/gpui/shell.rs:306
 msgid "Outbox"
 msgstr "Boîte d’envoi"
 
-#: app/src/gpui/shell.rs:287
+#: app/src/gpui/shell.rs:311
 msgid "Send Later"
 msgstr "Envoyer plus tard"
 
-#: app/src/gpui/shell.rs:292
+#: app/src/gpui/shell.rs:316
 msgid "Remind Me"
 msgstr "Me le rappeler"
 
-#: app/src/gpui/shell.rs:297
+#: app/src/gpui/shell.rs:321
 msgid "Follow Up"
 msgstr "Relances"
 
-#: app/src/gpui/shell.rs:792
+#: app/src/gpui/shell.rs:471
+msgid "Search mail, e.g. from:ann has:attachment"
+msgstr "Rechercher dans le courrier, p. ex. from:ann has:attachment"
+
+#: app/src/gpui/shell.rs:1141
 msgid "Mailboxes"
 msgstr "Boîtes aux lettres"
 
-#: app/src/gpui/shell.rs:835
+#: app/src/gpui/shell.rs:1186
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Message"
 
-#: app/src/gpui/shell.rs:861
+#: app/src/gpui/shell.rs:1208
+msgid "Unread Only"
+msgstr "Non lus uniquement"
+
+#: app/src/gpui/shell.rs:1215
+msgid "Flagged Only"
+msgstr "Avec drapeau uniquement"
+
+#: app/src/gpui/shell.rs:1222
+msgid "With Attachments"
+msgstr "Avec pièces jointes"
+
+#: app/src/gpui/shell.rs:1266
+msgid "Show more"
+msgstr "Afficher plus"
+
+#: app/src/gpui/shell.rs:1279
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lecture"
 
-#: app/src/gpui/shell.rs:862
+#: app/src/gpui/shell.rs:1280
 msgid "Flag"
 msgstr "Drapeau"
 
-#: app/src/gpui/shell.rs:874
+#: app/src/gpui/shell.rs:1292
 msgid "No Preview"
 msgstr "Pas d’aperçu"
 
-#: app/src/gpui/shell.rs:875
+#: app/src/gpui/shell.rs:1293
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Aucune conversation sélectionnée"
 
-#: app/src/gpui/shell.rs:879
+#: app/src/gpui/shell.rs:1297
 msgid "From"
 msgstr "De"
 
-#: app/src/gpui/shell.rs:880
+#: app/src/gpui/shell.rs:1298
 msgid "Subject"
 msgstr "Objet"
 
@@ -1671,8 +1691,8 @@ msgid ""
 "  mailto:...     the same as --compose mailto:...\n"
 "  FILE.ics       open a calendar file, to add its events to a calendar"
 msgstr ""
-"Utilisation : penguin-mail [--background] [--demo] [--compose "
-"[mailto:ADRESSE]] [FICHIER.ics]\n"
+"Utilisation : penguin-mail [--background] [--demo] [--compose [mailto:"
+"ADRESSE]] [FICHIER.ics]\n"
 "\n"
 "  --version      afficher la version et quitter\n"
 "  --background   démarrer dans la zone de notification sans ouvrir de "
@@ -5521,10 +5541,6 @@ msgstr "Modifier"
 msgid "Open in Maps"
 msgstr "Ouvrir dans Cartes"
 
-#: app/src/ui/calendar/popover.rs:274
-msgid "Show more"
-msgstr "Afficher plus"
-
 #: app/src/ui/calendar/popover.rs:280
 msgid "Show more of the notes"
 msgstr "Afficher la suite des notes"
@@ -7240,11 +7256,11 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
-"Vous obtenez une nouvelle adresse construite sur la vôtre, comme "
-"nom+kite.fern482@gmail.com. Donnez-la à un seul site."
+"Vous obtenez une nouvelle adresse construite sur la vôtre, comme nom+kite."
+"fern482@gmail.com. Donnez-la à un seul site."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -8847,14 +8863,14 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"Vous pouvez aussi installer Penguin Mail depuis <a href=\"https://"
-"flathub.org/apps/io.github.c9dev.penguin-mail\">Flathub</a> ou le <a "
-"href=\"https://snapcraft.io/penguin-mail\">Snap Store</a>, qui ne demandent "
-"aucune configuration."
+"Vous pouvez aussi installer Penguin Mail depuis <a href=\"https://flathub."
+"org/apps/io.github.c9dev.penguin-mail\">Flathub</a> ou le <a href=\"https://"
+"snapcraft.io/penguin-mail\">Snap Store</a>, qui ne demandent aucune "
+"configuration."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -9313,11 +9329,6 @@ msgstr "Nouveau modèle"
 msgid "No Mail"
 msgstr "Aucun courrier"
 
-#. The two search terms are Gmail's own and stay in English.
-#: app/src/ui/thread_list.rs:256
-msgid "Search mail, e.g. from:ann has:attachment"
-msgstr "Rechercher dans le courrier, p. ex. from:ann has:attachment"
-
 #: app/src/ui/thread_list.rs:295 app/src/ui/thread_list.rs:315
 msgid "Show Mailboxes"
 msgstr "Afficher les boîtes aux lettres"
@@ -9335,18 +9346,6 @@ msgstr "Rechercher (/)"
 #: app/src/ui/thread_list.rs:314
 msgid "Search mail"
 msgstr "Rechercher dans le courrier"
-
-#: app/src/ui/thread_list/filters.rs:26
-msgid "Unread Only"
-msgstr "Non lus uniquement"
-
-#: app/src/ui/thread_list/filters.rs:27
-msgid "Flagged Only"
-msgstr "Avec drapeau uniquement"
-
-#: app/src/ui/thread_list/filters.rs:28
-msgid "With Attachments"
-msgstr "Avec pièces jointes"
 
 #: app/src/ui/thread_list/filters.rs:34
 msgid "Match all selected filters"
@@ -12223,8 +12222,8 @@ msgstr "Collez l’ID client et le code secret du client"
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Copiez de nouveau l’ID client de l’étape 5. Il se termine "
-"par .apps.googleusercontent.com."
+"Copiez de nouveau l’ID client de l’étape 5. Il se termine par .apps."
+"googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202

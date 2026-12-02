@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Language-Name: 简体中文\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Linux 邮件与日历"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
 "mail;email;gmail;imap;inbox;calendar;contacts;邮件;电子邮件;收件箱;日历;联系"
@@ -1414,8 +1414,8 @@ msgid ""
 "Gmail hides All Mail from apps. In Gmail's settings, open Labels and tick "
 "Show in IMAP next to All Mail."
 msgstr ""
-"Gmail 不会向应用显示“所有邮件”。请在 Gmail 设置中打开“标签”，并勾选“所有邮件”"
-"旁的“在 IMAP 中显示”。"
+"Gmail 不会向应用显示“所有邮件”。请在 Gmail 设置中打开“标签”，并勾选“所有邮"
+"件”旁的“在 IMAP 中显示”。"
 
 #. Translators: App passwords is the name of Google's page; use the words Google's own
 #. page shows in your language.
@@ -1463,61 +1463,81 @@ msgstr "打开在线账号"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:237 app/src/gpui/shell.rs:239
+#: app/src/gpui/shell.rs:261 app/src/gpui/shell.rs:263
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:282
+#: app/src/gpui/shell.rs:306
 msgid "Outbox"
 msgstr "发件箱"
 
-#: app/src/gpui/shell.rs:287
+#: app/src/gpui/shell.rs:311
 msgid "Send Later"
 msgstr "定时发送"
 
-#: app/src/gpui/shell.rs:292
+#: app/src/gpui/shell.rs:316
 msgid "Remind Me"
 msgstr "提醒我"
 
-#: app/src/gpui/shell.rs:297
+#: app/src/gpui/shell.rs:321
 msgid "Follow Up"
 msgstr "跟进"
 
-#: app/src/gpui/shell.rs:792
+#: app/src/gpui/shell.rs:471
+msgid "Search mail, e.g. from:ann has:attachment"
+msgstr "搜索邮件，例如 from:ann has:attachment"
+
+#: app/src/gpui/shell.rs:1141
 msgid "Mailboxes"
 msgstr "邮箱"
 
-#: app/src/gpui/shell.rs:835
+#: app/src/gpui/shell.rs:1186
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "消息"
 
-#: app/src/gpui/shell.rs:861
+#: app/src/gpui/shell.rs:1208
+msgid "Unread Only"
+msgstr "仅未读"
+
+#: app/src/gpui/shell.rs:1215
+msgid "Flagged Only"
+msgstr "仅已加标记"
+
+#: app/src/gpui/shell.rs:1222
+msgid "With Attachments"
+msgstr "带附件"
+
+#: app/src/gpui/shell.rs:1266
+msgid "Show more"
+msgstr "显示更多"
+
+#: app/src/gpui/shell.rs:1279
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "阅读"
 
-#: app/src/gpui/shell.rs:862
+#: app/src/gpui/shell.rs:1280
 msgid "Flag"
 msgstr "标记"
 
-#: app/src/gpui/shell.rs:874
+#: app/src/gpui/shell.rs:1292
 msgid "No Preview"
 msgstr "无预览"
 
-#: app/src/gpui/shell.rs:875
+#: app/src/gpui/shell.rs:1293
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "未选择对话"
 
-#: app/src/gpui/shell.rs:879
+#: app/src/gpui/shell.rs:1297
 msgid "From"
 msgstr "发件人"
 
-#: app/src/gpui/shell.rs:880
+#: app/src/gpui/shell.rs:1298
 msgid "Subject"
 msgstr "主题"
 
@@ -5201,10 +5221,6 @@ msgstr "编辑"
 msgid "Open in Maps"
 msgstr "在地图中打开"
 
-#: app/src/ui/calendar/popover.rs:274
-msgid "Show more"
-msgstr "显示更多"
-
 #: app/src/ui/calendar/popover.rs:280
 msgid "Show more of the notes"
 msgstr "显示更多备注"
@@ -6863,8 +6879,8 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
 "新地址会包含您原来的地址，例如 name+kite.fern482@gmail.com。请只将此地址提供"
 "给一个网站。"
@@ -8389,13 +8405,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"或从 <a href=\"https://flathub.org/apps/io.github.c9dev.penguin-"
-"mail\">Flathub</a> 或 <a href=\"https://snapcraft.io/penguin-mail\">Snap "
-"Store</a> 安装 Penguin Mail，不需任何设置。"
+"或从 <a href=\"https://flathub.org/apps/io.github.c9dev.penguin-mail"
+"\">Flathub</a> 或 <a href=\"https://snapcraft.io/penguin-mail\">Snap Store</"
+"a> 安装 Penguin Mail，不需任何设置。"
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -8837,11 +8853,6 @@ msgstr "新建模板"
 msgid "No Mail"
 msgstr "没有邮件"
 
-#. The two search terms are Gmail's own and stay in English.
-#: app/src/ui/thread_list.rs:256
-msgid "Search mail, e.g. from:ann has:attachment"
-msgstr "搜索邮件，例如 from:ann has:attachment"
-
 #: app/src/ui/thread_list.rs:295 app/src/ui/thread_list.rs:315
 msgid "Show Mailboxes"
 msgstr "显示邮箱"
@@ -8859,18 +8870,6 @@ msgstr "搜索（/）"
 #: app/src/ui/thread_list.rs:314
 msgid "Search mail"
 msgstr "搜索邮件"
-
-#: app/src/ui/thread_list/filters.rs:26
-msgid "Unread Only"
-msgstr "仅未读"
-
-#: app/src/ui/thread_list/filters.rs:27
-msgid "Flagged Only"
-msgstr "仅已加标记"
-
-#: app/src/ui/thread_list/filters.rs:28
-msgid "With Attachments"
-msgstr "带附件"
 
 #: app/src/ui/thread_list/filters.rs:34
 msgid "Match all selected filters"

@@ -12,19 +12,19 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
-"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n"
+"%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "X-Language-Name: Русский\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Почта и календарь для Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
-"mail;email;gmail;imap;inbox;calendar;contacts;почта;электронная "
-"почта;входящие;календарь;контакты;"
+"mail;email;gmail;imap;inbox;calendar;contacts;почта;электронная почта;"
+"входящие;календарь;контакты;"
 
 #: app/data/io.github.c9dev.PenguinMail.metainfo.xml:15
 msgid ""
@@ -1578,61 +1578,81 @@ msgstr "Открыть сетевые учётные записи"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:237 app/src/gpui/shell.rs:239
+#: app/src/gpui/shell.rs:261 app/src/gpui/shell.rs:263
 msgid "VIPs"
 msgstr "VIP-контакты"
 
-#: app/src/gpui/shell.rs:282
+#: app/src/gpui/shell.rs:306
 msgid "Outbox"
 msgstr "Исходящие"
 
-#: app/src/gpui/shell.rs:287
+#: app/src/gpui/shell.rs:311
 msgid "Send Later"
 msgstr "Отправить позже"
 
-#: app/src/gpui/shell.rs:292
+#: app/src/gpui/shell.rs:316
 msgid "Remind Me"
 msgstr "Напомнить"
 
-#: app/src/gpui/shell.rs:297
+#: app/src/gpui/shell.rs:321
 msgid "Follow Up"
 msgstr "Требует ответа"
 
-#: app/src/gpui/shell.rs:792
+#: app/src/gpui/shell.rs:471
+msgid "Search mail, e.g. from:ann has:attachment"
+msgstr "Поиск писем, например from:ann has:attachment"
+
+#: app/src/gpui/shell.rs:1141
 msgid "Mailboxes"
 msgstr "Почта"
 
-#: app/src/gpui/shell.rs:835
+#: app/src/gpui/shell.rs:1186
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Сообщение"
 
-#: app/src/gpui/shell.rs:861
+#: app/src/gpui/shell.rs:1208
+msgid "Unread Only"
+msgstr "Только непрочитанные"
+
+#: app/src/gpui/shell.rs:1215
+msgid "Flagged Only"
+msgstr "Только с флажком"
+
+#: app/src/gpui/shell.rs:1222
+msgid "With Attachments"
+msgstr "С вложениями"
+
+#: app/src/gpui/shell.rs:1266
+msgid "Show more"
+msgstr "Показать полностью"
+
+#: app/src/gpui/shell.rs:1279
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Чтение"
 
-#: app/src/gpui/shell.rs:862
+#: app/src/gpui/shell.rs:1280
 msgid "Flag"
 msgstr "Пометить флажком"
 
-#: app/src/gpui/shell.rs:874
+#: app/src/gpui/shell.rs:1292
 msgid "No Preview"
 msgstr "Без предпросмотра"
 
-#: app/src/gpui/shell.rs:875
+#: app/src/gpui/shell.rs:1293
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Цепочка не выбрана"
 
-#: app/src/gpui/shell.rs:879
+#: app/src/gpui/shell.rs:1297
 msgid "From"
 msgstr "От"
 
-#: app/src/gpui/shell.rs:880
+#: app/src/gpui/shell.rs:1298
 msgid "Subject"
 msgstr "Тема"
 
@@ -1661,8 +1681,8 @@ msgid ""
 "  mailto:...     the same as --compose mailto:...\n"
 "  FILE.ics       open a calendar file, to add its events to a calendar"
 msgstr ""
-"Использование: penguin-mail [--background] [--demo] [--compose "
-"[mailto:АДРЕС]] [ФАЙЛ.ics]\n"
+"Использование: penguin-mail [--background] [--demo] [--compose [mailto:"
+"АДРЕС]] [ФАЙЛ.ics]\n"
 "\n"
 "  --version      показать версию и выйти\n"
 "  --background   запуститься в системном лотке без открытия окна\n"
@@ -5501,10 +5521,6 @@ msgstr "Изменить"
 msgid "Open in Maps"
 msgstr "Открыть в «Картах»"
 
-#: app/src/ui/calendar/popover.rs:274
-msgid "Show more"
-msgstr "Показать полностью"
-
 #: app/src/ui/calendar/popover.rs:280
 msgid "Show more of the notes"
 msgstr "Показать заметки полностью"
@@ -7229,11 +7245,11 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
-"Вы получите новый адрес на основе вашего, например "
-"name+kite.fern482@gmail.com. Давайте его только одному сайту."
+"Вы получите новый адрес на основе вашего, например name+kite.fern482@gmail."
+"com. Давайте его только одному сайту."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -8839,13 +8855,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"Или установите Penguin Mail из <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> или <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, где настройка не требуется."
+"Или установите Penguin Mail из <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> или <a href=\"https://snapcraft.io/penguin-"
+"mail\">Snap Store</a>, где настройка не требуется."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -9308,11 +9324,6 @@ msgstr "Новый шаблон"
 msgid "No Mail"
 msgstr "Нет писем"
 
-#. The two search terms are Gmail's own and stay in English.
-#: app/src/ui/thread_list.rs:256
-msgid "Search mail, e.g. from:ann has:attachment"
-msgstr "Поиск писем, например from:ann has:attachment"
-
 #: app/src/ui/thread_list.rs:295 app/src/ui/thread_list.rs:315
 msgid "Show Mailboxes"
 msgstr "Показать почтовые ящики"
@@ -9330,18 +9341,6 @@ msgstr "Поиск (/)"
 #: app/src/ui/thread_list.rs:314
 msgid "Search mail"
 msgstr "Поиск писем"
-
-#: app/src/ui/thread_list/filters.rs:26
-msgid "Unread Only"
-msgstr "Только непрочитанные"
-
-#: app/src/ui/thread_list/filters.rs:27
-msgid "Flagged Only"
-msgstr "Только с флажком"
-
-#: app/src/ui/thread_list/filters.rs:28
-msgid "With Attachments"
-msgstr "С вложениями"
 
 #: app/src/ui/thread_list/filters.rs:34
 msgid "Match all selected filters"
@@ -12240,8 +12239,8 @@ msgstr "Вставьте и идентификатор клиента, и сек
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Снова скопируйте идентификатор клиента из шага 5. Он заканчивается "
-"на .apps.googleusercontent.com."
+"Снова скопируйте идентификатор клиента из шага 5. Он заканчивается на .apps."
+"googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202

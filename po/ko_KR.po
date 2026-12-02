@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Language-Name: 한국어\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Linux용 메일과 캘린더"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr ""
 "mail;email;gmail;imap;inbox;calendar;contacts;메일;이메일;받은편지함;캘린더;"
@@ -1505,61 +1505,81 @@ msgstr "온라인 계정 열기"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:237 app/src/gpui/shell.rs:239
+#: app/src/gpui/shell.rs:261 app/src/gpui/shell.rs:263
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:282
+#: app/src/gpui/shell.rs:306
 msgid "Outbox"
 msgstr "보낼편지함"
 
-#: app/src/gpui/shell.rs:287
+#: app/src/gpui/shell.rs:311
 msgid "Send Later"
 msgstr "예약 발송"
 
-#: app/src/gpui/shell.rs:292
+#: app/src/gpui/shell.rs:316
 msgid "Remind Me"
 msgstr "나중에 알림"
 
-#: app/src/gpui/shell.rs:297
+#: app/src/gpui/shell.rs:321
 msgid "Follow Up"
 msgstr "후속 조치"
 
-#: app/src/gpui/shell.rs:792
+#: app/src/gpui/shell.rs:471
+msgid "Search mail, e.g. from:ann has:attachment"
+msgstr "메일 검색, 예: from:ann has:attachment"
+
+#: app/src/gpui/shell.rs:1141
 msgid "Mailboxes"
 msgstr "메일함"
 
-#: app/src/gpui/shell.rs:835
+#: app/src/gpui/shell.rs:1186
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "메시지"
 
-#: app/src/gpui/shell.rs:861
+#: app/src/gpui/shell.rs:1208
+msgid "Unread Only"
+msgstr "읽지 않음만"
+
+#: app/src/gpui/shell.rs:1215
+msgid "Flagged Only"
+msgstr "깃발 표시만"
+
+#: app/src/gpui/shell.rs:1222
+msgid "With Attachments"
+msgstr "첨부 파일 있음"
+
+#: app/src/gpui/shell.rs:1266
+msgid "Show more"
+msgstr "더 보기"
+
+#: app/src/gpui/shell.rs:1279
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "읽기"
 
-#: app/src/gpui/shell.rs:862
+#: app/src/gpui/shell.rs:1280
 msgid "Flag"
 msgstr "깃발 표시"
 
-#: app/src/gpui/shell.rs:874
+#: app/src/gpui/shell.rs:1292
 msgid "No Preview"
 msgstr "미리 보기 없음"
 
-#: app/src/gpui/shell.rs:875
+#: app/src/gpui/shell.rs:1293
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "선택한 대화 없음"
 
-#: app/src/gpui/shell.rs:879
+#: app/src/gpui/shell.rs:1297
 msgid "From"
 msgstr "보낸 사람"
 
-#: app/src/gpui/shell.rs:880
+#: app/src/gpui/shell.rs:1298
 msgid "Subject"
 msgstr "제목"
 
@@ -5309,10 +5329,6 @@ msgstr "편집"
 msgid "Open in Maps"
 msgstr "지도에서 열기"
 
-#: app/src/ui/calendar/popover.rs:274
-msgid "Show more"
-msgstr "더 보기"
-
 #: app/src/ui/calendar/popover.rs:280
 msgid "Show more of the notes"
 msgstr "메모 더 보기"
@@ -6992,8 +7008,8 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
 "name+kite.fern482@gmail.com처럼 내 주소로 끝나는 새 주소를 만듭니다. 한 사이"
 "트에만 알려주세요."
@@ -8534,13 +8550,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"또는 별도 설정이 필요 없는 <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a>이나 <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>에서 Penguin Mail을 설치하세요."
+"또는 별도 설정이 필요 없는 <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a>이나 <a href=\"https://snapcraft.io/penguin-"
+"mail\">Snap Store</a>에서 Penguin Mail을 설치하세요."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -8991,11 +9007,6 @@ msgstr "새 템플릿"
 msgid "No Mail"
 msgstr "메일 없음"
 
-#. The two search terms are Gmail's own and stay in English.
-#: app/src/ui/thread_list.rs:256
-msgid "Search mail, e.g. from:ann has:attachment"
-msgstr "메일 검색, 예: from:ann has:attachment"
-
 #: app/src/ui/thread_list.rs:295 app/src/ui/thread_list.rs:315
 msgid "Show Mailboxes"
 msgstr "메일함 표시"
@@ -9013,18 +9024,6 @@ msgstr "검색 (/)"
 #: app/src/ui/thread_list.rs:314
 msgid "Search mail"
 msgstr "메일 검색"
-
-#: app/src/ui/thread_list/filters.rs:26
-msgid "Unread Only"
-msgstr "읽지 않음만"
-
-#: app/src/ui/thread_list/filters.rs:27
-msgid "Flagged Only"
-msgstr "깃발 표시만"
-
-#: app/src/ui/thread_list/filters.rs:28
-msgid "With Attachments"
-msgstr "첨부 파일 있음"
 
 #: app/src/ui/thread_list/filters.rs:34
 msgid "Match all selected filters"

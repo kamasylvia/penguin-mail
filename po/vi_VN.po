@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Language-Name: Tiếng Việt\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "Thư và lịch cho Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr "thư;email;gmail;imap;hộp thư đến;lịch;danh bạ;"
 
@@ -1517,61 +1517,81 @@ msgstr "Mở Tài khoản trực tuyến"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:237 app/src/gpui/shell.rs:239
+#: app/src/gpui/shell.rs:261 app/src/gpui/shell.rs:263
 msgid "VIPs"
 msgstr "Người quan trọng"
 
-#: app/src/gpui/shell.rs:282
+#: app/src/gpui/shell.rs:306
 msgid "Outbox"
 msgstr "Hộp thư đi"
 
-#: app/src/gpui/shell.rs:287
+#: app/src/gpui/shell.rs:311
 msgid "Send Later"
 msgstr "Gửi sau"
 
-#: app/src/gpui/shell.rs:292
+#: app/src/gpui/shell.rs:316
 msgid "Remind Me"
 msgstr "Nhắc tôi"
 
-#: app/src/gpui/shell.rs:297
+#: app/src/gpui/shell.rs:321
 msgid "Follow Up"
 msgstr "Theo dõi"
 
-#: app/src/gpui/shell.rs:792
+#: app/src/gpui/shell.rs:471
+msgid "Search mail, e.g. from:ann has:attachment"
+msgstr "Tìm thư, ví dụ: from:ann has:attachment"
+
+#: app/src/gpui/shell.rs:1141
 msgid "Mailboxes"
 msgstr "Hộp thư"
 
-#: app/src/gpui/shell.rs:835
+#: app/src/gpui/shell.rs:1186
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Thông điệp"
 
-#: app/src/gpui/shell.rs:861
+#: app/src/gpui/shell.rs:1208
+msgid "Unread Only"
+msgstr "Chỉ thư chưa đọc"
+
+#: app/src/gpui/shell.rs:1215
+msgid "Flagged Only"
+msgstr "Chỉ thư có cờ"
+
+#: app/src/gpui/shell.rs:1222
+msgid "With Attachments"
+msgstr "Có tệp đính kèm"
+
+#: app/src/gpui/shell.rs:1266
+msgid "Show more"
+msgstr "Hiện thêm"
+
+#: app/src/gpui/shell.rs:1279
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Đọc thư"
 
-#: app/src/gpui/shell.rs:862
+#: app/src/gpui/shell.rs:1280
 msgid "Flag"
 msgstr "Gắn cờ"
 
-#: app/src/gpui/shell.rs:874
+#: app/src/gpui/shell.rs:1292
 msgid "No Preview"
 msgstr "Không xem trước"
 
-#: app/src/gpui/shell.rs:875
+#: app/src/gpui/shell.rs:1293
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Chưa chọn cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:879
+#: app/src/gpui/shell.rs:1297
 msgid "From"
 msgstr "Từ"
 
-#: app/src/gpui/shell.rs:880
+#: app/src/gpui/shell.rs:1298
 msgid "Subject"
 msgstr "Tiêu đề"
 
@@ -5327,10 +5347,6 @@ msgstr "Sửa"
 msgid "Open in Maps"
 msgstr "Mở trong Bản đồ"
 
-#: app/src/ui/calendar/popover.rs:274
-msgid "Show more"
-msgstr "Hiện thêm"
-
 #: app/src/ui/calendar/popover.rs:280
 msgid "Show more of the notes"
 msgstr "Hiện thêm ghi chú"
@@ -7018,11 +7034,11 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
-"Bạn nhận địa chỉ mới kết thúc bằng địa chỉ thật, như "
-"name+kite.fern482@gmail.com. Chỉ cung cấp địa chỉ cho một trang."
+"Bạn nhận địa chỉ mới kết thúc bằng địa chỉ thật, như name+kite.fern482@gmail."
+"com. Chỉ cung cấp địa chỉ cho một trang."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -8566,13 +8582,13 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
-"Hoặc cài Penguin Mail từ <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> hay <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, không cần thiết lập gì."
+"Hoặc cài Penguin Mail từ <a href=\"https://flathub.org/apps/io.github.c9dev."
+"penguin-mail\">Flathub</a> hay <a href=\"https://snapcraft.io/penguin-mail"
+"\">Snap Store</a>, không cần thiết lập gì."
 
 #: app/src/ui/sandbox_setup.rs:94
 msgid "The sandbox still cannot start"
@@ -9022,11 +9038,6 @@ msgstr "Mẫu thư mới"
 msgid "No Mail"
 msgstr "Không có thư"
 
-#. The two search terms are Gmail's own and stay in English.
-#: app/src/ui/thread_list.rs:256
-msgid "Search mail, e.g. from:ann has:attachment"
-msgstr "Tìm thư, ví dụ: from:ann has:attachment"
-
 #: app/src/ui/thread_list.rs:295 app/src/ui/thread_list.rs:315
 msgid "Show Mailboxes"
 msgstr "Hiện hộp thư"
@@ -9044,18 +9055,6 @@ msgstr "Tìm kiếm (/)"
 #: app/src/ui/thread_list.rs:314
 msgid "Search mail"
 msgstr "Tìm thư"
-
-#: app/src/ui/thread_list/filters.rs:26
-msgid "Unread Only"
-msgstr "Chỉ thư chưa đọc"
-
-#: app/src/ui/thread_list/filters.rs:27
-msgid "Flagged Only"
-msgstr "Chỉ thư có cờ"
-
-#: app/src/ui/thread_list/filters.rs:28
-msgid "With Attachments"
-msgstr "Có tệp đính kèm"
 
 #: app/src/ui/thread_list/filters.rs:34
 msgid "Match all selected filters"
@@ -11800,8 +11799,8 @@ msgstr "Dán cả Mã ứng dụng khách và Mã bí mật của ứng dụng k
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Sao chép lại Mã ứng dụng khách từ bước 5. Mã kết thúc "
-"bằng .apps.googleusercontent.com."
+"Sao chép lại Mã ứng dụng khách từ bước 5. Mã kết thúc bằng .apps."
+"googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202
@@ -12891,8 +12890,8 @@ msgstr "Chuyển vào {folder}"
 #~ "in npx -y @modelcontextprotocol/server-filesystem ~/Documents. Put "
 #~ "NAME=value in front for the environment. A URL reaches a server over HTTP."
 #~ msgstr ""
-#~ "Lệnh chạy trên máy tính này và giao tiếp qua đầu vào và đầu ra, như npx "
-#~ "-y @modelcontextprotocol/server-filesystem ~/Documents. Đặt NAME=value ở "
+#~ "Lệnh chạy trên máy tính này và giao tiếp qua đầu vào và đầu ra, như npx -"
+#~ "y @modelcontextprotocol/server-filesystem ~/Documents. Đặt NAME=value ở "
 #~ "đầu để thiết lập môi trường. URL kết nối tới máy chủ qua HTTP."
 
 #~ msgid "URL"

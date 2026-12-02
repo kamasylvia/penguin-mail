@@ -10,8 +10,8 @@ use anyhow::Result;
 use mailrs_domain::{Account, AccountId, ChangeEvent, Label, MessageBody, Target};
 use mailrs_store::{accounts, bodies, labels, messages};
 use mailrs_sync::{
-    Counts, History, Listing, Loaded, MailAction, Mailbox, Outcome, Recorded, Scope, Undone,
-    View,
+    Changed, Counts, History, Listing, Loaded, MailAction, Mailbox, Offers, Outcome, Recorded,
+    Scope, Undone, View,
 };
 
 use crate::core::{CalendarCopy, Contacts, Core, Events, GmailSettings, RunningEngine, Waiting};
@@ -73,6 +73,55 @@ impl Bridge {
         .await
     }
 
+    /// The page after `held` for a scrolled-to-end list, or the threads
+    /// `changed` names reread in place. `None` means list the mailbox
+    /// again, the way a folder or smart mailbox answers when it cannot
+    /// splice single rows.
+    pub async fn list_more(
+        &self,
+        mailbox: &Mailbox,
+        scope: &Scope,
+        view: &View,
+        held: Loaded,
+    ) -> Result<Listing> {
+        let core = Arc::clone(&self.core);
+        let lists = core.lists();
+        let (mailbox, scope, view) = (mailbox.clone(), scope.clone(), view.clone());
+        core.call(async move { lists.list(&mailbox, &scope, &view, held).await })
+        .await
+    }
+
+    /// The stored mail matching `query`, the way the GTK run lists stored
+    /// matches while the person is still typing. The mailbox on screen is
+    /// what the search field started from, or nothing for every account.
+    pub async fn stored_search(
+        &self,
+        query: &str,
+        scope: &Scope,
+        view: View,
+    ) -> Result<Listing> {
+        let core = Arc::clone(&self.core);
+        let lists = core.lists();
+        let (query, scope, view) = (query.to_string(), scope.clone(), view);
+        core.call(async move { lists.stored_search(&query, None, &scope, &view).await })
+            .await
+    }
+
+    /// Rereads the changed threads of a mailbox, for the splice the feed
+    /// runs instead of a full relist.
+    pub async fn changed(
+        &self,
+        mailbox: &Mailbox,
+        changed: &[(AccountId, String)],
+        view: &View,
+    ) -> Result<Option<Changed>> {
+        let core = Arc::clone(&self.core);
+        let lists = core.lists();
+        let (mailbox, changed, view) = (mailbox.clone(), changed.to_vec(), view.clone());
+        core.call(async move { Ok::<_, anyhow::Error>(lists.changed(&mailbox, &changed, &view).await?) })
+            .await
+    }
+
     /// Runs one mail action over targets, without recording undo, and
     /// answers what changed.
     pub async fn act(&self, targets: &[Target], action: MailAction) -> Result<Outcome> {
@@ -81,6 +130,16 @@ impl Bridge {
         let (targets, action) = (targets.to_vec(), action);
         core.call(async move { Ok::<_, anyhow::Error>(actions.run(&targets, action, History::Skip).await) })
         .await
+    }
+
+    /// What one account offers the window: categories, Focused Inbox and
+    /// the rest, read off its running services, or everything while it
+    /// has not started, the way the GTK window reads them.
+    pub fn offers(&self, account_id: AccountId) -> Offers {
+        self.core
+            .account(account_id)
+            .map(|sync| crate::offered::offers_for(Some(sync.services())))
+            .unwrap_or(crate::offered::offers_for(None))
     }
 
     /// Unread counts for every mailbox on a sidebar listing `sidebar`
@@ -184,9 +243,30 @@ impl Bridge {
         .await
     }
 
-    /// The next change event, for the window's feed listener.
-    pub async fn next_event(&self) -> Result<ChangeEvent, async_channel::RecvError> {
-        self.core.events.recv().await
+    /// The next change event, with threads as the feed names them: the
+    /// threads a change touched, or nothing when the change cannot say.
+    pub async fn next_changed(&self) -> Result<Vec<(AccountId, String)>, async_channel::RecvError> {
+        loop {
+            match self.core.events.recv().await? {
+                ChangeEvent::ThreadsChanged {
+                    account_id,
+                    thread_ids,
+                } => {
+                    return Ok(thread_ids
+                        .into_iter()
+                        .map(|id| (account_id, id))
+                        .collect());
+                }
+                // Labels moving, mail arriving, or an account starting
+                // all need a whole rebuild, which names no threads.
+                ChangeEvent::LabelsChanged { .. }
+                | ChangeEvent::LabelsPlaced { .. }
+                | ChangeEvent::NewMail { .. }
+                | ChangeEvent::AccountStateChanged { .. } => return Ok(Vec::new()),
+                // The rest changes nothing the list shows.
+                _ => {}
+            }
+        }
     }
 
     /// The next account whose sync started, for the window's feed listener.

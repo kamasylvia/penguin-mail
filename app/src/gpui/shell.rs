@@ -8,6 +8,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use gpui_kit::component::button::*;
+use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::label::Label as UiLabel;
 #[cfg(not(target_os = "macos"))]
 use gpui_kit::component::text::TextView;
@@ -17,9 +19,17 @@ use gpui_kit::component::StyledExt;
 use gpui_webview::WebView;
 
 use mailrs_domain::translate::gettext;
-use mailrs_domain::{Account, FlagColor, Label, SmartMailbox};
+use mailrs_domain::{
+    Account, AccountId, Category, FlagColor, Label, ListFilter, SmartMailbox, ThreadSummary,
+};
 use mailrs_sync::mailbox::Standard;
-use mailrs_sync::{Counts, Listing, Mailbox, Scope, View, now_millis};
+use mailrs_sync::{Counts, Loaded, Mailbox, Scope, View, now_millis};
+use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
+use std::time::Duration;
+
+/// Waits for a burst of change events before refreshing, the way the GTK
+/// listing run does.
+const COALESCE: Duration = Duration::from_millis(150);
 
 use super::bridge::{Bridge, ReaderBody};
 
@@ -36,8 +46,32 @@ pub struct MailShell {
     scope: Scope,
     mailboxes: Vec<Mailbox>,
     selected_mailbox: usize,
-    listing: Listing,
-    selected_thread: Option<usize>,
+    /// The list's loading state: which answers still belong on screen,
+    /// shared with the GTK listing run rather than reimplemented.
+    feed: ListFeed<()>,
+    /// Rows on screen across all loaded pages.
+    rows: Vec<ThreadSummary>,
+    /// What the last page load left: rows cursor for the next page, and
+    /// whether more rows follow.
+    held: Loaded,
+    more: bool,
+    /// The empty-list words the last page brought.
+    empty_title: String,
+    empty_subtitle: String,
+    /// Selected rows by thread, for multi-select actions. The reader
+    /// follows the first of them.
+    selected: std::collections::BTreeSet<(AccountId, String)>,
+    /// Search field; empty means no search. The shell builds it once the
+    /// window is at hand and lists the stored matches for what it holds,
+    /// the way the GTK search does.
+    search: Option<Entity<InputState>>,
+    /// The inbox slice on screen, chosen on the category bar.
+    category: Category,
+    /// The thread whose bodies the reader shows, by key. Keys survive
+    /// splices; positions do not.
+    open: Option<(AccountId, String)>,
+    /// Row filters the chips toggle: unread, flagged, attachments.
+    filter: ListFilter,
     bodies: Vec<ReaderBody>,
     /// Reader web views by message index, macOS only. Built lazily in
     /// `render`, which alone holds both the window and the app context;
@@ -45,16 +79,6 @@ pub struct MailShell {
     #[cfg(target_os = "macos")]
     views: HashMap<usize, Entity<WebView>>,
     error: Option<String>,
-    /// Counts listing loads, so a late answer does not clobber a newer
-    /// mailbox's rows.
-    ticket: u64,
-    /// A listing load is on its way; change events during it set `dirty`
-    /// instead of starting another, so answers cannot invalidate each
-    /// other faster than they land.
-    loading: bool,
-    /// Mail changed while a load was on its way; the load chains another
-    /// when it lands.
-    dirty: bool,
 }
 
 /// One row or heading the sidebar shows.
@@ -411,15 +435,21 @@ impl MailShell {
             scope: Scope::default(),
             mailboxes: Vec::new(),
             selected_mailbox: 0,
-            listing: Listing::default(),
-            selected_thread: None,
+            feed: ListFeed::default(),
+            rows: Vec::new(),
+            held: Loaded::nothing(),
+            more: false,
+            empty_title: String::new(),
+            empty_subtitle: String::new(),
+            selected: std::collections::BTreeSet::new(),
+            search: None,
+            category: Category::All,
+            open: None,
+            filter: ListFilter::default(),
             bodies: Vec::new(),
             #[cfg(target_os = "macos")]
             views: HashMap::new(),
             error: None,
-            ticket: 0,
-            loading: false,
-            dirty: false,
         };
         // The shell is the main window under `--gpui`, so sync keeps the
         // window-open pace rather than the tray's.
@@ -427,6 +457,40 @@ impl MailShell {
         shell.reload_all(cx);
         shell.follow_feed(cx);
         shell
+    }
+
+    /// The search field, built once the window is at hand: making one
+    /// needs the window, which the constructor never sees. Typing in it
+    /// lists the stored matches the way the GTK search does.
+    fn search_field(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Entity<InputState> {
+        if let Some(search) = &self.search {
+            return search.clone();
+        }
+        let search = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("Search mail, e.g. from:ann has:attachment"))
+        });
+        cx.subscribe(&search, |this: &mut MailShell, state, event, cx| {
+            if !matches!(event, &InputEvent::Change) {
+                return;
+            }
+            let query = state.read(cx).value().to_string();
+            this.run_search(query, cx);
+        })
+        .detach();
+        self.search = Some(search.clone());
+        search
+    }
+
+    /// Searches the stored mail for what the field holds, the way the
+    /// GTK run lists stored matches while the person is still typing.
+    fn run_search(&mut self, query: String, cx: &mut Context<Self>) {
+        if query.is_empty() {
+            let ticket = self.feed.shown();
+            self.load_first_page(ticket, cx);
+            return;
+        }
+        self.load_search_page(query, cx);
     }
 
     /// Rebuilds the sidebar rows and rereads their counts, without moving
@@ -511,10 +575,11 @@ impl MailShell {
         }
         if let Some(index) = self.mailboxes.iter().position(|m| *m == mailbox) {
             self.selected_mailbox = index;
-            self.ticket += 1;
-            self.request_listing(cx);
+            let ticket = self.feed.shown();
+            self.load_first_page(ticket, cx);
         }
     }
+
 
     fn reload_all(&mut self, cx: &mut Context<Self>) {
         self.error = None;
@@ -554,9 +619,9 @@ impl MailShell {
                     })
                     .collect();
                 this.selected_mailbox = 0;
-                // The mailboxes changed under any load on its way.
-                this.ticket += 1;
-                this.request_listing(cx);
+                // The sidebar changed under any page on its way.
+                let ticket = this.feed.shown();
+                this.load_first_page(ticket, cx);
                 cx.notify();
             });
         })
@@ -569,17 +634,41 @@ impl MailShell {
     fn follow_feed(&self, cx: &mut Context<Self>) {
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| loop {
-            if bridge.next_event().await.is_err() {
-                return;
+            let changed = match bridge.next_changed().await {
+                Ok(changed) => changed,
+                Err(_) => return,
+            };
+            let coalesced = this
+                .update(cx, |this, _| this.feed.changed(changed))
+                .unwrap_or(Coalesce::Joined);
+            if coalesced == Coalesce::Joined {
+                continue;
             }
-            let relist = this
-                .update(cx, |this, cx| {
-                    this.request_listing(cx);
-                    this.refresh_sidebar(cx);
-                })
-                .is_ok();
-            if !relist {
-                return;
+            cx.background_executor().timer(COALESCE).await;
+            let refresh = this.update(cx, |this, _| this.feed.fire());
+            let Ok(refresh) = refresh else { return };
+            match refresh {
+                Refresh::Reload => {
+                    let listed = this
+                        .update(cx, |this, cx| {
+                            this.request_listing(cx);
+                            this.refresh_sidebar(cx);
+                        })
+                        .is_ok();
+                    if !listed {
+                        return;
+                    }
+                }
+                Refresh::Splice(ticket, named) => {
+                    let spliced = this
+                        .update(cx, |this, cx| {
+                            this.splice_named(ticket, named, cx);
+                        })
+                        .is_ok();
+                    if !spliced {
+                        return;
+                    }
+                }
             }
         })
         .detach();
@@ -599,76 +688,265 @@ impl MailShell {
         })
         .detach();
     }
-
-    /// Starts a listing load unless one is on its way, in which case the
-    /// load chains one when it lands.
+    /// Lists the mailbox on screen again from its first page, leaving
+    /// its rows up until the new ones land. A typed query lists the
+    /// stored matches for it instead, the way the GTK search does.
     fn request_listing(&mut self, cx: &mut Context<Self>) {
-        if self.loading {
-            self.dirty = true;
-        } else {
-            self.load_listing(cx);
+        let query = self
+            .search
+            .as_ref()
+            .map(|search| search.read(cx).value().to_string())
+            .unwrap_or_default();
+        if !query.is_empty() {
+            self.load_search_page(query, cx);
+            return;
         }
+        let ticket = self.feed.reload();
+        self.load_first_page(ticket, cx);
     }
 
-    fn load_listing(&mut self, cx: &mut Context<Self>) {
+    /// Lists the first page under `ticket`, which the feed dropped all
+    /// earlier requests for.
+    fn load_first_page(&mut self, ticket: Ticket, cx: &mut Context<Self>) {
         let Some(mailbox) = self.mailboxes.get(self.selected_mailbox).cloned() else {
-            self.listing = Listing::default();
+            self.rows.clear();
+            self.held = Loaded::nothing();
+            self.more = false;
             self.bodies.clear();
             #[cfg(target_os = "macos")]
             self.views.clear();
             return;
         };
-        self.loading = true;
-        let ticket = self.ticket;
-        let (bridge, scope) = (Arc::clone(&self.bridge), self.scope.clone());
+        let (bridge, scope, view) = (Arc::clone(&self.bridge), self.scope.clone(), self.view());
         cx.spawn(async move |this, cx| {
-            let view = View {
-                now: now_millis(),
-                ..View::default()
-            };
             let listing = bridge.list(&mailbox, &scope, &view).await;
             let _ = this.update(cx, |this, cx| {
-                this.loading = false;
-                if this.ticket == ticket {
-                    match listing {
-                        Ok(listing) => {
-                            this.listing = listing;
-                            this.bodies.clear();
-                            #[cfg(target_os = "macos")]
-                            this.views.clear();
-                            if !this.listing.rows.is_empty() {
-                                this.select_thread(0, cx);
-                            } else {
-                                cx.notify();
-                            }
-                        }
-                        Err(err) => {
-                            this.error = Some(err.to_string());
+                let Some(landed) = this.feed.first_page(ticket, &listing) else {
+                    return;
+                };
+                match listing {
+                    Ok(listing) => {
+                        this.rows = listing.rows;
+                        this.held = Loaded::rows(&this.rows);
+                        this.more = listing.more;
+                        this.empty_title = listing.empty.title.clone();
+                        this.empty_subtitle = listing.empty.description.clone();
+                        this.bodies.clear();
+                        #[cfg(target_os = "macos")]
+                        this.views.clear();
+                        this.selected.retain(|key| {
+                            this.rows
+                                .iter()
+                                .any(|row| (row.account_id, row.id.clone()) == *key)
+                        });
+                        if let Some(key) = this.first_selected() {
+                            this.open_thread(key, cx);
+                        } else if !this.rows.is_empty() {
+                            this.select_thread(0, true, cx);
+                        } else {
                             cx.notify();
                         }
+                        let _ = landed;
                     }
-                }
-                if this.dirty {
-                    this.dirty = false;
-                    this.request_listing(cx);
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                        cx.notify();
+                    }
                 }
             });
         })
         .detach();
     }
 
-    fn select_thread(&mut self, index: usize, cx: &mut Context<Self>) {
-        let Some(row) = self.listing.rows.get(index) else {
+    /// Lists the first page of the stored matches for `query`, under a
+    /// fresh ticket that drops any mailbox page on its way.
+    fn load_search_page(&mut self, query: String, cx: &mut Context<Self>) {
+        let ticket = self.feed.reload();
+        let (bridge, scope, view) = (Arc::clone(&self.bridge), self.scope.clone(), self.view());
+        cx.spawn(async move |this, cx| {
+            let listing = bridge.stored_search(&query, &scope, view).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.feed.first_page(ticket, &listing).is_none() {
+                    return;
+                }
+                match listing {
+                    Ok(listing) => {
+                        this.rows = listing.rows;
+                        this.held = Loaded::nothing();
+                        this.more = false;
+                        this.empty_title = listing.empty.title.clone();
+                        this.empty_subtitle = listing.empty.description.clone();
+                        this.bodies.clear();
+                        #[cfg(target_os = "macos")]
+                        this.views.clear();
+                        if !this.rows.is_empty() {
+                            this.select_thread(0, true, cx);
+                        } else {
+                            cx.notify();
+                        }
+                    }
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Rebuilds the rows named by a change event in place, without
+    /// dropping the pages around them. A mailbox that cannot splice
+    /// single rows, or one the person scrolled past, lists again.
+    fn splice_named(
+        &mut self,
+        ticket: Ticket,
+        named: Vec<(AccountId, String)>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(mailbox) = self.mailboxes.get(self.selected_mailbox).cloned() else {
             return;
         };
-        let (account_id, thread_id) = (row.account_id, row.id.clone());
+        let (bridge, view, held) = (
+            Arc::clone(&self.bridge),
+            self.view(),
+            self.held.clone(),
+        );
+        let this = cx.entity();
+        cx.spawn(async move |_, cx| {
+            let fresh = bridge.changed(&mailbox, &named, &view).await.unwrap_or(None);
+            this.update(cx, |this: &mut MailShell, cx| {
+                let prunes = mailbox.folder().is_some() && !this.filter.active();
+                match this.feed.spliced(ticket, fresh.map(|c| c.rows), prunes) {
+                    Splice::Stale => {}
+                    Splice::Reload => this.request_listing(cx),
+                    Splice::Put(rows) => {
+                        let kept = this.feed.place(rows, &held);
+                        splice_into(&mut this.rows, &named, kept);
+                        this.held = Loaded::rows(&this.rows);
+                        cx.notify();
+                    }
+                    Splice::Prune => {
+                        this.rows.retain(|row| {
+                            !named.contains(&(row.account_id, row.id.clone()))
+                        });
+                        this.held = Loaded::rows(&this.rows);
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Loads the next page when the reader scrolled near the end of the
+    /// list. Answers for a scrolled-past mailbox are dropped by the feed.
+    fn load_next_page(&mut self, cx: &mut Context<Self>) {
+        let Some(ticket) = self.feed.scrolled_to_end() else {
+            return;
+        };
+        let Some(mailbox) = self.mailboxes.get(self.selected_mailbox).cloned() else {
+            return;
+        };
+        let (bridge, scope, view, held) = (
+            Arc::clone(&self.bridge),
+            self.scope.clone(),
+            self.view(),
+            self.held.clone(),
+        );
+        cx.spawn(async move |this, cx| {
+            let listing = bridge.list_more(&mailbox, &scope, &view, held).await;
+            let _ = this.update(cx, |this, cx| {
+                if !this.feed.next_page(ticket, &listing) {
+                    return;
+                }
+                match listing {
+                    Ok(listing) => {
+                        this.rows.extend(listing.rows);
+                        this.held = Loaded::rows(&this.rows);
+                        this.more = listing.more;
+                        cx.notify();
+                    }
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// The settings that change what the mailbox on screen lists: row
+    /// filters, the inbox slice, threading, Follow Up, and the clock.
+    fn view(&self) -> View {
+        let settings = self.bridge.settings();
+        let takes = self.showing().is_some_and(|m| m.takes_categories());
+        View {
+            filter: self.filter,
+            threading: settings.threading,
+            category: takes.then_some(self.category),
+            follow_ups: settings.suggest_follow_ups,
+            now: now_millis(),
+            limit: None,
+        }
+    }
+
+    /// The thread the reader follows: the first selected row that is
+    /// still on screen.
+    fn first_selected(&self) -> Option<(AccountId, String)> {
+        self.selected.iter().next().cloned()
+    }
+
+    /// Opens the thread at `index`: selects it and reads its bodies.
+    /// When `replace`, the old selection goes; otherwise the row joins
+    /// the multi-select and the reader keeps following the first.
+    fn select_thread(&mut self, index: usize, replace: bool, cx: &mut Context<Self>) {
+        let Some(row) = self.rows.get(index).cloned() else {
+            return;
+        };
+        let key = (row.account_id, row.id.clone());
+        if replace {
+            self.selected.clear();
+            self.selected.insert(key.clone());
+        } else if !self.selected.insert(key.clone()) {
+            self.selected.remove(&key);
+        }
+        let Some(first) = self.first_selected() else {
+            self.bodies.clear();
+            #[cfg(target_os = "macos")]
+            self.views.clear();
+            cx.notify();
+            return;
+        };
+        if self.open_key() == Some(first.clone()) {
+            cx.notify();
+            return;
+        }
+        self.open_thread(first, cx);
+    }
+
+    /// The thread whose bodies are on screen, if any.
+    fn open_key(&self) -> Option<(AccountId, String)> {
+        self.open.clone()
+    }
+
+    fn open_thread(&mut self, key: (AccountId, String), cx: &mut Context<Self>) {
+        self.open = Some(key.clone());
+        // The bodies land under the key, not under where the row sits:
+        // rows splice while they are read, so an answer for a thread
+        // the reader has moved past is dropped.
+        let wanted = key.clone();
+        let (account_id, thread_id) = key;
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let bodies = bridge.thread_bodies(account_id, &thread_id).await;
             let _ = this.update(cx, |this, cx| {
+                if this.open != Some(wanted) {
+                    return;
+                }
                 match bodies {
                     Ok(bodies) => {
-                        this.selected_thread = Some(index);
                         #[cfg(target_os = "macos")]
                         this.views.clear();
                         this.bodies = bodies;
@@ -682,20 +960,25 @@ impl MailShell {
         })
         .detach();
     }
-    /// Flags the selected thread, to prove a write round-trips. Phase 2
+
+    /// Flags the selected threads, to prove a write round-trips. Phase 2
     /// grows real toolbar actions from this shape.
     fn flag_selected(&mut self, cx: &mut Context<Self>) {
-        let Some(index) = self.selected_thread else {
+        let targets: Vec<mailrs_domain::Target> = self
+            .selected
+            .iter()
+            .map(|(account_id, id)| mailrs_domain::Target::thread(*account_id, id.clone()))
+            .collect();
+        if targets.is_empty() {
             return;
-        };
-        let Some(row) = self.listing.rows.get(index) else {
-            return;
-        };
-        let target = mailrs_domain::Target::thread(row.account_id, row.id.clone());
+        }
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let outcome = bridge
-                .act(&[target], mailrs_sync::MailAction::Triage(mailrs_sync::TriageAction::Star))
+                .act(
+                    &targets,
+                    mailrs_sync::MailAction::Triage(mailrs_sync::TriageAction::Star),
+                )
                 .await;
             let _ = this.update(cx, |this, cx| {
                 match outcome {
@@ -709,11 +992,75 @@ impl MailShell {
         })
         .detach();
     }
+
+    /// Whether the unread filter or another row filter is on, the state
+    /// the filter chips show.
+    fn filters(&self) -> ListFilter {
+        self.filter
+    }
+
+    /// The categories the bar can show for the mailbox on screen: Gmail's
+    /// four, or Focused and Other over a Microsoft inbox. Empty when no
+    /// bar shows, so the bar stays hidden.
+    fn category_choices(&self) -> Vec<Category> {
+        let Some(mailbox) = self.showing() else {
+            return Vec::new();
+        };
+        let ids: Vec<AccountId> = self.accounts.iter().map(|a| a.id).collect();
+        let on = self.bridge.settings().inbox_categories;
+        match crate::offered::inbox_bar(on, mailbox, &ids, |id| self.bridge.offers(id)) {
+            Some(crate::offered::InboxBar::Categories) => Category::ALL
+                .into_iter()
+                .filter(|c| *c != Category::All)
+                .collect(),
+            Some(crate::offered::InboxBar::Focus) => Category::FOCUS.to_vec(),
+            None => Vec::new(),
+        }
+    }
+
+    /// Picks the inbox slice on screen and lists it from the first page.
+    fn choose_category(&mut self, category: Category, cx: &mut Context<Self>) {
+        if self.category == category {
+            return;
+        }
+        self.category = category;
+        self.request_listing(cx);
+    }
+
+    /// Flips one row filter chip and lists from the first page.
+    fn toggle_unread(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.filter.unread = on;
+        self.request_listing(cx);
+    }
+
+    /// Flips one row filter chip and lists from the first page.
+    fn toggle_flagged(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.filter.flagged = on;
+        self.request_listing(cx);
+    }
+
+    /// Flips one row filter chip and lists from the first page.
+    fn toggle_attachments(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.filter.attachments = on;
+        self.request_listing(cx);
+    }
 }
 
 #[cfg(not(target_os = "macos"))]
 /// The link preview bubble for the reader spike.
 struct LinkTip(SharedString);
+
+/// Drops the named rows and inserts the fresh ones in sort order, the way
+/// the GTK list does.
+fn splice_into(rows: &mut Vec<ThreadSummary>, named: &[Named], fresh: Vec<ThreadSummary>) {
+    rows.retain(|row| !named.contains(&(row.account_id, row.id.clone())));
+    for row in fresh {
+        let at = rows.partition_point(|held| {
+            crate::ui::list_feed::order(held) > crate::ui::list_feed::order(&row)
+        });
+        rows.insert(at, row);
+    }
+}
 
 #[cfg(not(target_os = "macos"))]
 impl Render for LinkTip {
@@ -753,7 +1100,7 @@ fn spike_gate_remote_images(html: &str) -> String {
 }
 
 impl Render for MailShell {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // macOS builds each message's web view once, here, where both the
         // window and the app context are at hand.
         #[cfg(target_os = "macos")]
@@ -779,16 +1126,18 @@ impl Render for MailShell {
                         url.starts_with("about:")
                     });
                 cx.new(|cx| {
-                    gpui_webview::WebView::build(builder, _window, cx)
+                    gpui_webview::WebView::build(builder, window, cx)
                         .expect("the reader web view builds")
                 })
             });
         }
+        use gpui_kit::component::scroll::ScrollableElement as _;
         let mut mailbox_pane = div()
             .v_flex()
             .w(px(220.))
             .p_2()
             .gap_1()
+            .overflow_y_scrollbar()
             .child(UiLabel::new(gettext("Mailboxes")).id("mailboxes-heading"));
         for (position, entry) in self.sidebar_snapshot().into_iter().enumerate() {
             match entry {
@@ -827,32 +1176,101 @@ impl Render for MailShell {
             }
         }
 
+        let search = self.search_field(window, cx);
         let mut message_pane = div()
             .v_flex()
-            .w(px(340.))
+            .w(px(420.))
             .p_2()
             .gap_1()
+            .overflow_y_scrollbar()
             .child(UiLabel::new(gettext("Messages")).id("messages-heading"));
-        if self.listing.rows.is_empty() {
+        message_pane = message_pane
+            .child(Input::new(&search).cleanable(true).id("thread-search"));
+        let choices = self.category_choices();
+        if !choices.is_empty() {
+            let mut bar = div().h_flex().gap_1().id("category-bar");
+            for choice in choices {
+                let picked = choice == self.category;
+                let mut chip = Button::new(format!("category-{choice:?}")).label(choice.name());
+                if picked {
+                    chip = chip.primary();
+                }
+                chip = chip.on_click(cx.listener(move |this, _, _, cx| {
+                    this.choose_category(choice, cx);
+                    cx.notify();
+                }));
+                bar = bar.child(chip);
+            }
+            message_pane = message_pane.child(bar);
+        }
+        let filters = self.filters();
+        let unread = Checkbox::new("filter-unread")
+            .label(gettext("Unread Only"))
+            .checked(filters.unread)
+            .on_click(cx.listener(move |this, checked, _, cx| {
+                this.toggle_unread(*checked, cx);
+                cx.notify();
+            }));
+        let flagged = Checkbox::new("filter-flagged")
+            .label(gettext("Flagged Only"))
+            .checked(filters.flagged)
+            .on_click(cx.listener(move |this, checked, _, cx| {
+                this.toggle_flagged(*checked, cx);
+                cx.notify();
+            }));
+        let attachments = Checkbox::new("filter-attachments")
+            .label(gettext("With Attachments"))
+            .checked(filters.attachments)
+            .on_click(cx.listener(move |this, checked, _, cx| {
+                this.toggle_attachments(*checked, cx);
+                cx.notify();
+            }));
+        message_pane = message_pane.child(
+            div()
+                .h_flex()
+                .gap_1()
+                .id("filter-row")
+                .child(unread)
+                .child(flagged)
+                .child(attachments),
+        );
+        if self.rows.is_empty() {
             message_pane = message_pane.child(
-                UiLabel::new(self.listing.empty.title.as_str()).id("messages-empty"),
+                UiLabel::new(self.empty_title.as_str()).id("messages-empty"),
             );
+            if !self.empty_subtitle.is_empty() {
+                message_pane = message_pane.child(
+                    UiLabel::new(self.empty_subtitle.as_str()).id("messages-empty-detail"),
+                );
+            }
         } else {
-            for (index, row) in self.listing.rows.iter().enumerate() {
-                let selected = Some(index) == self.selected_thread;
+            for (index, row) in self.rows.iter().enumerate() {
+                let selected = self
+                    .selected
+                    .contains(&(row.account_id, row.id.clone()));
                 let mut button = Button::new(format!("thread-{index}"))
                     .label(format!("{}: {}", row.from, row.subject));
                 if selected {
                     button = button.primary();
                 }
-                button = button.on_click(cx.listener(move |this, _, _, cx| {
-                    this.select_thread(index, cx);
+                button = button.on_click(cx.listener(move |this, event: &gpui_kit::ClickEvent, _, cx| {
+                    let modifiers = event.modifiers();
+                    let replace = !modifiers.secondary(cx) && !modifiers.shift;
+                    this.select_thread(index, replace, cx);
                     cx.notify();
                 }));
                 message_pane = message_pane.child(button);
             }
+            // Older rows stay one click away while the mailbox holds more.
+            if self.more {
+                let older = Button::new("older").label(gettext("Show more"));
+                let older = older.on_click(cx.listener(move |this, _, _, cx| {
+                    this.load_next_page(cx);
+                    cx.notify();
+                }));
+                message_pane = message_pane.child(older);
+            }
         }
-
         let mut reader_pane = div()
             .v_flex()
             .flex_1()
@@ -870,7 +1288,7 @@ impl Render for MailShell {
                 reader_pane.child(UiLabel::new(error.as_str()).id("reader-error"));
         }
         if self.bodies.is_empty() {
-            let empty = match self.selected_thread {
+            let empty = match self.open {
                 Some(_) => gettext("No Preview"),
                 None => gettext("No thread selected"),
             };
@@ -922,3 +1340,30 @@ impl Render for MailShell {
             .child(reader_pane)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(account_id: AccountId, id: &str, at: i64) -> ThreadSummary {
+        ThreadSummary {
+            account_id,
+            id: id.to_string(),
+            last_message_at: at,
+            ..ThreadSummary::default()
+        }
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_splice_keeps_order_and_leaves_unnamed_rows_alone() {
+        let mut rows = vec![row(1, "c", 30), row(1, "b", 20), row(1, "a", 10)];
+        splice_into(
+            &mut rows,
+            &[(1, "b".to_string())],
+            vec![row(1, "b", 25), row(1, "d", 5)],
+        );
+        let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(ids, vec!["c", "b", "a", "d"]);
+    }
+}
+

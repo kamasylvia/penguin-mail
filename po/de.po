@@ -15,11 +15,11 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Language-Name: Deutsch\n"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:5
+#: app/data/io.github.c9dev.PenguinMail.desktop:6
 msgid "Mail and calendar for Linux"
 msgstr "E-Mail und Kalender für Linux"
 
-#: app/data/io.github.c9dev.PenguinMail.desktop:10
+#: app/data/io.github.c9dev.PenguinMail.desktop:11
 msgid "mail;email;gmail;imap;inbox;calendar;contacts;"
 msgstr "mail;email;e-mail;gmail;imap;posteingang;kalender;kontakte;"
 
@@ -1585,61 +1585,81 @@ msgstr "Online-Konten öffnen"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:237 app/src/gpui/shell.rs:239
+#: app/src/gpui/shell.rs:261 app/src/gpui/shell.rs:263
 msgid "VIPs"
 msgstr "VIPs"
 
-#: app/src/gpui/shell.rs:282
+#: app/src/gpui/shell.rs:306
 msgid "Outbox"
 msgstr "Postausgang"
 
-#: app/src/gpui/shell.rs:287
+#: app/src/gpui/shell.rs:311
 msgid "Send Later"
 msgstr "Später senden"
 
-#: app/src/gpui/shell.rs:292
+#: app/src/gpui/shell.rs:316
 msgid "Remind Me"
 msgstr "Erinnern"
 
-#: app/src/gpui/shell.rs:297
+#: app/src/gpui/shell.rs:321
 msgid "Follow Up"
 msgstr "Nachfassen"
 
-#: app/src/gpui/shell.rs:792
+#: app/src/gpui/shell.rs:471
+msgid "Search mail, e.g. from:ann has:attachment"
+msgstr "E-Mails durchsuchen, z. B. from:ann has:attachment"
+
+#: app/src/gpui/shell.rs:1141
 msgid "Mailboxes"
 msgstr "Postfächer"
 
-#: app/src/gpui/shell.rs:835
+#: app/src/gpui/shell.rs:1186
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Nachricht"
 
-#: app/src/gpui/shell.rs:861
+#: app/src/gpui/shell.rs:1208
+msgid "Unread Only"
+msgstr "Nur ungelesene"
+
+#: app/src/gpui/shell.rs:1215
+msgid "Flagged Only"
+msgstr "Nur markierte"
+
+#: app/src/gpui/shell.rs:1222
+msgid "With Attachments"
+msgstr "Mit Anhängen"
+
+#: app/src/gpui/shell.rs:1266
+msgid "Show more"
+msgstr "Mehr anzeigen"
+
+#: app/src/gpui/shell.rs:1279
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lesen"
 
-#: app/src/gpui/shell.rs:862
+#: app/src/gpui/shell.rs:1280
 msgid "Flag"
 msgstr "Markieren"
 
-#: app/src/gpui/shell.rs:874
+#: app/src/gpui/shell.rs:1292
 msgid "No Preview"
 msgstr "Keine Vorschau"
 
-#: app/src/gpui/shell.rs:875
+#: app/src/gpui/shell.rs:1293
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Keine Unterhaltung ausgewählt"
 
-#: app/src/gpui/shell.rs:879
+#: app/src/gpui/shell.rs:1297
 msgid "From"
 msgstr "Von"
 
-#: app/src/gpui/shell.rs:880
+#: app/src/gpui/shell.rs:1298
 msgid "Subject"
 msgstr "Betreff"
 
@@ -5547,10 +5567,6 @@ msgstr "Bearbeiten"
 msgid "Open in Maps"
 msgstr "In Karten öffnen"
 
-#: app/src/ui/calendar/popover.rs:274
-msgid "Show more"
-msgstr "Mehr anzeigen"
-
 #: app/src/ui/calendar/popover.rs:280
 msgid "Show more of the notes"
 msgstr "Mehr von den Notizen anzeigen"
@@ -5915,8 +5931,8 @@ msgid ""
 "Shift+Up or Shift+Down moves it; Shift+Alt+Up or Shift+Alt+Down changes when "
 "it ends."
 msgstr ""
-"Umschalt+Pfeil hoch oder Umschalt+Pfeil runter verschiebt ihn; "
-"Umschalt+Alt+Pfeil hoch oder Umschalt+Alt+Pfeil runter ändert das Ende."
+"Umschalt+Pfeil hoch oder Umschalt+Pfeil runter verschiebt ihn; Umschalt+Alt"
+"+Pfeil hoch oder Umschalt+Alt+Pfeil runter ändert das Ende."
 
 #: app/src/ui/calendar/time_grid.rs:353
 msgid "{base} {hint}"
@@ -7266,12 +7282,11 @@ msgstr ""
 
 #: app/src/ui/hide_my_email.rs:689
 msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
+"You get a new address that ends in your own, such as name+kite.fern482@gmail."
+"com. Give it to one site only."
 msgstr ""
-"Sie erhalten eine neue Adresse, die auf Ihrer eigenen aufbaut, etwa "
-"name+kite.fern482@gmail.com. Geben Sie sie nur an eine einzige Website "
-"weiter."
+"Sie erhalten eine neue Adresse, die auf Ihrer eigenen aufbaut, etwa name"
+"+kite.fern482@gmail.com. Geben Sie sie nur an eine einzige Website weiter."
 
 #: app/src/ui/hide_my_email.rs:751
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
@@ -8872,9 +8887,9 @@ msgstr ""
 
 #: app/src/ui/sandbox_setup.rs:62
 msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+"Or install Penguin Mail from <a href=\"https://flathub.org/apps/io.github."
+"c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://snapcraft.io/"
+"penguin-mail\">Snap Store</a>, which need no setup."
 msgstr ""
 "Oder installieren Sie Penguin Mail über <a href=\"https://flathub.org/apps/"
 "io.github.c9dev.penguin-mail\">Flathub</a> oder den <a href=\"https://"
@@ -9333,11 +9348,6 @@ msgstr "Neue Vorlage"
 msgid "No Mail"
 msgstr "Keine E-Mails"
 
-#. The two search terms are Gmail's own and stay in English.
-#: app/src/ui/thread_list.rs:256
-msgid "Search mail, e.g. from:ann has:attachment"
-msgstr "E-Mails durchsuchen, z. B. from:ann has:attachment"
-
 #: app/src/ui/thread_list.rs:295 app/src/ui/thread_list.rs:315
 msgid "Show Mailboxes"
 msgstr "Postfächer anzeigen"
@@ -9355,18 +9365,6 @@ msgstr "Suchen (/)"
 #: app/src/ui/thread_list.rs:314
 msgid "Search mail"
 msgstr "E-Mails durchsuchen"
-
-#: app/src/ui/thread_list/filters.rs:26
-msgid "Unread Only"
-msgstr "Nur ungelesene"
-
-#: app/src/ui/thread_list/filters.rs:27
-msgid "Flagged Only"
-msgstr "Nur markierte"
-
-#: app/src/ui/thread_list/filters.rs:28
-msgid "With Attachments"
-msgstr "Mit Anhängen"
 
 #: app/src/ui/thread_list/filters.rs:34
 msgid "Match all selected filters"
@@ -12256,8 +12254,8 @@ msgstr "Fügen Sie die Client-ID und den Clientschlüssel ein"
 msgid ""
 "Copy the Client ID from step 5 again. It ends in .apps.googleusercontent.com."
 msgstr ""
-"Kopieren Sie die Client-ID aus Schritt 5 noch einmal. Sie endet "
-"auf .apps.googleusercontent.com."
+"Kopieren Sie die Client-ID aus Schritt 5 noch einmal. Sie endet auf .apps."
+"googleusercontent.com."
 
 #. Translators: said under the key file a person chose in the Google project setup.
 #: sync/src/sign_in/own_client.rs:202
@@ -13714,8 +13712,8 @@ msgstr "Nach {folder} verschieben"
 #~ "skills."
 #~ msgstr ""
 #~ "Skill-Skripte laufen in einer eigenen Sandbox, die innerhalb der "
-#~ "{sandbox}-Sandbox, in der Penguin Mail läuft, nicht starten kann. "
-#~ "Das .deb- und das rpm-Paket haben Skills."
+#~ "{sandbox}-Sandbox, in der Penguin Mail läuft, nicht starten kann. Das ."
+#~ "deb- und das rpm-Paket haben Skills."
 
 #~ msgid "{origin}: {description}"
 #~ msgstr "{origin}: {description}"
