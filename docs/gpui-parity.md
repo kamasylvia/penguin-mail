@@ -8,7 +8,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 
 | Screen | GTK source | Status | Notes |
 | --- | --- | --- | --- |
-| Mailbox sidebar | `app/src/ui/sidebar.rs`, `app/src/ui/window/spaces.rs`, `app/src/ui/window/customize_mailboxes.rs` | spike | Spike lists unified and per-account standard mailboxes. Favorites, reorder, hide, smart mailboxes, flag colours, VIP, Follow Up, Remind Me, Send Later, and Outbox rows follow. |
+| Mailbox sidebar | `app/src/ui/sidebar.rs`, `app/src/ui/window/spaces.rs`, `app/src/ui/window/customize_mailboxes.rs` | spike | Spike shows Favorites, Mailboxes, Smart Mailboxes and per-account sections from the same layout and settings, with label trees, flag colours, VIP rows, smart mailboxes and unread badges reread with each feed event. Reorder, hide, customize dialog, and smart-mailbox editing follow. |
 | Thread list | `app/src/ui/thread_list.rs`, `app/src/ui/thread_row.rs`, `app/src/ui/window/listing.rs`, `app/src/ui/list_feed.rs` | spike | Spike shows one page of the unified inbox. Paging, splicing, pruning, search, filters, categories, pull to check, and unread counts follow. |
 | Reader | `app/src/ui/conversation.rs`, `app/src/open_thread.rs`, `app/src/ui/link_preview.rs` | spike | Spike renders cached HTML per message: a web view on macOS (WKWebView through gpui-webview, remote pictures rewritten away, link clicks logged), TextView elsewhere until the Linux reader lands. Inline pictures, attachments, link preview, find, zoom, print, and late-answer guards follow. |
 | Message menu | `app/src/ui/window/message_menu.rs` | missing | Per-message actions. Issue #3 adds Copy Mail ID here too. |

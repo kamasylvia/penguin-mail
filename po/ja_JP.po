@@ -1525,41 +1525,61 @@ msgstr "オンラインアカウントを開く"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:354
+#: app/src/gpui/shell.rs:237 app/src/gpui/shell.rs:239
+msgid "VIPs"
+msgstr "VIP"
+
+#: app/src/gpui/shell.rs:282
+msgid "Outbox"
+msgstr "送信トレイ"
+
+#: app/src/gpui/shell.rs:287
+msgid "Send Later"
+msgstr "予約送信"
+
+#: app/src/gpui/shell.rs:292
+msgid "Remind Me"
+msgstr "後で通知"
+
+#: app/src/gpui/shell.rs:297
+msgid "Follow Up"
+msgstr "フォローアップ"
+
+#: app/src/gpui/shell.rs:792
 msgid "Mailboxes"
 msgstr "メールボックス"
 
-#: app/src/gpui/shell.rs:384
+#: app/src/gpui/shell.rs:835
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "メッセージ"
 
-#: app/src/gpui/shell.rs:410
+#: app/src/gpui/shell.rs:861
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "閲覧"
 
-#: app/src/gpui/shell.rs:411
+#: app/src/gpui/shell.rs:862
 msgid "Flag"
 msgstr "フラグ"
 
-#: app/src/gpui/shell.rs:423
+#: app/src/gpui/shell.rs:874
 msgid "No Preview"
 msgstr "プレビューなし"
 
-#: app/src/gpui/shell.rs:424
+#: app/src/gpui/shell.rs:875
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "スレッドを選択していません"
 
-#: app/src/gpui/shell.rs:428
+#: app/src/gpui/shell.rs:879
 msgid "From"
 msgstr "差出人"
 
-#: app/src/gpui/shell.rs:429
+#: app/src/gpui/shell.rs:880
 msgid "Subject"
 msgstr "件名"
 
@@ -5912,11 +5932,6 @@ msgstr "開封通知を要求"
 msgid "Choose a Time…"
 msgstr "日時を選択…"
 
-#: app/src/ui/composer/mod.rs:393 app/src/ui/composer/mod.rs:2011
-#: app/src/ui/sidebar.rs:1477 app/src/ui/sidebar.rs:2007
-msgid "Send Later"
-msgstr "予約送信"
-
 #: app/src/ui/composer/mod.rs:395 app/src/ui/composer/mod.rs:1610
 msgid "Send (Ctrl+Enter)"
 msgstr "送信（Ctrl+Enter）"
@@ -6553,12 +6568,6 @@ msgstr "既読／未読にする"
 #: app/src/ui/conversation.rs:595 app/src/ui/window/message_menu.rs:156
 msgid "Tags…"
 msgstr "タグ…"
-
-#: app/src/ui/conversation.rs:599 app/src/ui/sidebar.rs:1485
-#: app/src/ui/sidebar.rs:2013 app/src/ui/window/reminders.rs:25
-#: app/src/ui/window/reminders.rs:30
-msgid "Remind Me"
-msgstr "後で通知"
 
 #: app/src/ui/conversation.rs:603
 msgid "Open in New Window"
@@ -8695,19 +8704,6 @@ msgstr "99+"
 #: app/src/ui/sidebar.rs:899
 msgid "Calendars"
 msgstr "カレンダー"
-
-#: app/src/ui/sidebar.rs:1427 app/src/ui/sidebar.rs:1429
-#: app/src/ui/sidebar.rs:2030 app/src/ui/sidebar.rs:2032
-msgid "VIPs"
-msgstr "VIP"
-
-#: app/src/ui/sidebar.rs:1469 app/src/ui/sidebar.rs:2001
-msgid "Outbox"
-msgstr "送信トレイ"
-
-#: app/src/ui/sidebar.rs:1493 app/src/ui/sidebar.rs:2019
-msgid "Follow Up"
-msgstr "フォローアップ"
 
 #: app/src/ui/sidebar.rs:1532
 msgid "Holds folders, not mail"

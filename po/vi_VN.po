@@ -1517,41 +1517,61 @@ msgstr "Mở Tài khoản trực tuyến"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:354
+#: app/src/gpui/shell.rs:237 app/src/gpui/shell.rs:239
+msgid "VIPs"
+msgstr "Người quan trọng"
+
+#: app/src/gpui/shell.rs:282
+msgid "Outbox"
+msgstr "Hộp thư đi"
+
+#: app/src/gpui/shell.rs:287
+msgid "Send Later"
+msgstr "Gửi sau"
+
+#: app/src/gpui/shell.rs:292
+msgid "Remind Me"
+msgstr "Nhắc tôi"
+
+#: app/src/gpui/shell.rs:297
+msgid "Follow Up"
+msgstr "Theo dõi"
+
+#: app/src/gpui/shell.rs:792
 msgid "Mailboxes"
 msgstr "Hộp thư"
 
-#: app/src/gpui/shell.rs:384
+#: app/src/gpui/shell.rs:835
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Thông điệp"
 
-#: app/src/gpui/shell.rs:410
+#: app/src/gpui/shell.rs:861
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Đọc thư"
 
-#: app/src/gpui/shell.rs:411
+#: app/src/gpui/shell.rs:862
 msgid "Flag"
 msgstr "Gắn cờ"
 
-#: app/src/gpui/shell.rs:423
+#: app/src/gpui/shell.rs:874
 msgid "No Preview"
 msgstr "Không xem trước"
 
-#: app/src/gpui/shell.rs:424
+#: app/src/gpui/shell.rs:875
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Chưa chọn cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:428
+#: app/src/gpui/shell.rs:879
 msgid "From"
 msgstr "Từ"
 
-#: app/src/gpui/shell.rs:429
+#: app/src/gpui/shell.rs:880
 msgid "Subject"
 msgstr "Tiêu đề"
 
@@ -5888,11 +5908,6 @@ msgstr "Yêu cầu xác nhận đã đọc"
 msgid "Choose a Time…"
 msgstr "Chọn thời gian…"
 
-#: app/src/ui/composer/mod.rs:393 app/src/ui/composer/mod.rs:2011
-#: app/src/ui/sidebar.rs:1477 app/src/ui/sidebar.rs:2007
-msgid "Send Later"
-msgstr "Gửi sau"
-
 #: app/src/ui/composer/mod.rs:395 app/src/ui/composer/mod.rs:1610
 msgid "Send (Ctrl+Enter)"
 msgstr "Gửi (Ctrl+Enter)"
@@ -6534,12 +6549,6 @@ msgstr "Đánh dấu đã đọc hoặc chưa đọc"
 #: app/src/ui/conversation.rs:595 app/src/ui/window/message_menu.rs:156
 msgid "Tags…"
 msgstr "Thẻ…"
-
-#: app/src/ui/conversation.rs:599 app/src/ui/sidebar.rs:1485
-#: app/src/ui/sidebar.rs:2013 app/src/ui/window/reminders.rs:25
-#: app/src/ui/window/reminders.rs:30
-msgid "Remind Me"
-msgstr "Nhắc tôi"
 
 #: app/src/ui/conversation.rs:603
 msgid "Open in New Window"
@@ -8671,19 +8680,6 @@ msgstr "99+"
 #: app/src/ui/sidebar.rs:899
 msgid "Calendars"
 msgstr "Lịch"
-
-#: app/src/ui/sidebar.rs:1427 app/src/ui/sidebar.rs:1429
-#: app/src/ui/sidebar.rs:2030 app/src/ui/sidebar.rs:2032
-msgid "VIPs"
-msgstr "Người quan trọng"
-
-#: app/src/ui/sidebar.rs:1469 app/src/ui/sidebar.rs:2001
-msgid "Outbox"
-msgstr "Hộp thư đi"
-
-#: app/src/ui/sidebar.rs:1493 app/src/ui/sidebar.rs:2019
-msgid "Follow Up"
-msgstr "Theo dõi"
 
 #: app/src/ui/sidebar.rs:1532
 msgid "Holds folders, not mail"

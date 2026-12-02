@@ -7,10 +7,11 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use mailrs_domain::{Account, AccountId, ChangeEvent, MessageBody, Target};
-use mailrs_store::{accounts, bodies, messages};
+use mailrs_domain::{Account, AccountId, ChangeEvent, Label, MessageBody, Target};
+use mailrs_store::{accounts, bodies, labels, messages};
 use mailrs_sync::{
-    History, Listing, Loaded, MailAction, Mailbox, Outcome, Recorded, Scope, Undone, View,
+    Counts, History, Listing, Loaded, MailAction, Mailbox, Outcome, Recorded, Scope, Undone,
+    View,
 };
 
 use crate::core::{CalendarCopy, Contacts, Core, Events, GmailSettings, RunningEngine, Waiting};
@@ -80,6 +81,66 @@ impl Bridge {
         let (targets, action) = (targets.to_vec(), action);
         core.call(async move { Ok::<_, anyhow::Error>(actions.run(&targets, action, History::Skip).await) })
         .await
+    }
+
+    /// Unread counts for every mailbox on a sidebar listing `sidebar`
+    /// while `shown` is on screen, the numbers the sidebar badges show.
+    /// `shown` and the view shape the counts, the way the list feed reads
+    /// the on-screen mailbox.
+    pub async fn counts(
+        &self,
+        sidebar: &[Mailbox],
+        shown: &Mailbox,
+        view: &View,
+    ) -> Result<Counts> {
+        let core = Arc::clone(&self.core);
+        let lists = core.lists();
+        let (sidebar, shown, view) = (sidebar.to_vec(), shown.clone(), view.clone());
+        core.call(async move { Ok::<_, anyhow::Error>(lists.counts(&sidebar, &shown, &view).await?) })
+            .await
+    }
+    /// An account's labels for the sidebar with the store's own sibling
+    /// order, without the ones its IMAP setup hides: the same answers
+    /// the GTK sidebar keeps its label rows from.
+    pub async fn account_labels(
+        &self,
+        account_id: AccountId,
+    ) -> Result<(Vec<Label>, std::collections::HashMap<String, i64>)> {
+        let core = Arc::clone(&self.core);
+        let reader = Arc::clone(&core);
+        core.call(async move {
+            let shown = reader
+                .db
+                .read(move |c| {
+                    let hidden = labels::hidden_ids(c, account_id)?;
+                    let positions = labels::positions(c, account_id)?;
+                    Ok::<_, mailrs_store::StoreError>((
+                        labels::list_labels(c, account_id)?
+                            .into_iter()
+                            .filter(|l| !hidden.contains(&l.id))
+                            .collect::<Vec<_>>(),
+                        positions,
+                    ))
+                })
+                .await?;
+            Ok::<_, anyhow::Error>(shown)
+        })
+        .await
+    }
+
+
+    /// The shell's copy of the preferences, read once per sidebar build
+    /// from the same file the GTK window opens: the demo's own throwaway
+    /// file, or the person's own. Live preferences edits land in Phase 5;
+    /// until then the shell rereads at each rebuild.
+    pub fn settings(&self) -> crate::settings::Settings {
+        let path = self
+            .core
+            .demo_folder()
+            .map_or_else(crate::settings::Settings::default_path, |folder| {
+                folder.join("settings.toml")
+            });
+        crate::settings::Settings::open(&path).settings
     }
 
     /// Tells sync whether the main window is open, so an account looks at

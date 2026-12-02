@@ -1585,41 +1585,61 @@ msgstr "Online-Konten öffnen"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:354
+#: app/src/gpui/shell.rs:237 app/src/gpui/shell.rs:239
+msgid "VIPs"
+msgstr "VIPs"
+
+#: app/src/gpui/shell.rs:282
+msgid "Outbox"
+msgstr "Postausgang"
+
+#: app/src/gpui/shell.rs:287
+msgid "Send Later"
+msgstr "Später senden"
+
+#: app/src/gpui/shell.rs:292
+msgid "Remind Me"
+msgstr "Erinnern"
+
+#: app/src/gpui/shell.rs:297
+msgid "Follow Up"
+msgstr "Nachfassen"
+
+#: app/src/gpui/shell.rs:792
 msgid "Mailboxes"
 msgstr "Postfächer"
 
-#: app/src/gpui/shell.rs:384
+#: app/src/gpui/shell.rs:835
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Nachricht"
 
-#: app/src/gpui/shell.rs:410
+#: app/src/gpui/shell.rs:861
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lesen"
 
-#: app/src/gpui/shell.rs:411
+#: app/src/gpui/shell.rs:862
 msgid "Flag"
 msgstr "Markieren"
 
-#: app/src/gpui/shell.rs:423
+#: app/src/gpui/shell.rs:874
 msgid "No Preview"
 msgstr "Keine Vorschau"
 
-#: app/src/gpui/shell.rs:424
+#: app/src/gpui/shell.rs:875
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Keine Unterhaltung ausgewählt"
 
-#: app/src/gpui/shell.rs:428
+#: app/src/gpui/shell.rs:879
 msgid "From"
 msgstr "Von"
 
-#: app/src/gpui/shell.rs:429
+#: app/src/gpui/shell.rs:880
 msgid "Subject"
 msgstr "Betreff"
 
@@ -6120,11 +6140,6 @@ msgstr "Lesebestätigung anfordern"
 msgid "Choose a Time…"
 msgstr "Zeit wählen …"
 
-#: app/src/ui/composer/mod.rs:393 app/src/ui/composer/mod.rs:2011
-#: app/src/ui/sidebar.rs:1477 app/src/ui/sidebar.rs:2007
-msgid "Send Later"
-msgstr "Später senden"
-
 #: app/src/ui/composer/mod.rs:395 app/src/ui/composer/mod.rs:1610
 msgid "Send (Ctrl+Enter)"
 msgstr "Senden (Strg+Eingabe)"
@@ -6773,12 +6788,6 @@ msgstr "Als gelesen oder ungelesen markieren"
 #: app/src/ui/conversation.rs:595 app/src/ui/window/message_menu.rs:156
 msgid "Tags…"
 msgstr "Schlagwörter …"
-
-#: app/src/ui/conversation.rs:599 app/src/ui/sidebar.rs:1485
-#: app/src/ui/sidebar.rs:2013 app/src/ui/window/reminders.rs:25
-#: app/src/ui/window/reminders.rs:30
-msgid "Remind Me"
-msgstr "Erinnern"
 
 #: app/src/ui/conversation.rs:603
 msgid "Open in New Window"
@@ -8973,19 +8982,6 @@ msgstr "99+"
 #: app/src/ui/sidebar.rs:899
 msgid "Calendars"
 msgstr "Kalender"
-
-#: app/src/ui/sidebar.rs:1427 app/src/ui/sidebar.rs:1429
-#: app/src/ui/sidebar.rs:2030 app/src/ui/sidebar.rs:2032
-msgid "VIPs"
-msgstr "VIPs"
-
-#: app/src/ui/sidebar.rs:1469 app/src/ui/sidebar.rs:2001
-msgid "Outbox"
-msgstr "Postausgang"
-
-#: app/src/ui/sidebar.rs:1493 app/src/ui/sidebar.rs:2019
-msgid "Follow Up"
-msgstr "Nachfassen"
 
 #: app/src/ui/sidebar.rs:1532
 msgid "Holds folders, not mail"

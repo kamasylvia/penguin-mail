@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use gpui_kit::component::button::*;
-use gpui_kit::component::label::Label;
+use gpui_kit::component::label::Label as UiLabel;
 #[cfg(not(target_os = "macos"))]
 use gpui_kit::component::text::TextView;
 use gpui_kit::*;
@@ -17,15 +17,21 @@ use gpui_kit::component::StyledExt;
 use gpui_webview::WebView;
 
 use mailrs_domain::translate::gettext;
-use mailrs_domain::{Account, mail_accounts};
+use mailrs_domain::{Account, FlagColor, Label, SmartMailbox};
 use mailrs_sync::mailbox::Standard;
-use mailrs_sync::{Listing, Mailbox, Scope, View, now_millis};
+use mailrs_sync::{Counts, Listing, Mailbox, Scope, View, now_millis};
 
 use super::bridge::{Bridge, ReaderBody};
 
 /// Mail, message list, and reader over one [`Bridge`].
 pub struct MailShell {
     bridge: Arc<Bridge>,
+    /// The rows the sidebar shows, grouped under their headings. Rebuilt
+    /// from accounts, labels, settings and counts, the way the GTK
+    /// sidebar builds its rows from the same answers.
+    sidebar: Vec<SidebarEntry>,
+    /// Unread counts by mailbox, read with each sidebar build.
+    counts: Counts,
     accounts: Vec<Account>,
     scope: Scope,
     mailboxes: Vec<Mailbox>,
@@ -51,12 +57,356 @@ pub struct MailShell {
     dirty: bool,
 }
 
+/// One row or heading the sidebar shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum SidebarEntry {
+    Heading(String),
+    Row {
+        mailbox: Mailbox,
+        name: String,
+        /// Nesting depth under an account heading, for label trees.
+        depth: u32,
+    },
+}
+
+/// One sidebar row with the count its badge shows, or a heading.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum SidebarRow {
+    Heading(String),
+    Row {
+        mailbox: Mailbox,
+        name: String,
+        depth: u32,
+        count: i64,
+    },
+}
+
+/// The sidebar's rows and the counts their badges show, built together
+/// so the counts can never belong to older rows.
+struct BuiltSidebar {
+    entries: Vec<SidebarEntry>,
+    counts: Counts,
+}
+
+/// Builds the sidebar's rows from the same answers the GTK sidebar
+/// reads: the shared layout places, Favorites from preferences, each
+/// mail account's labels under its heading, and smart mailboxes from
+/// preferences. Counts are reread over the finished rows.
+async fn build_sidebar(bridge: &Bridge, accounts: &[Account]) -> anyhow::Result<BuiltSidebar> {
+    use crate::ui::sidebar::sections;
+    let settings = bridge.settings();
+    let mail: Vec<&Account> = accounts
+        .iter()
+        .filter(|a| a.provider.serves_mail())
+        .collect();
+    let mut labeled: Vec<(Account, Vec<Label>, std::collections::HashMap<String, i64>)> =
+        Vec::with_capacity(mail.len());
+    // Positions from the store, overridden by the sidebar's own order,
+    // the way the window merges them for each account.
+    for account in &mail {
+        let (labels, mut order) = bridge.account_labels(account.id).await?;
+        let root = format!("account:{}", account.email.to_lowercase());
+        if let Some(ids) = settings.sidebar.label_order.get(&root) {
+            order = ids
+                .iter()
+                .enumerate()
+                .map(|(position, id)| (id.clone(), position as i64))
+                .collect();
+        }
+        labeled.push(((*account).clone(), labels, order));
+    }
+    let smart: Vec<SmartMailbox> = settings.smart_mailboxes.clone();
+    let mut entries = Vec::new();
+    let visible = |key: &str, by_default: bool| settings.sidebar.visible(key, by_default);
+    if visible("section:favorites", true) {
+        entries.push(SidebarEntry::Heading(sections::Section::Favorites.title()));
+        if let Some(favorites) = &settings.sidebar.favorites {
+            let choices =
+                crate::ui::sidebar::mailbox_choices(&labeled_for(&labeled), &smart, &vips(&settings));
+            for favorite in favorites {
+                if favorite.key == "vips" && favorite.name.is_empty() {
+                    push_vips(&mut entries, &vips(&settings));
+                } else if let Some(choice) =
+                    choices.iter().find(|choice| choice.key == favorite.key)
+                {
+                    let name = if favorite.name.is_empty() {
+                        choice.name.clone()
+                    } else {
+                        favorite.name.clone()
+                    };
+                    entries.push(SidebarEntry::Row {
+                        mailbox: choice.mailbox.clone(),
+                        name,
+                        depth: 0,
+                    });
+                    if favorite.key == "all:flagged" {
+                        push_flag_colors(&mut entries);
+                    }
+                }
+            }
+        } else {
+            for &place in sections::LAYOUT[0].1 {
+                push_place(&mut entries, place, &vips(&settings));
+            }
+        }
+    }
+    if visible("section:mailboxes", true) {
+        entries.push(SidebarEntry::Heading(sections::Section::Mailboxes.title()));
+        let mut places: Vec<sections::Place> = [
+            sections::Place::Unified(Standard::Inbox),
+            sections::Place::Unified(Standard::Flagged),
+            sections::Place::FollowUp,
+        ]
+        .into_iter()
+        .chain(sections::LAYOUT[1].1.iter().copied())
+        .collect();
+        places.sort_by_key(|place| {
+            settings.sidebar.mailboxes.iter().position(|key| key == &place.key())
+        });
+        for place in places {
+            let by_default = !matches!(
+                place,
+                sections::Place::Unified(Standard::Inbox | Standard::Flagged)
+                    | sections::Place::FollowUp
+            );
+            if visible(&place.key(), by_default) {
+                push_place(&mut entries, place, &vips(&settings));
+                if place == sections::Place::Unified(Standard::Flagged) {
+                    push_flag_colors(&mut entries);
+                }
+            }
+        }
+    }
+    if !smart.is_empty() && visible("section:smart", true) {
+        entries.push(SidebarEntry::Heading(sections::Section::Smart.title()));
+        for mailbox in &smart {
+            if visible(&format!("smart:{}", mailbox.id), true) {
+                entries.push(SidebarEntry::Row {
+                    mailbox: Mailbox::Smart(mailbox.clone()),
+                    name: mailbox.name.clone(),
+                    depth: 0,
+                });
+            }
+        }
+    }
+    if !mail.is_empty() && visible("section:accounts", true) {
+        entries.push(SidebarEntry::Heading(sections::Section::Accounts.title()));
+    }
+    for (account, labels, order) in &labeled {
+        let root = format!("account:{}", account.email.to_lowercase());
+        if !visible(&root, true) {
+            continue;
+        }
+        let shown = settings
+            .account_names
+            .get(&account.email)
+            .cloned()
+            .unwrap_or_else(|| account.email.clone());
+        entries.push(SidebarEntry::Row {
+            mailbox: Mailbox::Standard {
+                account_id: account.id,
+                which: Standard::Inbox,
+            },
+            name: shown,
+            depth: 0,
+        });
+        push_account_mailboxes(&mut entries, account, &settings, &root);
+        push_account_labels(&mut entries, account, labels, order, &settings, &root);
+    }
+    let sidebar: Vec<Mailbox> = entries
+        .iter()
+        .filter_map(|entry| match entry {
+            SidebarEntry::Row { mailbox, .. } => Some(mailbox.clone()),
+            SidebarEntry::Heading(_) => None,
+        })
+        .collect();
+    let shown = sidebar.first().cloned().unwrap_or(Mailbox::Unified(Standard::Inbox));
+    let view = View::default();
+    let counts = bridge.counts(&sidebar, &shown, &view).await?;
+    Ok(BuiltSidebar { entries, counts })
+}
+
+/// One VIP row plus a row per VIP, while there are any.
+fn push_vips(entries: &mut Vec<SidebarEntry>, vips: &[(String, String)]) {
+    if vips.is_empty() {
+        return;
+    }
+    entries.push(SidebarEntry::Row {
+        mailbox: Mailbox::Vips {
+            emails: vips.iter().map(|(e, _)| e.clone()).collect(),
+            name: gettext("VIPs"),
+        },
+        name: gettext("VIPs"),
+        depth: 0,
+    });
+    for (email, name) in vips {
+        entries.push(SidebarEntry::Row {
+            mailbox: Mailbox::Vips {
+                emails: vec![email.clone()],
+                name: name.clone(),
+            },
+            name: name.clone(),
+            depth: 1,
+        });
+    }
+}
+
+/// One row per flag colour in use, under Flagged.
+fn push_flag_colors(entries: &mut Vec<SidebarEntry>) {
+    for color in FlagColor::ALL {
+        entries.push(SidebarEntry::Row {
+            mailbox: Mailbox::Flag(color),
+            name: color.name(),
+            depth: 1,
+        });
+    }
+}
+
+/// The row, or run of rows, that one layout place stands for.
+fn push_place(
+    entries: &mut Vec<SidebarEntry>,
+    place: crate::ui::sidebar::sections::Place,
+    vips: &[(String, String)],
+) {
+    use crate::ui::sidebar::sections::Place;
+    match place {
+        Place::Unified(which) => entries.push(SidebarEntry::Row {
+            mailbox: Mailbox::Unified(which),
+            name: which.unified_name(),
+            depth: 0,
+        }),
+        Place::Vips => push_vips(entries, vips),
+        Place::FlagColors => push_flag_colors(entries),
+        Place::Outbox => entries.push(SidebarEntry::Row {
+            mailbox: Mailbox::Outbox,
+            name: gettext("Outbox"),
+            depth: 0,
+        }),
+        Place::Scheduled => entries.push(SidebarEntry::Row {
+            mailbox: Mailbox::Scheduled,
+            name: gettext("Send Later"),
+            depth: 0,
+        }),
+        Place::Reminders => entries.push(SidebarEntry::Row {
+            mailbox: Mailbox::Reminders,
+            name: gettext("Remind Me"),
+            depth: 0,
+        }),
+        Place::FollowUp => entries.push(SidebarEntry::Row {
+            mailbox: Mailbox::FollowUp,
+            name: gettext("Follow Up"),
+            depth: 0,
+        }),
+        Place::Folder(folder) => entries.push(SidebarEntry::Row {
+            mailbox: Mailbox::Folder {
+                account_id: None,
+                folder,
+            },
+            name: mailrs_sync::mailbox::folder_name(folder),
+            depth: 0,
+        }),
+    }
+}
+
+/// An account's standard mailboxes and folders, in its own order.
+fn push_account_mailboxes(
+    entries: &mut Vec<SidebarEntry>,
+    account: &Account,
+    settings: &crate::settings::Settings,
+    root: &str,
+) {
+    use mailrs_domain::Folder;
+    let mut roots: Vec<(String, Mailbox, String)> = Standard::ALL
+        .into_iter()
+        .map(|which| {
+            (
+                format!("{root}:{}", which.key()),
+                Mailbox::Standard {
+                    account_id: account.id,
+                    which,
+                },
+                which.name(),
+            )
+        })
+        .chain(Folder::ALL.into_iter().map(|folder| {
+            (
+                format!("{root}:{folder:?}"),
+                Mailbox::Folder {
+                    account_id: Some(account.id),
+                    folder,
+                },
+                mailrs_sync::mailbox::folder_name(folder),
+            )
+        }))
+        .collect();
+    if let Some(order) = settings.sidebar.account_roots.get(root) {
+        roots.sort_by_key(|(key, _, _)| order.iter().position(|item| item == key));
+    }
+    for (key, mailbox, name) in roots {
+        if settings.sidebar.visible(&key, true) {
+            entries.push(SidebarEntry::Row {
+                mailbox,
+                name,
+                depth: 1,
+            });
+        }
+    }
+}
+
+/// An account's labels under its heading, as a tree, in the merged store
+/// and sidebar order the caller built.
+fn push_account_labels(
+    entries: &mut Vec<SidebarEntry>,
+    account: &Account,
+    labels: &[Label],
+    order: &std::collections::HashMap<String, i64>,
+    settings: &crate::settings::Settings,
+    root: &str,
+) {
+    use crate::ui::sidebar::tree::label_rows;
+    for row in label_rows(labels, order) {
+        if !settings
+            .sidebar
+            .visible(&format!("{root}:label:{}", row.label.id), true)
+        {
+            continue;
+        }
+        entries.push(SidebarEntry::Row {
+            mailbox: Mailbox::Label {
+                account_id: account.id,
+                label_id: row.label.id.clone(),
+                name: row.label.name.replace('/', " › "),
+            },
+            name: row.leaf.to_string(),
+            depth: 1 + row.depth,
+        });
+    }
+}
+
+/// VIPs as address and name.
+fn vips(settings: &crate::settings::Settings) -> Vec<(String, String)> {
+    settings.vips.iter().map(|(e, n)| (e.clone(), n.clone())).collect()
+}
+
+/// Accounts with their labels, for the Favorites choices. Positions ride
+/// alongside but `mailbox_choices` only reads accounts and labels.
+fn labeled_for(
+    labeled: &[(Account, Vec<Label>, std::collections::HashMap<String, i64>)],
+) -> Vec<(Account, Vec<Label>)> {
+    labeled
+        .iter()
+        .map(|(account, labels, _)| (account.clone(), labels.clone()))
+        .collect()
+}
+
 impl MailShell {
     /// Opens over `bridge` and loads the unified inbox on a background
     /// task, with the feed following behind it.
     pub fn new(bridge: Arc<Bridge>, cx: &mut Context<Self>) -> Self {
         let mut shell = MailShell {
             bridge,
+            sidebar: Vec::new(),
+            counts: Counts::default(),
             accounts: Vec::new(),
             scope: Scope::default(),
             mailboxes: Vec::new(),
@@ -79,6 +429,93 @@ impl MailShell {
         shell
     }
 
+    /// Rebuilds the sidebar rows and rereads their counts, without moving
+    /// the selection: a change event leaves the open mailbox alone.
+    fn refresh_sidebar(&mut self, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        let accounts = self.accounts.clone();
+        cx.spawn(async move |this, cx| {
+            let mailbox = build_sidebar(&bridge, &accounts).await;
+            let _ = this.update(cx, |this, cx| {
+                if let Ok(mailbox) = mailbox {
+                    this.sidebar = mailbox.entries;
+                    this.counts = mailbox.counts;
+                    this.mailboxes = this
+                        .sidebar
+                        .iter()
+                        .filter_map(|entry| match entry {
+                            SidebarEntry::Row { mailbox, .. } => Some(mailbox.clone()),
+                            SidebarEntry::Heading(_) => None,
+                        })
+                        .collect();
+                    // The rows were rebuilt; the old index may point
+                    // past the same mailbox, so keep the mailbox, not the
+                    // number.
+                    let showing = this.showing().cloned();
+                    this.selected_mailbox = showing
+                        .and_then(|mailbox| this.mailboxes.iter().position(|m| *m == mailbox))
+                        .unwrap_or(0);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// The mailbox on screen, if it still has a row.
+    fn showing(&self) -> Option<&Mailbox> {
+        self.mailboxes.get(self.selected_mailbox)
+    }
+
+    /// The sidebar's rows with each row's unread count. Rows whose
+    /// mailbox asks for no unread badge, or whose count is zero, show
+    /// no badge: the same rule `set_counts` draws by.
+    fn sidebar_snapshot(&self) -> Vec<SidebarRow> {
+        self.sidebar
+            .iter()
+            .map(|entry| match entry {
+                SidebarEntry::Heading(name) => SidebarRow::Heading(name.clone()),
+                SidebarEntry::Row {
+                    mailbox,
+                    name,
+                    depth,
+                } => {
+                    let count = self.counts.mailboxes.get(mailbox).copied().unwrap_or(0);
+                    let badge = count > 0
+                        && (mailbox.counts_unread()
+                            || matches!(
+                                mailbox,
+                                Mailbox::Scheduled
+                                    | Mailbox::Outbox
+                                    | Mailbox::Reminders
+                                    | Mailbox::FollowUp
+                                    | Mailbox::Flag(_)
+                            )
+                            || mailbox.standard() == Some(Standard::Drafts));
+                    SidebarRow::Row {
+                        mailbox: mailbox.clone(),
+                        name: name.clone(),
+                        depth: *depth,
+                        count: if badge { count } else { 0 },
+                    }
+                }
+            })
+            .collect()
+    }
+
+    /// Opens the picked sidebar row: the same ticket bump a mailbox
+    /// switch makes, so rows on their way belong to another mailbox.
+    fn select_sidebar(&mut self, mailbox: Mailbox, cx: &mut Context<Self>) {
+        if self.showing() == Some(&mailbox) {
+            return;
+        }
+        if let Some(index) = self.mailboxes.iter().position(|m| *m == mailbox) {
+            self.selected_mailbox = index;
+            self.ticket += 1;
+            self.request_listing(cx);
+        }
+    }
+
     fn reload_all(&mut self, cx: &mut Context<Self>) {
         self.error = None;
         let bridge = Arc::clone(&self.bridge);
@@ -93,19 +530,29 @@ impl MailShell {
                     return;
                 }
             };
+            let mailbox = match build_sidebar(&bridge, &accounts).await {
+                Ok(built) => built,
+                Err(err) => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.error = Some(err.to_string());
+                        cx.notify();
+                    });
+                    return;
+                }
+            };
             let _ = this.update(cx, |this, cx| {
                 this.scope = Scope::of_mail_accounts(&accounts);
-                let mail = mail_accounts(&accounts);
-                let mut mailboxes = Vec::with_capacity(mail.len() + 1);
-                mailboxes.push(Mailbox::Unified(Standard::Inbox));
-                for account in &mail {
-                    mailboxes.push(Mailbox::Standard {
-                        account_id: account.id,
-                        which: Standard::Inbox,
-                    });
-                }
                 this.accounts = accounts;
-                this.mailboxes = mailboxes;
+                this.sidebar = mailbox.entries;
+                this.counts = mailbox.counts;
+                this.mailboxes = this
+                    .sidebar
+                    .iter()
+                    .filter_map(|entry| match entry {
+                        SidebarEntry::Row { mailbox, .. } => Some(mailbox.clone()),
+                        SidebarEntry::Heading(_) => None,
+                    })
+                    .collect();
                 this.selected_mailbox = 0;
                 // The mailboxes changed under any load on its way.
                 this.ticket += 1;
@@ -128,6 +575,7 @@ impl MailShell {
             let relist = this
                 .update(cx, |this, cx| {
                     this.request_listing(cx);
+                    this.refresh_sidebar(cx);
                 })
                 .is_ok();
             if !relist {
@@ -150,16 +598,6 @@ impl MailShell {
             }
         })
         .detach();
-    }
-
-    fn select_mailbox(&mut self, index: usize, cx: &mut Context<Self>) {
-        if index >= self.mailboxes.len() || index == self.selected_mailbox {
-            return;
-        }
-        self.selected_mailbox = index;
-        // The rows on their way belong to another mailbox.
-        self.ticket += 1;
-        self.request_listing(cx);
     }
 
     /// Starts a listing load unless one is on its way, in which case the
@@ -280,7 +718,7 @@ struct LinkTip(SharedString);
 #[cfg(not(target_os = "macos"))]
 impl Render for LinkTip {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        Label::new(self.0.clone())
+        UiLabel::new(self.0.clone())
     }
 }
 
@@ -351,29 +789,42 @@ impl Render for MailShell {
             .w(px(220.))
             .p_2()
             .gap_1()
-            .child(Label::new(gettext("Mailboxes")).id("mailboxes-heading"));
-        for (index, mailbox) in self.mailboxes.iter().enumerate() {
-            let selected = index == self.selected_mailbox;
-            let label = match mailbox {
-                Mailbox::Standard { account_id, .. } => {
-                    let email = self
-                        .accounts
-                        .iter()
-                        .find(|a| a.id == *account_id)
-                        .map_or("", |a| a.email.as_str());
-                    format!("{} ({email})", mailbox.title())
+            .child(UiLabel::new(gettext("Mailboxes")).id("mailboxes-heading"));
+        for (position, entry) in self.sidebar_snapshot().into_iter().enumerate() {
+            match entry {
+                SidebarRow::Heading(name) => {
+                    mailbox_pane = mailbox_pane.child(
+                        UiLabel::new(name.clone()).id(format!("sidebar-heading-{position}")),
+                    );
                 }
-                _ => mailbox.title(),
-            };
-            let mut button = Button::new(format!("mailbox-{index}")).label(label);
-            if selected {
-                button = button.primary();
+                SidebarRow::Row {
+                    mailbox,
+                    name,
+                    depth,
+                    count,
+                } => {
+                    let selected = self.showing() == Some(&mailbox);
+                    let mut button =
+                        Button::new(format!("sidebar-row-{position}")).label(name);
+                    if selected {
+                        button = button.primary();
+                    }
+                    if depth > 0 {
+                        button = button.ml(px(depth as f32 * 12.));
+                    }
+                    if count > 0 {
+                        button = button.child(
+                            gpui_kit::component::badge::Badge::new().count(count as usize),
+                        );
+                    }
+                    let picked = mailbox.clone();
+                    button = button.on_click(cx.listener(move |this, _, _, cx| {
+                        this.select_sidebar(picked.clone(), cx);
+                        cx.notify();
+                    }));
+                    mailbox_pane = mailbox_pane.child(button);
+                }
             }
-            button = button.on_click(cx.listener(move |this, _, _, cx| {
-                this.select_mailbox(index, cx);
-                cx.notify();
-            }));
-            mailbox_pane = mailbox_pane.child(button);
         }
 
         let mut message_pane = div()
@@ -381,10 +832,10 @@ impl Render for MailShell {
             .w(px(340.))
             .p_2()
             .gap_1()
-            .child(Label::new(gettext("Messages")).id("messages-heading"));
+            .child(UiLabel::new(gettext("Messages")).id("messages-heading"));
         if self.listing.rows.is_empty() {
             message_pane = message_pane.child(
-                Label::new(self.listing.empty.title.as_str()).id("messages-empty"),
+                UiLabel::new(self.listing.empty.title.as_str()).id("messages-empty"),
             );
         } else {
             for (index, row) in self.listing.rows.iter().enumerate() {
@@ -407,7 +858,7 @@ impl Render for MailShell {
             .flex_1()
             .p_2()
             .gap_1()
-            .child(Label::new(gettext("Reader")).id("reader-heading"));
+            .child(UiLabel::new(gettext("Reader")).id("reader-heading"));
         let flag = Button::new("flag-selected").label(gettext("Flag"));
         let flag = flag.on_click(cx.listener(move |this, _, _, cx| {
             this.flag_selected(cx);
@@ -416,25 +867,25 @@ impl Render for MailShell {
         reader_pane = reader_pane.child(flag);
         if let Some(error) = &self.error {
             reader_pane =
-                reader_pane.child(Label::new(error.as_str()).id("reader-error"));
+                reader_pane.child(UiLabel::new(error.as_str()).id("reader-error"));
         }
         if self.bodies.is_empty() {
             let empty = match self.selected_thread {
                 Some(_) => gettext("No Preview"),
                 None => gettext("No thread selected"),
             };
-            reader_pane = reader_pane.child(Label::new(empty).id("reader-empty"));
+            reader_pane = reader_pane.child(UiLabel::new(empty).id("reader-empty"));
         } else {
             let from_label = gettext("From");
             let subject_label = gettext("Subject");
             for (index, body) in self.bodies.iter().enumerate() {
                 reader_pane = reader_pane
                     .child(
-                        Label::new(format!("{}: {}", from_label, body.from))
+                        UiLabel::new(format!("{}: {}", from_label, body.from))
                             .id(format!("reader-from-{index}")),
                     )
                     .child(
-                        Label::new(format!("{}: {}", subject_label, body.subject))
+                        UiLabel::new(format!("{}: {}", subject_label, body.subject))
                             .id(format!("reader-subject-{index}")),
                     );
                 match &body.html {
@@ -454,7 +905,7 @@ impl Render for MailShell {
                     }
                     None => {
                         reader_pane = reader_pane.child(
-                            Label::new(body.text.as_str()).id(format!("reader-text-{index}")),
+                            UiLabel::new(body.text.as_str()).id(format!("reader-text-{index}")),
                         );
                     }
                 }
