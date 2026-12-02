@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use mailrs_domain::{Account, AccountId, ChangeEvent, Label, MessageBody, Target};
+use mailrs_domain::{Account, AccountId, ChangeEvent, Label, MessageBody, Role, Target};
 use mailrs_store::{accounts, bodies, labels, messages};
 use mailrs_sync::{
     Changed, Counts, History, Listing, Loaded, MailAction, Mailbox, Offers, Outcome, Recorded,
@@ -29,6 +29,15 @@ pub struct ReaderBody {
     pub html: Option<String>,
     /// Plain text, or the snippet when no body is cached.
     pub text: String,
+    /// The store id, for per-message actions and Copy Mail ID.
+    pub id: String,
+    pub unread: bool,
+    pub flagged: bool,
+    /// The sender's address, for Copy Address. `None` when the message
+    /// names no sender.
+    pub sender: Option<String>,
+    /// A draft, which nobody has received yet, so nothing answers it.
+    pub draft: bool,
 }
 
 impl Bridge {
@@ -241,6 +250,15 @@ impl Bridge {
                     subject: msg.subject.clone(),
                     html,
                     text,
+                    id: msg.id.clone(),
+                    unread: msg.is_unread(),
+                    flagged: msg.is_flagged(),
+                    sender: msg
+                        .from
+                        .as_ref()
+                        .map(|from| from.email.clone())
+                        .filter(|email| !email.trim().is_empty()),
+                    draft: msg.in_role(Role::Drafts),
                 });
             }
             Ok::<_, anyhow::Error>(bodies)

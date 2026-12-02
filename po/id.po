@@ -1545,115 +1545,129 @@ msgstr "Buka Akun Daring"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:268 app/src/gpui/shell.rs:270
+#: app/src/gpui/shell.rs:273 app/src/gpui/shell.rs:275
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:313
+#: app/src/gpui/shell.rs:318
 msgid "Outbox"
 msgstr "Kotak Keluar"
 
-#: app/src/gpui/shell.rs:318
+#: app/src/gpui/shell.rs:323
 msgid "Send Later"
 msgstr "Kirim Nanti"
 
-#: app/src/gpui/shell.rs:323
+#: app/src/gpui/shell.rs:328
 msgid "Remind Me"
 msgstr "Ingatkan Saya"
 
-#: app/src/gpui/shell.rs:328
+#: app/src/gpui/shell.rs:333
 msgid "Follow Up"
 msgstr "Tindak Lanjut"
 
-#: app/src/gpui/shell.rs:479
+#: app/src/gpui/shell.rs:484
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Cari email, misalnya from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:1012
+#: app/src/gpui/shell.rs:1027
 msgid "Nothing to undo"
 msgstr "Tidak ada yang dapat diurungkan"
 
-#: app/src/gpui/shell.rs:1021
+#: app/src/gpui/shell.rs:1036
 msgid "{action} undone"
 msgstr "{action} diurungkan"
 
-#: app/src/gpui/shell.rs:1204
+#: app/src/gpui/shell.rs:1090
+msgid "Copied {address}"
+msgstr "{address} disalin"
+
+#: app/src/gpui/shell.rs:1099
+#, fuzzy
+#| msgid "Copied {address}"
+msgid "Copied {id}"
+msgstr "{address} disalin"
+
+#: app/src/gpui/shell.rs:1321
 msgid "Mailboxes"
 msgstr "Kotak Surat"
 
-#: app/src/gpui/shell.rs:1249
+#: app/src/gpui/shell.rs:1366
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Pesan"
 
-#: app/src/gpui/shell.rs:1271
+#: app/src/gpui/shell.rs:1388
 msgid "Unread Only"
 msgstr "Hanya Belum Dibaca"
 
-#: app/src/gpui/shell.rs:1278
+#: app/src/gpui/shell.rs:1395
 msgid "Flagged Only"
 msgstr "Hanya Berbendera"
 
-#: app/src/gpui/shell.rs:1285
+#: app/src/gpui/shell.rs:1402
 msgid "With Attachments"
 msgstr "Dengan Lampiran"
 
-#: app/src/gpui/shell.rs:1329
+#: app/src/gpui/shell.rs:1446
 msgid "Show more"
 msgstr "Tampilkan lebih banyak"
 
-#: app/src/gpui/shell.rs:1342
+#: app/src/gpui/shell.rs:1459
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Membaca"
 
-#: app/src/gpui/shell.rs:1346
+#: app/src/gpui/shell.rs:1463
 msgid "Archive"
 msgstr "Arsipkan"
 
-#: app/src/gpui/shell.rs:1353
+#: app/src/gpui/shell.rs:1470
 msgid "Move to Trash"
 msgstr "Pindahkan ke Sampah"
 
-#: app/src/gpui/shell.rs:1361
+#: app/src/gpui/shell.rs:1478
 msgid "Mark as Read"
 msgstr "Tandai Sudah Dibaca"
 
-#: app/src/gpui/shell.rs:1363
+#: app/src/gpui/shell.rs:1480
 msgid "Mark as Unread"
 msgstr "Tandai Belum Dibaca"
 
-#: app/src/gpui/shell.rs:1379
+#: app/src/gpui/shell.rs:1496
 msgid "Unflag"
 msgstr "Hapus Bendera"
 
-#: app/src/gpui/shell.rs:1381
+#: app/src/gpui/shell.rs:1498
 msgid "Flag"
 msgstr "Beri Bendera"
 
-#: app/src/gpui/shell.rs:1396
+#: app/src/gpui/shell.rs:1513
 msgid "Undo"
 msgstr "Urungkan"
 
-#: app/src/gpui/shell.rs:1421
+#: app/src/gpui/shell.rs:1538
 msgid "No Preview"
 msgstr "Tanpa Pratinjau"
 
-#: app/src/gpui/shell.rs:1422
+#: app/src/gpui/shell.rs:1539
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Tidak Ada Percakapan Dipilih"
 
-#: app/src/gpui/shell.rs:1426
+#: app/src/gpui/shell.rs:1543
 msgid "From"
 msgstr "Dari"
 
-#: app/src/gpui/shell.rs:1427
+#: app/src/gpui/shell.rs:1544
 msgid "Subject"
 msgstr "Subjek"
+
+#: app/src/gpui/shell.rs:1567
+msgid "More Actions"
+msgstr "Tindakan Lainnya"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -6693,10 +6707,6 @@ msgstr "Teruskan (Ctrl+Shift+F)"
 msgid "Edit Draft"
 msgstr "Edit Draf"
 
-#: app/src/ui/conversation.rs:551 app/src/ui/conversation.rs:554
-msgid "More Actions"
-msgstr "Tindakan Lainnya"
-
 #: app/src/ui/conversation.rs:565 app/src/ui/queued.rs:56
 msgid "Send Now"
 msgstr "Kirim Sekarang"
@@ -10027,12 +10037,6 @@ msgstr "Tidak dapat mengekspor email: {reason}"
 msgid "the write was interrupted"
 msgstr "penulisan terputus"
 
-#: app/src/ui/window/export.rs:216 app/src/ui/window/message_menu.rs:430
-#, fuzzy
-#| msgid "Copied {address}"
-msgid "Copied {id}"
-msgstr "{address} disalin"
-
 #: app/src/ui/window/followup.rs:34
 msgid "Review"
 msgstr "Tinjau"
@@ -10217,10 +10221,6 @@ msgstr "Pesan dari {sender}"
 #: app/src/ui/window/message_menu.rs:250
 msgid "This Message"
 msgstr "Pesan Ini"
-
-#: app/src/ui/window/message_menu.rs:417
-msgid "Copied {address}"
-msgstr "{address} disalin"
 
 #: app/src/ui/window/notice.rs:104
 msgid "A rule that waited was refused: {reason}"

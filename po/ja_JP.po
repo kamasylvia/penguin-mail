@@ -1525,115 +1525,129 @@ msgstr "オンラインアカウントを開く"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:268 app/src/gpui/shell.rs:270
+#: app/src/gpui/shell.rs:273 app/src/gpui/shell.rs:275
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:313
+#: app/src/gpui/shell.rs:318
 msgid "Outbox"
 msgstr "送信トレイ"
 
-#: app/src/gpui/shell.rs:318
+#: app/src/gpui/shell.rs:323
 msgid "Send Later"
 msgstr "予約送信"
 
-#: app/src/gpui/shell.rs:323
+#: app/src/gpui/shell.rs:328
 msgid "Remind Me"
 msgstr "後で通知"
 
-#: app/src/gpui/shell.rs:328
+#: app/src/gpui/shell.rs:333
 msgid "Follow Up"
 msgstr "フォローアップ"
 
-#: app/src/gpui/shell.rs:479
+#: app/src/gpui/shell.rs:484
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "メールを検索、例: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:1012
+#: app/src/gpui/shell.rs:1027
 msgid "Nothing to undo"
 msgstr "元に戻せる操作がありません"
 
-#: app/src/gpui/shell.rs:1021
+#: app/src/gpui/shell.rs:1036
 msgid "{action} undone"
 msgstr "{action}を元に戻しました"
 
-#: app/src/gpui/shell.rs:1204
+#: app/src/gpui/shell.rs:1090
+msgid "Copied {address}"
+msgstr "{address}をコピーしました"
+
+#: app/src/gpui/shell.rs:1099
+#, fuzzy
+#| msgid "Copied {address}"
+msgid "Copied {id}"
+msgstr "{address}をコピーしました"
+
+#: app/src/gpui/shell.rs:1321
 msgid "Mailboxes"
 msgstr "メールボックス"
 
-#: app/src/gpui/shell.rs:1249
+#: app/src/gpui/shell.rs:1366
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "メッセージ"
 
-#: app/src/gpui/shell.rs:1271
+#: app/src/gpui/shell.rs:1388
 msgid "Unread Only"
 msgstr "未読のみ"
 
-#: app/src/gpui/shell.rs:1278
+#: app/src/gpui/shell.rs:1395
 msgid "Flagged Only"
 msgstr "フラグ付きのみ"
 
-#: app/src/gpui/shell.rs:1285
+#: app/src/gpui/shell.rs:1402
 msgid "With Attachments"
 msgstr "添付ファイルあり"
 
-#: app/src/gpui/shell.rs:1329
+#: app/src/gpui/shell.rs:1446
 msgid "Show more"
 msgstr "もっと表示"
 
-#: app/src/gpui/shell.rs:1342
+#: app/src/gpui/shell.rs:1459
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "閲覧"
 
-#: app/src/gpui/shell.rs:1346
+#: app/src/gpui/shell.rs:1463
 msgid "Archive"
 msgstr "アーカイブ"
 
-#: app/src/gpui/shell.rs:1353
+#: app/src/gpui/shell.rs:1470
 msgid "Move to Trash"
 msgstr "ゴミ箱に移動"
 
-#: app/src/gpui/shell.rs:1361
+#: app/src/gpui/shell.rs:1478
 msgid "Mark as Read"
 msgstr "既読にする"
 
-#: app/src/gpui/shell.rs:1363
+#: app/src/gpui/shell.rs:1480
 msgid "Mark as Unread"
 msgstr "未読にする"
 
-#: app/src/gpui/shell.rs:1379
+#: app/src/gpui/shell.rs:1496
 msgid "Unflag"
 msgstr "フラグを外す"
 
-#: app/src/gpui/shell.rs:1381
+#: app/src/gpui/shell.rs:1498
 msgid "Flag"
 msgstr "フラグ"
 
-#: app/src/gpui/shell.rs:1396
+#: app/src/gpui/shell.rs:1513
 msgid "Undo"
 msgstr "元に戻す"
 
-#: app/src/gpui/shell.rs:1421
+#: app/src/gpui/shell.rs:1538
 msgid "No Preview"
 msgstr "プレビューなし"
 
-#: app/src/gpui/shell.rs:1422
+#: app/src/gpui/shell.rs:1539
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "スレッドを選択していません"
 
-#: app/src/gpui/shell.rs:1426
+#: app/src/gpui/shell.rs:1543
 msgid "From"
 msgstr "差出人"
 
-#: app/src/gpui/shell.rs:1427
+#: app/src/gpui/shell.rs:1544
 msgid "Subject"
 msgstr "件名"
+
+#: app/src/gpui/shell.rs:1567
+msgid "More Actions"
+msgstr "その他の操作"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -6572,10 +6586,6 @@ msgstr "転送（Ctrl+Shift+F）"
 msgid "Edit Draft"
 msgstr "下書きを編集"
 
-#: app/src/ui/conversation.rs:551 app/src/ui/conversation.rs:554
-msgid "More Actions"
-msgstr "その他の操作"
-
 #: app/src/ui/conversation.rs:565 app/src/ui/queued.rs:56
 msgid "Send Now"
 msgstr "今すぐ送信"
@@ -9842,12 +9852,6 @@ msgstr "メールをエクスポートできませんでした: {reason}"
 msgid "the write was interrupted"
 msgstr "書き込みが中断されました"
 
-#: app/src/ui/window/export.rs:216 app/src/ui/window/message_menu.rs:430
-#, fuzzy
-#| msgid "Copied {address}"
-msgid "Copied {id}"
-msgstr "{address}をコピーしました"
-
 #: app/src/ui/window/followup.rs:34
 msgid "Review"
 msgstr "確認"
@@ -10025,10 +10029,6 @@ msgstr "{sender}からのメッセージ"
 #: app/src/ui/window/message_menu.rs:250
 msgid "This Message"
 msgstr "このメッセージ"
-
-#: app/src/ui/window/message_menu.rs:417
-msgid "Copied {address}"
-msgstr "{address}をコピーしました"
 
 #: app/src/ui/window/notice.rs:104
 msgid "A rule that waited was refused: {reason}"

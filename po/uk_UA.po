@@ -1574,115 +1574,129 @@ msgstr "Відкрити «Облікові записи в мережі»"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:268 app/src/gpui/shell.rs:270
+#: app/src/gpui/shell.rs:273 app/src/gpui/shell.rs:275
 msgid "VIPs"
 msgstr "VIP-контакти"
 
-#: app/src/gpui/shell.rs:313
+#: app/src/gpui/shell.rs:318
 msgid "Outbox"
 msgstr "Вихідні"
 
-#: app/src/gpui/shell.rs:318
+#: app/src/gpui/shell.rs:323
 msgid "Send Later"
 msgstr "Надіслати пізніше"
 
-#: app/src/gpui/shell.rs:323
+#: app/src/gpui/shell.rs:328
 msgid "Remind Me"
 msgstr "Нагадати"
 
-#: app/src/gpui/shell.rs:328
+#: app/src/gpui/shell.rs:333
 msgid "Follow Up"
 msgstr "Без відповіді"
 
-#: app/src/gpui/shell.rs:479
+#: app/src/gpui/shell.rs:484
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Пошук пошти, напр. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:1012
+#: app/src/gpui/shell.rs:1027
 msgid "Nothing to undo"
 msgstr "Нічого скасовувати"
 
-#: app/src/gpui/shell.rs:1021
+#: app/src/gpui/shell.rs:1036
 msgid "{action} undone"
 msgstr "Скасовано: {action}"
 
-#: app/src/gpui/shell.rs:1204
+#: app/src/gpui/shell.rs:1090
+msgid "Copied {address}"
+msgstr "Скопійовано {address}"
+
+#: app/src/gpui/shell.rs:1099
+#, fuzzy
+#| msgid "Copied {address}"
+msgid "Copied {id}"
+msgstr "Скопійовано {address}"
+
+#: app/src/gpui/shell.rs:1321
 msgid "Mailboxes"
 msgstr "Пошта"
 
-#: app/src/gpui/shell.rs:1249
+#: app/src/gpui/shell.rs:1366
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Повідомлення"
 
-#: app/src/gpui/shell.rs:1271
+#: app/src/gpui/shell.rs:1388
 msgid "Unread Only"
 msgstr "Лише непрочитані"
 
-#: app/src/gpui/shell.rs:1278
+#: app/src/gpui/shell.rs:1395
 msgid "Flagged Only"
 msgstr "Лише з прапорцем"
 
-#: app/src/gpui/shell.rs:1285
+#: app/src/gpui/shell.rs:1402
 msgid "With Attachments"
 msgstr "З вкладеннями"
 
-#: app/src/gpui/shell.rs:1329
+#: app/src/gpui/shell.rs:1446
 msgid "Show more"
 msgstr "Показати більше"
 
-#: app/src/gpui/shell.rs:1342
+#: app/src/gpui/shell.rs:1459
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Читання"
 
-#: app/src/gpui/shell.rs:1346
+#: app/src/gpui/shell.rs:1463
 msgid "Archive"
 msgstr "Архівувати"
 
-#: app/src/gpui/shell.rs:1353
+#: app/src/gpui/shell.rs:1470
 msgid "Move to Trash"
 msgstr "Перемістити до «Смітника»"
 
-#: app/src/gpui/shell.rs:1361
+#: app/src/gpui/shell.rs:1478
 msgid "Mark as Read"
 msgstr "Позначити як прочитане"
 
-#: app/src/gpui/shell.rs:1363
+#: app/src/gpui/shell.rs:1480
 msgid "Mark as Unread"
 msgstr "Позначити як непрочитане"
 
-#: app/src/gpui/shell.rs:1379
+#: app/src/gpui/shell.rs:1496
 msgid "Unflag"
 msgstr "Зняти прапорець"
 
-#: app/src/gpui/shell.rs:1381
+#: app/src/gpui/shell.rs:1498
 msgid "Flag"
 msgstr "Позначити прапорцем"
 
-#: app/src/gpui/shell.rs:1396
+#: app/src/gpui/shell.rs:1513
 msgid "Undo"
 msgstr "Скасувати"
 
-#: app/src/gpui/shell.rs:1421
+#: app/src/gpui/shell.rs:1538
 msgid "No Preview"
 msgstr "Без попереднього перегляду"
 
-#: app/src/gpui/shell.rs:1422
+#: app/src/gpui/shell.rs:1539
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Розмову не вибрано"
 
-#: app/src/gpui/shell.rs:1426
+#: app/src/gpui/shell.rs:1543
 msgid "From"
 msgstr "Від"
 
-#: app/src/gpui/shell.rs:1427
+#: app/src/gpui/shell.rs:1544
 msgid "Subject"
 msgstr "Тема"
+
+#: app/src/gpui/shell.rs:1567
+msgid "More Actions"
+msgstr "Інші дії"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -6752,10 +6766,6 @@ msgstr "Переслати (Ctrl+Shift+F)"
 msgid "Edit Draft"
 msgstr "Змінити чернетку"
 
-#: app/src/ui/conversation.rs:551 app/src/ui/conversation.rs:554
-msgid "More Actions"
-msgstr "Інші дії"
-
 #: app/src/ui/conversation.rs:565 app/src/ui/queued.rs:56
 msgid "Send Now"
 msgstr "Надіслати зараз"
@@ -10139,12 +10149,6 @@ msgstr "Не вдалося експортувати пошту: {reason}"
 msgid "the write was interrupted"
 msgstr "запис перервано"
 
-#: app/src/ui/window/export.rs:216 app/src/ui/window/message_menu.rs:430
-#, fuzzy
-#| msgid "Copied {address}"
-msgid "Copied {id}"
-msgstr "Скопійовано {address}"
-
 #: app/src/ui/window/followup.rs:34
 msgid "Review"
 msgstr "Переглянути"
@@ -10326,10 +10330,6 @@ msgstr "Повідомлення від {sender}"
 #: app/src/ui/window/message_menu.rs:250
 msgid "This Message"
 msgstr "Це повідомлення"
-
-#: app/src/ui/window/message_menu.rs:417
-msgid "Copied {address}"
-msgstr "Скопійовано {address}"
 
 #: app/src/ui/window/notice.rs:104
 msgid "A rule that waited was refused: {reason}"

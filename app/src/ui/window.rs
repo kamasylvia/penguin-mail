@@ -66,7 +66,7 @@ mod in_flight;
 mod invitation;
 mod listing;
 mod loose;
-mod message_menu;
+pub(crate) mod message_menu;
 mod notice;
 mod on_screen;
 mod organize;

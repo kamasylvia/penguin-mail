@@ -14,8 +14,11 @@ use gpui_kit::component::label::Label as UiLabel;
 #[cfg(not(target_os = "macos"))]
 use gpui_kit::component::text::TextView;
 use gpui_kit::*;
+use gpui_kit::ClipboardItem;
 use gpui_kit::component::Disableable;
+use gpui_kit::component::IconName;
 use gpui_kit::component::StyledExt;
+use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 #[cfg(target_os = "macos")]
 use gpui_webview::WebView;
 
@@ -23,12 +26,14 @@ use mailrs_domain::translate::{fill, gettext};
 use mailrs_domain::{
     Account, AccountId, Category, FlagColor, Label, ListFilter, SmartMailbox, ThreadSummary,
 };
+use mailrs_mcp::MailId;
 use mailrs_sync::mailbox::Standard;
 use mailrs_sync::{
     Counts, History, Loaded, MailAction, Mailbox, Scope, TriageAction, View, now_millis,
 };
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
 use crate::ui::window::done_message;
+use crate::ui::window::message_menu::{self, Item};
 use std::time::Duration;
 
 /// Waits for a burst of change events before refreshing, the way the GTK
@@ -969,15 +974,25 @@ impl MailShell {
         .detach();
     }
 
-    /// Runs `action` on the selected threads and records it for Undo, the
-    /// way the GTK mail buttons do. The toast carries GTK's words for the
-    /// action, or clears when the change speaks for itself.
+    /// Runs `action` on the selected threads and records it for Undo.
     fn run_action(&mut self, action: MailAction, cx: &mut Context<Self>) {
         let targets: Vec<mailrs_domain::Target> = self
             .selected
             .iter()
             .map(|(account_id, id)| mailrs_domain::Target::thread(*account_id, id.clone()))
             .collect();
+        self.run_targets(targets, action, cx);
+    }
+
+    /// Runs `action` on `targets` and records it for Undo, the way the GTK
+    /// mail buttons do. The toast carries GTK's words for the action, or
+    /// clears when the change speaks for itself.
+    fn run_targets(
+        &mut self,
+        targets: Vec<mailrs_domain::Target>,
+        action: MailAction,
+        cx: &mut Context<Self>,
+    ) {
         if targets.is_empty() {
             return;
         }
@@ -1026,6 +1041,77 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// The ⋯ menu for the message at `index`: GTK's groups and heading,
+    /// filtered to what the spike carries out. `None` for queued mail and
+    /// once the thread has moved on, where GTK shows no menu either.
+    fn message_menu(&self, index: usize) -> Option<(String, MessageEntries)> {
+        let body = self.bodies.get(index)?;
+        let (account_id, thread_id) = self.open.clone()?;
+        let mailbox = self.showing()?.clone();
+        if matches!(mailbox, Mailbox::Outbox | Mailbox::Scheduled) {
+            return None;
+        }
+        let message = message_menu::Message {
+            id: body.id.clone(),
+            unread: body.unread,
+            flagged: body.flagged,
+            answerable: !body.draft,
+            sender: body.sender.clone(),
+            from: Some(body.from.clone()).filter(|shown| !shown.trim().is_empty()),
+            alone: self.bodies.len() == 1,
+            loose: false,
+        };
+        let offers = self.bridge.offers(account_id);
+        let target = mailrs_domain::Target {
+            account_id,
+            thread_id,
+            message_id: Some(body.id.clone()),
+        };
+        let entries: MessageEntries = message_menu::groups(&message, &mailbox, offers)
+            .into_iter()
+            .map(|group| {
+                group
+                    .into_iter()
+                    .filter(|item| supported(*item))
+                    .filter_map(|item| {
+                        let action = match item {
+                            Item::Archive => MailAction::Triage(TriageAction::Archive),
+                            Item::Trash => MailAction::Triage(TriageAction::Trash),
+                            Item::MarkRead => MailAction::Triage(TriageAction::MarkRead),
+                            Item::MarkUnread => MailAction::Triage(TriageAction::MarkUnread),
+                            Item::Flag => MailAction::Triage(TriageAction::Star),
+                            Item::Unflag => MailAction::Triage(TriageAction::Unstar),
+                            Item::CopyAddress => {
+                                let address = body.sender.clone()?;
+                                return Some((item, MessageOp::Copy {
+                                    toast: fill(
+                                        &gettext("Copied {address}"),
+                                        &[("address", &address)],
+                                    ),
+                                    text: address,
+                                }));
+                            }
+                            Item::CopyMailId => {
+                                let id = MailId::new(account_id, &body.id).to_string();
+                                return Some((item, MessageOp::Copy {
+                                    toast: fill(&gettext("Copied {id}"), &[("id", &id)]),
+                                    text: id,
+                                }));
+                            }
+                            _ => return None,
+                        };
+                        Some((item, MessageOp::Act {
+                            target: target.clone(),
+                            action,
+                        }))
+                    })
+                    .collect()
+            })
+            .filter(|group: &Vec<_>| !group.is_empty())
+            .collect();
+        Some((message_menu::heading(&message), entries))
     }
 
     /// Whether the unread filter or another row filter is on, the state
@@ -1123,6 +1209,37 @@ fn selection_state(
         }
     }
     state
+}
+
+/// The ⋯ menu's entries: GTK's groups of item and what each entry does.
+type MessageEntries = Vec<Vec<(Item, MessageOp)>>;
+
+/// What one ⋯ menu entry does: a mail action on its message, or a string
+/// for the clipboard with the toast's words.
+#[derive(Clone)]
+enum MessageOp {
+    Act {
+        target: mailrs_domain::Target,
+        action: MailAction,
+    },
+    Copy { text: String, toast: String },
+}
+
+/// Whether the spike's ⋯ menu offers `item`: filing, marks and copies.
+/// Replies wait for the composer, colours, labels and tags for their
+/// pickers, export for its writer, and erasing for its question.
+fn supported(item: Item) -> bool {
+    matches!(
+        item,
+        Item::Archive
+            | Item::Trash
+            | Item::MarkRead
+            | Item::MarkUnread
+            | Item::Flag
+            | Item::Unflag
+            | Item::CopyAddress
+            | Item::CopyMailId
+    )
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -1425,16 +1542,93 @@ impl Render for MailShell {
         } else {
             let from_label = gettext("From");
             let subject_label = gettext("Subject");
+            let weak = cx.entity().downgrade();
             for (index, body) in self.bodies.iter().enumerate() {
-                reader_pane = reader_pane
-                    .child(
-                        UiLabel::new(format!("{}: {}", from_label, body.from))
-                            .id(format!("reader-from-{index}")),
-                    )
-                    .child(
-                        UiLabel::new(format!("{}: {}", subject_label, body.subject))
-                            .id(format!("reader-subject-{index}")),
+                let mut header = div().h_flex().gap_1().child(
+                    div()
+                        .v_flex()
+                        .flex_1()
+                        .child(
+                            UiLabel::new(format!("{}: {}", from_label, body.from))
+                                .id(format!("reader-from-{index}")),
+                        )
+                        .child(
+                            UiLabel::new(format!("{}: {}", subject_label, body.subject))
+                                .id(format!("reader-subject-{index}")),
+                        ),
+                );
+                if let Some((heading, entries)) = self.message_menu(index) {
+                    let weak = weak.clone();
+                    header = header.child(
+                        Button::new(format!("message-more-{index}"))
+                            .ghost()
+                            .compact()
+                            .icon(IconName::Ellipsis)
+                            .accessibility_label(gettext("More Actions"))
+                            .dropdown_menu(move |mut menu, _, _| {
+                                menu = menu.label(heading.clone());
+                                let mut first = true;
+                                for group in &entries {
+                                    if !first {
+                                        menu = menu.separator();
+                                    }
+                                    first = false;
+                                    for (item, op) in group {
+                                        let entry = match op.clone() {
+                                            MessageOp::Act { target, action } => {
+                                                let (weak, target, action) = (
+                                                    weak.clone(),
+                                                    target.clone(),
+                                                    action.clone(),
+                                                );
+                                                PopupMenuItem::new(item.label()).on_click(
+                                                    move |_, _, cx| {
+                                                        let (target, action) =
+                                                            (target.clone(), action.clone());
+                                                        let _ = weak.update(
+                                                            cx,
+                                                            move |this, cx| {
+                                                                this.run_targets(
+                                                                    vec![target],
+                                                                    action,
+                                                                    cx,
+                                                                );
+                                                            },
+                                                        );
+                                                    },
+                                                )
+                                            }
+                                            MessageOp::Copy { text, toast } => {
+                                                let copied = {
+                                                    let (weak, text, toast) = (
+                                                        weak.clone(),
+                                                        text.clone(),
+                                                        toast.clone(),
+                                                    );
+                                                    move |_: &gpui_kit::ClickEvent,
+                                                          _: &mut gpui_kit::Window,
+                                                          cx: &mut gpui_kit::App| {
+                                                        cx.write_to_clipboard(
+                                                            ClipboardItem::new_string(text.clone()),
+                                                        );
+                                                        let toast = toast.clone();
+                                                        let _ = weak.update(cx, move |this, cx| {
+                                                            this.toast = Some(toast);
+                                                            cx.notify();
+                                                        });
+                                                    }
+                                                };
+                                                PopupMenuItem::new(item.label()).on_click(copied)
+                                            }
+                                        };
+                                        menu = menu.item(entry);
+                                    }
+                                }
+                                menu
+                            }),
                     );
+                }
+                reader_pane = reader_pane.child(header);
                 match &body.html {
                     #[cfg(target_os = "macos")]
                     Some(_) => {
@@ -1514,6 +1708,38 @@ mod tests {
         let state = selection_state(&rows, &one);
         assert!(!state.any_unread);
         assert!(state.all_starred);
+    }
+
+    #[::core::prelude::v1::test]
+    fn message_menu_offers_filing_marks_and_copies() {
+        let message = message_menu::Message {
+            id: "m1".to_string(),
+            unread: true,
+            flagged: false,
+            answerable: true,
+            sender: Some("ana@example.com".to_string()),
+            from: Some("Ana".to_string()),
+            alone: true,
+            loose: false,
+        };
+        let offers = crate::offered::offers_for(None);
+        let shown: Vec<Item> =
+            message_menu::groups(&message, &Mailbox::Unified(Standard::Inbox), offers)
+                .into_iter()
+                .flatten()
+                .filter(|item| supported(*item))
+                .collect();
+        assert_eq!(
+            shown,
+            vec![
+                Item::Archive,
+                Item::Trash,
+                Item::MarkRead,
+                Item::Flag,
+                Item::CopyAddress,
+                Item::CopyMailId,
+            ]
+        );
     }
 }
 

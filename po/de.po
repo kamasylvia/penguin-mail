@@ -1585,115 +1585,129 @@ msgstr "Online-Konten öffnen"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:268 app/src/gpui/shell.rs:270
+#: app/src/gpui/shell.rs:273 app/src/gpui/shell.rs:275
 msgid "VIPs"
 msgstr "VIPs"
 
-#: app/src/gpui/shell.rs:313
+#: app/src/gpui/shell.rs:318
 msgid "Outbox"
 msgstr "Postausgang"
 
-#: app/src/gpui/shell.rs:318
+#: app/src/gpui/shell.rs:323
 msgid "Send Later"
 msgstr "Später senden"
 
-#: app/src/gpui/shell.rs:323
+#: app/src/gpui/shell.rs:328
 msgid "Remind Me"
 msgstr "Erinnern"
 
-#: app/src/gpui/shell.rs:328
+#: app/src/gpui/shell.rs:333
 msgid "Follow Up"
 msgstr "Nachfassen"
 
-#: app/src/gpui/shell.rs:479
+#: app/src/gpui/shell.rs:484
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "E-Mails durchsuchen, z. B. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:1012
+#: app/src/gpui/shell.rs:1027
 msgid "Nothing to undo"
 msgstr "Nichts rückgängig zu machen"
 
-#: app/src/gpui/shell.rs:1021
+#: app/src/gpui/shell.rs:1036
 msgid "{action} undone"
 msgstr "„{action}“ rückgängig gemacht"
 
-#: app/src/gpui/shell.rs:1204
+#: app/src/gpui/shell.rs:1090
+msgid "Copied {address}"
+msgstr "{address} kopiert"
+
+#: app/src/gpui/shell.rs:1099
+#, fuzzy
+#| msgid "Copied {address}"
+msgid "Copied {id}"
+msgstr "{address} kopiert"
+
+#: app/src/gpui/shell.rs:1321
 msgid "Mailboxes"
 msgstr "Postfächer"
 
-#: app/src/gpui/shell.rs:1249
+#: app/src/gpui/shell.rs:1366
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Nachricht"
 
-#: app/src/gpui/shell.rs:1271
+#: app/src/gpui/shell.rs:1388
 msgid "Unread Only"
 msgstr "Nur ungelesene"
 
-#: app/src/gpui/shell.rs:1278
+#: app/src/gpui/shell.rs:1395
 msgid "Flagged Only"
 msgstr "Nur markierte"
 
-#: app/src/gpui/shell.rs:1285
+#: app/src/gpui/shell.rs:1402
 msgid "With Attachments"
 msgstr "Mit Anhängen"
 
-#: app/src/gpui/shell.rs:1329
+#: app/src/gpui/shell.rs:1446
 msgid "Show more"
 msgstr "Mehr anzeigen"
 
-#: app/src/gpui/shell.rs:1342
+#: app/src/gpui/shell.rs:1459
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lesen"
 
-#: app/src/gpui/shell.rs:1346
+#: app/src/gpui/shell.rs:1463
 msgid "Archive"
 msgstr "Archivieren"
 
-#: app/src/gpui/shell.rs:1353
+#: app/src/gpui/shell.rs:1470
 msgid "Move to Trash"
 msgstr "In den Papierkorb verschieben"
 
-#: app/src/gpui/shell.rs:1361
+#: app/src/gpui/shell.rs:1478
 msgid "Mark as Read"
 msgstr "Als gelesen markieren"
 
-#: app/src/gpui/shell.rs:1363
+#: app/src/gpui/shell.rs:1480
 msgid "Mark as Unread"
 msgstr "Als ungelesen markieren"
 
-#: app/src/gpui/shell.rs:1379
+#: app/src/gpui/shell.rs:1496
 msgid "Unflag"
 msgstr "Markierung entfernen"
 
-#: app/src/gpui/shell.rs:1381
+#: app/src/gpui/shell.rs:1498
 msgid "Flag"
 msgstr "Markieren"
 
-#: app/src/gpui/shell.rs:1396
+#: app/src/gpui/shell.rs:1513
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: app/src/gpui/shell.rs:1421
+#: app/src/gpui/shell.rs:1538
 msgid "No Preview"
 msgstr "Keine Vorschau"
 
-#: app/src/gpui/shell.rs:1422
+#: app/src/gpui/shell.rs:1539
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Keine Unterhaltung ausgewählt"
 
-#: app/src/gpui/shell.rs:1426
+#: app/src/gpui/shell.rs:1543
 msgid "From"
 msgstr "Von"
 
-#: app/src/gpui/shell.rs:1427
+#: app/src/gpui/shell.rs:1544
 msgid "Subject"
 msgstr "Betreff"
+
+#: app/src/gpui/shell.rs:1567
+msgid "More Actions"
+msgstr "Weitere Aktionen"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -6792,10 +6806,6 @@ msgstr "Weiterleiten (Strg+Umschalt+F)"
 msgid "Edit Draft"
 msgstr "Entwurf bearbeiten"
 
-#: app/src/ui/conversation.rs:551 app/src/ui/conversation.rs:554
-msgid "More Actions"
-msgstr "Weitere Aktionen"
-
 #: app/src/ui/conversation.rs:565 app/src/ui/queued.rs:56
 msgid "Send Now"
 msgstr "Jetzt senden"
@@ -10153,12 +10163,6 @@ msgstr "Die E-Mails konnten nicht exportiert werden: {reason}"
 msgid "the write was interrupted"
 msgstr "das Schreiben wurde unterbrochen"
 
-#: app/src/ui/window/export.rs:216 app/src/ui/window/message_menu.rs:430
-#, fuzzy
-#| msgid "Copied {address}"
-msgid "Copied {id}"
-msgstr "{address} kopiert"
-
 #: app/src/ui/window/followup.rs:34
 msgid "Review"
 msgstr "Durchsehen"
@@ -10345,10 +10349,6 @@ msgstr "Nachricht von {sender}"
 #: app/src/ui/window/message_menu.rs:250
 msgid "This Message"
 msgstr "Diese Nachricht"
-
-#: app/src/ui/window/message_menu.rs:417
-msgid "Copied {address}"
-msgstr "{address} kopiert"
 
 #: app/src/ui/window/notice.rs:104
 msgid "A rule that waited was refused: {reason}"

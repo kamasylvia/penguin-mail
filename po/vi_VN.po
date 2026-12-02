@@ -1517,115 +1517,129 @@ msgstr "Mở Tài khoản trực tuyến"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:268 app/src/gpui/shell.rs:270
+#: app/src/gpui/shell.rs:273 app/src/gpui/shell.rs:275
 msgid "VIPs"
 msgstr "Người quan trọng"
 
-#: app/src/gpui/shell.rs:313
+#: app/src/gpui/shell.rs:318
 msgid "Outbox"
 msgstr "Hộp thư đi"
 
-#: app/src/gpui/shell.rs:318
+#: app/src/gpui/shell.rs:323
 msgid "Send Later"
 msgstr "Gửi sau"
 
-#: app/src/gpui/shell.rs:323
+#: app/src/gpui/shell.rs:328
 msgid "Remind Me"
 msgstr "Nhắc tôi"
 
-#: app/src/gpui/shell.rs:328
+#: app/src/gpui/shell.rs:333
 msgid "Follow Up"
 msgstr "Theo dõi"
 
-#: app/src/gpui/shell.rs:479
+#: app/src/gpui/shell.rs:484
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Tìm thư, ví dụ: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:1012
+#: app/src/gpui/shell.rs:1027
 msgid "Nothing to undo"
 msgstr "Không có gì để hoàn tác"
 
-#: app/src/gpui/shell.rs:1021
+#: app/src/gpui/shell.rs:1036
 msgid "{action} undone"
 msgstr "Đã hoàn tác {action}"
 
-#: app/src/gpui/shell.rs:1204
+#: app/src/gpui/shell.rs:1090
+msgid "Copied {address}"
+msgstr "Đã sao chép {address}"
+
+#: app/src/gpui/shell.rs:1099
+#, fuzzy
+#| msgid "Copied {address}"
+msgid "Copied {id}"
+msgstr "Đã sao chép {address}"
+
+#: app/src/gpui/shell.rs:1321
 msgid "Mailboxes"
 msgstr "Hộp thư"
 
-#: app/src/gpui/shell.rs:1249
+#: app/src/gpui/shell.rs:1366
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Thông điệp"
 
-#: app/src/gpui/shell.rs:1271
+#: app/src/gpui/shell.rs:1388
 msgid "Unread Only"
 msgstr "Chỉ thư chưa đọc"
 
-#: app/src/gpui/shell.rs:1278
+#: app/src/gpui/shell.rs:1395
 msgid "Flagged Only"
 msgstr "Chỉ thư có cờ"
 
-#: app/src/gpui/shell.rs:1285
+#: app/src/gpui/shell.rs:1402
 msgid "With Attachments"
 msgstr "Có tệp đính kèm"
 
-#: app/src/gpui/shell.rs:1329
+#: app/src/gpui/shell.rs:1446
 msgid "Show more"
 msgstr "Hiện thêm"
 
-#: app/src/gpui/shell.rs:1342
+#: app/src/gpui/shell.rs:1459
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Đọc thư"
 
-#: app/src/gpui/shell.rs:1346
+#: app/src/gpui/shell.rs:1463
 msgid "Archive"
 msgstr "Lưu trữ"
 
-#: app/src/gpui/shell.rs:1353
+#: app/src/gpui/shell.rs:1470
 msgid "Move to Trash"
 msgstr "Chuyển vào Thùng rác"
 
-#: app/src/gpui/shell.rs:1361
+#: app/src/gpui/shell.rs:1478
 msgid "Mark as Read"
 msgstr "Đánh dấu đã đọc"
 
-#: app/src/gpui/shell.rs:1363
+#: app/src/gpui/shell.rs:1480
 msgid "Mark as Unread"
 msgstr "Đánh dấu chưa đọc"
 
-#: app/src/gpui/shell.rs:1379
+#: app/src/gpui/shell.rs:1496
 msgid "Unflag"
 msgstr "Bỏ cờ"
 
-#: app/src/gpui/shell.rs:1381
+#: app/src/gpui/shell.rs:1498
 msgid "Flag"
 msgstr "Gắn cờ"
 
-#: app/src/gpui/shell.rs:1396
+#: app/src/gpui/shell.rs:1513
 msgid "Undo"
 msgstr "Hoàn tác"
 
-#: app/src/gpui/shell.rs:1421
+#: app/src/gpui/shell.rs:1538
 msgid "No Preview"
 msgstr "Không xem trước"
 
-#: app/src/gpui/shell.rs:1422
+#: app/src/gpui/shell.rs:1539
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Chưa chọn cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:1426
+#: app/src/gpui/shell.rs:1543
 msgid "From"
 msgstr "Từ"
 
-#: app/src/gpui/shell.rs:1427
+#: app/src/gpui/shell.rs:1544
 msgid "Subject"
 msgstr "Tiêu đề"
+
+#: app/src/gpui/shell.rs:1567
+msgid "More Actions"
+msgstr "Thao tác khác"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -6553,10 +6567,6 @@ msgstr "Chuyển tiếp (Ctrl+Shift+F)"
 msgid "Edit Draft"
 msgstr "Sửa thư nháp"
 
-#: app/src/ui/conversation.rs:551 app/src/ui/conversation.rs:554
-msgid "More Actions"
-msgstr "Thao tác khác"
-
 #: app/src/ui/conversation.rs:565 app/src/ui/queued.rs:56
 msgid "Send Now"
 msgstr "Gửi ngay"
@@ -9807,12 +9817,6 @@ msgstr "Không thể xuất thư: {reason}"
 msgid "the write was interrupted"
 msgstr "việc ghi bị gián đoạn"
 
-#: app/src/ui/window/export.rs:216 app/src/ui/window/message_menu.rs:430
-#, fuzzy
-#| msgid "Copied {address}"
-msgid "Copied {id}"
-msgstr "Đã sao chép {address}"
-
 #: app/src/ui/window/followup.rs:34
 msgid "Review"
 msgstr "Xem lại"
@@ -9990,10 +9994,6 @@ msgstr "Thư từ {sender}"
 #: app/src/ui/window/message_menu.rs:250
 msgid "This Message"
 msgstr "Thư này"
-
-#: app/src/ui/window/message_menu.rs:417
-msgid "Copied {address}"
-msgstr "Đã sao chép {address}"
 
 #: app/src/ui/window/notice.rs:104
 msgid "A rule that waited was refused: {reason}"

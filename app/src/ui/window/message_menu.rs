@@ -32,7 +32,7 @@ use crate::ui::conversation::{Action, ConversationView};
 
 /// One message of the open thread, as far as its menu cares.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Message {
+pub(crate) struct Message {
     pub id: String,
     pub unread: bool,
     pub flagged: bool,
@@ -110,7 +110,7 @@ pub(super) fn copyable_id(open: &OpenThread, message_id: &str) -> Option<String>
 
 /// One entry of a message's menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Item {
+pub(crate) enum Item {
     Reply,
     ReplyAll,
     Forward,
@@ -138,7 +138,7 @@ impl Item {
     /// The words the reader sees. They name no message: the heading over
     /// the menu says which one it opened on, and a screen reader reads
     /// that heading before the items under it.
-    pub(super) fn label(self) -> String {
+    pub(crate) fn label(self) -> String {
         match self {
             Item::Reply => gettext("Reply"),
             Item::ReplyAll => gettext("Reply All"),
@@ -186,7 +186,7 @@ impl Item {
 /// The menu for `message` in `mailbox`, on an account that `offers` what
 /// it does, in groups the menu draws apart. An item that would do nothing
 /// here is left out rather than greyed.
-pub(super) fn groups(message: &Message, mailbox: &Mailbox, offers: Offers) -> Vec<Vec<Item>> {
+pub(crate) fn groups(message: &Message, mailbox: &Mailbox, offers: Offers) -> Vec<Vec<Item>> {
     let mut groups = Vec::new();
     if message.answerable {
         groups.push(vec![Item::Reply, Item::ReplyAll, Item::Forward]);
@@ -244,7 +244,7 @@ fn delete_item(mailbox: &Mailbox, erases: bool) -> Option<Item> {
 /// The heading over the menu. The items under it are worded as the header
 /// buttons are, so this line is what says the menu changes one message and
 /// which one, to a reader and to a screen reader alike.
-fn heading(message: &Message) -> String {
+pub(crate) fn heading(message: &Message) -> String {
     match &message.from {
         Some(from) => fill(&gettext("Message from {sender}"), &[("sender", from)]),
         None => gettext("This Message"),
