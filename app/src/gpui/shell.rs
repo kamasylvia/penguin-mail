@@ -124,6 +124,10 @@ pub struct MailShell {
     find: Option<Find>,
     /// Messages whose details table is open, by store id.
     details: std::collections::BTreeSet<String>,
+    /// The window's focus, so keys reach the shortcuts below.
+    focus: FocusHandle,
+    /// Whether the window has been given that focus once.
+    focused_once: bool,
     /// The reading text size, which scales the body text under the
     /// reader. Ctrl+plus and Ctrl+minus move through its levels, as GTK
     /// does, and the choice is saved where GTK reads it.
@@ -552,6 +556,8 @@ impl MailShell {
             heights: heights.clone(),
             find: None,
             details: std::collections::BTreeSet::new(),
+            focus: cx.focus_handle(),
+            focused_once: false,
             text_size,
             #[cfg(target_os = "macos")]
             links: links.clone(),
@@ -3550,6 +3556,13 @@ impl Render for MailShell {
                 .id("reader-scroll")
                 .child(reader_messages),
         );
+        // The window's keys reach the mail actions from here. A field
+        // keeps its own keys first and they bubble on.
+        if !self.focused_once {
+            self.focused_once = true;
+            window.focus(&self.focus, cx);
+        }
+        let weak = cx.entity().downgrade();
         let panes = div()
             .h_flex()
             .size_full()
@@ -3557,7 +3570,35 @@ impl Render for MailShell {
             .p_2()
             .child(mailbox_pane)
             .child(message_pane)
-            .child(reader_pane);
+            .child(reader_pane)
+            .track_focus(&self.focus)
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                let secondary = event.keystroke.modifiers.secondary(cx);
+                let handled = match (secondary, event.keystroke.key.as_str()) {
+                    (true, "r") => {
+                        let _ = weak.update(cx, |this, cx| this.check_for_mail(cx));
+                        true
+                    }
+                    (true, "f") => {
+                        let _ = weak.update(cx, |this, cx| this.open_find(window, cx));
+                        true
+                    }
+                    (false, "escape") => weak
+                        .update(cx, |this, cx| {
+                            if this.find.is_some() {
+                                this.close_find(cx);
+                                true
+                            } else {
+                                false
+                            }
+                        })
+                        .unwrap_or(false),
+                    _ => false,
+                };
+                if handled {
+                    cx.stop_propagation();
+                }
+            });
         if let Some(account_id) = self.new_label_in {
             // New Label, with the nesting hint in its entry: creating
             // applies the new label to the selection.
