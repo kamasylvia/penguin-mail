@@ -1594,23 +1594,23 @@ msgstr "Cerca nella posta, ad es. from:ann has:attachment"
 msgid "Checking for mail"
 msgstr "Controllo della posta"
 
-#: app/src/gpui/shell.rs:1122
+#: app/src/gpui/shell.rs:1168
 msgid "Nothing to undo"
 msgstr "Niente da annullare"
 
-#: app/src/gpui/shell.rs:1131
+#: app/src/gpui/shell.rs:1177
 msgid "{action} undone"
 msgstr "{action} annullato"
 
-#: app/src/gpui/shell.rs:1347 app/src/gpui/shell.rs:2619
+#: app/src/gpui/shell.rs:1393 app/src/gpui/shell.rs:2699
 msgid "this list"
 msgstr "questo elenco"
 
-#: app/src/gpui/shell.rs:1379 app/src/gpui/shell.rs:1400
+#: app/src/gpui/shell.rs:1425 app/src/gpui/shell.rs:1446
 msgid "Unsubscribed from {sender}"
 msgstr "Iscrizione a {sender} annullata"
 
-#: app/src/gpui/shell.rs:1407
+#: app/src/gpui/shell.rs:1453
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1618,61 +1618,61 @@ msgstr ""
 "La richiesta di uscita da {sender} è in attesa in Posta in uscita. Verrà "
 "inviata appena possibile."
 
-#: app/src/gpui/shell.rs:1415 app/src/gpui/shell.rs:1432
+#: app/src/gpui/shell.rs:1461 app/src/gpui/shell.rs:1478
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Impossibile annullare l'iscrizione a {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:1429
+#: app/src/gpui/shell.rs:1475
 msgid "The page needs you to finish it"
 msgstr "La pagina richiede che tu completi l'operazione"
 
-#: app/src/gpui/shell.rs:1476
+#: app/src/gpui/shell.rs:1522
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1544
+#: app/src/gpui/shell.rs:1590
 msgid "Copied {address}"
 msgstr "{address} copiato"
 
-#: app/src/gpui/shell.rs:1553
+#: app/src/gpui/shell.rs:1599
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address} copiato"
 
-#: app/src/gpui/shell.rs:1776
+#: app/src/gpui/shell.rs:1822
 msgid "Delete This Conversation Forever?"
 msgstr "Eliminare definitivamente questa conversazione?"
 
-#: app/src/gpui/shell.rs:1778
+#: app/src/gpui/shell.rs:1824
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Eliminare definitivamente {count} conversazione?"
 msgstr[1] "Eliminare definitivamente {count} conversazioni?"
 
-#: app/src/gpui/shell.rs:1783
+#: app/src/gpui/shell.rs:1829
 msgid "Delete This Message Forever?"
 msgstr "Eliminare definitivamente questo messaggio?"
 
-#: app/src/gpui/shell.rs:1785
+#: app/src/gpui/shell.rs:1831
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Eliminare definitivamente {count} messaggio?"
 msgstr[1] "Eliminare definitivamente {count} messaggi?"
 
-#: app/src/gpui/shell.rs:1808
+#: app/src/gpui/shell.rs:1854
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} lo elimina da ogni dispositivo e non può recuperarlo."
 
-#: app/src/gpui/shell.rs:1812
+#: app/src/gpui/shell.rs:1858
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} li elimina da ogni dispositivo e non può recuperarli."
 
-#: app/src/gpui/shell.rs:1815
+#: app/src/gpui/shell.rs:1861
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "Il server lo elimina da ogni dispositivo e non può recuperarlo."
 
-#: app/src/gpui/shell.rs:1817
+#: app/src/gpui/shell.rs:1863
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1680,7 +1680,7 @@ msgstr ""
 "Il server di ogni account li elimina da ogni dispositivo e non può "
 "recuperarli."
 
-#: app/src/gpui/shell.rs:1825
+#: app/src/gpui/shell.rs:1871
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1694,133 +1694,145 @@ msgstr[1] ""
 "La posta in {accounts} rimane nel Cestino perché i loro server non possono "
 "eliminarla definitivamente."
 
-#: app/src/gpui/shell.rs:1836
+#: app/src/gpui/shell.rs:1882
 msgid "Delete Forever"
 msgstr "Elimina definitivamente"
 
-#: app/src/gpui/shell.rs:2005
+#: app/src/gpui/shell.rs:1911
+msgid "Checked"
+msgstr "Verificato"
+
+#: app/src/gpui/shell.rs:1912
+msgid "Warning"
+msgstr "Avviso"
+
+#: app/src/gpui/shell.rs:1913
+msgid "Not checked"
+msgstr "Non verificato"
+
+#: app/src/gpui/shell.rs:2061
 msgid "Mailboxes"
 msgstr "Caselle di posta"
 
-#: app/src/gpui/shell.rs:2048
+#: app/src/gpui/shell.rs:2104
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Messaggio"
 
-#: app/src/gpui/shell.rs:2092
+#: app/src/gpui/shell.rs:2148
 msgid "Unread Only"
 msgstr "Solo da leggere"
 
-#: app/src/gpui/shell.rs:2099
+#: app/src/gpui/shell.rs:2155
 msgid "Flagged Only"
 msgstr "Solo contrassegnati"
 
-#: app/src/gpui/shell.rs:2106
+#: app/src/gpui/shell.rs:2162
 msgid "With Attachments"
 msgstr "Con allegati"
 
-#: app/src/gpui/shell.rs:2159
+#: app/src/gpui/shell.rs:2215
 msgid "Show more"
 msgstr "Mostra altro"
 
-#: app/src/gpui/shell.rs:2173
+#: app/src/gpui/shell.rs:2229
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lettura"
 
-#: app/src/gpui/shell.rs:2177
+#: app/src/gpui/shell.rs:2233
 msgid "Archive"
 msgstr "Archivia"
 
-#: app/src/gpui/shell.rs:2184
+#: app/src/gpui/shell.rs:2240
 msgid "Move to Trash"
 msgstr "Sposta nel Cestino"
 
-#: app/src/gpui/shell.rs:2194
+#: app/src/gpui/shell.rs:2250
 msgid "Not Junk"
 msgstr "Non indesiderata"
 
-#: app/src/gpui/shell.rs:2195
+#: app/src/gpui/shell.rs:2251
 msgid "Junk"
 msgstr "Posta indesiderata"
 
-#: app/src/gpui/shell.rs:2213
+#: app/src/gpui/shell.rs:2269
 msgid "Mark as Read"
 msgstr "Segna come letto"
 
-#: app/src/gpui/shell.rs:2215
+#: app/src/gpui/shell.rs:2271
 msgid "Mark as Unread"
 msgstr "Segna come da leggere"
 
-#: app/src/gpui/shell.rs:2231
+#: app/src/gpui/shell.rs:2287
 msgid "Unflag"
 msgstr "Rimuovi contrassegno"
 
-#: app/src/gpui/shell.rs:2233
+#: app/src/gpui/shell.rs:2289
 msgid "Flag"
 msgstr "Contrassegna"
 
-#: app/src/gpui/shell.rs:2314
+#: app/src/gpui/shell.rs:2370
 msgid "Undo"
 msgstr "Annulla"
 
-#: app/src/gpui/shell.rs:2346
+#: app/src/gpui/shell.rs:2402
 msgid "This message is from a mailing list"
 msgstr "Questo messaggio proviene da una mailing list"
 
-#: app/src/gpui/shell.rs:2351 app/src/gpui/shell.rs:2660
+#: app/src/gpui/shell.rs:2407 app/src/gpui/shell.rs:2740
 msgid "Unsubscribe"
 msgstr "Annulla iscrizione"
 
-#: app/src/gpui/shell.rs:2353
+#: app/src/gpui/shell.rs:2409
 msgid "Unsubscribe…"
 msgstr "Annulla iscrizione…"
 
-#: app/src/gpui/shell.rs:2370
+#: app/src/gpui/shell.rs:2426
 msgid "No Preview"
 msgstr "Nessuna anteprima"
 
-#: app/src/gpui/shell.rs:2371
+#: app/src/gpui/shell.rs:2427
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Nessuna conversazione selezionata"
 
-#: app/src/gpui/shell.rs:2375
+#: app/src/gpui/shell.rs:2431
 msgid "From"
 msgstr "Da"
 
-#: app/src/gpui/shell.rs:2376
+#: app/src/gpui/shell.rs:2432
 msgid "Subject"
 msgstr "Oggetto"
 
-#: app/src/gpui/shell.rs:2400
+#: app/src/gpui/shell.rs:2456
 msgid "More Actions"
 msgstr "Altre azioni"
 
-#: app/src/gpui/shell.rs:2445
+#: app/src/gpui/shell.rs:2501
 msgid "Clear Flag"
 msgstr "Rimuovi contrassegno"
 
-#: app/src/gpui/shell.rs:2573
+#: app/src/gpui/shell.rs:2653
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nome, o Genitore/Nome per annidarla"
 
-#: app/src/gpui/shell.rs:2596
+#: app/src/gpui/shell.rs:2676
 msgid "Create"
 msgstr "Crea"
 
-#: app/src/gpui/shell.rs:2622
+#: app/src/gpui/shell.rs:2702
 msgid "ask the sender to take you off the list"
 msgstr "chiedere al mittente di rimuoverti dalla lista"
 
-#: app/src/gpui/shell.rs:2631
+#: app/src/gpui/shell.rs:2711
 msgid "send this request from {address}"
 msgstr "inviare questa richiesta da {address}"
 
-#: app/src/gpui/shell.rs:2653
+#: app/src/gpui/shell.rs:2733
 msgid "Unsubscribe from {sender}?"
 msgstr "Annullare l'iscrizione a {sender}?"
 
@@ -7845,18 +7857,6 @@ msgstr "Copia e incolla invece"
 #: app/src/ui/own_project.rs:879
 msgid "Ready: Penguin Mail project"
 msgstr "Pronto: progetto Penguin Mail"
-
-#: app/src/ui/pgp.rs:105
-msgid "Checked"
-msgstr "Verificato"
-
-#: app/src/ui/pgp.rs:106
-msgid "Warning"
-msgstr "Avviso"
-
-#: app/src/ui/pgp.rs:107
-msgid "Not checked"
-msgstr "Non verificato"
 
 #: app/src/ui/preferences.rs:126 app/src/ui/window/shortcuts.rs:237
 msgid "Reading"

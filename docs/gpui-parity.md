@@ -16,7 +16,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 | Invitation strip | `app/src/ui/invitation.rs`, `app/src/ui/window/invitation.rs` | missing | Answer, tentative, decline from mail. |
 | Unsubscribe | `app/src/ui/unsubscribe.rs`, `app/src/ui/window/outbox.rs` | spike | The reader shows GTK's mailing-list strip over a thread with a way out, and its button opens GTK's question naming what the way does. One click goes at once, a request mail leaves from the address the list writes to, and a page opens in the browser. The page-reading run and multi-list questions follow. |
 | Translation | `app/src/translation.rs`, `app/src/ui/translation.rs`, `app/src/ui/window/translation.rs` | missing | Per-message translation. Depends on AI-module decision in #2. |
-| Protection cards | `app/src/protection.rs`, `app/src/ui/window/pgp.rs`, `app/src/ui/pgp.rs` | missing | OpenPGP and S/MIME verdicts above the body. |
+| Protection cards | `app/src/protection.rs`, `app/src/ui/window/pgp.rs`, `app/src/ui/pgp.rs` | spike | Each message carries the engines' verdict above its body in the engines' own words, asked newest first and remembered while the keyring holds still. Decrypted bodies stay with the engines' run; the shell shows the card, not the opened text. |
 | Detached conversation | `app/src/ui/window/detached.rs` | missing | A conversation in a window of its own. |
 | Loose message | `app/src/ui/eml_file.rs`, `app/src/ui/file_window.rs` | missing | `.eml` files and `message/rfc822` parts. |
 | Find in message | `app/src/ui/find.rs` | missing | In-reader search. |

@@ -1633,23 +1633,23 @@ msgstr "Αναζήτηση αλληλογραφίας, π.χ. from:ann has:attac
 msgid "Checking for mail"
 msgstr "Έλεγχος για νέα αλληλογραφία"
 
-#: app/src/gpui/shell.rs:1122
+#: app/src/gpui/shell.rs:1168
 msgid "Nothing to undo"
 msgstr "Τίποτα για αναίρεση"
 
-#: app/src/gpui/shell.rs:1131
+#: app/src/gpui/shell.rs:1177
 msgid "{action} undone"
 msgstr "Αναιρέθηκε: {action}"
 
-#: app/src/gpui/shell.rs:1347 app/src/gpui/shell.rs:2619
+#: app/src/gpui/shell.rs:1393 app/src/gpui/shell.rs:2699
 msgid "this list"
 msgstr "αυτή τη λίστα"
 
-#: app/src/gpui/shell.rs:1379 app/src/gpui/shell.rs:1400
+#: app/src/gpui/shell.rs:1425 app/src/gpui/shell.rs:1446
 msgid "Unsubscribed from {sender}"
 msgstr "Καταργήθηκε η εγγραφή από {sender}"
 
-#: app/src/gpui/shell.rs:1407
+#: app/src/gpui/shell.rs:1453
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1657,64 +1657,64 @@ msgstr ""
 "Το αίτημα αποχώρησης από {sender} περιμένει στα Εξερχόμενα. Θα σταλεί μόλις "
 "γίνει δυνατό."
 
-#: app/src/gpui/shell.rs:1415 app/src/gpui/shell.rs:1432
+#: app/src/gpui/shell.rs:1461 app/src/gpui/shell.rs:1478
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Δεν ήταν δυνατή η κατάργηση εγγραφής από {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:1429
+#: app/src/gpui/shell.rs:1475
 msgid "The page needs you to finish it"
 msgstr "Η σελίδα χρειάζεται να την ολοκληρώσετε εσείς"
 
-#: app/src/gpui/shell.rs:1476
+#: app/src/gpui/shell.rs:1522
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1544
+#: app/src/gpui/shell.rs:1590
 msgid "Copied {address}"
 msgstr "Αντιγράφηκε η διεύθυνση {address}"
 
-#: app/src/gpui/shell.rs:1553
+#: app/src/gpui/shell.rs:1599
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Αντιγράφηκε η διεύθυνση {address}"
 
-#: app/src/gpui/shell.rs:1776
+#: app/src/gpui/shell.rs:1822
 msgid "Delete This Conversation Forever?"
 msgstr "Οριστική διαγραφή αυτής της συζήτησης;"
 
-#: app/src/gpui/shell.rs:1778
+#: app/src/gpui/shell.rs:1824
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Οριστική διαγραφή {count} συζήτησης;"
 msgstr[1] "Οριστική διαγραφή {count} συζητήσεων;"
 
-#: app/src/gpui/shell.rs:1783
+#: app/src/gpui/shell.rs:1829
 msgid "Delete This Message Forever?"
 msgstr "Οριστική διαγραφή αυτού του μηνύματος;"
 
-#: app/src/gpui/shell.rs:1785
+#: app/src/gpui/shell.rs:1831
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Οριστική διαγραφή {count} μηνύματος;"
 msgstr[1] "Οριστική διαγραφή {count} μηνυμάτων;"
 
-#: app/src/gpui/shell.rs:1808
+#: app/src/gpui/shell.rs:1854
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 "Το {provider} το διαγράφει από κάθε συσκευή και δεν μπορεί να το επαναφέρει."
 
-#: app/src/gpui/shell.rs:1812
+#: app/src/gpui/shell.rs:1858
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr ""
 "Το {provider} τα διαγράφει από κάθε συσκευή και δεν μπορεί να τα επαναφέρει."
 
-#: app/src/gpui/shell.rs:1815
+#: app/src/gpui/shell.rs:1861
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr ""
 "Ο διακομιστής το διαγράφει από κάθε συσκευή και δεν μπορεί να το επαναφέρει."
 
-#: app/src/gpui/shell.rs:1817
+#: app/src/gpui/shell.rs:1863
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1722,7 +1722,7 @@ msgstr ""
 "Ο διακομιστής κάθε λογαριασμού τα διαγράφει από κάθε συσκευή και δεν μπορεί "
 "να τα επαναφέρει."
 
-#: app/src/gpui/shell.rs:1825
+#: app/src/gpui/shell.rs:1871
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1736,133 +1736,145 @@ msgstr[1] ""
 "Η αλληλογραφία στα {accounts} παραμένει στον Κάδο απορριμμάτων, καθώς οι "
 "διακομιστές τους δεν μπορούν να διαγράψουν οριστικά αλληλογραφία."
 
-#: app/src/gpui/shell.rs:1836
+#: app/src/gpui/shell.rs:1882
 msgid "Delete Forever"
 msgstr "Οριστική διαγραφή"
 
-#: app/src/gpui/shell.rs:2005
+#: app/src/gpui/shell.rs:1911
+msgid "Checked"
+msgstr "Ελέγχθηκε"
+
+#: app/src/gpui/shell.rs:1912
+msgid "Warning"
+msgstr "Προειδοποίηση"
+
+#: app/src/gpui/shell.rs:1913
+msgid "Not checked"
+msgstr "Δεν ελέγχθηκε"
+
+#: app/src/gpui/shell.rs:2061
 msgid "Mailboxes"
 msgstr "Αλληλογραφία"
 
-#: app/src/gpui/shell.rs:2048
+#: app/src/gpui/shell.rs:2104
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Μήνυμα"
 
-#: app/src/gpui/shell.rs:2092
+#: app/src/gpui/shell.rs:2148
 msgid "Unread Only"
 msgstr "Μόνο μη αναγνωσμένα"
 
-#: app/src/gpui/shell.rs:2099
+#: app/src/gpui/shell.rs:2155
 msgid "Flagged Only"
 msgstr "Μόνο με σημαία"
 
-#: app/src/gpui/shell.rs:2106
+#: app/src/gpui/shell.rs:2162
 msgid "With Attachments"
 msgstr "Με συνημμένα"
 
-#: app/src/gpui/shell.rs:2159
+#: app/src/gpui/shell.rs:2215
 msgid "Show more"
 msgstr "Εμφάνιση περισσότερων"
 
-#: app/src/gpui/shell.rs:2173
+#: app/src/gpui/shell.rs:2229
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Ανάγνωση"
 
-#: app/src/gpui/shell.rs:2177
+#: app/src/gpui/shell.rs:2233
 msgid "Archive"
 msgstr "Αρχειοθέτηση"
 
-#: app/src/gpui/shell.rs:2184
+#: app/src/gpui/shell.rs:2240
 msgid "Move to Trash"
 msgstr "Μετακίνηση στον Κάδο"
 
-#: app/src/gpui/shell.rs:2194
+#: app/src/gpui/shell.rs:2250
 msgid "Not Junk"
 msgstr "Όχι ανεπιθύμητο"
 
-#: app/src/gpui/shell.rs:2195
+#: app/src/gpui/shell.rs:2251
 msgid "Junk"
 msgstr "Ανεπιθύμητα"
 
-#: app/src/gpui/shell.rs:2213
+#: app/src/gpui/shell.rs:2269
 msgid "Mark as Read"
 msgstr "Σήμανση ως αναγνωσμένο"
 
-#: app/src/gpui/shell.rs:2215
+#: app/src/gpui/shell.rs:2271
 msgid "Mark as Unread"
 msgstr "Σήμανση ως μη αναγνωσμένο"
 
-#: app/src/gpui/shell.rs:2231
+#: app/src/gpui/shell.rs:2287
 msgid "Unflag"
 msgstr "Αφαίρεση σημαίας"
 
-#: app/src/gpui/shell.rs:2233
+#: app/src/gpui/shell.rs:2289
 msgid "Flag"
 msgstr "Σήμανση με σημαία"
 
-#: app/src/gpui/shell.rs:2314
+#: app/src/gpui/shell.rs:2370
 msgid "Undo"
 msgstr "Αναίρεση"
 
-#: app/src/gpui/shell.rs:2346
+#: app/src/gpui/shell.rs:2402
 msgid "This message is from a mailing list"
 msgstr "Αυτό το μήνυμα προέρχεται από λίστα αλληλογραφίας"
 
-#: app/src/gpui/shell.rs:2351 app/src/gpui/shell.rs:2660
+#: app/src/gpui/shell.rs:2407 app/src/gpui/shell.rs:2740
 msgid "Unsubscribe"
 msgstr "Κατάργηση εγγραφής"
 
-#: app/src/gpui/shell.rs:2353
+#: app/src/gpui/shell.rs:2409
 msgid "Unsubscribe…"
 msgstr "Κατάργηση εγγραφής…"
 
-#: app/src/gpui/shell.rs:2370
+#: app/src/gpui/shell.rs:2426
 msgid "No Preview"
 msgstr "Χωρίς προεπισκόπηση"
 
-#: app/src/gpui/shell.rs:2371
+#: app/src/gpui/shell.rs:2427
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Δεν επιλέχθηκε συζήτηση"
 
-#: app/src/gpui/shell.rs:2375
+#: app/src/gpui/shell.rs:2431
 msgid "From"
 msgstr "Από"
 
-#: app/src/gpui/shell.rs:2376
+#: app/src/gpui/shell.rs:2432
 msgid "Subject"
 msgstr "Θέμα"
 
-#: app/src/gpui/shell.rs:2400
+#: app/src/gpui/shell.rs:2456
 msgid "More Actions"
 msgstr "Περισσότερες ενέργειες"
 
-#: app/src/gpui/shell.rs:2445
+#: app/src/gpui/shell.rs:2501
 msgid "Clear Flag"
 msgstr "Αφαίρεση σημαίας"
 
-#: app/src/gpui/shell.rs:2573
+#: app/src/gpui/shell.rs:2653
 msgid "Name, or Parent/Name to nest it"
 msgstr "Όνομα, ή Γονικός/Όνομα για ένθεση"
 
-#: app/src/gpui/shell.rs:2596
+#: app/src/gpui/shell.rs:2676
 msgid "Create"
 msgstr "Δημιουργία"
 
-#: app/src/gpui/shell.rs:2622
+#: app/src/gpui/shell.rs:2702
 msgid "ask the sender to take you off the list"
 msgstr "ζητείται από τον αποστολέα να σας αφαιρέσει από τη λίστα"
 
-#: app/src/gpui/shell.rs:2631
+#: app/src/gpui/shell.rs:2711
 msgid "send this request from {address}"
 msgstr "αποστέλλεται αυτό το αίτημα από τη διεύθυνση {address}"
 
-#: app/src/gpui/shell.rs:2653
+#: app/src/gpui/shell.rs:2733
 msgid "Unsubscribe from {sender}?"
 msgstr "Κατάργηση εγγραφής από {sender};"
 
@@ -7983,18 +7995,6 @@ msgstr "Αντιγραφή και επικόλληση"
 #: app/src/ui/own_project.rs:879
 msgid "Ready: Penguin Mail project"
 msgstr "Έτοιμο: έργο Penguin Mail"
-
-#: app/src/ui/pgp.rs:105
-msgid "Checked"
-msgstr "Ελέγχθηκε"
-
-#: app/src/ui/pgp.rs:106
-msgid "Warning"
-msgstr "Προειδοποίηση"
-
-#: app/src/ui/pgp.rs:107
-msgid "Not checked"
-msgstr "Δεν ελέγχθηκε"
 
 #: app/src/ui/preferences.rs:126 app/src/ui/window/shortcuts.rs:237
 msgid "Reading"

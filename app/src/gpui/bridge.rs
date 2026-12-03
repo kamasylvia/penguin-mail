@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use mailrs_domain::{Account, AccountId, ChangeEvent, Label, MessageBody, Role, Target};
-use mailrs_store::{accounts, labels, messages};
+use mailrs_store::{accounts, bodies, labels, messages};
 use mailrs_sync::{
     Changed, Counts, History, Leave, Listing, Loaded, MailAction, Mailbox, Offers, Outcome, Recorded,
     Scope, Undone, Unsubscribe, View,
@@ -45,6 +45,9 @@ pub struct ReaderBody {
     /// Who the message went to, for the address a request mail goes from.
     pub to: Vec<String>,
     pub cc: Vec<String>,
+    /// What the engines made of the message, for the card above
+    /// it. `None` for a message no engine has anything to say about.
+    pub protection: Option<crate::protection::Mark>,
 }
 
 impl Bridge {
@@ -318,6 +321,90 @@ impl Bridge {
         .await
     }
 
+    /// The cached bodies of the thread's messages, by store id, for the
+    /// protection run to read wrappers off.
+    pub async fn cached_bodies(
+        &self,
+        account_id: AccountId,
+        ids: &[String],
+    ) -> Result<std::collections::HashMap<String, MessageBody>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        let ids = ids.to_vec();
+        core.call(async move {
+            let mut out = std::collections::HashMap::new();
+            for id in &ids {
+                let key = id.clone();
+                if let Some(body) = db.read(move |c| bodies::peek_body(c, account_id, &key)).await? {
+                    out.insert(id.clone(), body);
+                }
+            }
+            Ok::<_, anyhow::Error>(out)
+        })
+        .await
+    }
+
+    /// What the engines made of the message: its protection card, the
+    /// decrypted body when it arrived sealed, and the bytes of its files.
+    /// `None` for a message no engine has anything to say about. The
+    /// remembered answer holds while the keyring it reads against has not
+    /// changed, the way the GTK protection run keeps it.
+    pub async fn protection(
+        &self,
+        account_id: AccountId,
+        message_id: &str,
+        body: &MessageBody,
+    ) -> Result<Option<crate::protection::Read>> {
+        let core = Arc::clone(&self.core);
+        let Some(opening) = crate::protection::engine(body) else {
+            return Ok(None);
+        };
+        let installed = (core.has_gpg(), core.has_gpgsm());
+        let runs = match opening {
+            crate::protection::Engine::Pgp(_) => installed.0,
+            crate::protection::Engine::Smime(_) => installed.1,
+        };
+        if !runs {
+            return Ok(None);
+        }
+        let message_id = message_id.to_string();
+        let body = body.clone();
+        if let Some(read) = core
+            .verdicts
+            .read()
+            .unwrap()
+            .get(&message_id, core.keyring_stamp(opening))
+        {
+            return Ok(Some(read));
+        }
+        let sync = core.account(account_id);
+        let raw_id = message_id.clone();
+        let raw: Arc<Vec<u8>> = core
+            .call(async move {
+                let Some(sync) = sync else {
+                    anyhow::bail!("that account is not connected")
+                };
+                Ok::<_, anyhow::Error>(sync.raw_message(&raw_id).await?)
+            })
+            .await?;
+        let read = match opening {
+            crate::protection::Engine::Pgp(opening) => {
+                core.gpg(move |pgp| Ok(crate::pgp::read(pgp, opening, &raw, &body)))
+                    .await?
+            }
+            crate::protection::Engine::Smime(opening) => {
+                core.gpgsm(move |smime| Ok(crate::smime::read(smime, opening, &raw, &body)))
+                    .await?
+            }
+        };
+        core.verdicts.write().unwrap().keep(
+            message_id.clone(),
+            core.keyring_stamp(opening),
+            &read,
+        );
+        Ok(Some(read))
+    }
+
     /// Erases the targets for good. `None` when Gmail wants the delete
     /// permission first, the way the GTK window asks for it then.
     pub async fn erase(&self, targets: &[Target]) -> Result<Option<Outcome>> {
@@ -468,6 +555,9 @@ impl Bridge {
                     unsubscribe,
                     to: msg.to.iter().map(|a| a.email.clone()).collect(),
                     cc: msg.cc.iter().map(|a| a.email.clone()).collect(),
+                    // The mark arrives separately, once the engine answers;
+                    // the card stays down until then.
+                    protection: None,
                 });
             }
             Ok::<_, anyhow::Error>(bodies)

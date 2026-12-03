@@ -1602,23 +1602,23 @@ msgstr "Пошук пошти, напр. from:ann has:attachment"
 msgid "Checking for mail"
 msgstr "Перевірка пошти"
 
-#: app/src/gpui/shell.rs:1122
+#: app/src/gpui/shell.rs:1168
 msgid "Nothing to undo"
 msgstr "Нічого скасовувати"
 
-#: app/src/gpui/shell.rs:1131
+#: app/src/gpui/shell.rs:1177
 msgid "{action} undone"
 msgstr "Скасовано: {action}"
 
-#: app/src/gpui/shell.rs:1347 app/src/gpui/shell.rs:2619
+#: app/src/gpui/shell.rs:1393 app/src/gpui/shell.rs:2699
 msgid "this list"
 msgstr "цей список"
 
-#: app/src/gpui/shell.rs:1379 app/src/gpui/shell.rs:1400
+#: app/src/gpui/shell.rs:1425 app/src/gpui/shell.rs:1446
 msgid "Unsubscribed from {sender}"
 msgstr "Ви відписалися від {sender}"
 
-#: app/src/gpui/shell.rs:1407
+#: app/src/gpui/shell.rs:1453
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1626,63 +1626,63 @@ msgstr ""
 "Запит на відписку від {sender} очікує у «Вихідних». Його буде надіслано, "
 "щойно це стане можливим."
 
-#: app/src/gpui/shell.rs:1415 app/src/gpui/shell.rs:1432
+#: app/src/gpui/shell.rs:1461 app/src/gpui/shell.rs:1478
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Не вдалося відписатися від {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:1429
+#: app/src/gpui/shell.rs:1475
 msgid "The page needs you to finish it"
 msgstr "Сторінка потребує, щоб ви завершили дію"
 
-#: app/src/gpui/shell.rs:1476
+#: app/src/gpui/shell.rs:1522
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1544
+#: app/src/gpui/shell.rs:1590
 msgid "Copied {address}"
 msgstr "Скопійовано {address}"
 
-#: app/src/gpui/shell.rs:1553
+#: app/src/gpui/shell.rs:1599
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Скопійовано {address}"
 
-#: app/src/gpui/shell.rs:1776
+#: app/src/gpui/shell.rs:1822
 msgid "Delete This Conversation Forever?"
 msgstr "Вилучити цю розмову назавжди?"
 
-#: app/src/gpui/shell.rs:1778
+#: app/src/gpui/shell.rs:1824
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Вилучити {count} розмову назавжди?"
 msgstr[1] "Вилучити {count} розмови назавжди?"
 msgstr[2] "Вилучити {count} розмов назавжди?"
 
-#: app/src/gpui/shell.rs:1783
+#: app/src/gpui/shell.rs:1829
 msgid "Delete This Message Forever?"
 msgstr "Вилучити це повідомлення назавжди?"
 
-#: app/src/gpui/shell.rs:1785
+#: app/src/gpui/shell.rs:1831
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Вилучити {count} повідомлення назавжди?"
 msgstr[1] "Вилучити {count} повідомлення назавжди?"
 msgstr[2] "Вилучити {count} повідомлень назавжди?"
 
-#: app/src/gpui/shell.rs:1808
+#: app/src/gpui/shell.rs:1854
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} вилучає його з усіх пристроїв і не може відновити."
 
-#: app/src/gpui/shell.rs:1812
+#: app/src/gpui/shell.rs:1858
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} вилучає їх з усіх пристроїв і не може відновити."
 
-#: app/src/gpui/shell.rs:1815
+#: app/src/gpui/shell.rs:1861
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "Сервер вилучає його з усіх пристроїв і не може відновити."
 
-#: app/src/gpui/shell.rs:1817
+#: app/src/gpui/shell.rs:1863
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1690,7 +1690,7 @@ msgstr ""
 "Сервер кожного облікового запису вилучає їх з усіх пристроїв і не може "
 "відновити."
 
-#: app/src/gpui/shell.rs:1825
+#: app/src/gpui/shell.rs:1871
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1707,133 +1707,145 @@ msgstr[2] ""
 "Пошта в {accounts} залишається в «Смітнику», бо їхні сервери не можуть "
 "вилучати пошту назавжди."
 
-#: app/src/gpui/shell.rs:1836
+#: app/src/gpui/shell.rs:1882
 msgid "Delete Forever"
 msgstr "Вилучити назавжди"
 
-#: app/src/gpui/shell.rs:2005
+#: app/src/gpui/shell.rs:1911
+msgid "Checked"
+msgstr "Перевірено"
+
+#: app/src/gpui/shell.rs:1912
+msgid "Warning"
+msgstr "Попередження"
+
+#: app/src/gpui/shell.rs:1913
+msgid "Not checked"
+msgstr "Не перевірено"
+
+#: app/src/gpui/shell.rs:2061
 msgid "Mailboxes"
 msgstr "Пошта"
 
-#: app/src/gpui/shell.rs:2048
+#: app/src/gpui/shell.rs:2104
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Повідомлення"
 
-#: app/src/gpui/shell.rs:2092
+#: app/src/gpui/shell.rs:2148
 msgid "Unread Only"
 msgstr "Лише непрочитані"
 
-#: app/src/gpui/shell.rs:2099
+#: app/src/gpui/shell.rs:2155
 msgid "Flagged Only"
 msgstr "Лише з прапорцем"
 
-#: app/src/gpui/shell.rs:2106
+#: app/src/gpui/shell.rs:2162
 msgid "With Attachments"
 msgstr "З вкладеннями"
 
-#: app/src/gpui/shell.rs:2159
+#: app/src/gpui/shell.rs:2215
 msgid "Show more"
 msgstr "Показати більше"
 
-#: app/src/gpui/shell.rs:2173
+#: app/src/gpui/shell.rs:2229
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Читання"
 
-#: app/src/gpui/shell.rs:2177
+#: app/src/gpui/shell.rs:2233
 msgid "Archive"
 msgstr "Архівувати"
 
-#: app/src/gpui/shell.rs:2184
+#: app/src/gpui/shell.rs:2240
 msgid "Move to Trash"
 msgstr "Перемістити до «Смітника»"
 
-#: app/src/gpui/shell.rs:2194
+#: app/src/gpui/shell.rs:2250
 msgid "Not Junk"
 msgstr "Не спам"
 
-#: app/src/gpui/shell.rs:2195
+#: app/src/gpui/shell.rs:2251
 msgid "Junk"
 msgstr "Спам"
 
-#: app/src/gpui/shell.rs:2213
+#: app/src/gpui/shell.rs:2269
 msgid "Mark as Read"
 msgstr "Позначити як прочитане"
 
-#: app/src/gpui/shell.rs:2215
+#: app/src/gpui/shell.rs:2271
 msgid "Mark as Unread"
 msgstr "Позначити як непрочитане"
 
-#: app/src/gpui/shell.rs:2231
+#: app/src/gpui/shell.rs:2287
 msgid "Unflag"
 msgstr "Зняти прапорець"
 
-#: app/src/gpui/shell.rs:2233
+#: app/src/gpui/shell.rs:2289
 msgid "Flag"
 msgstr "Позначити прапорцем"
 
-#: app/src/gpui/shell.rs:2314
+#: app/src/gpui/shell.rs:2370
 msgid "Undo"
 msgstr "Скасувати"
 
-#: app/src/gpui/shell.rs:2346
+#: app/src/gpui/shell.rs:2402
 msgid "This message is from a mailing list"
 msgstr "Це повідомлення зі списку розсилки"
 
-#: app/src/gpui/shell.rs:2351 app/src/gpui/shell.rs:2660
+#: app/src/gpui/shell.rs:2407 app/src/gpui/shell.rs:2740
 msgid "Unsubscribe"
 msgstr "Відписатися"
 
-#: app/src/gpui/shell.rs:2353
+#: app/src/gpui/shell.rs:2409
 msgid "Unsubscribe…"
 msgstr "Відписатися…"
 
-#: app/src/gpui/shell.rs:2370
+#: app/src/gpui/shell.rs:2426
 msgid "No Preview"
 msgstr "Без попереднього перегляду"
 
-#: app/src/gpui/shell.rs:2371
+#: app/src/gpui/shell.rs:2427
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Розмову не вибрано"
 
-#: app/src/gpui/shell.rs:2375
+#: app/src/gpui/shell.rs:2431
 msgid "From"
 msgstr "Від"
 
-#: app/src/gpui/shell.rs:2376
+#: app/src/gpui/shell.rs:2432
 msgid "Subject"
 msgstr "Тема"
 
-#: app/src/gpui/shell.rs:2400
+#: app/src/gpui/shell.rs:2456
 msgid "More Actions"
 msgstr "Інші дії"
 
-#: app/src/gpui/shell.rs:2445
+#: app/src/gpui/shell.rs:2501
 msgid "Clear Flag"
 msgstr "Зняти прапорець"
 
-#: app/src/gpui/shell.rs:2573
+#: app/src/gpui/shell.rs:2653
 msgid "Name, or Parent/Name to nest it"
 msgstr "Назва, або Батьківська/Назва для вкладення"
 
-#: app/src/gpui/shell.rs:2596
+#: app/src/gpui/shell.rs:2676
 msgid "Create"
 msgstr "Створити"
 
-#: app/src/gpui/shell.rs:2622
+#: app/src/gpui/shell.rs:2702
 msgid "ask the sender to take you off the list"
 msgstr "попросити відправника вилучити вас зі списку розсилки"
 
-#: app/src/gpui/shell.rs:2631
+#: app/src/gpui/shell.rs:2711
 msgid "send this request from {address}"
 msgstr "надіслати цей запит з адреси {address}"
 
-#: app/src/gpui/shell.rs:2653
+#: app/src/gpui/shell.rs:2733
 msgid "Unsubscribe from {sender}?"
 msgstr "Відписатися від {sender}?"
 
@@ -7886,18 +7898,6 @@ msgstr "Скопіювати й вставити"
 #: app/src/ui/own_project.rs:879
 msgid "Ready: Penguin Mail project"
 msgstr "Готово: проєкт Penguin Mail"
-
-#: app/src/ui/pgp.rs:105
-msgid "Checked"
-msgstr "Перевірено"
-
-#: app/src/ui/pgp.rs:106
-msgid "Warning"
-msgstr "Попередження"
-
-#: app/src/ui/pgp.rs:107
-msgid "Not checked"
-msgstr "Не перевірено"
 
 #: app/src/ui/preferences.rs:126 app/src/ui/window/shortcuts.rs:237
 msgid "Reading"

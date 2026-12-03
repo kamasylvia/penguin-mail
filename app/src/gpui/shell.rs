@@ -1058,9 +1058,55 @@ impl MailShell {
                         #[cfg(target_os = "macos")]
                         this.views.clear();
                         this.bodies = bodies;
+                        this.ask_protection(cx);
                     }
                     Err(err) => {
                         this.error = Some(err.to_string());
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Asks the engines about the open thread's messages, newest first,
+    /// and puts each answer's mark above its message. A message no engine
+    /// has anything to say about keeps no card. Answers land under the
+    /// thread key, so one for a thread already left is dropped.
+    fn ask_protection(&mut self, cx: &mut Context<Self>) {
+        let Some((account_id, _)) = self.open.clone() else {
+            return;
+        };
+        let wanted = self.open.clone();
+        // Newest first, the way the GTK protection run claims them.
+        let ids: Vec<String> = self.bodies.iter().rev().map(|b| b.id.clone()).collect();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let cached = bridge.cached_bodies(account_id, &ids).await.unwrap_or_default();
+            let mut marks: Vec<(String, Option<crate::protection::Mark>)> = Vec::new();
+            for id in &ids {
+                let Some(body) = cached.get(id) else {
+                    continue;
+                };
+                // One message at a time: a passphrase prompt may stand in
+                // front of the person until they type it.
+                match bridge.protection(account_id, id, body).await {
+                    Ok(read) => marks.push((id.clone(), read.map(|read| read.mark))),
+                    Err(_) => marks.push((id.clone(), None)),
+                }
+            }
+            let _ = this.update(cx, |this, cx| {
+                if this.open != wanted {
+                    return;
+                }
+                for (id, mark) in marks {
+                    if let Some(body) = this.bodies.iter_mut().find(|b| b.id == id) {
+                        // Newest first, so an earlier mark never covers a
+                        // later answer for the same message.
+                        if body.protection.is_none() {
+                            body.protection = mark;
+                        }
                     }
                 }
                 cx.notify();
@@ -1858,6 +1904,16 @@ struct SelectionState {
     all_starred: bool,
 }
 
+/// What the protection card's tone stands for, in words: a colour or
+/// an icon alone says nothing out loud.
+fn tone_name(tone: crate::protection::Tone) -> String {
+    match tone {
+        crate::protection::Tone::Good => gettext("Checked"),
+        crate::protection::Tone::Bad => gettext("Warning"),
+        crate::protection::Tone::Unchecked => gettext("Not checked"),
+    }
+}
+
 /// A label name as the rows and toasts show it: slashes become wide
 /// chevrons, so nesting reads without looking like a path.
 fn shown_label_name(name: &str) -> String {
@@ -2529,6 +2585,30 @@ impl Render for MailShell {
                     );
                 }
                 reader_pane = reader_pane.child(header);
+                if let Some(mark) = body.protection.clone() {
+                    // The protection card: one line for what happened, one
+                    // for how much it is worth, in the engine's own words.
+                    let mut lines = div().v_flex().child(
+                        UiLabel::new(mark.title).id(format!("protection-title-{index}")),
+                    );
+                    if let Some(detail) = mark.detail {
+                        lines = lines.child(
+                            UiLabel::new(detail).id(format!("protection-detail-{index}")),
+                        );
+                    }
+                    reader_pane = reader_pane.child(
+                        div()
+                            .h_flex()
+                            .gap_2()
+                            .items_start()
+                            .id(format!("protection-{index}"))
+                            .child(
+                                UiLabel::new(tone_name(mark.tone))
+                                    .id(format!("protection-tone-{index}")),
+                            )
+                            .child(lines),
+                    );
+                }
                 match &body.html {
                     #[cfg(target_os = "macos")]
                     Some(_) => {
@@ -2881,6 +2961,49 @@ mod tests {
                 Some("<p><a href=\"https://news.example/leave\">Unsubscribe</a></p>")
             ),
             Some(Unsubscribe::BodyLink(_))
+        ));
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_card_tone_says_out_loud_what_its_colour_shows() {
+        use crate::protection::Tone;
+        assert_eq!(tone_name(Tone::Good), "Checked");
+        assert_eq!(tone_name(Tone::Bad), "Warning");
+        assert_eq!(tone_name(Tone::Unchecked), "Not checked");
+    }
+
+    #[::core::prelude::v1::test]
+    fn only_wrapped_or_inline_armored_bodies_reach_an_engine() {
+        use crate::protection::Engine;
+        use mailrs_domain::{MessageBody, Protection};
+        let plain = MessageBody {
+            text: Some("hello".to_string()),
+            ..MessageBody::default()
+        };
+        assert_eq!(crate::protection::engine(&plain), None);
+        let signed = MessageBody {
+            protection: Some(Protection::Signed),
+            ..MessageBody::default()
+        };
+        assert!(matches!(
+            crate::protection::engine(&signed),
+            Some(Engine::Pgp(_))
+        ));
+        let smime = MessageBody {
+            protection: Some(Protection::SmimeSigned),
+            ..MessageBody::default()
+        };
+        assert!(matches!(
+            crate::protection::engine(&smime),
+            Some(Engine::Smime(_))
+        ));
+        let inline = MessageBody {
+            text: Some("-----BEGIN PGP SIGNED MESSAGE-----\n\nx\n-----BEGIN PGP SIGNATURE-----\ny\n-----END PGP SIGNATURE-----".to_string()),
+            ..MessageBody::default()
+        };
+        assert!(matches!(
+            crate::protection::engine(&inline),
+            Some(Engine::Pgp(_))
         ));
     }
 
