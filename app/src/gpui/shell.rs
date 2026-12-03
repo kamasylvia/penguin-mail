@@ -2744,9 +2744,10 @@ impl Render for LinkTip {
 }
 
 #[cfg(not(target_os = "macos"))]
-/// Blocks every reader image for the spike, so remote pictures load
+/// Blocks every picture a text body names, so nothing loads from the
+/// network before the person allows it.
 /// nowhere while the resolver shape is proven.
-fn spike_block_images(uri: &SharedUri) -> ImageSource {
+fn block_remote_images(uri: &SharedUri) -> ImageSource {
     let uri = uri.to_string();
     ImageSource::Custom(Arc::new(move |_, _| {
         Some(Err(ImageCacheError::Other(Arc::new(anyhow::anyhow!(
@@ -2755,9 +2756,10 @@ fn spike_block_images(uri: &SharedUri) -> ImageSource {
     }))
 }
 #[cfg(target_os = "macos")]
-/// Rewrites remote pictures to `about:blank` for the reader spike, so
+/// Rewrites a page's remote pictures to `about:blank`, so nothing loads
+/// before the person allows it.
 /// nothing loads off the computer. The read cleaner takes this over.
-fn spike_gate_remote_images(html: &str) -> String {
+fn gate_remote_images(html: &str) -> String {
     let mut gated = html.to_string();
     for quote in ['"', '\''] {
         let needle = format!("src={quote}http");
@@ -2806,7 +2808,7 @@ impl Render for MailShell {
             // button here yet.
             let gated = match self.bridge.settings().remote_images {
                 crate::settings::RemoteImages::Always => page,
-                crate::settings::RemoteImages::Ask => spike_gate_remote_images(&page),
+                crate::settings::RemoteImages::Ask => gate_remote_images(&page),
             };
             let inline = Arc::clone(&self.inline);
             let links = self.links.clone();
@@ -3695,7 +3697,7 @@ impl Render for MailShell {
                         let page = crate::sanitize::sanitize_html(html, None);
                         reader_messages = reader_messages.child(
                             TextView::html(format!("reader-body-{index}"), page)
-                                .image_source(spike_block_images)
+                                .image_source(block_remote_images)
                                 .on_link_click(|url, _, _, cx| {
                                     if let Some(target) = external_target(url) {
                                         open_external(target);
