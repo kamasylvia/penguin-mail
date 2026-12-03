@@ -3499,8 +3499,10 @@ impl Render for MailShell {
                         })),
                 );
                 reader_messages = reader_messages.child(header);
-                let folded_message = self.collapsed.contains(&body.id);
-                if !folded_message {
+                // A folded message keeps its header and nothing under it.
+                if self.collapsed.contains(&body.id) {
+                    continue;
+                }
                 if shown {
                     let mut rows = div().v_flex().gap_1().id(format!("reader-details-rows-{index}"));
                     for (name, value) in details_rows(body) {
@@ -3650,7 +3652,6 @@ impl Render for MailShell {
                             .id(format!("reader-file-{index}-{}", file.part_id))
                             .text_size(rems(reader_zoom)),
                     );
-                }
                 }
             }
         }
