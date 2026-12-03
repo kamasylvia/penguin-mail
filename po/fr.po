@@ -1604,6 +1604,10 @@ msgstr "{answer}. L’organisateur a été prévenu."
 msgid "{answer}. Your reply is on its way to the organizer."
 msgstr "{answer}. Votre réponse est en route vers l’organisateur."
 
+#: app/src/gpui/bridge.rs:793
+msgid "Signing and encrypting come later in the GPUI composer"
+msgstr ""
+
 #: app/src/gpui/find.rs:68
 msgid "No matches"
 msgstr "Aucune correspondance"
@@ -1614,7 +1618,7 @@ msgid_plural "{position} of {total} matches"
 msgstr[0] "Correspondance {position} sur {total}"
 msgstr[1] "Correspondance {position} sur {total}"
 
-#: app/src/gpui/mod.rs:37
+#: app/src/gpui/mod.rs:42
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
@@ -1658,7 +1662,7 @@ msgstr "{action} annulé"
 msgid "Find in the conversation"
 msgstr "Rechercher dans la conversation"
 
-#: app/src/gpui/shell.rs:1833 app/src/gpui/shell.rs:3877
+#: app/src/gpui/shell.rs:1833 app/src/gpui/shell.rs:3883
 msgid "this list"
 msgstr "cette liste"
 
@@ -1824,177 +1828,177 @@ msgid "This link contains hidden or direction-changing characters."
 msgstr ""
 "Ce lien contient des caractères invisibles ou qui changent le sens du texte."
 
-#: app/src/gpui/shell.rs:2631
+#: app/src/gpui/shell.rs:2635
 msgid "Show trimmed content"
 msgstr "Afficher le contenu masqué"
 
-#: app/src/gpui/shell.rs:2661
+#: app/src/gpui/shell.rs:2665
 msgid "Checked"
 msgstr "Vérifié"
 
-#: app/src/gpui/shell.rs:2662
+#: app/src/gpui/shell.rs:2666
 msgid "Warning"
 msgstr "Avertissement"
 
-#: app/src/gpui/shell.rs:2663
+#: app/src/gpui/shell.rs:2667
 msgid "Not checked"
 msgstr "Non vérifié"
 
-#: app/src/gpui/shell.rs:2884
+#: app/src/gpui/shell.rs:2890
 msgid "Mailboxes"
 msgstr "Boîtes aux lettres"
 
-#: app/src/gpui/shell.rs:2962
+#: app/src/gpui/shell.rs:2968
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Message"
 
-#: app/src/gpui/shell.rs:3006
+#: app/src/gpui/shell.rs:3012
 msgid "Unread Only"
 msgstr "Non lus uniquement"
 
-#: app/src/gpui/shell.rs:3013
+#: app/src/gpui/shell.rs:3019
 msgid "Flagged Only"
 msgstr "Avec drapeau uniquement"
 
-#: app/src/gpui/shell.rs:3020
+#: app/src/gpui/shell.rs:3026
 msgid "With Attachments"
 msgstr "Avec pièces jointes"
 
-#: app/src/gpui/shell.rs:3073
+#: app/src/gpui/shell.rs:3079
 msgid "Show more"
 msgstr "Afficher plus"
 
-#: app/src/gpui/shell.rs:3103
+#: app/src/gpui/shell.rs:3109
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lecture"
 
-#: app/src/gpui/shell.rs:3108
+#: app/src/gpui/shell.rs:3114
 msgid "Archive"
 msgstr "Archiver"
 
-#: app/src/gpui/shell.rs:3115
+#: app/src/gpui/shell.rs:3121
 msgid "Move to Trash"
 msgstr "Mettre à la corbeille"
 
-#: app/src/gpui/shell.rs:3125
+#: app/src/gpui/shell.rs:3131
 msgid "Not Junk"
 msgstr "Non indésirable"
 
-#: app/src/gpui/shell.rs:3126
+#: app/src/gpui/shell.rs:3132
 msgid "Junk"
 msgstr "Indésirable"
 
-#: app/src/gpui/shell.rs:3144
+#: app/src/gpui/shell.rs:3150
 msgid "Mark as Read"
 msgstr "Marquer comme lu"
 
-#: app/src/gpui/shell.rs:3146
+#: app/src/gpui/shell.rs:3152
 msgid "Mark as Unread"
 msgstr "Marquer comme non lu"
 
-#: app/src/gpui/shell.rs:3162
+#: app/src/gpui/shell.rs:3168
 msgid "Unflag"
 msgstr "Retirer le drapeau"
 
-#: app/src/gpui/shell.rs:3164
+#: app/src/gpui/shell.rs:3170
 msgid "Flag"
 msgstr "Drapeau"
 
-#: app/src/gpui/shell.rs:3245
+#: app/src/gpui/shell.rs:3251
 msgid "Undo"
 msgstr "Annuler"
 
-#: app/src/gpui/shell.rs:3251
+#: app/src/gpui/shell.rs:3257
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3257
+#: app/src/gpui/shell.rs:3263
 msgid "Print…"
 msgstr "Imprimer…"
 
-#: app/src/gpui/shell.rs:3266
+#: app/src/gpui/shell.rs:3272
 msgid "Text Size"
 msgstr "Taille du texte"
 
-#: app/src/gpui/shell.rs:3307
+#: app/src/gpui/shell.rs:3313
 msgid "Previous Match"
 msgstr "Correspondance précédente"
 
-#: app/src/gpui/shell.rs:3312
+#: app/src/gpui/shell.rs:3318
 msgid "Next Match"
 msgstr "Correspondance suivante"
 
-#: app/src/gpui/shell.rs:3317
+#: app/src/gpui/shell.rs:3323
 msgid "Close"
 msgstr "Fermer"
 
-#: app/src/gpui/shell.rs:3347
+#: app/src/gpui/shell.rs:3353
 msgid "This message is from a mailing list"
 msgstr "Ce message provient d’une liste de diffusion"
 
-#: app/src/gpui/shell.rs:3352 app/src/gpui/shell.rs:3918
+#: app/src/gpui/shell.rs:3358 app/src/gpui/shell.rs:3924
 msgid "Unsubscribe"
 msgstr "Se désabonner"
 
-#: app/src/gpui/shell.rs:3354
+#: app/src/gpui/shell.rs:3360
 msgid "Unsubscribe…"
 msgstr "Se désabonner…"
 
-#: app/src/gpui/shell.rs:3372
+#: app/src/gpui/shell.rs:3378
 msgid "No Preview"
 msgstr "Pas d’aperçu"
 
-#: app/src/gpui/shell.rs:3373
+#: app/src/gpui/shell.rs:3379
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Aucune conversation sélectionnée"
 
-#: app/src/gpui/shell.rs:3377
+#: app/src/gpui/shell.rs:3383
 msgid "From"
 msgstr "De"
 
-#: app/src/gpui/shell.rs:3378
+#: app/src/gpui/shell.rs:3384
 msgid "Subject"
 msgstr "Objet"
 
-#: app/src/gpui/shell.rs:3426
+#: app/src/gpui/shell.rs:3432
 msgid "More Actions"
 msgstr "Plus d’actions"
 
-#: app/src/gpui/shell.rs:3471
+#: app/src/gpui/shell.rs:3477
 msgid "Clear Flag"
 msgstr "Retirer le drapeau"
 
-#: app/src/gpui/shell.rs:3565
+#: app/src/gpui/shell.rs:3571
 msgid "Details"
 msgstr "Détails"
 
-#: app/src/gpui/shell.rs:3831
+#: app/src/gpui/shell.rs:3837
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nom, ou Parent/Nom pour l’imbriquer"
 
-#: app/src/gpui/shell.rs:3854
+#: app/src/gpui/shell.rs:3860
 msgid "Create"
 msgstr "Créer"
 
-#: app/src/gpui/shell.rs:3880
+#: app/src/gpui/shell.rs:3886
 msgid "ask the sender to take you off the list"
 msgstr "demander à l’expéditeur de vous retirer de la liste"
 
-#: app/src/gpui/shell.rs:3889
+#: app/src/gpui/shell.rs:3895
 msgid "send this request from {address}"
 msgstr "envoyer cette demande depuis {address}"
 
-#: app/src/gpui/shell.rs:3911
+#: app/src/gpui/shell.rs:3917
 msgid "Unsubscribe from {sender}?"
 msgstr "Se désabonner de {sender} ?"
 
-#: app/src/gpui/shell.rs:3957
+#: app/src/gpui/shell.rs:3963
 msgid "Open"
 msgstr "Ouvrir"
 

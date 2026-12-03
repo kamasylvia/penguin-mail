@@ -1561,6 +1561,10 @@ msgstr "{answer}. Penyelenggara telah diberi tahu."
 msgid "{answer}. Your reply is on its way to the organizer."
 msgstr "{answer}. Balasan Anda sedang dikirim ke penyelenggara."
 
+#: app/src/gpui/bridge.rs:793
+msgid "Signing and encrypting come later in the GPUI composer"
+msgstr ""
+
 #: app/src/gpui/find.rs:68
 msgid "No matches"
 msgstr "Tidak ada kecocokan"
@@ -1571,7 +1575,7 @@ msgid_plural "{position} of {total} matches"
 msgstr[0] "{position} dari {total} kecocokan"
 msgstr[1] "{position} dari {total} kecocokan"
 
-#: app/src/gpui/mod.rs:37
+#: app/src/gpui/mod.rs:42
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
@@ -1615,7 +1619,7 @@ msgstr "{action} diurungkan"
 msgid "Find in the conversation"
 msgstr "Cari dalam percakapan"
 
-#: app/src/gpui/shell.rs:1833 app/src/gpui/shell.rs:3877
+#: app/src/gpui/shell.rs:1833 app/src/gpui/shell.rs:3883
 msgid "this list"
 msgstr "daftar ini"
 
@@ -1780,177 +1784,177 @@ msgstr "Alamat ini mengandung nama pengguna yang dapat menyamarkan tujuannya."
 msgid "This link contains hidden or direction-changing characters."
 msgstr "Tautan ini mengandung karakter tersembunyi atau pengubah arah teks."
 
-#: app/src/gpui/shell.rs:2631
+#: app/src/gpui/shell.rs:2635
 msgid "Show trimmed content"
 msgstr "Tampilkan konten yang dipangkas"
 
-#: app/src/gpui/shell.rs:2661
+#: app/src/gpui/shell.rs:2665
 msgid "Checked"
 msgstr "Diperiksa"
 
-#: app/src/gpui/shell.rs:2662
+#: app/src/gpui/shell.rs:2666
 msgid "Warning"
 msgstr "Peringatan"
 
-#: app/src/gpui/shell.rs:2663
+#: app/src/gpui/shell.rs:2667
 msgid "Not checked"
 msgstr "Belum diperiksa"
 
-#: app/src/gpui/shell.rs:2884
+#: app/src/gpui/shell.rs:2890
 msgid "Mailboxes"
 msgstr "Kotak Surat"
 
-#: app/src/gpui/shell.rs:2962
+#: app/src/gpui/shell.rs:2968
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Pesan"
 
-#: app/src/gpui/shell.rs:3006
+#: app/src/gpui/shell.rs:3012
 msgid "Unread Only"
 msgstr "Hanya Belum Dibaca"
 
-#: app/src/gpui/shell.rs:3013
+#: app/src/gpui/shell.rs:3019
 msgid "Flagged Only"
 msgstr "Hanya Berbendera"
 
-#: app/src/gpui/shell.rs:3020
+#: app/src/gpui/shell.rs:3026
 msgid "With Attachments"
 msgstr "Dengan Lampiran"
 
-#: app/src/gpui/shell.rs:3073
+#: app/src/gpui/shell.rs:3079
 msgid "Show more"
 msgstr "Tampilkan lebih banyak"
 
-#: app/src/gpui/shell.rs:3103
+#: app/src/gpui/shell.rs:3109
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Membaca"
 
-#: app/src/gpui/shell.rs:3108
+#: app/src/gpui/shell.rs:3114
 msgid "Archive"
 msgstr "Arsipkan"
 
-#: app/src/gpui/shell.rs:3115
+#: app/src/gpui/shell.rs:3121
 msgid "Move to Trash"
 msgstr "Pindahkan ke Sampah"
 
-#: app/src/gpui/shell.rs:3125
+#: app/src/gpui/shell.rs:3131
 msgid "Not Junk"
 msgstr "Bukan Spam"
 
-#: app/src/gpui/shell.rs:3126
+#: app/src/gpui/shell.rs:3132
 msgid "Junk"
 msgstr "Spam"
 
-#: app/src/gpui/shell.rs:3144
+#: app/src/gpui/shell.rs:3150
 msgid "Mark as Read"
 msgstr "Tandai Sudah Dibaca"
 
-#: app/src/gpui/shell.rs:3146
+#: app/src/gpui/shell.rs:3152
 msgid "Mark as Unread"
 msgstr "Tandai Belum Dibaca"
 
-#: app/src/gpui/shell.rs:3162
+#: app/src/gpui/shell.rs:3168
 msgid "Unflag"
 msgstr "Hapus Bendera"
 
-#: app/src/gpui/shell.rs:3164
+#: app/src/gpui/shell.rs:3170
 msgid "Flag"
 msgstr "Beri Bendera"
 
-#: app/src/gpui/shell.rs:3245
+#: app/src/gpui/shell.rs:3251
 msgid "Undo"
 msgstr "Urungkan"
 
-#: app/src/gpui/shell.rs:3251
+#: app/src/gpui/shell.rs:3257
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3257
+#: app/src/gpui/shell.rs:3263
 msgid "Print…"
 msgstr "Cetak…"
 
-#: app/src/gpui/shell.rs:3266
+#: app/src/gpui/shell.rs:3272
 msgid "Text Size"
 msgstr "Ukuran Teks"
 
-#: app/src/gpui/shell.rs:3307
+#: app/src/gpui/shell.rs:3313
 msgid "Previous Match"
 msgstr "Kecocokan Sebelumnya"
 
-#: app/src/gpui/shell.rs:3312
+#: app/src/gpui/shell.rs:3318
 msgid "Next Match"
 msgstr "Kecocokan Berikutnya"
 
-#: app/src/gpui/shell.rs:3317
+#: app/src/gpui/shell.rs:3323
 msgid "Close"
 msgstr "Tutup"
 
-#: app/src/gpui/shell.rs:3347
+#: app/src/gpui/shell.rs:3353
 msgid "This message is from a mailing list"
 msgstr "Pesan ini berasal dari milis"
 
-#: app/src/gpui/shell.rs:3352 app/src/gpui/shell.rs:3918
+#: app/src/gpui/shell.rs:3358 app/src/gpui/shell.rs:3924
 msgid "Unsubscribe"
 msgstr "Berhenti Berlangganan"
 
-#: app/src/gpui/shell.rs:3354
+#: app/src/gpui/shell.rs:3360
 msgid "Unsubscribe…"
 msgstr "Berhenti Berlangganan…"
 
-#: app/src/gpui/shell.rs:3372
+#: app/src/gpui/shell.rs:3378
 msgid "No Preview"
 msgstr "Tanpa Pratinjau"
 
-#: app/src/gpui/shell.rs:3373
+#: app/src/gpui/shell.rs:3379
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Tidak Ada Percakapan Dipilih"
 
-#: app/src/gpui/shell.rs:3377
+#: app/src/gpui/shell.rs:3383
 msgid "From"
 msgstr "Dari"
 
-#: app/src/gpui/shell.rs:3378
+#: app/src/gpui/shell.rs:3384
 msgid "Subject"
 msgstr "Subjek"
 
-#: app/src/gpui/shell.rs:3426
+#: app/src/gpui/shell.rs:3432
 msgid "More Actions"
 msgstr "Tindakan Lainnya"
 
-#: app/src/gpui/shell.rs:3471
+#: app/src/gpui/shell.rs:3477
 msgid "Clear Flag"
 msgstr "Hapus Bendera"
 
-#: app/src/gpui/shell.rs:3565
+#: app/src/gpui/shell.rs:3571
 msgid "Details"
 msgstr "Detail"
 
-#: app/src/gpui/shell.rs:3831
+#: app/src/gpui/shell.rs:3837
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nama, atau Induk/Nama untuk membuat turunan"
 
-#: app/src/gpui/shell.rs:3854
+#: app/src/gpui/shell.rs:3860
 msgid "Create"
 msgstr "Buat"
 
-#: app/src/gpui/shell.rs:3880
+#: app/src/gpui/shell.rs:3886
 msgid "ask the sender to take you off the list"
 msgstr "minta pengirim menghapus Anda dari daftar"
 
-#: app/src/gpui/shell.rs:3889
+#: app/src/gpui/shell.rs:3895
 msgid "send this request from {address}"
 msgstr "kirim permintaan ini dari {address}"
 
-#: app/src/gpui/shell.rs:3911
+#: app/src/gpui/shell.rs:3917
 msgid "Unsubscribe from {sender}?"
 msgstr "Berhenti berlangganan dari {sender}?"
 
-#: app/src/gpui/shell.rs:3957
+#: app/src/gpui/shell.rs:3963
 msgid "Open"
 msgstr "Buka"
 

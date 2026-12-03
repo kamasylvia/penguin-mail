@@ -217,6 +217,9 @@ mod tests {
     fn the_demo_poster_is_served_by_its_cid_address() {
         use super::super::bridge::Bridge;
 
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
         let bridge = Arc::new(Bridge::open(true).expect("the demo opens"));
         let accounts = futures::executor::block_on(bridge.accounts()).expect("accounts");
         let account = accounts
