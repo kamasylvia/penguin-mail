@@ -105,6 +105,10 @@ pub struct MailShell {
     /// cleared whenever another thread's bodies arrive.
     #[cfg(target_os = "macos")]
     views: HashMap<usize, Entity<WebView>>,
+    /// The pictures the pages name by `cid:`, served to the web views
+    /// over the app's own scheme.
+    #[cfg(target_os = "macos")]
+    inline: Arc<super::inline::Inline>,
     /// The find bar over the reader, or nothing when closed. The web
     /// engine does the finding; what is kept here is the query, the
     /// place among the matches, and the bar's own entry.
@@ -485,6 +489,8 @@ impl MailShell {
     pub fn new(bridge: Arc<Bridge>, cx: &mut Context<Self>) -> Self {
         // Read before the bridge moves into the shell.
         let text_size = bridge.text_size();
+        #[cfg(target_os = "macos")]
+        let inline = Arc::new(super::inline::Inline::new(Arc::clone(&bridge)));
         let mut shell = MailShell {
             bridge,
             sidebar: Vec::new(),
@@ -511,6 +517,8 @@ impl MailShell {
             bodies: Vec::new(),
             #[cfg(target_os = "macos")]
             views: HashMap::new(),
+            #[cfg(target_os = "macos")]
+            inline,
             find: None,
             text_size,
             toast: None,
@@ -1041,7 +1049,9 @@ impl MailShell {
             cx.notify();
             return;
         };
-        if self.open_key() == Some(first.clone()) {
+        // The same thread is already open, but a relist may have cleared
+        // its bodies: only keep the reader when something is on it.
+        if self.open_key() == Some(first.clone()) && !self.bodies.is_empty() {
             cx.notify();
             return;
         }
@@ -1071,6 +1081,11 @@ impl MailShell {
                     Ok(bodies) => {
                         #[cfg(target_os = "macos")]
                         this.views.clear();
+                        #[cfg(target_os = "macos")]
+                        for body in &bodies {
+                            this.inline
+                                .remember(account_id, &body.id, &body.attachments);
+                        }
                         this.bodies = bodies;
                         // Another thread under an open bar recounts: the
                         // views rebuild on the next frame and highlight
@@ -2272,25 +2287,37 @@ impl Render for MailShell {
         #[cfg(target_os = "macos")]
         let mut find_built = false;
         #[cfg(target_os = "macos")]
-        for (index, html) in self
+        let open_account = self.open.as_ref().map(|(account_id, _)| *account_id);
+        #[cfg(target_os = "macos")]
+        for (index, message_id, html) in self
             .bodies
             .iter()
             .enumerate()
-            .filter_map(|(index, body)| body.html.clone().map(|html| (index, html)))
+            .filter_map(|(index, body)| {
+                body.html
+                    .clone()
+                    .map(|html| (index, body.id.clone(), html))
+            })
         {
             if self.views.contains_key(&index) {
                 continue;
             }
-            let gated = spike_gate_remote_images(&html);
+            // The page is cleaned here, the pass the GTK reader runs, and
+            // its `cid:` pictures point at the scheme served below.
+            let page = match open_account {
+                Some(account_id) => self.inline.page(account_id, &message_id, &html),
+                None => crate::sanitize::sanitize_html(&html, None),
+            };
+            let gated = spike_gate_remote_images(&page);
+            let inline = Arc::clone(&self.inline);
             let builder = wry::WebViewBuilder::new()
                 .with_html(gated)
-                .with_custom_protocol("cid".to_string(), |_, request| {
-                    eprintln!("spike: cid {}", request.uri());
-                    wry::http::Response::builder()
-                        .status(404)
-                        .body(std::borrow::Cow::Owned(Vec::new()))
-                        .unwrap()
-                })
+                .with_asynchronous_custom_protocol(
+                    crate::open_thread::inline::SCHEME.to_string(),
+                    move |_, request, responder| {
+                        responder.respond(inline.serve(&request.uri().to_string()));
+                    },
+                )
                 .with_navigation_handler(|url| {
                     eprintln!("spike: nav {url}");
                     url.starts_with("about:")
@@ -2998,8 +3025,11 @@ impl Render for MailShell {
                     }
                     #[cfg(not(target_os = "macos"))]
                     Some(html) => {
+                        // Cleaned the same way; without a scheme to serve
+                        // them on, a body's `cid:` pictures stay unfetched.
+                        let page = crate::sanitize::sanitize_html(html, None);
                         reader_pane = reader_pane.child(
-                            TextView::html(format!("reader-body-{index}"), html.clone())
+                            TextView::html(format!("reader-body-{index}"), page)
                                 .image_source(spike_block_images)
                                 .on_link_click(|url, _, _, _| eprintln!("spike: link {url}"))
                                 .link_tooltip(|url, _, cx| cx.new(|_| LinkTip(url.clone())).into()),

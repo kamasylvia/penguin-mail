@@ -666,6 +666,25 @@ impl Bridge {
         .await
     }
 
+    /// One attachment's bytes, fetched through the account's sync. The
+    /// inline pictures and, later, Save As both read through here.
+    pub async fn picture(
+        &self,
+        account_id: AccountId,
+        message_id: &str,
+        attachment_id: &str,
+    ) -> Result<Vec<u8>> {
+        let core = Arc::clone(&self.core);
+        let sync = core.account(account_id);
+        let (message_id, attachment_id) = (message_id.to_string(), attachment_id.to_string());
+        core.call(async move {
+            let sync = sync.ok_or_else(|| anyhow::anyhow!("no account {account_id}"))?;
+            let bytes = sync.attachment(&message_id, &attachment_id).await?;
+            Ok::<Vec<u8>, anyhow::Error>(bytes)
+        })
+        .await
+    }
+
     /// The next change event, with threads as the feed names them: the
     /// threads a change touched, or nothing when the change cannot say.
     pub async fn next_changed(&self) -> Result<Vec<(AccountId, String)>, async_channel::RecvError> {

@@ -186,6 +186,9 @@ struct Sample {
     invitation: Option<Invite>,
     /// The id Gmail keeps the draft under, for a message that is a draft.
     draft: Option<&'static str>,
+    /// A picture the HTML body draws by `cid:`, as the sample's file name
+    /// and the content id it goes by.
+    inline_image: Option<(&'static str, &'static str)>,
 }
 
 /// A calendar invitation inside a sample.
@@ -227,6 +230,7 @@ const PLAIN: Sample = Sample {
     in_the_clear: false,
     invitation: None,
     draft: None,
+    inline_image: None,
 };
 
 const ME: (&str, &str) = ("", "");
@@ -584,11 +588,17 @@ fn samples() -> Vec<Sample> {
             // footer, and it leads to a list of topics, which is the one
             // page the rules leave to the person.
             html: Some(
-                "<p>Autumn season tickets are on sale, the print studio reopens on the 12th, \
+                "<img src=\"cid:season-poster@harbour-arts\" alt=\"Autumn season poster\" \
+                 style=\"max-width:100%\">\
+                 <p>Autumn season tickets are on sale, the print studio reopens on the 12th, \
                  and there are two late-night concerts at the docks.</p>\
                  <hr><p style=\"font-size:small;color:#77767b\">You are reading this because \
                  you asked us to. <a href=\"{pages}/harbour-arts\">Manage preferences</a>.</p>",
             ),
+            // An inline picture: the body draws it, so the file is part of
+            // the message rather than a row of its own.
+            attachments: &[("season-poster.png", "image/png", 96_000)],
+            inline_image: Some(("season-poster.png", "season-poster@harbour-arts")),
             ..PLAIN
         },
         Sample {
@@ -2734,7 +2744,12 @@ impl Sample {
                     mime_type: mime_type.into(),
                     size,
                     attachment_id: Some(format!("{}-att-{i}", self.id)),
-                    content_id: None,
+                    // A picture the body draws goes by its content id, so
+                    // the reader serves it through `cid:`.
+                    content_id: self.inline_image.and_then(|(drawn, cid)| match drawn == filename {
+                        true => Some(cid.to_string()),
+                        false => None,
+                    }),
                 })
                 .collect(),
             list_unsubscribe: self.header(),

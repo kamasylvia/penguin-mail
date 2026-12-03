@@ -6,6 +6,8 @@ mod bridge;
 #[cfg(all(target_os = "macos", debug_assertions))]
 mod drive;
 mod find;
+#[cfg(target_os = "macos")]
+mod inline;
 mod shell;
 
 use std::sync::Arc;
