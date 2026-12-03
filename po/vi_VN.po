@@ -1517,87 +1517,111 @@ msgstr "Mở Tài khoản trực tuyến"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:304 app/src/gpui/shell.rs:306
+#: app/src/gpui/shell.rs:307 app/src/gpui/shell.rs:309
 msgid "VIPs"
 msgstr "Người quan trọng"
 
-#: app/src/gpui/shell.rs:349
+#: app/src/gpui/shell.rs:352
 msgid "Outbox"
 msgstr "Hộp thư đi"
 
-#: app/src/gpui/shell.rs:354
+#: app/src/gpui/shell.rs:357
 msgid "Send Later"
 msgstr "Gửi sau"
 
-#: app/src/gpui/shell.rs:359
+#: app/src/gpui/shell.rs:362
 msgid "Remind Me"
 msgstr "Nhắc tôi"
 
-#: app/src/gpui/shell.rs:364
+#: app/src/gpui/shell.rs:367
 msgid "Follow Up"
 msgstr "Theo dõi"
 
-#: app/src/gpui/shell.rs:524
+#: app/src/gpui/shell.rs:528
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Tìm thư, ví dụ: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:587
+#: app/src/gpui/shell.rs:591
 msgid "Checking for mail"
 msgstr "Đang kiểm tra thư"
 
-#: app/src/gpui/shell.rs:1118
+#: app/src/gpui/shell.rs:1122
 msgid "Nothing to undo"
 msgstr "Không có gì để hoàn tác"
 
-#: app/src/gpui/shell.rs:1127
+#: app/src/gpui/shell.rs:1131
 msgid "{action} undone"
 msgstr "Đã hoàn tác {action}"
 
-#: app/src/gpui/shell.rs:1307
+#: app/src/gpui/shell.rs:1347 app/src/gpui/shell.rs:2619
+msgid "this list"
+msgstr "danh sách này"
+
+#: app/src/gpui/shell.rs:1379 app/src/gpui/shell.rs:1400
+msgid "Unsubscribed from {sender}"
+msgstr "Đã hủy đăng ký từ {sender}"
+
+#: app/src/gpui/shell.rs:1407
+msgid ""
+"The request to leave {sender} waits in the Outbox. It goes out as soon as it "
+"can."
+msgstr ""
+"Yêu cầu rời danh sách của {sender} đang chờ trong Hộp thư đi. Yêu cầu sẽ "
+"được gửi ngay khi có thể."
+
+#: app/src/gpui/shell.rs:1415 app/src/gpui/shell.rs:1432
+msgid "Could not unsubscribe from {sender}: {reason}"
+msgstr "Không thể hủy đăng ký từ {sender}: {reason}"
+
+#: app/src/gpui/shell.rs:1429
+msgid "The page needs you to finish it"
+msgstr "Trang cần bạn hoàn tất"
+
+#: app/src/gpui/shell.rs:1476
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1375
+#: app/src/gpui/shell.rs:1544
 msgid "Copied {address}"
 msgstr "Đã sao chép {address}"
 
-#: app/src/gpui/shell.rs:1384
+#: app/src/gpui/shell.rs:1553
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Đã sao chép {address}"
 
-#: app/src/gpui/shell.rs:1607
+#: app/src/gpui/shell.rs:1776
 msgid "Delete This Conversation Forever?"
 msgstr "Xóa vĩnh viễn cuộc hội thoại này?"
 
-#: app/src/gpui/shell.rs:1609
+#: app/src/gpui/shell.rs:1778
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Xóa vĩnh viễn {count} cuộc hội thoại?"
 
-#: app/src/gpui/shell.rs:1614
+#: app/src/gpui/shell.rs:1783
 msgid "Delete This Message Forever?"
 msgstr "Xóa vĩnh viễn thư này?"
 
-#: app/src/gpui/shell.rs:1616
+#: app/src/gpui/shell.rs:1785
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Xóa vĩnh viễn {count} thư?"
 
-#: app/src/gpui/shell.rs:1639
+#: app/src/gpui/shell.rs:1808
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} xóa thư khỏi mọi thiết bị và không thể khôi phục."
 
-#: app/src/gpui/shell.rs:1643
+#: app/src/gpui/shell.rs:1812
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} xóa các thư khỏi mọi thiết bị và không thể khôi phục."
 
-#: app/src/gpui/shell.rs:1646
+#: app/src/gpui/shell.rs:1815
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "Máy chủ xóa thư khỏi mọi thiết bị và không thể khôi phục."
 
-#: app/src/gpui/shell.rs:1648
+#: app/src/gpui/shell.rs:1817
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1605,7 +1629,7 @@ msgstr ""
 "Máy chủ của từng tài khoản xóa các thư khỏi mọi thiết bị và không thể khôi "
 "phục."
 
-#: app/src/gpui/shell.rs:1656
+#: app/src/gpui/shell.rs:1825
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1616,111 +1640,135 @@ msgstr[0] ""
 "Thư trong {accounts} vẫn ở Thùng rác vì máy chủ của chúng không thể xóa thư "
 "vĩnh viễn."
 
-#: app/src/gpui/shell.rs:1667
+#: app/src/gpui/shell.rs:1836
 msgid "Delete Forever"
 msgstr "Xóa vĩnh viễn"
 
-#: app/src/gpui/shell.rs:1836
+#: app/src/gpui/shell.rs:2005
 msgid "Mailboxes"
 msgstr "Hộp thư"
 
-#: app/src/gpui/shell.rs:1879
+#: app/src/gpui/shell.rs:2048
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Thông điệp"
 
-#: app/src/gpui/shell.rs:1923
+#: app/src/gpui/shell.rs:2092
 msgid "Unread Only"
 msgstr "Chỉ thư chưa đọc"
 
-#: app/src/gpui/shell.rs:1930
+#: app/src/gpui/shell.rs:2099
 msgid "Flagged Only"
 msgstr "Chỉ thư có cờ"
 
-#: app/src/gpui/shell.rs:1937
+#: app/src/gpui/shell.rs:2106
 msgid "With Attachments"
 msgstr "Có tệp đính kèm"
 
-#: app/src/gpui/shell.rs:1990
+#: app/src/gpui/shell.rs:2159
 msgid "Show more"
 msgstr "Hiện thêm"
 
-#: app/src/gpui/shell.rs:2004
+#: app/src/gpui/shell.rs:2173
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Đọc thư"
 
-#: app/src/gpui/shell.rs:2008
+#: app/src/gpui/shell.rs:2177
 msgid "Archive"
 msgstr "Lưu trữ"
 
-#: app/src/gpui/shell.rs:2015
+#: app/src/gpui/shell.rs:2184
 msgid "Move to Trash"
 msgstr "Chuyển vào Thùng rác"
 
-#: app/src/gpui/shell.rs:2025
+#: app/src/gpui/shell.rs:2194
 msgid "Not Junk"
 msgstr "Không phải thư rác"
 
-#: app/src/gpui/shell.rs:2026
+#: app/src/gpui/shell.rs:2195
 msgid "Junk"
 msgstr "Thư rác"
 
-#: app/src/gpui/shell.rs:2044
+#: app/src/gpui/shell.rs:2213
 msgid "Mark as Read"
 msgstr "Đánh dấu đã đọc"
 
-#: app/src/gpui/shell.rs:2046
+#: app/src/gpui/shell.rs:2215
 msgid "Mark as Unread"
 msgstr "Đánh dấu chưa đọc"
 
-#: app/src/gpui/shell.rs:2062
+#: app/src/gpui/shell.rs:2231
 msgid "Unflag"
 msgstr "Bỏ cờ"
 
-#: app/src/gpui/shell.rs:2064
+#: app/src/gpui/shell.rs:2233
 msgid "Flag"
 msgstr "Gắn cờ"
 
-#: app/src/gpui/shell.rs:2145
+#: app/src/gpui/shell.rs:2314
 msgid "Undo"
 msgstr "Hoàn tác"
 
-#: app/src/gpui/shell.rs:2173
+#: app/src/gpui/shell.rs:2346
+msgid "This message is from a mailing list"
+msgstr "Thư này từ danh sách gửi thư"
+
+#: app/src/gpui/shell.rs:2351 app/src/gpui/shell.rs:2660
+msgid "Unsubscribe"
+msgstr "Hủy đăng ký"
+
+#: app/src/gpui/shell.rs:2353
+msgid "Unsubscribe…"
+msgstr "Hủy đăng ký…"
+
+#: app/src/gpui/shell.rs:2370
 msgid "No Preview"
 msgstr "Không xem trước"
 
-#: app/src/gpui/shell.rs:2174
+#: app/src/gpui/shell.rs:2371
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Chưa chọn cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:2178
+#: app/src/gpui/shell.rs:2375
 msgid "From"
 msgstr "Từ"
 
-#: app/src/gpui/shell.rs:2179
+#: app/src/gpui/shell.rs:2376
 msgid "Subject"
 msgstr "Tiêu đề"
 
-#: app/src/gpui/shell.rs:2203
+#: app/src/gpui/shell.rs:2400
 msgid "More Actions"
 msgstr "Thao tác khác"
 
-#: app/src/gpui/shell.rs:2248
+#: app/src/gpui/shell.rs:2445
 msgid "Clear Flag"
 msgstr "Bỏ cờ"
 
-#: app/src/gpui/shell.rs:2376
+#: app/src/gpui/shell.rs:2573
 msgid "Name, or Parent/Name to nest it"
 msgstr "Tên hoặc Cha/Tên để lồng vào"
 
-#: app/src/gpui/shell.rs:2399
+#: app/src/gpui/shell.rs:2596
 msgid "Create"
 msgstr "Tạo"
+
+#: app/src/gpui/shell.rs:2622
+msgid "ask the sender to take you off the list"
+msgstr "yêu cầu người gửi xóa bạn khỏi danh sách"
+
+#: app/src/gpui/shell.rs:2631
+msgid "send this request from {address}"
+msgstr "gửi yêu cầu này từ {address}"
+
+#: app/src/gpui/shell.rs:2653
+msgid "Unsubscribe from {sender}?"
+msgstr "Hủy đăng ký từ {sender}?"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -5253,11 +5301,6 @@ msgstr ""
 "Lịch sẽ rời khỏi danh sách lịch trong Google Calendar trên mọi thiết bị. Bạn "
 "có thể đăng ký lại sau."
 
-#: app/src/ui/calendar/manage.rs:378 app/src/ui/conversation.rs:430
-#: app/src/ui/unsubscribe.rs:143
-msgid "Unsubscribe"
-msgstr "Hủy đăng ký"
-
 #: app/src/ui/calendar/manage.rs:388
 msgid "Could not unsubscribe: {reason}"
 msgstr "Không thể hủy đăng ký: {reason}"
@@ -5780,10 +5823,6 @@ msgstr "Đổi tên…"
 #: app/src/ui/sidebar.rs:2254
 msgid "Delete…"
 msgstr "Xóa…"
-
-#: app/src/ui/calendar/sidebar.rs:1519 app/src/ui/conversation.rs:617
-msgid "Unsubscribe…"
-msgstr "Hủy đăng ký…"
 
 #: app/src/ui/calendar/sidebar.rs:1546
 msgid "Show {calendar}"
@@ -6572,10 +6611,6 @@ msgstr "Hình ảnh từ xa bị ẩn để bảo vệ quyền riêng tư"
 #: app/src/ui/conversation.rs:425 app/src/ui/window/images.rs:88
 msgid "Load Images"
 msgstr "Tải hình ảnh"
-
-#: app/src/ui/conversation.rs:429
-msgid "This message is from a mailing list"
-msgstr "Thư này từ danh sách gửi thư"
 
 #: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:590
 #: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1124
@@ -9222,10 +9257,6 @@ msgstr ""
 msgid "Load Pages"
 msgstr "Tải trang"
 
-#: app/src/ui/unsubscribe.rs:247
-msgid "Unsubscribe from {sender}?"
-msgstr "Hủy đăng ký từ {sender}?"
-
 #: app/src/ui/unsubscribe.rs:251
 msgid "Unsubscribe from {count} list?"
 msgid_plural "Unsubscribe from {count} lists?"
@@ -9239,14 +9270,6 @@ msgstr ""
 #: app/src/ui/unsubscribe.rs:272
 msgid "Reading the page…"
 msgstr "Đang đọc trang…"
-
-#: app/src/ui/unsubscribe.rs:273
-msgid "ask the sender to take you off the list"
-msgstr "yêu cầu người gửi xóa bạn khỏi danh sách"
-
-#: app/src/ui/unsubscribe.rs:275
-msgid "send this request from {address}"
-msgstr "gửi yêu cầu này từ {address}"
 
 #: app/src/ui/unsubscribe.rs:304
 msgid "To: {address}"
@@ -9280,21 +9303,9 @@ msgstr "nhấn “{button}” trên {site}, cho mọi email"
 msgid "press “{button}” on {site}"
 msgstr "nhấn “{button}” trên {site}"
 
-#: app/src/ui/unsubscribe.rs:345
-msgid "Unsubscribed from {sender}"
-msgstr "Đã hủy đăng ký từ {sender}"
-
 #: app/src/ui/unsubscribe.rs:346
 msgid "Sent, but the page did not say it worked"
 msgstr "Đã gửi nhưng trang không xác nhận thành công"
-
-#: app/src/ui/unsubscribe.rs:347
-msgid "The page needs you to finish it"
-msgstr "Trang cần bạn hoàn tất"
-
-#: app/src/ui/unsubscribe.rs:349
-msgid "Could not unsubscribe from {sender}: {reason}"
-msgstr "Không thể hủy đăng ký từ {sender}: {reason}"
 
 #: app/src/ui/vacation.rs:59
 msgid "Automatic Reply"
@@ -10229,21 +10240,9 @@ msgstr ""
 "Sẽ không gửi. Một số thư ở trong Thư nháp; những thư máy chủ không nhận được "
 "mở để bạn lưu."
 
-#: app/src/ui/window/senders.rs:42
-msgid "this list"
-msgstr "danh sách này"
-
 #: app/src/ui/window/senders.rs:64
 msgid "This message has no unsubscribe link"
 msgstr "Thư này không có liên kết hủy đăng ký"
-
-#: app/src/ui/window/senders.rs:149
-msgid ""
-"The request to leave {sender} waits in the Outbox. It goes out as soon as it "
-"can."
-msgstr ""
-"Yêu cầu rời danh sách của {sender} đang chờ trong Hộp thư đi. Yêu cầu sẽ "
-"được gửi ngay khi có thể."
 
 #: app/src/ui/window/senders.rs:214
 msgid "Open Page"

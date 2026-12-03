@@ -1333,195 +1333,239 @@ msgstr "Open Online Accounts"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:304 app/src/gpui/shell.rs:306
+#: app/src/gpui/shell.rs:307 app/src/gpui/shell.rs:309
 msgid "VIPs"
 msgstr "VIPs"
 
-#: app/src/gpui/shell.rs:349
+#: app/src/gpui/shell.rs:352
 msgid "Outbox"
 msgstr "Outbox"
 
-#: app/src/gpui/shell.rs:354
+#: app/src/gpui/shell.rs:357
 msgid "Send Later"
 msgstr "Send Later"
 
-#: app/src/gpui/shell.rs:359
+#: app/src/gpui/shell.rs:362
 msgid "Remind Me"
 msgstr "Remind Me"
 
-#: app/src/gpui/shell.rs:364
+#: app/src/gpui/shell.rs:367
 msgid "Follow Up"
 msgstr "Follow Up"
 
-#: app/src/gpui/shell.rs:524
+#: app/src/gpui/shell.rs:528
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Search mail, e.g. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:587
+#: app/src/gpui/shell.rs:591
 msgid "Checking for mail"
 msgstr "Checking for mail"
 
-#: app/src/gpui/shell.rs:1118
+#: app/src/gpui/shell.rs:1122
 msgid "Nothing to undo"
 msgstr "Nothing to undo"
 
-#: app/src/gpui/shell.rs:1127
+#: app/src/gpui/shell.rs:1131
 msgid "{action} undone"
 msgstr "{action} undone"
 
-#: app/src/gpui/shell.rs:1307
+#: app/src/gpui/shell.rs:1347 app/src/gpui/shell.rs:2619
+msgid "this list"
+msgstr "this list"
+
+#: app/src/gpui/shell.rs:1379 app/src/gpui/shell.rs:1400
+msgid "Unsubscribed from {sender}"
+msgstr "Unsubscribed from {sender}"
+
+#: app/src/gpui/shell.rs:1407
+msgid "The request to leave {sender} waits in the Outbox. It goes out as soon as it can."
+msgstr "The request to leave {sender} waits in the Outbox. It goes out as soon as it can."
+
+#: app/src/gpui/shell.rs:1415 app/src/gpui/shell.rs:1432
+msgid "Could not unsubscribe from {sender}: {reason}"
+msgstr "Could not unsubscribe from {sender}: {reason}"
+
+#: app/src/gpui/shell.rs:1429
+msgid "The page needs you to finish it"
+msgstr "The page needs you to finish it"
+
+#: app/src/gpui/shell.rs:1476
 msgid "Gmail wants the delete permission before it answers"
 msgstr "Gmail wants the delete permission before it answers"
 
-#: app/src/gpui/shell.rs:1375
+#: app/src/gpui/shell.rs:1544
 msgid "Copied {address}"
 msgstr "Copied {address}"
 
-#: app/src/gpui/shell.rs:1384
+#: app/src/gpui/shell.rs:1553
 msgid "Copied {id}"
 msgstr "Copied {id}"
 
-#: app/src/gpui/shell.rs:1607
+#: app/src/gpui/shell.rs:1776
 msgid "Delete This Conversation Forever?"
 msgstr "Delete This Conversation Forever?"
 
-#: app/src/gpui/shell.rs:1609
+#: app/src/gpui/shell.rs:1778
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Delete {count} Conversation Forever?"
 msgstr[1] "Delete {count} Conversations Forever?"
 
-#: app/src/gpui/shell.rs:1614
+#: app/src/gpui/shell.rs:1783
 msgid "Delete This Message Forever?"
 msgstr "Delete This Message Forever?"
 
-#: app/src/gpui/shell.rs:1616
+#: app/src/gpui/shell.rs:1785
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Delete {count} Message Forever?"
 msgstr[1] "Delete {count} Messages Forever?"
 
-#: app/src/gpui/shell.rs:1639
+#: app/src/gpui/shell.rs:1808
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} deletes it from every device and cannot bring it back."
 
-#: app/src/gpui/shell.rs:1643
+#: app/src/gpui/shell.rs:1812
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} deletes them from every device and cannot bring them back."
 
-#: app/src/gpui/shell.rs:1646
+#: app/src/gpui/shell.rs:1815
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "The server deletes it from every device and cannot bring it back."
 
-#: app/src/gpui/shell.rs:1648
+#: app/src/gpui/shell.rs:1817
 msgid "Each account's server deletes them from every device and cannot bring them back."
 msgstr "Each account's server deletes them from every device and cannot bring them back."
 
-#: app/src/gpui/shell.rs:1656
+#: app/src/gpui/shell.rs:1825
 msgid "Mail in {accounts} stays in the Trash, since its server cannot delete mail for good."
 msgid_plural "Mail in {accounts} stays in the Trash, since their servers cannot delete mail for good."
 msgstr[0] "Mail in {accounts} stays in the Trash, since its server cannot delete mail for good."
 msgstr[1] "Mail in {accounts} stays in the Trash, since their servers cannot delete mail for good."
 
-#: app/src/gpui/shell.rs:1667
+#: app/src/gpui/shell.rs:1836
 msgid "Delete Forever"
 msgstr "Delete Forever"
 
-#: app/src/gpui/shell.rs:1836
+#: app/src/gpui/shell.rs:2005
 msgid "Mailboxes"
 msgstr "Mailboxes"
 
-#: app/src/gpui/shell.rs:1879
+#: app/src/gpui/shell.rs:2048
 msgid "Messages"
 msgstr "Messages"
 
-#: app/src/gpui/shell.rs:1923
+#: app/src/gpui/shell.rs:2092
 msgid "Unread Only"
 msgstr "Unread Only"
 
-#: app/src/gpui/shell.rs:1930
+#: app/src/gpui/shell.rs:2099
 msgid "Flagged Only"
 msgstr "Flagged Only"
 
-#: app/src/gpui/shell.rs:1937
+#: app/src/gpui/shell.rs:2106
 msgid "With Attachments"
 msgstr "With Attachments"
 
-#: app/src/gpui/shell.rs:1990
+#: app/src/gpui/shell.rs:2159
 msgid "Show more"
 msgstr "Show more"
 
-#: app/src/gpui/shell.rs:2004
+#: app/src/gpui/shell.rs:2173
 msgid "Reader"
 msgstr "Reader"
 
-#: app/src/gpui/shell.rs:2008
+#: app/src/gpui/shell.rs:2177
 msgid "Archive"
 msgstr "Archive"
 
-#: app/src/gpui/shell.rs:2015
+#: app/src/gpui/shell.rs:2184
 msgid "Move to Trash"
 msgstr "Move to Trash"
 
-#: app/src/gpui/shell.rs:2025
+#: app/src/gpui/shell.rs:2194
 msgid "Not Junk"
 msgstr "Not Junk"
 
-#: app/src/gpui/shell.rs:2026
+#: app/src/gpui/shell.rs:2195
 msgid "Junk"
 msgstr "Junk"
 
-#: app/src/gpui/shell.rs:2044
+#: app/src/gpui/shell.rs:2213
 msgid "Mark as Read"
 msgstr "Mark as Read"
 
-#: app/src/gpui/shell.rs:2046
+#: app/src/gpui/shell.rs:2215
 msgid "Mark as Unread"
 msgstr "Mark as Unread"
 
-#: app/src/gpui/shell.rs:2062
+#: app/src/gpui/shell.rs:2231
 msgid "Unflag"
 msgstr "Unflag"
 
-#: app/src/gpui/shell.rs:2064
+#: app/src/gpui/shell.rs:2233
 msgid "Flag"
 msgstr "Flag"
 
-#: app/src/gpui/shell.rs:2145
+#: app/src/gpui/shell.rs:2314
 msgid "Undo"
 msgstr "Undo"
 
-#: app/src/gpui/shell.rs:2173
+#: app/src/gpui/shell.rs:2346
+msgid "This message is from a mailing list"
+msgstr "This message is from a mailing list"
+
+#: app/src/gpui/shell.rs:2351 app/src/gpui/shell.rs:2660
+msgid "Unsubscribe"
+msgstr "Unsubscribe"
+
+#: app/src/gpui/shell.rs:2353
+msgid "Unsubscribe…"
+msgstr "Unsubscribe…"
+
+#: app/src/gpui/shell.rs:2370
 msgid "No Preview"
 msgstr "No Preview"
 
-#: app/src/gpui/shell.rs:2174
+#: app/src/gpui/shell.rs:2371
 msgid "No thread selected"
 msgstr "No thread selected"
 
-#: app/src/gpui/shell.rs:2178
+#: app/src/gpui/shell.rs:2375
 msgid "From"
 msgstr "From"
 
-#: app/src/gpui/shell.rs:2179
+#: app/src/gpui/shell.rs:2376
 msgid "Subject"
 msgstr "Subject"
 
-#: app/src/gpui/shell.rs:2203
+#: app/src/gpui/shell.rs:2400
 msgid "More Actions"
 msgstr "More Actions"
 
-#: app/src/gpui/shell.rs:2248
+#: app/src/gpui/shell.rs:2445
 msgid "Clear Flag"
 msgstr "Clear Flag"
 
-#: app/src/gpui/shell.rs:2376
+#: app/src/gpui/shell.rs:2573
 msgid "Name, or Parent/Name to nest it"
 msgstr "Name, or Parent/Name to nest it"
 
-#: app/src/gpui/shell.rs:2399
+#: app/src/gpui/shell.rs:2596
 msgid "Create"
 msgstr "Create"
+
+#: app/src/gpui/shell.rs:2622
+msgid "ask the sender to take you off the list"
+msgstr "ask the sender to take you off the list"
+
+#: app/src/gpui/shell.rs:2631
+msgid "send this request from {address}"
+msgstr "send this request from {address}"
+
+#: app/src/gpui/shell.rs:2653
+msgid "Unsubscribe from {sender}?"
+msgstr "Unsubscribe from {sender}?"
 
 #: app/src/keyring_plug.rs:160
 msgid "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run {command} in a terminal, then restart Penguin Mail."
@@ -4790,11 +4834,6 @@ msgstr "Unsubscribe from “{calendar}”?"
 msgid "It leaves your calendar list in Google Calendar on every device. You can subscribe to it again later."
 msgstr "It leaves your calendar list in Google Calendar on every device. You can subscribe to it again later."
 
-#: app/src/ui/calendar/manage.rs:378 app/src/ui/conversation.rs:430
-#: app/src/ui/unsubscribe.rs:143
-msgid "Unsubscribe"
-msgstr "Unsubscribe"
-
 #: app/src/ui/calendar/manage.rs:388
 msgid "Could not unsubscribe: {reason}"
 msgstr "Could not unsubscribe: {reason}"
@@ -5306,10 +5345,6 @@ msgstr "Rename…"
 #: app/src/ui/sidebar.rs:2254
 msgid "Delete…"
 msgstr "Delete…"
-
-#: app/src/ui/calendar/sidebar.rs:1519 app/src/ui/conversation.rs:617
-msgid "Unsubscribe…"
-msgstr "Unsubscribe…"
 
 #: app/src/ui/calendar/sidebar.rs:1546
 msgid "Show {calendar}"
@@ -6067,10 +6102,6 @@ msgstr "Remote images are hidden to protect your privacy"
 #: app/src/ui/conversation.rs:425 app/src/ui/window/images.rs:88
 msgid "Load Images"
 msgstr "Load Images"
-
-#: app/src/ui/conversation.rs:429
-msgid "This message is from a mailing list"
-msgstr "This message is from a mailing list"
 
 #: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:590
 #: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1124
@@ -8496,10 +8527,6 @@ msgstr "Loading these pages contacts their servers and runs their scripts. The s
 msgid "Load Pages"
 msgstr "Load Pages"
 
-#: app/src/ui/unsubscribe.rs:247
-msgid "Unsubscribe from {sender}?"
-msgstr "Unsubscribe from {sender}?"
-
 #: app/src/ui/unsubscribe.rs:251
 msgid "Unsubscribe from {count} list?"
 msgid_plural "Unsubscribe from {count} lists?"
@@ -8513,14 +8540,6 @@ msgstr "Loading a page tells the sender you acted, as opening it yourself does."
 #: app/src/ui/unsubscribe.rs:272
 msgid "Reading the page…"
 msgstr "Reading the page…"
-
-#: app/src/ui/unsubscribe.rs:273
-msgid "ask the sender to take you off the list"
-msgstr "ask the sender to take you off the list"
-
-#: app/src/ui/unsubscribe.rs:275
-msgid "send this request from {address}"
-msgstr "send this request from {address}"
 
 #: app/src/ui/unsubscribe.rs:304
 msgid "To: {address}"
@@ -8554,21 +8573,9 @@ msgstr "press “{button}” on {site}, all emails"
 msgid "press “{button}” on {site}"
 msgstr "press “{button}” on {site}"
 
-#: app/src/ui/unsubscribe.rs:345
-msgid "Unsubscribed from {sender}"
-msgstr "Unsubscribed from {sender}"
-
 #: app/src/ui/unsubscribe.rs:346
 msgid "Sent, but the page did not say it worked"
 msgstr "Sent, but the page did not say it worked"
-
-#: app/src/ui/unsubscribe.rs:347
-msgid "The page needs you to finish it"
-msgstr "The page needs you to finish it"
-
-#: app/src/ui/unsubscribe.rs:349
-msgid "Could not unsubscribe from {sender}: {reason}"
-msgstr "Could not unsubscribe from {sender}: {reason}"
 
 #: app/src/ui/vacation.rs:59
 msgid "Automatic Reply"
@@ -9457,17 +9464,9 @@ msgstr "Won't be sent. The messages are in Drafts."
 msgid "Won't be sent. Some are in Drafts, and the ones the server could not take are open for you to save."
 msgstr "Won't be sent. Some are in Drafts, and the ones the server could not take are open for you to save."
 
-#: app/src/ui/window/senders.rs:42
-msgid "this list"
-msgstr "this list"
-
 #: app/src/ui/window/senders.rs:64
 msgid "This message has no unsubscribe link"
 msgstr "This message has no unsubscribe link"
-
-#: app/src/ui/window/senders.rs:149
-msgid "The request to leave {sender} waits in the Outbox. It goes out as soon as it can."
-msgstr "The request to leave {sender} waits in the Outbox. It goes out as soon as it can."
 
 #: app/src/ui/window/senders.rs:214
 msgid "Open Page"

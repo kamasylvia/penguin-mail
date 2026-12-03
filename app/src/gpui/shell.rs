@@ -109,6 +109,9 @@ pub struct MailShell {
     /// The erase the delete question is asking about: one message and the
     /// target erasing it, or nothing when no question is open.
     pending_erase: Option<mailrs_domain::Target>,
+    /// The unsubscribe the question is asking about: the message's index
+    /// and the way out, or nothing when no question is open.
+    pending_unsubscribe: Option<(usize, mailrs_sync::Unsubscribe)>,
     /// The account's labels for the Labels picker, read when the picker
     /// opens: user labels under Labels filing, user and system labels
     /// without the Inbox under Folders filing.
@@ -498,6 +501,7 @@ impl MailShell {
             views: HashMap::new(),
             toast: None,
             pending_erase: None,
+            pending_unsubscribe: None,
             label_rows: Vec::new(),
             new_label_in: None,
             applied_labels: std::collections::HashSet::new(),
@@ -1266,6 +1270,171 @@ impl MailShell {
                         cx.notify();
                     }
                 }
+            });
+        })
+        .detach();
+    }
+
+    /// The way off the thread's list, from its newest message: one click,
+    /// a request mail, or a page. `None` when no message offers one.
+    fn unsubscribe_way(&self) -> Option<(usize, mailrs_sync::Unsubscribe)> {
+        // The newest message speaks last, so its way out wins.
+        self.bodies
+            .iter()
+            .enumerate()
+            .rev()
+            .find_map(|(index, body)| {
+                body.unsubscribe
+                    .clone()
+                    .map(|way| (index, way))
+            })
+    }
+
+    /// Opens the unsubscribe question for the thread's list, with the
+    /// sender's name in its heading.
+    fn ask_unsubscribe(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(body) = self.bodies.get(index) else {
+            return;
+        };
+        let Some(way) = body.unsubscribe.clone() else {
+            return;
+        };
+        self.pending_unsubscribe = Some((index, way));
+        cx.notify();
+    }
+
+
+
+    /// The address the thread's list writes to: the first To or Cc the
+    /// account may send as, else the account's own address. A request
+    /// from another address may not match anyone on the list.
+    fn unsubscribe_from(&self, account_id: AccountId) -> String {
+        let account = self
+            .accounts
+            .iter()
+            .find(|a| a.id == account_id)
+            .map(|a| a.email.clone())
+            .unwrap_or_default();
+        let settings = self.bridge.settings();
+        let mine: Vec<String> = settings
+            .senders(&account)
+            .into_iter()
+            .map(|a| a.email)
+            .collect();
+        let to_and_cc: Vec<String> = self
+            .bodies
+            .iter()
+            .flat_map(|b| b.to.iter().chain(b.cc.iter()).cloned())
+            .collect();
+        crate::ui::unsubscribe::sent_to(&to_and_cc, &mine, &account)
+    }
+
+    /// Leaves the list the question is asking about. One click goes at
+    /// once; a request mail is queued from the address the list writes
+    /// to; a page opens in the browser, the way the GTK run ends each of
+    /// the three ways.
+    fn leave_list(&mut self, cx: &mut Context<Self>) {
+        let Some((index, way)) = self.pending_unsubscribe.take() else {
+            return;
+        };
+        let Some((account_id, _)) = self.open.clone() else {
+            return;
+        };
+        let Some(body) = self.bodies.get(index).cloned() else {
+            return;
+        };
+        let sender = match body.from.trim().is_empty() {
+            true => gettext("this list"),
+            false => body.from.clone(),
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let left = bridge.unsubscribe(account_id, way.clone()).await;
+            let _ = this.update(cx, |this, cx| {
+                let outcome = match left {
+                    Ok(mailrs_sync::Leave::Done) => {
+                        let how = match &way {
+                            mailrs_sync::Unsubscribe::OneClick(_) => {
+                                mailrs_store::unsubscribes::How::OneClick
+                            }
+                            mailrs_sync::Unsubscribe::Email { .. } => {
+                                mailrs_store::unsubscribes::How::Email
+                            }
+                            mailrs_sync::Unsubscribe::Page(_)
+                            | mailrs_sync::Unsubscribe::BodyLink(_) => {
+                                mailrs_store::unsubscribes::How::Page
+                            }
+                        };
+                        let bridge = Arc::clone(&this.bridge);
+                        let left_sender = sender.clone();
+                        cx.spawn(async move |_, _| {
+                            let _ = bridge.left_list(account_id, &left_sender, how).await;
+                        })
+                        .detach();
+                        // The banner goes with the list.
+                        if let Some(body) = this.bodies.get_mut(index) {
+                            body.unsubscribe = None;
+                        }
+                        fill(
+                            &gettext("Unsubscribed from {sender}"),
+                            &[("sender", &sender)],
+                        )
+                    }
+                    Ok(mailrs_sync::Leave::Send { to, subject, body }) => {
+                        // The request goes from the address the list writes
+                        // to, which only this account's addresses answer.
+                        let from = this.unsubscribe_from(account_id);
+                        let bridge = Arc::clone(&this.bridge);
+                        let sender = sender.clone();
+                        cx.spawn(async move |this, cx| {
+                            let sent = bridge
+                                .send_unsubscribe(account_id, &from, &to, subject, body)
+                                .await;
+                            let _ = this.update(cx, |this, cx| {
+                                match sent {
+                                    Ok(None) => {
+                                        if let Some(body) = this.bodies.get_mut(index) {
+                                            body.unsubscribe = None;
+                                        }
+                                        this.toast = Some(fill(
+                                            &gettext("Unsubscribed from {sender}"),
+                                            &[("sender", &sender)],
+                                        ));
+                                    }
+                                    Ok(Some(_)) => {
+                                        this.toast = Some(fill(
+                                            &gettext(
+                                                "The request to leave {sender} waits in the Outbox. It goes out as soon as it can.",
+                                            ),
+                                            &[("sender", &sender)],
+                                        ));
+                                    }
+                                    Err(err) => {
+                                        this.toast = Some(fill(
+                                            &gettext(
+                                                "Could not unsubscribe from {sender}: {reason}",
+                                            ),
+                                            &[("sender", &sender), ("reason", &err.to_string())],
+                                        ));
+                                    }
+                                }
+                                cx.notify();
+                            });
+                        })
+                        .detach();
+                        String::new()
+                    }
+                    Ok(mailrs_sync::Leave::Open(url)) => {
+                        this.bridge.open_url(&url);
+                        gettext("The page needs you to finish it")
+                    }
+                    Err(err) => fill(
+                        &gettext("Could not unsubscribe from {sender}: {reason}"),
+                        &[("sender", &sender), ("reason", &err.to_string())],
+                    ),
+                };
+                this.toast = Some(outcome);
+                cx.notify();
             });
         })
         .detach();
@@ -2168,6 +2337,34 @@ impl Render for MailShell {
             reader_pane =
                 reader_pane.child(UiLabel::new(error.as_str()).id("reader-error"));
         }
+        if let Some((index, way)) = self.unsubscribe_way() {
+            let strip = div()
+                .h_flex()
+                .gap_2()
+                .items_center()
+                .id("unsubscribe-strip")
+                .child(UiLabel::new(gettext("This message is from a mailing list")))
+                .child(
+                    Button::new("unsubscribe-open")
+                        .label(match &way {
+                            mailrs_sync::Unsubscribe::OneClick(_) => {
+                                gettext("Unsubscribe")
+                            }
+                            _ => gettext("Unsubscribe…"),
+                        })
+                        .on_click({
+                            let weak = cx.entity().downgrade();
+                            move |_: &gpui_kit::ClickEvent,
+                                  _: &mut gpui_kit::Window,
+                                  cx: &mut gpui_kit::App| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.ask_unsubscribe(index, cx);
+                                });
+                            }
+                        }),
+                );
+            reader_pane = reader_pane.child(strip);
+        }
         if self.bodies.is_empty() {
             let empty = match self.open {
                 Some(_) => gettext("No Preview"),
@@ -2411,9 +2608,74 @@ impl Render for MailShell {
                     ),
             );
         }
+        if let Some((index, way)) = self.pending_unsubscribe.clone() {
+            // One list, about to be left: GTK's question with its words,
+            // naming what the way out does.
+            let sender = self
+                .bodies
+                .get(index)
+                .map(|b| b.from.clone())
+                .filter(|from| !from.trim().is_empty())
+                .unwrap_or_else(|| gettext("this list"));
+            let line = match &way {
+                mailrs_sync::Unsubscribe::OneClick(_) => {
+                    gettext("ask the sender to take you off the list")
+                }
+                mailrs_sync::Unsubscribe::Email { .. } => {
+                    let from = self
+                        .open
+                        .clone()
+                        .map(|(account_id, _)| self.unsubscribe_from(account_id))
+                        .unwrap_or_default();
+                    fill(
+                        &gettext("send this request from {address}"),
+                        &[("address", &crate::ui::unsubscribe::mask(&from))],
+                    )
+                }
+                mailrs_sync::Unsubscribe::Page(url)
+                | mailrs_sync::Unsubscribe::BodyLink(url) => url.clone(),
+            };
+            let weak = cx.entity().downgrade();
+            let close = weak.clone();
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .title(
+                                UiLabel::new(
+                                    fill(
+                                        &gettext("Unsubscribe from {sender}?"),
+                                        &[("sender", &sender)],
+                                    ),
+                                )
+                                .id("unsubscribe-heading"),
+                            )
+                            .description(UiLabel::new(line).id("unsubscribe-line"))
+                            .ok_text(gettext("Unsubscribe"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = weak.update(cx, |this, cx| this.leave_list(cx));
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = close.update(cx, |this, cx| {
+                                    this.pending_unsubscribe = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
         let Some(target) = self.pending_erase.clone() else {
             return panes;
         };
+
         // One message, about to be erased for good: GTK's question with
         // its words, answered here.
         let threading = self.bridge.settings().threading;
@@ -2593,6 +2855,33 @@ mod tests {
             Filing::picker(&[1, 2], &[1, 2], offers),
             Filing::across([offers(1), offers(2)])
         );
+    }
+
+    #[::core::prelude::v1::test]
+    fn each_unsubscribe_header_reads_as_its_way_out() {
+        use mailrs_sync::unsubscribe::choose_with_body;
+        use mailrs_sync::Unsubscribe;
+        assert!(matches!(
+            choose_with_body(Some("<https://news.example/u/9>"), true, None),
+            Some(Unsubscribe::OneClick(_))
+        ));
+        assert!(matches!(
+            choose_with_body(Some("<mailto:leave@news.example?subject=bye>"), false, None),
+            Some(Unsubscribe::Email { .. })
+        ));
+        assert!(matches!(
+            choose_with_body(Some("<https://news.example/u/9>"), false, None),
+            Some(Unsubscribe::Page(_))
+        ));
+        assert!(choose_with_body(None, false, None).is_none());
+        assert!(matches!(
+            choose_with_body(
+                None,
+                false,
+                Some("<p><a href=\"https://news.example/leave\">Unsubscribe</a></p>")
+            ),
+            Some(Unsubscribe::BodyLink(_))
+        ));
     }
 
     #[::core::prelude::v1::test]

@@ -10,8 +10,8 @@ use anyhow::Result;
 use mailrs_domain::{Account, AccountId, ChangeEvent, Label, MessageBody, Role, Target};
 use mailrs_store::{accounts, labels, messages};
 use mailrs_sync::{
-    Changed, Counts, History, Listing, Loaded, MailAction, Mailbox, Offers, Outcome, Recorded,
-    Scope, Undone, View,
+    Changed, Counts, History, Leave, Listing, Loaded, MailAction, Mailbox, Offers, Outcome, Recorded,
+    Scope, Undone, Unsubscribe, View,
 };
 
 use crate::core::{CalendarCopy, Contacts, Core, Events, GmailSettings, RunningEngine, Waiting};
@@ -38,6 +38,13 @@ pub struct ReaderBody {
     pub sender: Option<String>,
     /// A draft, which nobody has received yet, so nothing answers it.
     pub draft: bool,
+    /// The way off the sender's list, when the message offers one: a
+    /// `List-Unsubscribe` header, or a link in the body that reads as
+    /// leaving.
+    pub unsubscribe: Option<Unsubscribe>,
+    /// Who the message went to, for the address a request mail goes from.
+    pub to: Vec<String>,
+    pub cc: Vec<String>,
 }
 
 impl Bridge {
@@ -184,6 +191,133 @@ impl Bridge {
         .await
     }
 
+    /// Leaves a mailing list the way `how` says, from the account. A
+    /// one-click list hears from this at once; the other ways come back
+    /// as what the caller still has to do.
+    pub async fn unsubscribe(
+        &self,
+        account_id: AccountId,
+        how: Unsubscribe,
+    ) -> Result<Leave> {
+        let core = Arc::clone(&self.core);
+        let actions = core.actions();
+        core.call(async move { Ok::<_, anyhow::Error>(actions.unsubscribe(account_id, how).await?) })
+            .await
+    }
+
+    /// Sends the request mail that leaves a list, from `from`, and waits
+    /// for the outbox: `None` once it has left, the waiting words when it
+    /// sits in the Outbox. The list's words go out as plain text, without
+    /// a signature and without Undo, since nothing in them is the
+    /// person's to take back.
+    pub async fn send_unsubscribe(
+        &self,
+        account_id: AccountId,
+        from: &str,
+        to: &str,
+        subject: String,
+        body: String,
+    ) -> Result<Option<String>> {
+        let core = Arc::clone(&self.core);
+        let outbox = core.outbox();
+        if core.account(account_id).is_none() {
+            anyhow::bail!("that account is not connected")
+        }
+        let account = core
+            .db
+            .read({
+                let account_id = account_id;
+                move |c| accounts::account(c, account_id)
+            })
+            .await?
+            .map(|a| a.email);
+        let from = from.to_string();
+        let to = to.to_string();
+        let out = core
+            .call(async move {
+                use crate::compose;
+                use mailrs_domain::Address;
+                let mut draft = compose::Draft::new(
+                    account_id,
+                    Address {
+                        name: None,
+                        email: from.clone(),
+                    },
+                );
+                let draft = compose::request_draft(draft, &to, subject, body)
+                    .map_err(|err| anyhow::anyhow!("{err}"))?;
+                let message_id = compose::new_message_id(&draft.from.email);
+                let raw = compose::build_request(&draft, mailrs_sync::now_millis() / 1000, &message_id)
+                    .map_err(|err| {
+                        anyhow::anyhow!(mailrs_domain::translate::fill(
+                            &mailrs_domain::translate::gettext(
+                                "Could not build the message: {reason}",
+                            ),
+                            &[("reason", &err)],
+                        ))
+                    })?;
+                let recipients = draft
+                    .to
+                    .iter()
+                    .chain(&draft.cc)
+                    .map(|a| a.display().to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let queued = mailrs_store::outbox::Queued {
+                    account_id: draft.account_id,
+                    draft_id: draft.draft_id.clone(),
+                    thread_id: draft.thread_id.clone(),
+                    subject: draft.subject.clone(),
+                    recipients,
+                    send_at: mailrs_sync::now_millis(),
+                    raw: Some(raw),
+                    composer: serde_json::to_string(&draft).unwrap_or_default(),
+                    ..mailrs_store::outbox::Queued::default()
+                };
+                Ok::<_, anyhow::Error>(outbox.post(queued).await)
+            })
+            .await?;
+        match out? {
+            mailrs_sync::Posted::Sent(_) => {
+                core.poke(account_id);
+                Ok(None)
+            }
+            mailrs_sync::Posted::Waiting(_) => Ok(account),
+            mailrs_sync::Posted::Refused(problem) => anyhow::bail!("{problem}"),
+        }
+    }
+
+    /// Opens the URL in the person's browser, the way the reader's
+    /// links leave the app.
+    pub fn open_url(&self, url: &str) {
+        let url = url.to_string();
+        std::thread::spawn(move || {
+            #[cfg(target_os = "macos")]
+            let _ = std::process::Command::new("open").arg(&url).status();
+            #[cfg(target_os = "linux")]
+            let _ = std::process::Command::new("xdg-open").arg(&url).status();
+            #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+            let _ = url;
+        });
+    }
+
+    /// Notes that the person left the list `sender` writes from, so its
+    /// conversations stop offering Unsubscribe.
+    pub async fn left_list(
+        &self,
+        account_id: AccountId,
+        sender: &str,
+        how: mailrs_store::unsubscribes::How,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let actions = core.actions();
+        let sender = sender.to_string();
+        core.call(async move {
+            Ok::<_, anyhow::Error>(actions.left(account_id, &sender, how).await?)
+        })
+        .await
+    }
+
     /// Erases the targets for good. `None` when Gmail wants the delete
     /// permission first, the way the GTK window asks for it then.
     pub async fn erase(&self, targets: &[Target]) -> Result<Option<Outcome>> {
@@ -306,6 +440,13 @@ impl Bridge {
             let mut bodies = Vec::with_capacity(held.len());
             for msg in &held {
                 let body = cached.get(&msg.id).and_then(|b| b.clone());
+                let unsubscribe = body.as_ref().and_then(|body| {
+                    mailrs_sync::unsubscribe::choose_with_body(
+                        body.list_unsubscribe.as_deref(),
+                        body.one_click_unsubscribe,
+                        body.html.as_deref(),
+                    )
+                });
                 let (html, text) = match body {
                     Some(body) => (body.html, body.text.unwrap_or_else(|| msg.snippet.clone())),
                     None => (None, msg.snippet.clone()),
@@ -324,6 +465,9 @@ impl Bridge {
                         .map(|from| from.email.clone())
                         .filter(|email| !email.trim().is_empty()),
                     draft: msg.in_role(Role::Drafts),
+                    unsubscribe,
+                    to: msg.to.iter().map(|a| a.email.clone()).collect(),
+                    cc: msg.cc.iter().map(|a| a.email.clone()).collect(),
                 });
             }
             Ok::<_, anyhow::Error>(bodies)
