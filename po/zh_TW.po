@@ -1521,99 +1521,99 @@ msgstr "搜尋郵件，例如 from:ann has:attachment"
 msgid "Checking for mail"
 msgstr "正在檢查郵件"
 
-#: app/src/gpui/shell.rs:1345
+#: app/src/gpui/shell.rs:1378
 msgid "Nothing to undo"
 msgstr "沒有可復原的操作"
 
-#: app/src/gpui/shell.rs:1354
+#: app/src/gpui/shell.rs:1387
 msgid "{action} undone"
 msgstr "已復原 {action}"
 
-#: app/src/gpui/shell.rs:1522
+#: app/src/gpui/shell.rs:1555
 msgid "Find in the conversation"
 msgstr "在對話中尋找"
 
-#: app/src/gpui/shell.rs:1756 app/src/gpui/shell.rs:3657
+#: app/src/gpui/shell.rs:1789 app/src/gpui/shell.rs:3696
 msgid "this list"
 msgstr "此清單"
 
-#: app/src/gpui/shell.rs:1788 app/src/gpui/shell.rs:1809
+#: app/src/gpui/shell.rs:1821 app/src/gpui/shell.rs:1842
 msgid "Unsubscribed from {sender}"
 msgstr "已取消訂閱 {sender}"
 
-#: app/src/gpui/shell.rs:1816
+#: app/src/gpui/shell.rs:1849
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
 msgstr "取消訂閱 {sender} 的請求正在寄件匣中等候，能傳送時就會送出。"
 
-#: app/src/gpui/shell.rs:1824 app/src/gpui/shell.rs:1841
+#: app/src/gpui/shell.rs:1857 app/src/gpui/shell.rs:1874
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "無法取消訂閱 {sender}：{reason}"
 
-#: app/src/gpui/shell.rs:1838
+#: app/src/gpui/shell.rs:1871
 msgid "The page needs you to finish it"
 msgstr "此頁面需要手動完成"
 
-#: app/src/gpui/shell.rs:1872
+#: app/src/gpui/shell.rs:1905
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "此邀請未指定活動，因此無法回覆"
 
-#: app/src/gpui/shell.rs:1914
+#: app/src/gpui/shell.rs:1947
 msgid "Could not send your reply: {reason}"
 msgstr "無法傳送回覆：{reason}"
 
-#: app/src/gpui/shell.rs:1958
+#: app/src/gpui/shell.rs:1991
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2026
+#: app/src/gpui/shell.rs:2059
 msgid "Copied {address}"
 msgstr "已複製 {address}"
 
-#: app/src/gpui/shell.rs:2035
+#: app/src/gpui/shell.rs:2068
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "已複製 {address}"
 
-#: app/src/gpui/shell.rs:2305
+#: app/src/gpui/shell.rs:2338
 msgid "Delete This Conversation Forever?"
 msgstr "是否永久刪除此對話？"
 
-#: app/src/gpui/shell.rs:2307
+#: app/src/gpui/shell.rs:2340
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "是否永久刪除 {count} 個對話？"
 
-#: app/src/gpui/shell.rs:2312
+#: app/src/gpui/shell.rs:2345
 msgid "Delete This Message Forever?"
 msgstr "是否永久刪除此郵件？"
 
-#: app/src/gpui/shell.rs:2314
+#: app/src/gpui/shell.rs:2347
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "是否永久刪除 {count} 封郵件？"
 
-#: app/src/gpui/shell.rs:2337
+#: app/src/gpui/shell.rs:2370
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} 會從所有裝置刪除郵件，且無法還原。"
 
-#: app/src/gpui/shell.rs:2341
+#: app/src/gpui/shell.rs:2374
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} 會從所有裝置刪除這些郵件，且無法還原。"
 
-#: app/src/gpui/shell.rs:2344
+#: app/src/gpui/shell.rs:2377
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "伺服器會從所有裝置刪除郵件，且無法還原。"
 
-#: app/src/gpui/shell.rs:2346
+#: app/src/gpui/shell.rs:2379
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr "各帳號的伺服器會從所有裝置刪除這些郵件，且無法還原。"
 
-#: app/src/gpui/shell.rs:2354
+#: app/src/gpui/shell.rs:2387
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1622,237 +1622,237 @@ msgid_plural ""
 "mail for good."
 msgstr[0] "{accounts} 的郵件會留在垃圾桶中，因為伺服器無法永久刪除郵件。"
 
-#: app/src/gpui/shell.rs:2365
+#: app/src/gpui/shell.rs:2398
 msgid "Delete Forever"
 msgstr "永久刪除"
 
-#: app/src/gpui/shell.rs:2405
+#: app/src/gpui/shell.rs:2438
 msgid "from"
 msgstr "寄件者"
 
-#: app/src/gpui/shell.rs:2406
+#: app/src/gpui/shell.rs:2439
 msgid "to"
 msgstr "收件者"
 
-#: app/src/gpui/shell.rs:2420
+#: app/src/gpui/shell.rs:2453
 msgid "delivered-to"
 msgstr "投遞位址"
 
-#: app/src/gpui/shell.rs:2421
+#: app/src/gpui/shell.rs:2454
 msgid "cc"
 msgstr "副本"
 
-#: app/src/gpui/shell.rs:2422
+#: app/src/gpui/shell.rs:2455
 msgid "date"
 msgstr "日期"
 
-#: app/src/gpui/shell.rs:2423
+#: app/src/gpui/shell.rs:2456
 msgid "subject"
 msgstr "主旨"
 
-#: app/src/gpui/shell.rs:2425
+#: app/src/gpui/shell.rs:2458
 msgid "mailed-by"
 msgstr "郵寄網域"
 
-#: app/src/gpui/shell.rs:2428
+#: app/src/gpui/shell.rs:2461
 msgid "signed-by"
 msgstr "簽署網域"
 
-#: app/src/gpui/shell.rs:2432
+#: app/src/gpui/shell.rs:2465
 msgid "security"
 msgstr "安全性"
 
-#: app/src/gpui/shell.rs:2434
+#: app/src/gpui/shell.rs:2467
 msgid "Standard encryption (TLS)"
 msgstr "標準加密（TLS）"
 
-#: app/src/gpui/shell.rs:2435
+#: app/src/gpui/shell.rs:2468
 msgid "Not encrypted in transit"
 msgstr "傳輸過程未加密"
 
-#: app/src/gpui/shell.rs:2459
+#: app/src/gpui/shell.rs:2492
 msgid "The displayed address points to a different site."
 msgstr "顯示的網址指向另一個網站。"
 
-#: app/src/gpui/shell.rs:2462
+#: app/src/gpui/shell.rs:2495
 msgid "This address contains a username that can disguise the destination."
 msgstr "這個網址包含可能掩飾目的地的使用者名稱。"
 
-#: app/src/gpui/shell.rs:2465
+#: app/src/gpui/shell.rs:2498
 msgid "This link contains hidden or direction-changing characters."
 msgstr "這個連結包含隱藏字元或變更文字方向的字元。"
 
-#: app/src/gpui/shell.rs:2537
+#: app/src/gpui/shell.rs:2570
 msgid "Show trimmed content"
 msgstr "顯示省略的內容"
 
-#: app/src/gpui/shell.rs:2567
+#: app/src/gpui/shell.rs:2600
 msgid "Checked"
 msgstr "已驗證"
 
-#: app/src/gpui/shell.rs:2568
+#: app/src/gpui/shell.rs:2601
 msgid "Warning"
 msgstr "警告"
 
-#: app/src/gpui/shell.rs:2569
+#: app/src/gpui/shell.rs:2602
 msgid "Not checked"
 msgstr "未驗證"
 
-#: app/src/gpui/shell.rs:2782
+#: app/src/gpui/shell.rs:2815
 msgid "Mailboxes"
 msgstr "信箱"
 
-#: app/src/gpui/shell.rs:2825
+#: app/src/gpui/shell.rs:2858
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "訊息"
 
-#: app/src/gpui/shell.rs:2869
+#: app/src/gpui/shell.rs:2902
 msgid "Unread Only"
 msgstr "僅限未讀"
 
-#: app/src/gpui/shell.rs:2876
+#: app/src/gpui/shell.rs:2909
 msgid "Flagged Only"
 msgstr "僅限已加旗標"
 
-#: app/src/gpui/shell.rs:2883
+#: app/src/gpui/shell.rs:2916
 msgid "With Attachments"
 msgstr "含附件"
 
-#: app/src/gpui/shell.rs:2936
+#: app/src/gpui/shell.rs:2969
 msgid "Show more"
 msgstr "顯示更多"
 
-#: app/src/gpui/shell.rs:2953
+#: app/src/gpui/shell.rs:2986
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "閱讀"
 
-#: app/src/gpui/shell.rs:2957
+#: app/src/gpui/shell.rs:2990
 msgid "Archive"
 msgstr "封存"
 
-#: app/src/gpui/shell.rs:2964
+#: app/src/gpui/shell.rs:2997
 msgid "Move to Trash"
 msgstr "移至垃圾桶"
 
-#: app/src/gpui/shell.rs:2974
+#: app/src/gpui/shell.rs:3007
 msgid "Not Junk"
 msgstr "非垃圾郵件"
 
-#: app/src/gpui/shell.rs:2975
+#: app/src/gpui/shell.rs:3008
 msgid "Junk"
 msgstr "垃圾郵件"
 
-#: app/src/gpui/shell.rs:2993
+#: app/src/gpui/shell.rs:3026
 msgid "Mark as Read"
 msgstr "標示為已讀"
 
-#: app/src/gpui/shell.rs:2995
+#: app/src/gpui/shell.rs:3028
 msgid "Mark as Unread"
 msgstr "標示為未讀"
 
-#: app/src/gpui/shell.rs:3011
+#: app/src/gpui/shell.rs:3044
 msgid "Unflag"
 msgstr "移除旗標"
 
-#: app/src/gpui/shell.rs:3013
+#: app/src/gpui/shell.rs:3046
 msgid "Flag"
 msgstr "旗標"
 
-#: app/src/gpui/shell.rs:3094
+#: app/src/gpui/shell.rs:3127
 msgid "Undo"
 msgstr "復原"
 
-#: app/src/gpui/shell.rs:3100
+#: app/src/gpui/shell.rs:3133
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3106
+#: app/src/gpui/shell.rs:3139
 msgid "Print…"
 msgstr "列印…"
 
-#: app/src/gpui/shell.rs:3115
+#: app/src/gpui/shell.rs:3148
 msgid "Text Size"
 msgstr "文字大小"
 
-#: app/src/gpui/shell.rs:3155
+#: app/src/gpui/shell.rs:3188
 msgid "Previous Match"
 msgstr "上一筆結果"
 
-#: app/src/gpui/shell.rs:3160
+#: app/src/gpui/shell.rs:3193
 msgid "Next Match"
 msgstr "下一筆結果"
 
-#: app/src/gpui/shell.rs:3165
+#: app/src/gpui/shell.rs:3198
 msgid "Close"
 msgstr "關閉"
 
-#: app/src/gpui/shell.rs:3195
+#: app/src/gpui/shell.rs:3228
 msgid "This message is from a mailing list"
 msgstr "此郵件來自郵件群組"
 
-#: app/src/gpui/shell.rs:3200 app/src/gpui/shell.rs:3698
+#: app/src/gpui/shell.rs:3233 app/src/gpui/shell.rs:3737
 msgid "Unsubscribe"
 msgstr "取消訂閱"
 
-#: app/src/gpui/shell.rs:3202
+#: app/src/gpui/shell.rs:3235
 msgid "Unsubscribe…"
 msgstr "取消訂閱…"
 
-#: app/src/gpui/shell.rs:3220
+#: app/src/gpui/shell.rs:3253
 msgid "No Preview"
 msgstr "不顯示預覽"
 
-#: app/src/gpui/shell.rs:3221
+#: app/src/gpui/shell.rs:3254
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "未選取對話"
 
-#: app/src/gpui/shell.rs:3225
+#: app/src/gpui/shell.rs:3258
 msgid "From"
 msgstr "寄件者"
 
-#: app/src/gpui/shell.rs:3226
+#: app/src/gpui/shell.rs:3259
 msgid "Subject"
 msgstr "主旨"
 
-#: app/src/gpui/shell.rs:3255
+#: app/src/gpui/shell.rs:3288
 msgid "More Actions"
 msgstr "更多操作"
 
-#: app/src/gpui/shell.rs:3300
+#: app/src/gpui/shell.rs:3333
 msgid "Clear Flag"
 msgstr "清除旗標"
 
-#: app/src/gpui/shell.rs:3394
+#: app/src/gpui/shell.rs:3427
 msgid "Details"
 msgstr "詳細資料"
 
-#: app/src/gpui/shell.rs:3611
+#: app/src/gpui/shell.rs:3650
 msgid "Name, or Parent/Name to nest it"
 msgstr "名稱，或以 Parent/Name 建立巢狀結構"
 
-#: app/src/gpui/shell.rs:3634
+#: app/src/gpui/shell.rs:3673
 msgid "Create"
 msgstr "建立"
 
-#: app/src/gpui/shell.rs:3660
+#: app/src/gpui/shell.rs:3699
 msgid "ask the sender to take you off the list"
 msgstr "要求寄件者從郵件群組移除地址"
 
-#: app/src/gpui/shell.rs:3669
+#: app/src/gpui/shell.rs:3708
 msgid "send this request from {address}"
 msgstr "從 {address} 傳送此請求"
 
-#: app/src/gpui/shell.rs:3691
+#: app/src/gpui/shell.rs:3730
 msgid "Unsubscribe from {sender}?"
 msgstr "是否取消訂閱 {sender}？"
 
-#: app/src/gpui/shell.rs:3737
+#: app/src/gpui/shell.rs:3776
 msgid "Open"
 msgstr "開啟"
 

@@ -1199,6 +1199,39 @@ impl MailShell {
         .detach();
     }
 
+    /// Moves the selection one row down or up and scrolls the list to it,
+    /// opening the thread under it the way a click does. The list keeps the
+    /// place in view; the shell keeps the selection.
+    fn move_selection(
+        &mut self,
+        step: i32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if self.rows.is_empty() {
+            return false;
+        }
+        let current = self
+            .selected
+            .iter()
+            .find_map(|key| {
+                self.rows
+                    .iter()
+                    .position(|row| (row.account_id, row.id.clone()) == *key)
+            })
+            .unwrap_or(0);
+        let last = self.rows.len() as i32 - 1;
+        let next = (current as i32 + step).clamp(0, last) as usize;
+        self.select_thread(next, true, cx);
+        if let Some(list) = self.list.clone() {
+            let row = IndexPath::new(next);
+            list.update(cx, |list, cx| {
+                list.scroll_to_item(row, gpui_kit::ScrollStrategy::Center, window, cx);
+            });
+        }
+        true
+    }
+
     /// Marks the thread on screen read after the wait the preferences
     /// ask for. A thread left before the wait ends keeps its own marks:
     /// the act runs only while the thread is still the one shown.
@@ -3583,6 +3616,12 @@ impl Render for MailShell {
                         let _ = weak.update(cx, |this, cx| this.open_find(window, cx));
                         true
                     }
+                    (false, "down") => weak
+                        .update(cx, |this, cx| this.move_selection(1, window, cx))
+                        .unwrap_or(false),
+                    (false, "up") => weak
+                        .update(cx, |this, cx| this.move_selection(-1, window, cx))
+                        .unwrap_or(false),
                     (false, "escape") => weak
                         .update(cx, |this, cx| {
                             if this.find.is_some() {
