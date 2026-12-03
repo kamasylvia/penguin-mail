@@ -1486,6 +1486,79 @@ impl MailShell {
         .detach();
     }
 
+    /// Sends the answer to the invitation's organizer and toasts where it
+    /// went, in GTK's words. An invitation that names no event has
+    /// nothing to answer.
+    fn answer_invitation(
+        &mut self,
+        index: usize,
+        answer: mailrs_domain::invitation::Answer,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((account_id, _)) = self.open.clone() else {
+            return;
+        };
+        let Some(body) = self.bodies.get(index).cloned() else {
+            return;
+        };
+        let Some(opened) = body.invitation.clone() else {
+            return;
+        };
+        if opened.invitation.uid.trim().is_empty() {
+            self.toast = Some(gettext(
+                "This invitation names no event, so there is nothing to answer",
+            ));
+            cx.notify();
+            return;
+        }
+        let account = self
+            .accounts
+            .iter()
+            .find(|a| a.id == account_id)
+            .map(|a| a.email.clone())
+            .unwrap_or_default();
+        let me = opened
+            .invitation
+            .me(&[account])
+            .map(|guest| guest.who.clone())
+            .unwrap_or(mailrs_domain::Address {
+                name: None,
+                email: self
+                    .accounts
+                    .iter()
+                    .find(|a| a.id == account_id)
+                    .map(|a| a.email.clone())
+                    .unwrap_or_default(),
+            });
+        let invitation = opened.invitation.clone();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let sent = bridge
+                .answer_invitation(account_id, &invitation, &me, answer)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match sent {
+                    Ok(said) => {
+                        if let Some(body) = this.bodies.get_mut(index) {
+                            if let Some(opened) = body.invitation.as_mut() {
+                                opened.answer = Some(answer);
+                            }
+                        }
+                        this.toast = Some(said);
+                    }
+                    Err(err) => {
+                        this.toast = Some(fill(
+                            &gettext("Could not send your reply: {reason}"),
+                            &[("reason", &err.to_string())],
+                        ));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// Opens the delete question for `target`: one message, erased for
     /// good once the person says so. Nothing reverses this, so the dialog
     /// carries GTK's question and the toast offers no Undo.
@@ -2585,7 +2658,57 @@ impl Render for MailShell {
                     );
                 }
                 reader_pane = reader_pane.child(header);
+                if let Some(opened) = body.invitation.clone() {
+                    // The invitation strip: the event's title and when, the
+                    // three answers in the card's order with the given one
+                    // filled, and what was already said.
+                    let invitation = &opened.invitation;
+                    let mut strip = div()
+                        .v_flex()
+                        .gap_1()
+                        .id(format!("invitation-{index}"))
+                        .child(
+                            UiLabel::new(invitation.summary.clone())
+                                .id(format!("invitation-title-{index}")),
+                        );
+                    if let Some(when) = &invitation.when {
+                        strip = strip.child(
+                            UiLabel::new(crate::format::event_when(
+                                when,
+                                chrono::Local::now(),
+                            ))
+                            .id(format!("invitation-when-{index}")),
+                        );
+                    }
+                    let mut answers = div().h_flex().gap_1().id(format!("invitation-answers-{index}"));
+                    // Yes, Maybe, No: the card's order, not ALL's.
+                    for answer in [
+                        mailrs_domain::invitation::Answer::Yes,
+                        mailrs_domain::invitation::Answer::Maybe,
+                        mailrs_domain::invitation::Answer::No,
+                    ] {
+                        let mut button =
+                            Button::new(format!("invitation-answer-{index}-{answer:?}"))
+                                .label(answer.label());
+                        if opened.answer == Some(answer) {
+                            button = button.primary();
+                        }
+                        button = button.on_click(cx.listener(move |this, _, _, cx| {
+                            this.answer_invitation(index, answer, cx);
+                            cx.notify();
+                        }));
+                        answers = answers.child(button);
+                    }
+                    strip = strip.child(answers);
+                    if let Some(said) = opened.answer {
+                        strip = strip.child(
+                            UiLabel::new(said.said()).id(format!("invitation-said-{index}")),
+                        );
+                    }
+                    reader_pane = reader_pane.child(strip);
+                }
                 if let Some(mark) = body.protection.clone() {
+
                     // The protection card: one line for what happened, one
                     // for how much it is worth, in the engine's own words.
                     let mut lines = div().v_flex().child(
@@ -3005,6 +3128,25 @@ mod tests {
             crate::protection::engine(&inline),
             Some(Engine::Pgp(_))
         ));
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_answers_read_as_the_cards_buttons() {
+        use mailrs_domain::invitation::Answer;
+        assert_eq!(Answer::Yes.label(), "Yes");
+        assert_eq!(Answer::Maybe.label(), "Maybe");
+        assert_eq!(Answer::No.label(), "No");
+        assert_eq!(Answer::Yes.said(), "Going");
+        assert_eq!(Answer::No.said(), "Not going");
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_strip_titles_an_event_by_its_summary() {
+        let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:abc-1\r\nSUMMARY:Sprint planning\r\nDTSTART:20261120T090000Z\r\nDTEND:20261120T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        let invitation = mailrs_domain::invitation::read(ics).expect("an event");
+        assert_eq!(invitation.uid, "abc-1");
+        assert_eq!(invitation.summary, "Sprint planning");
+        assert!(invitation.when.is_some());
     }
 
     #[::core::prelude::v1::test]

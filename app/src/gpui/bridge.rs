@@ -48,6 +48,9 @@ pub struct ReaderBody {
     /// What the engines made of the message, for the card above
     /// it. `None` for a message no engine has anything to say about.
     pub protection: Option<crate::protection::Mark>,
+    /// The invitation the message carries, opened the way the thread run
+    /// opens one. `None` for a message with no `text/calendar` part.
+    pub invitation: Option<mailrs_sync::invitations::Opened>,
 }
 
 impl Bridge {
@@ -405,6 +408,68 @@ impl Bridge {
         Ok(Some(read))
     }
 
+    /// Opens the invitation the message carries, the way the thread run
+    /// does when the reader lands on it: the event, what else the file
+    /// holds, and the answer already sent, if any.
+    pub async fn open_invitation(
+        &self,
+        account_id: AccountId,
+        message_id: &str,
+        ics: &str,
+    ) -> Result<Option<mailrs_sync::invitations::Opened>> {
+        let core = Arc::clone(&self.core);
+        let invitations = core.invitations();
+        let message_id = message_id.to_string();
+        let ics = ics.to_string();
+        core.call_for(account_id, async move {
+            invitations
+                .open(account_id, &message_id, &ics, mailrs_sync::now_millis())
+                .await
+        })
+        .await
+    }
+
+    /// Sends the answer to the invitation's organizer and says where it
+    /// went, in GTK's words.
+    pub async fn answer_invitation(
+        &self,
+        account_id: AccountId,
+        invitation: &mailrs_domain::invitation::Invitation,
+        me: &mailrs_domain::Address,
+        answer: mailrs_domain::invitation::Answer,
+    ) -> Result<String> {
+        let core = Arc::clone(&self.core);
+        let invitations = core.invitations();
+        let (invitation, me) = (invitation.clone(), me.clone());
+        let sent = core
+            .call(async move {
+                invitations
+                    .answer(
+                        account_id,
+                        &invitation,
+                        &me,
+                        answer,
+                        mailrs_domain::invitation::Scope::Occurrence,
+                        None,
+                        mailrs_sync::now_millis(),
+                    )
+                    .await
+            })
+            .await?;
+        use mailrs_domain::translate::{fill, gettext};
+        use mailrs_sync::Told;
+        let said = match answer {
+            mailrs_domain::invitation::Answer::Yes => gettext("Replied Yes"),
+            mailrs_domain::invitation::Answer::No => gettext("Replied No"),
+            mailrs_domain::invitation::Answer::Maybe => gettext("Replied Maybe"),
+        };
+        let pattern = match sent.told {
+            Told::Calendar => gettext("{answer}. The organizer has been told."),
+            _ => gettext("{answer}. Your reply is on its way to the organizer."),
+        };
+        Ok(fill(&pattern, &[("answer", &said)]))
+    }
+
     /// Erases the targets for good. `None` when Gmail wants the delete
     /// permission first, the way the GTK window asks for it then.
     pub async fn erase(&self, targets: &[Target]) -> Result<Option<Outcome>> {
@@ -504,6 +569,7 @@ impl Bridge {
         let core = Arc::clone(&self.core);
         let db = core.db.clone();
         let sync = core.account(account_id);
+        let invitations = core.invitations();
         let thread_id = thread_id.to_string();
         core.call(async move {
             let held = db
@@ -527,6 +593,13 @@ impl Bridge {
             let mut bodies = Vec::with_capacity(held.len());
             for msg in &held {
                 let body = cached.get(&msg.id).and_then(|b| b.clone());
+                let invitation = match body.as_ref().and_then(|b| b.calendar.clone()) {
+                    Some(ics) => invitations
+                        .open(account_id, &msg.id, &ics, mailrs_sync::now_millis())
+                        .await
+                        .unwrap_or(None),
+                    None => None,
+                };
                 let unsubscribe = body.as_ref().and_then(|body| {
                     mailrs_sync::unsubscribe::choose_with_body(
                         body.list_unsubscribe.as_deref(),
@@ -558,6 +631,7 @@ impl Bridge {
                     // The mark arrives separately, once the engine answers;
                     // the card stays down until then.
                     protection: None,
+                    invitation,
                 });
             }
             Ok::<_, anyhow::Error>(bodies)
