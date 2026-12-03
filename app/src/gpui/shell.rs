@@ -1611,6 +1611,27 @@ impl MailShell {
         cx.notify();
     }
 
+    /// Prints the newest message of the open thread, the one the reader
+    /// ends on. The web view opens the desktop's own print panel; the
+    /// GTK reader prints its whole page, which needs a page the GPUI
+    /// reader does not build yet.
+    fn print_open(&mut self, #[allow(unused_variables)] cx: &mut Context<Self>) {
+        #[cfg(target_os = "macos")]
+        {
+            let Some(index) = self.bodies.len().checked_sub(1) else {
+                return;
+            };
+            let Some(view) = self.views.get(&index) else {
+                return;
+            };
+            view.read_with(cx, |view, _| {
+                if let Err(err) = view.raw().print() {
+                    tracing::warn!(error = %err, "could not print the open message");
+                }
+            });
+        }
+    }
+
     /// Scales the open bodies to the reading text size. macOS only: the
     /// Linux reader renders bodies in TextView, which takes no zoom yet.
     fn apply_zoom(&self, #[allow(unused_variables)] cx: &Context<Self>) {
@@ -2937,6 +2958,12 @@ impl Render for MailShell {
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.open_find(window, cx);
             }));
+        let print = Button::new("toolbar-print")
+            .label(gettext("Print…"))
+            .disabled(empty)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.print_open(cx);
+            }));
         // Text Size opens the four levels GTK's zoom shortcuts move
         // through, ticked on the one in force.
         let text_size = self.text_size;
@@ -2974,7 +3001,8 @@ impl Render for MailShell {
                 .child(flag)
                 .child(undo)
                 .child(find_button)
-                .child(text_size_button),
+                .child(text_size_button)
+                .child(print),
         );
         if let Some(find) = &self.find {
             // The find bar: an entry, the count in GTK's words, and the

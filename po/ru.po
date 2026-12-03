@@ -1649,15 +1649,15 @@ msgstr "Отменено: {action}"
 msgid "Find in the conversation"
 msgstr "Найти в цепочке"
 
-#: app/src/gpui/shell.rs:1682 app/src/gpui/shell.rs:3432
+#: app/src/gpui/shell.rs:1703 app/src/gpui/shell.rs:3460
 msgid "this list"
 msgstr "этот список"
 
-#: app/src/gpui/shell.rs:1714 app/src/gpui/shell.rs:1735
+#: app/src/gpui/shell.rs:1735 app/src/gpui/shell.rs:1756
 msgid "Unsubscribed from {sender}"
 msgstr "Вы отписались от {sender}"
 
-#: app/src/gpui/shell.rs:1742
+#: app/src/gpui/shell.rs:1763
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1665,72 +1665,72 @@ msgstr ""
 "Запрос на отписку от {sender} ожидает в «Исходящих». Он будет отправлен при "
 "первой возможности."
 
-#: app/src/gpui/shell.rs:1750 app/src/gpui/shell.rs:1767
+#: app/src/gpui/shell.rs:1771 app/src/gpui/shell.rs:1788
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Не удалось отписаться от {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:1764
+#: app/src/gpui/shell.rs:1785
 msgid "The page needs you to finish it"
 msgstr "Нужно завершить действие на странице"
 
-#: app/src/gpui/shell.rs:1798
+#: app/src/gpui/shell.rs:1819
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "В приглашении не указано событие, поэтому отвечать не на что"
 
-#: app/src/gpui/shell.rs:1840
+#: app/src/gpui/shell.rs:1861
 msgid "Could not send your reply: {reason}"
 msgstr "Не удалось отправить ваш ответ: {reason}"
 
-#: app/src/gpui/shell.rs:1884
+#: app/src/gpui/shell.rs:1905
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1952
+#: app/src/gpui/shell.rs:1973
 msgid "Copied {address}"
 msgstr "{address} скопирован"
 
-#: app/src/gpui/shell.rs:1961
+#: app/src/gpui/shell.rs:1982
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address} скопирован"
 
-#: app/src/gpui/shell.rs:2231
+#: app/src/gpui/shell.rs:2252
 msgid "Delete This Conversation Forever?"
 msgstr "Удалить эту цепочку навсегда?"
 
-#: app/src/gpui/shell.rs:2233
+#: app/src/gpui/shell.rs:2254
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Удалить {count} цепочку навсегда?"
 msgstr[1] "Удалить {count} цепочки навсегда?"
 msgstr[2] "Удалить {count} цепочек навсегда?"
 
-#: app/src/gpui/shell.rs:2238
+#: app/src/gpui/shell.rs:2259
 msgid "Delete This Message Forever?"
 msgstr "Удалить это сообщение навсегда?"
 
-#: app/src/gpui/shell.rs:2240
+#: app/src/gpui/shell.rs:2261
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Удалить {count} сообщение навсегда?"
 msgstr[1] "Удалить {count} сообщения навсегда?"
 msgstr[2] "Удалить {count} сообщений навсегда?"
 
-#: app/src/gpui/shell.rs:2263
+#: app/src/gpui/shell.rs:2284
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 "{provider} удалит его со всех устройств без возможности восстановления."
 
-#: app/src/gpui/shell.rs:2267
+#: app/src/gpui/shell.rs:2288
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} удалит их со всех устройств без возможности восстановления."
 
-#: app/src/gpui/shell.rs:2270
+#: app/src/gpui/shell.rs:2291
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "Сервер удалит его со всех устройств без возможности восстановления."
 
-#: app/src/gpui/shell.rs:2272
+#: app/src/gpui/shell.rs:2293
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1738,7 +1738,7 @@ msgstr ""
 "Сервер каждой учётной записи удалит их со всех устройств без возможности "
 "восстановления."
 
-#: app/src/gpui/shell.rs:2280
+#: app/src/gpui/shell.rs:2301
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1755,232 +1755,236 @@ msgstr[2] ""
 "Почта в {accounts} останется в корзине, так как их серверы не умеют удалять "
 "почту навсегда."
 
-#: app/src/gpui/shell.rs:2291
+#: app/src/gpui/shell.rs:2312
 msgid "Delete Forever"
 msgstr "Удалить навсегда"
 
-#: app/src/gpui/shell.rs:2331
+#: app/src/gpui/shell.rs:2352
 msgid "from"
 msgstr "от"
 
-#: app/src/gpui/shell.rs:2332
+#: app/src/gpui/shell.rs:2353
 msgid "to"
 msgstr "кому"
 
-#: app/src/gpui/shell.rs:2346
+#: app/src/gpui/shell.rs:2367
 msgid "delivered-to"
 msgstr "адрес доставки"
 
-#: app/src/gpui/shell.rs:2347
+#: app/src/gpui/shell.rs:2368
 msgid "cc"
 msgstr "копия"
 
-#: app/src/gpui/shell.rs:2348
+#: app/src/gpui/shell.rs:2369
 msgid "date"
 msgstr "дата"
 
-#: app/src/gpui/shell.rs:2349
+#: app/src/gpui/shell.rs:2370
 msgid "subject"
 msgstr "тема"
 
-#: app/src/gpui/shell.rs:2351
+#: app/src/gpui/shell.rs:2372
 msgid "mailed-by"
 msgstr "отправлено через"
 
-#: app/src/gpui/shell.rs:2354
+#: app/src/gpui/shell.rs:2375
 msgid "signed-by"
 msgstr "подписано"
 
-#: app/src/gpui/shell.rs:2358
+#: app/src/gpui/shell.rs:2379
 msgid "security"
 msgstr "безопасность"
 
-#: app/src/gpui/shell.rs:2360
+#: app/src/gpui/shell.rs:2381
 msgid "Standard encryption (TLS)"
 msgstr "Стандартное шифрование (TLS)"
 
-#: app/src/gpui/shell.rs:2361
+#: app/src/gpui/shell.rs:2382
 msgid "Not encrypted in transit"
 msgstr "Не зашифровано при передаче"
 
-#: app/src/gpui/shell.rs:2385
+#: app/src/gpui/shell.rs:2406
 msgid "The displayed address points to a different site."
 msgstr "Показанный адрес ведёт на другой сайт."
 
-#: app/src/gpui/shell.rs:2388
+#: app/src/gpui/shell.rs:2409
 msgid "This address contains a username that can disguise the destination."
 msgstr ""
 "Этот адрес содержит имя пользователя, которое может скрывать настоящий адрес "
 "назначения."
 
-#: app/src/gpui/shell.rs:2391
+#: app/src/gpui/shell.rs:2412
 msgid "This link contains hidden or direction-changing characters."
 msgstr ""
 "Эта ссылка содержит скрытые символы или символы смены направления текста."
 
-#: app/src/gpui/shell.rs:2427
+#: app/src/gpui/shell.rs:2448
 msgid "Checked"
 msgstr "Проверено"
 
-#: app/src/gpui/shell.rs:2428
+#: app/src/gpui/shell.rs:2449
 msgid "Warning"
 msgstr "Предупреждение"
 
-#: app/src/gpui/shell.rs:2429
+#: app/src/gpui/shell.rs:2450
 msgid "Not checked"
 msgstr "Не проверено"
 
-#: app/src/gpui/shell.rs:2617
+#: app/src/gpui/shell.rs:2638
 msgid "Mailboxes"
 msgstr "Почта"
 
-#: app/src/gpui/shell.rs:2660
+#: app/src/gpui/shell.rs:2681
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Сообщение"
 
-#: app/src/gpui/shell.rs:2704
+#: app/src/gpui/shell.rs:2725
 msgid "Unread Only"
 msgstr "Только непрочитанные"
 
-#: app/src/gpui/shell.rs:2711
+#: app/src/gpui/shell.rs:2732
 msgid "Flagged Only"
 msgstr "Только с флажком"
 
-#: app/src/gpui/shell.rs:2718
+#: app/src/gpui/shell.rs:2739
 msgid "With Attachments"
 msgstr "С вложениями"
 
-#: app/src/gpui/shell.rs:2771
+#: app/src/gpui/shell.rs:2792
 msgid "Show more"
 msgstr "Показать полностью"
 
-#: app/src/gpui/shell.rs:2788
+#: app/src/gpui/shell.rs:2809
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Чтение"
 
-#: app/src/gpui/shell.rs:2792
+#: app/src/gpui/shell.rs:2813
 msgid "Archive"
 msgstr "Архивировать"
 
-#: app/src/gpui/shell.rs:2799
+#: app/src/gpui/shell.rs:2820
 msgid "Move to Trash"
 msgstr "Переместить в корзину"
 
-#: app/src/gpui/shell.rs:2809
+#: app/src/gpui/shell.rs:2830
 msgid "Not Junk"
 msgstr "Не спам"
 
-#: app/src/gpui/shell.rs:2810
+#: app/src/gpui/shell.rs:2831
 msgid "Junk"
 msgstr "Спам"
 
-#: app/src/gpui/shell.rs:2828
+#: app/src/gpui/shell.rs:2849
 msgid "Mark as Read"
 msgstr "Отметить как прочитанное"
 
-#: app/src/gpui/shell.rs:2830
+#: app/src/gpui/shell.rs:2851
 msgid "Mark as Unread"
 msgstr "Отметить как непрочитанное"
 
-#: app/src/gpui/shell.rs:2846
+#: app/src/gpui/shell.rs:2867
 msgid "Unflag"
 msgstr "Снять флажок"
 
-#: app/src/gpui/shell.rs:2848
+#: app/src/gpui/shell.rs:2869
 msgid "Flag"
 msgstr "Пометить флажком"
 
-#: app/src/gpui/shell.rs:2929
+#: app/src/gpui/shell.rs:2950
 msgid "Undo"
 msgstr "Отменить"
 
-#: app/src/gpui/shell.rs:2935
+#: app/src/gpui/shell.rs:2956
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2944
+#: app/src/gpui/shell.rs:2962
+msgid "Print…"
+msgstr "Печать…"
+
+#: app/src/gpui/shell.rs:2971
 msgid "Text Size"
 msgstr "Размер текста"
 
-#: app/src/gpui/shell.rs:2983
+#: app/src/gpui/shell.rs:3011
 msgid "Previous Match"
 msgstr "Предыдущее совпадение"
 
-#: app/src/gpui/shell.rs:2988
+#: app/src/gpui/shell.rs:3016
 msgid "Next Match"
 msgstr "Следующее совпадение"
 
-#: app/src/gpui/shell.rs:2993
+#: app/src/gpui/shell.rs:3021
 msgid "Close"
 msgstr "Закрыть"
 
-#: app/src/gpui/shell.rs:3023
+#: app/src/gpui/shell.rs:3051
 msgid "This message is from a mailing list"
 msgstr "Это сообщение из списка рассылки"
 
-#: app/src/gpui/shell.rs:3028 app/src/gpui/shell.rs:3473
+#: app/src/gpui/shell.rs:3056 app/src/gpui/shell.rs:3501
 msgid "Unsubscribe"
 msgstr "Отписаться"
 
-#: app/src/gpui/shell.rs:3030
+#: app/src/gpui/shell.rs:3058
 msgid "Unsubscribe…"
 msgstr "Отписаться…"
 
-#: app/src/gpui/shell.rs:3047
+#: app/src/gpui/shell.rs:3075
 msgid "No Preview"
 msgstr "Без предпросмотра"
 
-#: app/src/gpui/shell.rs:3048
+#: app/src/gpui/shell.rs:3076
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Цепочка не выбрана"
 
-#: app/src/gpui/shell.rs:3052
+#: app/src/gpui/shell.rs:3080
 msgid "From"
 msgstr "От"
 
-#: app/src/gpui/shell.rs:3053
+#: app/src/gpui/shell.rs:3081
 msgid "Subject"
 msgstr "Тема"
 
-#: app/src/gpui/shell.rs:3082
+#: app/src/gpui/shell.rs:3110
 msgid "More Actions"
 msgstr "Другие действия"
 
-#: app/src/gpui/shell.rs:3127
+#: app/src/gpui/shell.rs:3155
 msgid "Clear Flag"
 msgstr "Снять флажок"
 
-#: app/src/gpui/shell.rs:3221
+#: app/src/gpui/shell.rs:3249
 msgid "Details"
 msgstr "Подробности"
 
-#: app/src/gpui/shell.rs:3386
+#: app/src/gpui/shell.rs:3414
 msgid "Name, or Parent/Name to nest it"
 msgstr "Название или Родитель/Название для вложенной папки"
 
-#: app/src/gpui/shell.rs:3409
+#: app/src/gpui/shell.rs:3437
 msgid "Create"
 msgstr "Создать"
 
-#: app/src/gpui/shell.rs:3435
+#: app/src/gpui/shell.rs:3463
 msgid "ask the sender to take you off the list"
 msgstr "попросить отправителя исключить вас из рассылки"
 
-#: app/src/gpui/shell.rs:3444
+#: app/src/gpui/shell.rs:3472
 msgid "send this request from {address}"
 msgstr "отправить этот запрос с адреса {address}"
 
-#: app/src/gpui/shell.rs:3466
+#: app/src/gpui/shell.rs:3494
 msgid "Unsubscribe from {sender}?"
 msgstr "Отписаться от {sender}?"
 
-#: app/src/gpui/shell.rs:3512
+#: app/src/gpui/shell.rs:3540
 msgid "Open"
 msgstr "Открыть"
 
@@ -6880,11 +6884,6 @@ msgstr "Ответить всем"
 #: app/src/ui/window/shortcuts.rs:488
 msgid "Forward"
 msgstr "Переслать"
-
-#: app/src/ui/conversation.rs:262 app/src/ui/conversation.rs:510
-#: app/src/ui/conversation.rs:606 app/src/ui/toolbar/customize.rs:27
-msgid "Print…"
-msgstr "Печать…"
 
 #: app/src/ui/conversation.rs:264 app/src/ui/conversation.rs:608
 #: app/src/ui/window/message_menu.rs:157
