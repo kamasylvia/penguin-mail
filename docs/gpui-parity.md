@@ -28,7 +28,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 | Mark as read | `app/src/open_thread/run.rs`, `app/src/ui/window/thread.rs` | spike | Opening a thread marks it read after the wait the preferences ask for, through the same actions the GTK window runs, and a thread left before the wait keeps its marks. Badge counts follow the sidebar's own build. |
 | Find in message | `app/src/ui/find.rs` | spike | The bar counts over From, Subject and plain text in GTK's words, with Previous and Next wrapping at the ends. macOS marks the matches in each web view through a script and scrolls the current one into view; other platforms count without a highlight until the Linux reader lands. |
 | Window chrome | `app/src/ui/window.rs`, `app/src/ui/narrow_header.rs`, `app/src/ui/window/column_width.rs`, `app/src/ui/window/categories.rs`, `app/src/ui/window/storage.rs` | missing | Narrow layout, dividers, category switcher, storage line. |
-| Undo and toasts | `app/src/ui/window/in_flight.rs`, `app/src/ui/window/aftermath.rs`, `app/src/ui/copied.rs`, `app/src/ui/window/undo_send.rs` | spike | An Undo button reverses the last recorded action with GTK's toast words. In-flight rows, aftermath pruning, joined toasts, and the Undo Send pill follow. |
+| Undo and toasts | `app/src/ui/window/in_flight.rs`, `app/src/ui/window/aftermath.rs`, `app/src/ui/copied.rs`, `app/src/ui/window/undo_send.rs` | spike | An Undo button reverses the last recorded action with GTK's toast words. In-flight rows, aftermath pruning, joined toasts, and the Undo Send pill follow. A toast clears itself after a few seconds, and a newer one keeps its own time. |
 
 ## Composer
 

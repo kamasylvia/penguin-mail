@@ -138,6 +138,11 @@ pub struct MailShell {
     /// The last action's toast line, in GTK's words, or nothing when the
     /// change speaks for itself.
     toast: Option<String>,
+    /// The toast the last frame drew, so a new one starts its own count.
+    seen_toast: Option<String>,
+    /// Counts toast changes, so an older toast's timer leaves a newer
+    /// line alone.
+    toast_serial: u64,
     /// The erase the delete question is asking about: one message and the
     /// target erasing it, or nothing when no question is open.
     pending_erase: Option<mailrs_domain::Target>,
@@ -552,6 +557,8 @@ impl MailShell {
             links: links.clone(),
             pending_link: None,
             toast: None,
+            seen_toast: None,
+            toast_serial: 0,
             pending_erase: None,
             pending_unsubscribe: None,
             label_rows: Vec::new(),
@@ -2695,6 +2702,28 @@ impl Render for MailShell {
         #[cfg(target_os = "macos")]
         if find_built && self.find.is_some() {
             self.find_rehighlight(cx);
+        }
+        // A toast is a note, not a label: it goes away after a few
+        // seconds, and a newer one keeps its own time.
+        if self.toast != self.seen_toast {
+            self.seen_toast = self.toast.clone();
+            if self.toast.is_some() {
+                let serial = self.toast_serial + 1;
+                self.toast_serial = serial;
+                cx.spawn(async move |this, cx| {
+                    cx.background_executor()
+                        .timer(Duration::from_secs(4))
+                        .await;
+                    let _ = this.update(cx, |this, cx| {
+                        if this.toast_serial == serial && this.toast.is_some() {
+                            this.toast = None;
+                            this.seen_toast = None;
+                            cx.notify();
+                        }
+                    });
+                })
+                .detach();
+            }
         }
         use gpui_kit::component::scroll::ScrollableElement as _;
         let mut mailbox_pane = div()
