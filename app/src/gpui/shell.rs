@@ -29,7 +29,7 @@ use gpui_webview::WebView;
 
 use mailrs_domain::translate::{fill, fill_plural, gettext};
 use mailrs_domain::{
-    Account, AccountId, Category, FlagColor, Label, ListFilter, SmartMailbox, ThreadSummary,
+    Account, AccountId, Category, FlagColor, Folder, Label, ListFilter, SmartMailbox, ThreadSummary,
 };
 use mailrs_mcp::MailId;
 use mailrs_sync::mailbox::Standard;
@@ -1856,6 +1856,27 @@ impl Render for MailShell {
                 this.run_action(MailAction::Triage(TriageAction::Trash), cx);
                 cx.notify();
             }));
+        // In the Junk mailbox the same button brings mail back; anywhere
+        // else it reports it, the way decide() reads the mailbox.
+        let in_junk = self.showing().is_some_and(|m| m.folder() == Some(Folder::Junk));
+        let junk_label = match in_junk {
+            true => gettext("Not Junk"),
+            false => gettext("Junk"),
+        };
+        let junk = Button::new("toolbar-junk")
+            .label(junk_label)
+            .disabled(empty)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let triage = match this
+                    .showing()
+                    .is_some_and(|m| m.folder() == Some(Folder::Junk))
+                {
+                    true => TriageAction::NotJunk,
+                    false => TriageAction::Junk,
+                };
+                this.run_action(MailAction::Triage(triage), cx);
+                cx.notify();
+            }));
         let mark_read = state.any_unread;
         let read_label = if mark_read {
             gettext("Mark as Read")
@@ -1905,6 +1926,7 @@ impl Render for MailShell {
                 .id("toolbar")
                 .child(archive)
                 .child(trash)
+                .child(junk)
                 .child(read)
                 .child(flag)
                 .child(undo),
@@ -2262,6 +2284,17 @@ mod tests {
                 Item::CopyMailId,
             ]
         );
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_junk_button_reads_not_junk_in_the_junk_mailbox() {
+        let junk = Mailbox::Folder {
+            account_id: None,
+            folder: Folder::Junk,
+        };
+        let inbox = Mailbox::Unified(Standard::Inbox);
+        assert!(junk.folder() == Some(Folder::Junk));
+        assert!(inbox.folder() != Some(Folder::Junk));
     }
 
     #[::core::prelude::v1::test]

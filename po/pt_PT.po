@@ -1711,47 +1711,55 @@ msgstr "Arquivar"
 msgid "Move to Trash"
 msgstr "Mover para o lixo"
 
-#: app/src/gpui/shell.rs:1861
+#: app/src/gpui/shell.rs:1863
+msgid "Not Junk"
+msgstr "Não é spam"
+
+#: app/src/gpui/shell.rs:1864
+msgid "Junk"
+msgstr "Spam"
+
+#: app/src/gpui/shell.rs:1882
 msgid "Mark as Read"
 msgstr "Marcar como lida"
 
-#: app/src/gpui/shell.rs:1863
+#: app/src/gpui/shell.rs:1884
 msgid "Mark as Unread"
 msgstr "Marcar como não lida"
 
-#: app/src/gpui/shell.rs:1879
+#: app/src/gpui/shell.rs:1900
 msgid "Unflag"
 msgstr "Desmarcar"
 
-#: app/src/gpui/shell.rs:1881
+#: app/src/gpui/shell.rs:1902
 msgid "Flag"
 msgstr "Marcar"
 
-#: app/src/gpui/shell.rs:1896
+#: app/src/gpui/shell.rs:1917
 msgid "Undo"
 msgstr "Anular"
 
-#: app/src/gpui/shell.rs:1921
+#: app/src/gpui/shell.rs:1943
 msgid "No Preview"
 msgstr "Sem pré-visualização"
 
-#: app/src/gpui/shell.rs:1922
+#: app/src/gpui/shell.rs:1944
 msgid "No thread selected"
 msgstr "Nenhuma conversa selecionada"
 
-#: app/src/gpui/shell.rs:1926
+#: app/src/gpui/shell.rs:1948
 msgid "From"
 msgstr "De"
 
-#: app/src/gpui/shell.rs:1927
+#: app/src/gpui/shell.rs:1949
 msgid "Subject"
 msgstr "Assunto"
 
-#: app/src/gpui/shell.rs:1951
+#: app/src/gpui/shell.rs:1973
 msgid "More Actions"
 msgstr "Mais ações"
 
-#: app/src/gpui/shell.rs:1996
+#: app/src/gpui/shell.rs:2018
 msgid "Clear Flag"
 msgstr "Retirar a marca"
 
@@ -6729,12 +6737,6 @@ msgstr "Esta mensagem vem de uma lista de distribuição"
 msgid "Mute"
 msgstr "Silenciar"
 
-#: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:582
-#: app/src/ui/conversation.rs:1061 app/src/ui/smart_editor.rs:120
-#: app/src/ui/toolbar/customize.rs:22 app/src/ui/window/shortcuts.rs:415
-msgid "Junk"
-msgstr "Spam"
-
 #: app/src/ui/conversation.rs:473
 msgid "Several Conversations Selected"
 msgstr "Várias conversas selecionadas"
@@ -6846,10 +6848,6 @@ msgstr "Eliminar definitivamente (Delete)"
 #: app/src/ui/conversation.rs:1047
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "Não é spam (Ctrl+Shift+J)"
-
-#: app/src/ui/conversation.rs:1060
-msgid "Not Junk"
-msgstr "Não é spam"
 
 #: app/src/ui/conversation.rs:1133
 msgid "{count} Conversation Selected"

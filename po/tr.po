@@ -1696,49 +1696,57 @@ msgstr "Arşivle"
 msgid "Move to Trash"
 msgstr "Çöp Kutusu'na Taşı"
 
-#: app/src/gpui/shell.rs:1861
+#: app/src/gpui/shell.rs:1863
+msgid "Not Junk"
+msgstr "Gereksiz Değil"
+
+#: app/src/gpui/shell.rs:1864
+msgid "Junk"
+msgstr "Gereksiz"
+
+#: app/src/gpui/shell.rs:1882
 msgid "Mark as Read"
 msgstr "Okundu İşaretle"
 
-#: app/src/gpui/shell.rs:1863
+#: app/src/gpui/shell.rs:1884
 msgid "Mark as Unread"
 msgstr "Okunmadı İşaretle"
 
-#: app/src/gpui/shell.rs:1879
+#: app/src/gpui/shell.rs:1900
 msgid "Unflag"
 msgstr "Bayrağı Kaldır"
 
-#: app/src/gpui/shell.rs:1881
+#: app/src/gpui/shell.rs:1902
 msgid "Flag"
 msgstr "Bayrak Ekle"
 
-#: app/src/gpui/shell.rs:1896
+#: app/src/gpui/shell.rs:1917
 msgid "Undo"
 msgstr "Geri Al"
 
-#: app/src/gpui/shell.rs:1921
+#: app/src/gpui/shell.rs:1943
 msgid "No Preview"
 msgstr "Önizleme Yok"
 
-#: app/src/gpui/shell.rs:1922
+#: app/src/gpui/shell.rs:1944
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Yazışma Seçilmedi"
 
-#: app/src/gpui/shell.rs:1926
+#: app/src/gpui/shell.rs:1948
 msgid "From"
 msgstr "Gönderen"
 
-#: app/src/gpui/shell.rs:1927
+#: app/src/gpui/shell.rs:1949
 msgid "Subject"
 msgstr "Konu"
 
-#: app/src/gpui/shell.rs:1951
+#: app/src/gpui/shell.rs:1973
 msgid "More Actions"
 msgstr "Diğer İşlemler"
 
-#: app/src/gpui/shell.rs:1996
+#: app/src/gpui/shell.rs:2018
 msgid "Clear Flag"
 msgstr "Bayrağı Temizle"
 
@@ -6679,12 +6687,6 @@ msgstr "Bu ileti bir posta listesinden geliyor"
 msgid "Mute"
 msgstr "Sessize Al"
 
-#: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:582
-#: app/src/ui/conversation.rs:1061 app/src/ui/smart_editor.rs:120
-#: app/src/ui/toolbar/customize.rs:22 app/src/ui/window/shortcuts.rs:415
-msgid "Junk"
-msgstr "Gereksiz"
-
 #: app/src/ui/conversation.rs:473
 msgid "Several Conversations Selected"
 msgstr "Birden Fazla Yazışma Seçildi"
@@ -6796,10 +6798,6 @@ msgstr "Kalıcı Olarak Sil (Delete)"
 #: app/src/ui/conversation.rs:1047
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "Gereksiz Değil (Ctrl+Shift+J)"
-
-#: app/src/ui/conversation.rs:1060
-msgid "Not Junk"
-msgstr "Gereksiz Değil"
 
 #: app/src/ui/conversation.rs:1133
 msgid "{count} Conversation Selected"

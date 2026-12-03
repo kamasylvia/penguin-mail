@@ -1714,49 +1714,57 @@ msgstr "Archivia"
 msgid "Move to Trash"
 msgstr "Sposta nel Cestino"
 
-#: app/src/gpui/shell.rs:1861
+#: app/src/gpui/shell.rs:1863
+msgid "Not Junk"
+msgstr "Non indesiderata"
+
+#: app/src/gpui/shell.rs:1864
+msgid "Junk"
+msgstr "Posta indesiderata"
+
+#: app/src/gpui/shell.rs:1882
 msgid "Mark as Read"
 msgstr "Segna come letto"
 
-#: app/src/gpui/shell.rs:1863
+#: app/src/gpui/shell.rs:1884
 msgid "Mark as Unread"
 msgstr "Segna come da leggere"
 
-#: app/src/gpui/shell.rs:1879
+#: app/src/gpui/shell.rs:1900
 msgid "Unflag"
 msgstr "Rimuovi contrassegno"
 
-#: app/src/gpui/shell.rs:1881
+#: app/src/gpui/shell.rs:1902
 msgid "Flag"
 msgstr "Contrassegna"
 
-#: app/src/gpui/shell.rs:1896
+#: app/src/gpui/shell.rs:1917
 msgid "Undo"
 msgstr "Annulla"
 
-#: app/src/gpui/shell.rs:1921
+#: app/src/gpui/shell.rs:1943
 msgid "No Preview"
 msgstr "Nessuna anteprima"
 
-#: app/src/gpui/shell.rs:1922
+#: app/src/gpui/shell.rs:1944
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Nessuna conversazione selezionata"
 
-#: app/src/gpui/shell.rs:1926
+#: app/src/gpui/shell.rs:1948
 msgid "From"
 msgstr "Da"
 
-#: app/src/gpui/shell.rs:1927
+#: app/src/gpui/shell.rs:1949
 msgid "Subject"
 msgstr "Oggetto"
 
-#: app/src/gpui/shell.rs:1951
+#: app/src/gpui/shell.rs:1973
 msgid "More Actions"
 msgstr "Altre azioni"
 
-#: app/src/gpui/shell.rs:1996
+#: app/src/gpui/shell.rs:2018
 msgid "Clear Flag"
 msgstr "Rimuovi contrassegno"
 
@@ -6758,12 +6766,6 @@ msgstr "Questo messaggio proviene da una mailing list"
 msgid "Mute"
 msgstr "Silenzia"
 
-#: app/src/ui/conversation.rs:445 app/src/ui/conversation.rs:582
-#: app/src/ui/conversation.rs:1061 app/src/ui/smart_editor.rs:120
-#: app/src/ui/toolbar/customize.rs:22 app/src/ui/window/shortcuts.rs:415
-msgid "Junk"
-msgstr "Posta indesiderata"
-
 #: app/src/ui/conversation.rs:473
 msgid "Several Conversations Selected"
 msgstr "Più conversazioni selezionate"
@@ -6875,10 +6877,6 @@ msgstr "Elimina definitivamente (Delete)"
 #: app/src/ui/conversation.rs:1047
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "Non indesiderata (Ctrl+Shift+J)"
-
-#: app/src/ui/conversation.rs:1060
-msgid "Not Junk"
-msgstr "Non indesiderata"
 
 #: app/src/ui/conversation.rs:1133
 msgid "{count} Conversation Selected"
