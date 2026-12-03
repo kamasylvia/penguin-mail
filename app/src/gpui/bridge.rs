@@ -146,6 +146,44 @@ impl Bridge {
         .await
     }
 
+    /// The server mailboxes the messages sit in, by message id: what the
+    /// Labels picker ticks. A thread's messages come as one set.
+    pub async fn memberships(
+        &self,
+        account_id: AccountId,
+        ids: &[String],
+    ) -> Result<std::collections::HashMap<String, Vec<String>>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        let ids = ids.to_vec();
+        core.call(async move {
+            let held = db
+                .read(move |c| messages::memberships_of(c, account_id, &ids))
+                .await?;
+            Ok::<_, anyhow::Error>(
+                held.into_iter()
+                    .map(|(id, m)| (id, m.mailboxes.into_iter().collect()))
+                    .collect(),
+            )
+        })
+        .await
+    }
+
+    /// Creates a label called `name` in `account_id`, or a folder on an
+    /// account that files in folders, the way New Label does.
+    pub async fn create_label(&self, account_id: AccountId, name: &str) -> Result<Label> {
+        let core = Arc::clone(&self.core);
+        let sync = core.account(account_id);
+        let name = name.to_string();
+        core.call(async move {
+            let Some(sync) = sync else {
+                anyhow::bail!("that account is not connected")
+            };
+            Ok::<_, anyhow::Error>(sync.create_label(&name).await?)
+        })
+        .await
+    }
+
     /// Erases the targets for good. `None` when Gmail wants the delete
     /// permission first, the way the GTK window asks for it then.
     pub async fn erase(&self, targets: &[Target]) -> Result<Option<Outcome>> {

@@ -1588,92 +1588,92 @@ msgstr "Ouvrir les Comptes en ligne"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:292 app/src/gpui/shell.rs:294
+#: app/src/gpui/shell.rs:304 app/src/gpui/shell.rs:306
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:337
+#: app/src/gpui/shell.rs:349
 msgid "Outbox"
 msgstr "Boîte d’envoi"
 
-#: app/src/gpui/shell.rs:342
+#: app/src/gpui/shell.rs:354
 msgid "Send Later"
 msgstr "Envoyer plus tard"
 
-#: app/src/gpui/shell.rs:347
+#: app/src/gpui/shell.rs:359
 msgid "Remind Me"
 msgstr "Me le rappeler"
 
-#: app/src/gpui/shell.rs:352
+#: app/src/gpui/shell.rs:364
 msgid "Follow Up"
 msgstr "Relances"
 
-#: app/src/gpui/shell.rs:508
+#: app/src/gpui/shell.rs:524
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Rechercher dans le courrier, p. ex. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:571
+#: app/src/gpui/shell.rs:587
 msgid "Checking for mail"
 msgstr "Relève du courrier"
 
-#: app/src/gpui/shell.rs:1099
+#: app/src/gpui/shell.rs:1118
 msgid "Nothing to undo"
 msgstr "Rien à annuler"
 
-#: app/src/gpui/shell.rs:1108
+#: app/src/gpui/shell.rs:1127
 msgid "{action} undone"
 msgstr "{action} annulé"
 
-#: app/src/gpui/shell.rs:1151
+#: app/src/gpui/shell.rs:1307
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1219
+#: app/src/gpui/shell.rs:1375
 msgid "Copied {address}"
 msgstr "{address} copiée"
 
-#: app/src/gpui/shell.rs:1228
+#: app/src/gpui/shell.rs:1384
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address} copiée"
 
-#: app/src/gpui/shell.rs:1451
+#: app/src/gpui/shell.rs:1607
 msgid "Delete This Conversation Forever?"
 msgstr "Supprimer définitivement cette conversation ?"
 
-#: app/src/gpui/shell.rs:1453
+#: app/src/gpui/shell.rs:1609
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Supprimer définitivement {count} conversation ?"
 msgstr[1] "Supprimer définitivement {count} conversations ?"
 
-#: app/src/gpui/shell.rs:1458
+#: app/src/gpui/shell.rs:1614
 msgid "Delete This Message Forever?"
 msgstr "Supprimer définitivement ce message ?"
 
-#: app/src/gpui/shell.rs:1460
+#: app/src/gpui/shell.rs:1616
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Supprimer définitivement {count} message ?"
 msgstr[1] "Supprimer définitivement {count} messages ?"
 
-#: app/src/gpui/shell.rs:1483
+#: app/src/gpui/shell.rs:1639
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 "{provider} le supprime de tous les appareils et ne pourra pas le récupérer."
 
-#: app/src/gpui/shell.rs:1487
+#: app/src/gpui/shell.rs:1643
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr ""
 "{provider} les supprime de tous les appareils et ne pourra pas les récupérer."
 
-#: app/src/gpui/shell.rs:1490
+#: app/src/gpui/shell.rs:1646
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr ""
 "Le serveur le supprime de tous les appareils et ne pourra pas le récupérer."
 
-#: app/src/gpui/shell.rs:1492
+#: app/src/gpui/shell.rs:1648
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1681,7 +1681,7 @@ msgstr ""
 "Le serveur de chaque compte les supprime de tous les appareils et ne pourra "
 "pas les récupérer."
 
-#: app/src/gpui/shell.rs:1500
+#: app/src/gpui/shell.rs:1656
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1695,103 +1695,111 @@ msgstr[1] ""
 "Le courrier de {accounts} reste dans la corbeille, car leurs serveurs ne "
 "peuvent pas supprimer définitivement le courrier."
 
-#: app/src/gpui/shell.rs:1511
+#: app/src/gpui/shell.rs:1667
 msgid "Delete Forever"
 msgstr "Supprimer définitivement"
 
-#: app/src/gpui/shell.rs:1674
+#: app/src/gpui/shell.rs:1836
 msgid "Mailboxes"
 msgstr "Boîtes aux lettres"
 
-#: app/src/gpui/shell.rs:1717
+#: app/src/gpui/shell.rs:1879
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Message"
 
-#: app/src/gpui/shell.rs:1761
+#: app/src/gpui/shell.rs:1923
 msgid "Unread Only"
 msgstr "Non lus uniquement"
 
-#: app/src/gpui/shell.rs:1768
+#: app/src/gpui/shell.rs:1930
 msgid "Flagged Only"
 msgstr "Avec drapeau uniquement"
 
-#: app/src/gpui/shell.rs:1775
+#: app/src/gpui/shell.rs:1937
 msgid "With Attachments"
 msgstr "Avec pièces jointes"
 
-#: app/src/gpui/shell.rs:1828
+#: app/src/gpui/shell.rs:1990
 msgid "Show more"
 msgstr "Afficher plus"
 
-#: app/src/gpui/shell.rs:1842
+#: app/src/gpui/shell.rs:2004
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lecture"
 
-#: app/src/gpui/shell.rs:1846
+#: app/src/gpui/shell.rs:2008
 msgid "Archive"
 msgstr "Archiver"
 
-#: app/src/gpui/shell.rs:1853
+#: app/src/gpui/shell.rs:2015
 msgid "Move to Trash"
 msgstr "Mettre à la corbeille"
 
-#: app/src/gpui/shell.rs:1863
+#: app/src/gpui/shell.rs:2025
 msgid "Not Junk"
 msgstr "Non indésirable"
 
-#: app/src/gpui/shell.rs:1864
+#: app/src/gpui/shell.rs:2026
 msgid "Junk"
 msgstr "Indésirable"
 
-#: app/src/gpui/shell.rs:1882
+#: app/src/gpui/shell.rs:2044
 msgid "Mark as Read"
 msgstr "Marquer comme lu"
 
-#: app/src/gpui/shell.rs:1884
+#: app/src/gpui/shell.rs:2046
 msgid "Mark as Unread"
 msgstr "Marquer comme non lu"
 
-#: app/src/gpui/shell.rs:1900
+#: app/src/gpui/shell.rs:2062
 msgid "Unflag"
 msgstr "Retirer le drapeau"
 
-#: app/src/gpui/shell.rs:1902
+#: app/src/gpui/shell.rs:2064
 msgid "Flag"
 msgstr "Drapeau"
 
-#: app/src/gpui/shell.rs:1917
+#: app/src/gpui/shell.rs:2145
 msgid "Undo"
 msgstr "Annuler"
 
-#: app/src/gpui/shell.rs:1943
+#: app/src/gpui/shell.rs:2173
 msgid "No Preview"
 msgstr "Pas d’aperçu"
 
-#: app/src/gpui/shell.rs:1944
+#: app/src/gpui/shell.rs:2174
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Aucune conversation sélectionnée"
 
-#: app/src/gpui/shell.rs:1948
+#: app/src/gpui/shell.rs:2178
 msgid "From"
 msgstr "De"
 
-#: app/src/gpui/shell.rs:1949
+#: app/src/gpui/shell.rs:2179
 msgid "Subject"
 msgstr "Objet"
 
-#: app/src/gpui/shell.rs:1973
+#: app/src/gpui/shell.rs:2203
 msgid "More Actions"
 msgstr "Plus d’actions"
 
-#: app/src/gpui/shell.rs:2018
+#: app/src/gpui/shell.rs:2248
 msgid "Clear Flag"
 msgstr "Retirer le drapeau"
+
+#: app/src/gpui/shell.rs:2376
+msgid "Name, or Parent/Name to nest it"
+msgstr "Nom, ou Parent/Nom pour l’imbriquer"
+
+#: app/src/gpui/shell.rs:2399
+msgid "Create"
+msgstr "Créer"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -5462,13 +5470,6 @@ msgstr "Nouvel agenda"
 #: app/src/ui/smart_editor.rs:41 app/src/ui/templates.rs:191
 msgid "Name"
 msgstr "Nom"
-
-#: app/src/ui/calendar/manage.rs:439 app/src/ui/hide_my_email.rs:701
-#: app/src/ui/rules.rs:530 app/src/ui/smart_editor.rs:322
-#: app/src/ui/templates.rs:236 app/src/ui/window/organize.rs:79
-#: app/src/ui/window/organize.rs:363
-msgid "Create"
-msgstr "Créer"
 
 #: app/src/ui/calendar/manage.rs:463
 msgid "Could not make the calendar: {reason}"
@@ -10391,10 +10392,6 @@ msgstr "Ce message"
 #: app/src/ui/window/notice.rs:104
 msgid "A rule that waited was refused: {reason}"
 msgstr "Une règle en attente a été refusée : {reason}"
-
-#: app/src/ui/window/organize.rs:69
-msgid "Name, or Parent/Name to nest it"
-msgstr "Nom, ou Parent/Nom pour l’imbriquer"
 
 #: app/src/ui/window/organize.rs:104
 msgid "Created “{name}”"

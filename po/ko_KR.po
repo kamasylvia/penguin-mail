@@ -1505,93 +1505,93 @@ msgstr "온라인 계정 열기"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:292 app/src/gpui/shell.rs:294
+#: app/src/gpui/shell.rs:304 app/src/gpui/shell.rs:306
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:337
+#: app/src/gpui/shell.rs:349
 msgid "Outbox"
 msgstr "보낼편지함"
 
-#: app/src/gpui/shell.rs:342
+#: app/src/gpui/shell.rs:354
 msgid "Send Later"
 msgstr "예약 발송"
 
-#: app/src/gpui/shell.rs:347
+#: app/src/gpui/shell.rs:359
 msgid "Remind Me"
 msgstr "나중에 알림"
 
-#: app/src/gpui/shell.rs:352
+#: app/src/gpui/shell.rs:364
 msgid "Follow Up"
 msgstr "후속 조치"
 
-#: app/src/gpui/shell.rs:508
+#: app/src/gpui/shell.rs:524
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "메일 검색, 예: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:571
+#: app/src/gpui/shell.rs:587
 msgid "Checking for mail"
 msgstr "메일 확인 중"
 
-#: app/src/gpui/shell.rs:1099
+#: app/src/gpui/shell.rs:1118
 msgid "Nothing to undo"
 msgstr "실행 취소할 작업 없음"
 
-#: app/src/gpui/shell.rs:1108
+#: app/src/gpui/shell.rs:1127
 msgid "{action} undone"
 msgstr "{action} 실행을 취소했습니다"
 
-#: app/src/gpui/shell.rs:1151
+#: app/src/gpui/shell.rs:1307
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1219
+#: app/src/gpui/shell.rs:1375
 msgid "Copied {address}"
 msgstr "{address}을(를) 복사했습니다"
 
-#: app/src/gpui/shell.rs:1228
+#: app/src/gpui/shell.rs:1384
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address}을(를) 복사했습니다"
 
-#: app/src/gpui/shell.rs:1451
+#: app/src/gpui/shell.rs:1607
 msgid "Delete This Conversation Forever?"
 msgstr "이 대화를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:1453
+#: app/src/gpui/shell.rs:1609
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "대화 {count}개를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:1458
+#: app/src/gpui/shell.rs:1614
 msgid "Delete This Message Forever?"
 msgstr "이 메시지를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:1460
+#: app/src/gpui/shell.rs:1616
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "메시지 {count}개를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:1483
+#: app/src/gpui/shell.rs:1639
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider}이(가) 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:1487
+#: app/src/gpui/shell.rs:1643
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider}이(가) 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:1490
+#: app/src/gpui/shell.rs:1646
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "서버가 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:1492
+#: app/src/gpui/shell.rs:1648
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr "각 계정의 서버가 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:1500
+#: app/src/gpui/shell.rs:1656
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1601,103 +1601,111 @@ msgid_plural ""
 msgstr[0] ""
 "{accounts}의 서버가 메일을 영구 삭제할 수 없어 해당 메일은 휴지통에 남습니다."
 
-#: app/src/gpui/shell.rs:1511
+#: app/src/gpui/shell.rs:1667
 msgid "Delete Forever"
 msgstr "영구 삭제"
 
-#: app/src/gpui/shell.rs:1674
+#: app/src/gpui/shell.rs:1836
 msgid "Mailboxes"
 msgstr "메일함"
 
-#: app/src/gpui/shell.rs:1717
+#: app/src/gpui/shell.rs:1879
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "메시지"
 
-#: app/src/gpui/shell.rs:1761
+#: app/src/gpui/shell.rs:1923
 msgid "Unread Only"
 msgstr "읽지 않음만"
 
-#: app/src/gpui/shell.rs:1768
+#: app/src/gpui/shell.rs:1930
 msgid "Flagged Only"
 msgstr "깃발 표시만"
 
-#: app/src/gpui/shell.rs:1775
+#: app/src/gpui/shell.rs:1937
 msgid "With Attachments"
 msgstr "첨부 파일 있음"
 
-#: app/src/gpui/shell.rs:1828
+#: app/src/gpui/shell.rs:1990
 msgid "Show more"
 msgstr "더 보기"
 
-#: app/src/gpui/shell.rs:1842
+#: app/src/gpui/shell.rs:2004
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "읽기"
 
-#: app/src/gpui/shell.rs:1846
+#: app/src/gpui/shell.rs:2008
 msgid "Archive"
 msgstr "보관"
 
-#: app/src/gpui/shell.rs:1853
+#: app/src/gpui/shell.rs:2015
 msgid "Move to Trash"
 msgstr "휴지통으로 이동"
 
-#: app/src/gpui/shell.rs:1863
+#: app/src/gpui/shell.rs:2025
 msgid "Not Junk"
 msgstr "스팸 아님"
 
-#: app/src/gpui/shell.rs:1864
+#: app/src/gpui/shell.rs:2026
 msgid "Junk"
 msgstr "스팸"
 
-#: app/src/gpui/shell.rs:1882
+#: app/src/gpui/shell.rs:2044
 msgid "Mark as Read"
 msgstr "읽음으로 표시"
 
-#: app/src/gpui/shell.rs:1884
+#: app/src/gpui/shell.rs:2046
 msgid "Mark as Unread"
 msgstr "읽지 않음으로 표시"
 
-#: app/src/gpui/shell.rs:1900
+#: app/src/gpui/shell.rs:2062
 msgid "Unflag"
 msgstr "깃발 해제"
 
-#: app/src/gpui/shell.rs:1902
+#: app/src/gpui/shell.rs:2064
 msgid "Flag"
 msgstr "깃발 표시"
 
-#: app/src/gpui/shell.rs:1917
+#: app/src/gpui/shell.rs:2145
 msgid "Undo"
 msgstr "실행 취소"
 
-#: app/src/gpui/shell.rs:1943
+#: app/src/gpui/shell.rs:2173
 msgid "No Preview"
 msgstr "미리 보기 없음"
 
-#: app/src/gpui/shell.rs:1944
+#: app/src/gpui/shell.rs:2174
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "선택한 대화 없음"
 
-#: app/src/gpui/shell.rs:1948
+#: app/src/gpui/shell.rs:2178
 msgid "From"
 msgstr "보낸 사람"
 
-#: app/src/gpui/shell.rs:1949
+#: app/src/gpui/shell.rs:2179
 msgid "Subject"
 msgstr "제목"
 
-#: app/src/gpui/shell.rs:1973
+#: app/src/gpui/shell.rs:2203
 msgid "More Actions"
 msgstr "추가 작업"
 
-#: app/src/gpui/shell.rs:2018
+#: app/src/gpui/shell.rs:2248
 msgid "Clear Flag"
 msgstr "깃발 지우기"
+
+#: app/src/gpui/shell.rs:2376
+msgid "Name, or Parent/Name to nest it"
+msgstr "이름, 하위 항목은 상위/이름으로 입력"
+
+#: app/src/gpui/shell.rs:2399
+msgid "Create"
+msgstr "만들기"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -5242,13 +5250,6 @@ msgstr "새 캘린더"
 #: app/src/ui/smart_editor.rs:41 app/src/ui/templates.rs:191
 msgid "Name"
 msgstr "이름"
-
-#: app/src/ui/calendar/manage.rs:439 app/src/ui/hide_my_email.rs:701
-#: app/src/ui/rules.rs:530 app/src/ui/smart_editor.rs:322
-#: app/src/ui/templates.rs:236 app/src/ui/window/organize.rs:79
-#: app/src/ui/window/organize.rs:363
-msgid "Create"
-msgstr "만들기"
 
 #: app/src/ui/calendar/manage.rs:463
 msgid "Could not make the calendar: {reason}"
@@ -10014,10 +10015,6 @@ msgstr "이 메시지"
 #: app/src/ui/window/notice.rs:104
 msgid "A rule that waited was refused: {reason}"
 msgstr "대기 중이던 규칙이 거부되었습니다: {reason}"
-
-#: app/src/ui/window/organize.rs:69
-msgid "Name, or Parent/Name to nest it"
-msgstr "이름, 하위 항목은 상위/이름으로 입력"
 
 #: app/src/ui/window/organize.rs:104
 msgid "Created “{name}”"

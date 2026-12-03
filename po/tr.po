@@ -1550,95 +1550,95 @@ msgstr "Çevrimiçi Hesaplar'ı Aç"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:292 app/src/gpui/shell.rs:294
+#: app/src/gpui/shell.rs:304 app/src/gpui/shell.rs:306
 msgid "VIPs"
 msgstr "VIP'ler"
 
-#: app/src/gpui/shell.rs:337
+#: app/src/gpui/shell.rs:349
 msgid "Outbox"
 msgstr "Giden Kutusu"
 
-#: app/src/gpui/shell.rs:342
+#: app/src/gpui/shell.rs:354
 msgid "Send Later"
 msgstr "Daha Sonra Gönder"
 
-#: app/src/gpui/shell.rs:347
+#: app/src/gpui/shell.rs:359
 msgid "Remind Me"
 msgstr "Bana Hatırlat"
 
-#: app/src/gpui/shell.rs:352
+#: app/src/gpui/shell.rs:364
 msgid "Follow Up"
 msgstr "Takip Et"
 
-#: app/src/gpui/shell.rs:508
+#: app/src/gpui/shell.rs:524
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Posta ara, ör. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:571
+#: app/src/gpui/shell.rs:587
 msgid "Checking for mail"
 msgstr "Postalar kontrol ediliyor"
 
-#: app/src/gpui/shell.rs:1099
+#: app/src/gpui/shell.rs:1118
 msgid "Nothing to undo"
 msgstr "Geri alınacak işlem yok"
 
-#: app/src/gpui/shell.rs:1108
+#: app/src/gpui/shell.rs:1127
 msgid "{action} undone"
 msgstr "{action} geri alındı"
 
-#: app/src/gpui/shell.rs:1151
+#: app/src/gpui/shell.rs:1307
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1219
+#: app/src/gpui/shell.rs:1375
 msgid "Copied {address}"
 msgstr "{address} kopyalandı"
 
-#: app/src/gpui/shell.rs:1228
+#: app/src/gpui/shell.rs:1384
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address} kopyalandı"
 
-#: app/src/gpui/shell.rs:1451
+#: app/src/gpui/shell.rs:1607
 msgid "Delete This Conversation Forever?"
 msgstr "Bu Yazışma Kalıcı Olarak Silinsin mi?"
 
-#: app/src/gpui/shell.rs:1453
+#: app/src/gpui/shell.rs:1609
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "{count} Yazışma Kalıcı Olarak Silinsin mi?"
 msgstr[1] "{count} Yazışma Kalıcı Olarak Silinsin mi?"
 
-#: app/src/gpui/shell.rs:1458
+#: app/src/gpui/shell.rs:1614
 msgid "Delete This Message Forever?"
 msgstr "Bu İleti Kalıcı Olarak Silinsin mi?"
 
-#: app/src/gpui/shell.rs:1460
+#: app/src/gpui/shell.rs:1616
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "{count} İleti Kalıcı Olarak Silinsin mi?"
 msgstr[1] "{count} İleti Kalıcı Olarak Silinsin mi?"
 
-#: app/src/gpui/shell.rs:1483
+#: app/src/gpui/shell.rs:1639
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} bunu tüm cihazlardan siler ve geri getiremez."
 
-#: app/src/gpui/shell.rs:1487
+#: app/src/gpui/shell.rs:1643
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} bunları tüm cihazlardan siler ve geri getiremez."
 
-#: app/src/gpui/shell.rs:1490
+#: app/src/gpui/shell.rs:1646
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "Sunucu bunu tüm cihazlardan siler ve geri getiremez."
 
-#: app/src/gpui/shell.rs:1492
+#: app/src/gpui/shell.rs:1648
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr "Her hesabın sunucusu bunları tüm cihazlardan siler ve geri getiremez."
 
-#: app/src/gpui/shell.rs:1500
+#: app/src/gpui/shell.rs:1656
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1652,103 +1652,111 @@ msgstr[1] ""
 "Sunucusu postaları kalıcı olarak silemediği için {accounts} hesaplarındaki "
 "postalar Çöp Kutusu'nda kalır."
 
-#: app/src/gpui/shell.rs:1511
+#: app/src/gpui/shell.rs:1667
 msgid "Delete Forever"
 msgstr "Kalıcı Olarak Sil"
 
-#: app/src/gpui/shell.rs:1674
+#: app/src/gpui/shell.rs:1836
 msgid "Mailboxes"
 msgstr "Posta Kutuları"
 
-#: app/src/gpui/shell.rs:1717
+#: app/src/gpui/shell.rs:1879
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "İleti"
 
-#: app/src/gpui/shell.rs:1761
+#: app/src/gpui/shell.rs:1923
 msgid "Unread Only"
 msgstr "Yalnızca Okunmamış"
 
-#: app/src/gpui/shell.rs:1768
+#: app/src/gpui/shell.rs:1930
 msgid "Flagged Only"
 msgstr "Yalnızca Bayraklı"
 
-#: app/src/gpui/shell.rs:1775
+#: app/src/gpui/shell.rs:1937
 msgid "With Attachments"
 msgstr "Ekli Olanlar"
 
-#: app/src/gpui/shell.rs:1828
+#: app/src/gpui/shell.rs:1990
 msgid "Show more"
 msgstr "Daha fazla göster"
 
-#: app/src/gpui/shell.rs:1842
+#: app/src/gpui/shell.rs:2004
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Okuma"
 
-#: app/src/gpui/shell.rs:1846
+#: app/src/gpui/shell.rs:2008
 msgid "Archive"
 msgstr "Arşivle"
 
-#: app/src/gpui/shell.rs:1853
+#: app/src/gpui/shell.rs:2015
 msgid "Move to Trash"
 msgstr "Çöp Kutusu'na Taşı"
 
-#: app/src/gpui/shell.rs:1863
+#: app/src/gpui/shell.rs:2025
 msgid "Not Junk"
 msgstr "Gereksiz Değil"
 
-#: app/src/gpui/shell.rs:1864
+#: app/src/gpui/shell.rs:2026
 msgid "Junk"
 msgstr "Gereksiz"
 
-#: app/src/gpui/shell.rs:1882
+#: app/src/gpui/shell.rs:2044
 msgid "Mark as Read"
 msgstr "Okundu İşaretle"
 
-#: app/src/gpui/shell.rs:1884
+#: app/src/gpui/shell.rs:2046
 msgid "Mark as Unread"
 msgstr "Okunmadı İşaretle"
 
-#: app/src/gpui/shell.rs:1900
+#: app/src/gpui/shell.rs:2062
 msgid "Unflag"
 msgstr "Bayrağı Kaldır"
 
-#: app/src/gpui/shell.rs:1902
+#: app/src/gpui/shell.rs:2064
 msgid "Flag"
 msgstr "Bayrak Ekle"
 
-#: app/src/gpui/shell.rs:1917
+#: app/src/gpui/shell.rs:2145
 msgid "Undo"
 msgstr "Geri Al"
 
-#: app/src/gpui/shell.rs:1943
+#: app/src/gpui/shell.rs:2173
 msgid "No Preview"
 msgstr "Önizleme Yok"
 
-#: app/src/gpui/shell.rs:1944
+#: app/src/gpui/shell.rs:2174
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Yazışma Seçilmedi"
 
-#: app/src/gpui/shell.rs:1948
+#: app/src/gpui/shell.rs:2178
 msgid "From"
 msgstr "Gönderen"
 
-#: app/src/gpui/shell.rs:1949
+#: app/src/gpui/shell.rs:2179
 msgid "Subject"
 msgstr "Konu"
 
-#: app/src/gpui/shell.rs:1973
+#: app/src/gpui/shell.rs:2203
 msgid "More Actions"
 msgstr "Diğer İşlemler"
 
-#: app/src/gpui/shell.rs:2018
+#: app/src/gpui/shell.rs:2248
 msgid "Clear Flag"
 msgstr "Bayrağı Temizle"
+
+#: app/src/gpui/shell.rs:2376
+msgid "Name, or Parent/Name to nest it"
+msgstr "Ad veya iç içe yerleştirmek için Üst/Ad"
+
+#: app/src/gpui/shell.rs:2399
+msgid "Create"
+msgstr "Oluştur"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -5357,13 +5365,6 @@ msgstr "Yeni Takvim"
 #: app/src/ui/smart_editor.rs:41 app/src/ui/templates.rs:191
 msgid "Name"
 msgstr "Ad"
-
-#: app/src/ui/calendar/manage.rs:439 app/src/ui/hide_my_email.rs:701
-#: app/src/ui/rules.rs:530 app/src/ui/smart_editor.rs:322
-#: app/src/ui/templates.rs:236 app/src/ui/window/organize.rs:79
-#: app/src/ui/window/organize.rs:363
-msgid "Create"
-msgstr "Oluştur"
 
 #: app/src/ui/calendar/manage.rs:463
 msgid "Could not make the calendar: {reason}"
@@ -10230,10 +10231,6 @@ msgstr "Bu İleti"
 #: app/src/ui/window/notice.rs:104
 msgid "A rule that waited was refused: {reason}"
 msgstr "Bekleyen bir kural reddedildi: {reason}"
-
-#: app/src/ui/window/organize.rs:69
-msgid "Name, or Parent/Name to nest it"
-msgstr "Ad veya iç içe yerleştirmek için Üst/Ad"
 
 #: app/src/ui/window/organize.rs:104
 msgid "Created “{name}”"

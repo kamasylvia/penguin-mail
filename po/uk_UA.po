@@ -1574,91 +1574,91 @@ msgstr "Відкрити «Облікові записи в мережі»"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:292 app/src/gpui/shell.rs:294
+#: app/src/gpui/shell.rs:304 app/src/gpui/shell.rs:306
 msgid "VIPs"
 msgstr "VIP-контакти"
 
-#: app/src/gpui/shell.rs:337
+#: app/src/gpui/shell.rs:349
 msgid "Outbox"
 msgstr "Вихідні"
 
-#: app/src/gpui/shell.rs:342
+#: app/src/gpui/shell.rs:354
 msgid "Send Later"
 msgstr "Надіслати пізніше"
 
-#: app/src/gpui/shell.rs:347
+#: app/src/gpui/shell.rs:359
 msgid "Remind Me"
 msgstr "Нагадати"
 
-#: app/src/gpui/shell.rs:352
+#: app/src/gpui/shell.rs:364
 msgid "Follow Up"
 msgstr "Без відповіді"
 
-#: app/src/gpui/shell.rs:508
+#: app/src/gpui/shell.rs:524
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Пошук пошти, напр. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:571
+#: app/src/gpui/shell.rs:587
 msgid "Checking for mail"
 msgstr "Перевірка пошти"
 
-#: app/src/gpui/shell.rs:1099
+#: app/src/gpui/shell.rs:1118
 msgid "Nothing to undo"
 msgstr "Нічого скасовувати"
 
-#: app/src/gpui/shell.rs:1108
+#: app/src/gpui/shell.rs:1127
 msgid "{action} undone"
 msgstr "Скасовано: {action}"
 
-#: app/src/gpui/shell.rs:1151
+#: app/src/gpui/shell.rs:1307
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1219
+#: app/src/gpui/shell.rs:1375
 msgid "Copied {address}"
 msgstr "Скопійовано {address}"
 
-#: app/src/gpui/shell.rs:1228
+#: app/src/gpui/shell.rs:1384
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Скопійовано {address}"
 
-#: app/src/gpui/shell.rs:1451
+#: app/src/gpui/shell.rs:1607
 msgid "Delete This Conversation Forever?"
 msgstr "Вилучити цю розмову назавжди?"
 
-#: app/src/gpui/shell.rs:1453
+#: app/src/gpui/shell.rs:1609
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Вилучити {count} розмову назавжди?"
 msgstr[1] "Вилучити {count} розмови назавжди?"
 msgstr[2] "Вилучити {count} розмов назавжди?"
 
-#: app/src/gpui/shell.rs:1458
+#: app/src/gpui/shell.rs:1614
 msgid "Delete This Message Forever?"
 msgstr "Вилучити це повідомлення назавжди?"
 
-#: app/src/gpui/shell.rs:1460
+#: app/src/gpui/shell.rs:1616
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Вилучити {count} повідомлення назавжди?"
 msgstr[1] "Вилучити {count} повідомлення назавжди?"
 msgstr[2] "Вилучити {count} повідомлень назавжди?"
 
-#: app/src/gpui/shell.rs:1483
+#: app/src/gpui/shell.rs:1639
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} вилучає його з усіх пристроїв і не може відновити."
 
-#: app/src/gpui/shell.rs:1487
+#: app/src/gpui/shell.rs:1643
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} вилучає їх з усіх пристроїв і не може відновити."
 
-#: app/src/gpui/shell.rs:1490
+#: app/src/gpui/shell.rs:1646
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "Сервер вилучає його з усіх пристроїв і не може відновити."
 
-#: app/src/gpui/shell.rs:1492
+#: app/src/gpui/shell.rs:1648
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1666,7 +1666,7 @@ msgstr ""
 "Сервер кожного облікового запису вилучає їх з усіх пристроїв і не може "
 "відновити."
 
-#: app/src/gpui/shell.rs:1500
+#: app/src/gpui/shell.rs:1656
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1683,103 +1683,111 @@ msgstr[2] ""
 "Пошта в {accounts} залишається в «Смітнику», бо їхні сервери не можуть "
 "вилучати пошту назавжди."
 
-#: app/src/gpui/shell.rs:1511
+#: app/src/gpui/shell.rs:1667
 msgid "Delete Forever"
 msgstr "Вилучити назавжди"
 
-#: app/src/gpui/shell.rs:1674
+#: app/src/gpui/shell.rs:1836
 msgid "Mailboxes"
 msgstr "Пошта"
 
-#: app/src/gpui/shell.rs:1717
+#: app/src/gpui/shell.rs:1879
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Повідомлення"
 
-#: app/src/gpui/shell.rs:1761
+#: app/src/gpui/shell.rs:1923
 msgid "Unread Only"
 msgstr "Лише непрочитані"
 
-#: app/src/gpui/shell.rs:1768
+#: app/src/gpui/shell.rs:1930
 msgid "Flagged Only"
 msgstr "Лише з прапорцем"
 
-#: app/src/gpui/shell.rs:1775
+#: app/src/gpui/shell.rs:1937
 msgid "With Attachments"
 msgstr "З вкладеннями"
 
-#: app/src/gpui/shell.rs:1828
+#: app/src/gpui/shell.rs:1990
 msgid "Show more"
 msgstr "Показати більше"
 
-#: app/src/gpui/shell.rs:1842
+#: app/src/gpui/shell.rs:2004
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Читання"
 
-#: app/src/gpui/shell.rs:1846
+#: app/src/gpui/shell.rs:2008
 msgid "Archive"
 msgstr "Архівувати"
 
-#: app/src/gpui/shell.rs:1853
+#: app/src/gpui/shell.rs:2015
 msgid "Move to Trash"
 msgstr "Перемістити до «Смітника»"
 
-#: app/src/gpui/shell.rs:1863
+#: app/src/gpui/shell.rs:2025
 msgid "Not Junk"
 msgstr "Не спам"
 
-#: app/src/gpui/shell.rs:1864
+#: app/src/gpui/shell.rs:2026
 msgid "Junk"
 msgstr "Спам"
 
-#: app/src/gpui/shell.rs:1882
+#: app/src/gpui/shell.rs:2044
 msgid "Mark as Read"
 msgstr "Позначити як прочитане"
 
-#: app/src/gpui/shell.rs:1884
+#: app/src/gpui/shell.rs:2046
 msgid "Mark as Unread"
 msgstr "Позначити як непрочитане"
 
-#: app/src/gpui/shell.rs:1900
+#: app/src/gpui/shell.rs:2062
 msgid "Unflag"
 msgstr "Зняти прапорець"
 
-#: app/src/gpui/shell.rs:1902
+#: app/src/gpui/shell.rs:2064
 msgid "Flag"
 msgstr "Позначити прапорцем"
 
-#: app/src/gpui/shell.rs:1917
+#: app/src/gpui/shell.rs:2145
 msgid "Undo"
 msgstr "Скасувати"
 
-#: app/src/gpui/shell.rs:1943
+#: app/src/gpui/shell.rs:2173
 msgid "No Preview"
 msgstr "Без попереднього перегляду"
 
-#: app/src/gpui/shell.rs:1944
+#: app/src/gpui/shell.rs:2174
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Розмову не вибрано"
 
-#: app/src/gpui/shell.rs:1948
+#: app/src/gpui/shell.rs:2178
 msgid "From"
 msgstr "Від"
 
-#: app/src/gpui/shell.rs:1949
+#: app/src/gpui/shell.rs:2179
 msgid "Subject"
 msgstr "Тема"
 
-#: app/src/gpui/shell.rs:1973
+#: app/src/gpui/shell.rs:2203
 msgid "More Actions"
 msgstr "Інші дії"
 
-#: app/src/gpui/shell.rs:2018
+#: app/src/gpui/shell.rs:2248
 msgid "Clear Flag"
 msgstr "Зняти прапорець"
+
+#: app/src/gpui/shell.rs:2376
+msgid "Name, or Parent/Name to nest it"
+msgstr "Назва, або Батьківська/Назва для вкладення"
+
+#: app/src/gpui/shell.rs:2399
+msgid "Create"
+msgstr "Створити"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -5444,13 +5452,6 @@ msgstr "Новий календар"
 #: app/src/ui/smart_editor.rs:41 app/src/ui/templates.rs:191
 msgid "Name"
 msgstr "Назва"
-
-#: app/src/ui/calendar/manage.rs:439 app/src/ui/hide_my_email.rs:701
-#: app/src/ui/rules.rs:530 app/src/ui/smart_editor.rs:322
-#: app/src/ui/templates.rs:236 app/src/ui/window/organize.rs:79
-#: app/src/ui/window/organize.rs:363
-msgid "Create"
-msgstr "Створити"
 
 #: app/src/ui/calendar/manage.rs:463
 msgid "Could not make the calendar: {reason}"
@@ -10394,10 +10395,6 @@ msgstr "Це повідомлення"
 #: app/src/ui/window/notice.rs:104
 msgid "A rule that waited was refused: {reason}"
 msgstr "Правило, що очікувало, відхилено: {reason}"
-
-#: app/src/ui/window/organize.rs:69
-msgid "Name, or Parent/Name to nest it"
-msgstr "Назва, або Батьківська/Назва для вкладення"
 
 #: app/src/ui/window/organize.rs:104
 msgid "Created “{name}”"

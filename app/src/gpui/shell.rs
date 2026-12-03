@@ -109,6 +109,18 @@ pub struct MailShell {
     /// The erase the delete question is asking about: one message and the
     /// target erasing it, or nothing when no question is open.
     pending_erase: Option<mailrs_domain::Target>,
+    /// The account's labels for the Labels picker, read when the picker
+    /// opens: user labels under Labels filing, user and system labels
+    /// without the Inbox under Folders filing.
+    label_rows: Vec<Label>,
+    /// New Label dialog state: the account it creates in, or nothing when
+    /// closed. The entry lives in the dialog's own input.
+    new_label_in: Option<AccountId>,
+    /// The server mailboxes the open thread's messages sit in, read with
+    /// the labels: what the picker ticks. Empty until the picker opens.
+    applied_labels: std::collections::HashSet<String>,
+    /// The New Label dialog's entry, built once the window is at hand.
+    new_label_entry: Option<Entity<InputState>>,
     error: Option<String>,
 }
 
@@ -486,6 +498,10 @@ impl MailShell {
             views: HashMap::new(),
             toast: None,
             pending_erase: None,
+            label_rows: Vec::new(),
+            new_label_in: None,
+            applied_labels: std::collections::HashSet::new(),
+            new_label_entry: None,
             error: None,
         };
         // The shell is the main window under `--gpui`, so sync keeps the
@@ -997,6 +1013,9 @@ impl MailShell {
             self.selected.remove(&key);
         }
         self.refresh_list(cx);
+        // The picker reads the selection's labels from the last open, so
+        // keep it warm as the selection moves.
+        self.open_labels(cx);
         let Some(first) = self.first_selected() else {
             self.bodies.clear();
             #[cfg(target_os = "macos")]
@@ -1109,6 +1128,143 @@ impl MailShell {
                         &[("action", &undone.words)],
                     ));
                     this.request_listing(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// The accounts the selected threads belong to, in order: what the
+    /// Labels picker files.
+    fn reached_accounts(&self) -> Vec<AccountId> {
+        let mut reached: Vec<AccountId> = self.selected.iter().map(|(id, _)| *id).collect();
+        reached.sort_unstable();
+        reached.dedup();
+        reached
+    }
+
+    /// Reads the one reached account's labels into the picker, filtered to
+    /// what its filing offers: user labels under Labels, user and system
+    /// labels without the Inbox under Folders. The open thread's
+    /// memberships come with them, so applied labels tick; a message sits
+    /// in one folder, so a folder picker ticks none.
+    fn open_labels(&mut self, cx: &mut Context<Self>) {
+        let reached = self.reached_accounts();
+        let [account_id] = reached.as_slice() else {
+            self.label_rows.clear();
+            self.applied_labels.clear();
+            return;
+        };
+        let account_id = *account_id;
+        let filing = crate::offered::Filing::of([self.bridge.offers(account_id)]);
+        let bridge = Arc::clone(&self.bridge);
+        let ids: Vec<String> = self.bodies.iter().map(|b| b.id.clone()).collect();
+        cx.spawn(async move |this, cx| {
+            let labels = bridge.account_labels(account_id).await;
+            let memberships = bridge.memberships(account_id, &ids).await.unwrap_or_default();
+            let _ = this.update(cx, |this, cx| {
+                match labels {
+                    Ok((labels, _)) => {
+                        let mut rows: Vec<Label> = labels
+                            .into_iter()
+                            .filter(|l| match filing {
+                                crate::offered::Filing::Labels => {
+                                    l.kind == mailrs_domain::LabelKind::User
+                                }
+                                crate::offered::Filing::Folders => {
+                                    matches!(
+                                        l.kind,
+                                        mailrs_domain::LabelKind::User
+                                            | mailrs_domain::LabelKind::System
+                                    ) && l.role != Some(mailrs_domain::Role::Inbox)
+                                }
+                            })
+                            .collect();
+                        rows.sort_by_key(|l| l.name.to_lowercase());
+                        this.label_rows = rows;
+                        this.applied_labels = match filing {
+                            crate::offered::Filing::Labels => {
+                                memberships.into_values().flatten().collect()
+                            }
+                            crate::offered::Filing::Folders => {
+                                std::collections::HashSet::new()
+                            }
+                        };
+                    }
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Puts the label with `label_id` on the selection, or takes it off
+    /// when `applied`: one row of the picker, the way filing_choice()
+    /// reads it.
+    fn toggle_label(&mut self, label_id: String, applied: bool, cx: &mut Context<Self>) {
+        let triage = match applied {
+            true => TriageAction::RemoveLabel(label_id),
+            false => TriageAction::AddLabel(label_id),
+        };
+        self.run_action(MailAction::Triage(triage), cx);
+    }
+
+    /// Opens New Label for `account_id`, naming through the dialog's own
+    /// entry. Creating applies the new label to the selection, the way
+    /// the picker's New Label row does.
+    fn ask_new_label(&mut self, account_id: AccountId, cx: &mut Context<Self>) {
+        // A fresh entry each time: the last name must not linger.
+        self.new_label_entry = None;
+        self.new_label_in = Some(account_id);
+        cx.notify();
+    }
+
+    /// Creates the label named in the dialog and puts it on the
+    /// selection. An empty name creates nothing.
+    fn create_label(&mut self, cx: &mut Context<Self>) {
+        let Some(account_id) = self.new_label_in.take() else {
+            return;
+        };
+        let name = self
+            .new_label_entry
+            .as_ref()
+            .map(|entry| entry.read(cx).value().trim().to_string())
+            .unwrap_or_default();
+        // A fresh entry each time: the last name must not linger.
+        self.new_label_entry = None;
+        if name.is_empty() {
+            cx.notify();
+            return;
+        }
+        let filing = crate::offered::Filing::of([self.bridge.offers(account_id)]);
+        let targets: Vec<mailrs_domain::Target> = self
+            .selected
+            .iter()
+            .map(|(account_id, id)| mailrs_domain::Target::thread(*account_id, id.clone()))
+            .collect();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let created = bridge.create_label(account_id, &name).await;
+            let _ = this.update(cx, |this, cx| {
+                match created {
+                    Ok(label) => {
+                        this.open_labels(cx);
+                        this.run_targets(
+                            targets,
+                            MailAction::Triage(TriageAction::AddLabel(label.id)),
+                            cx,
+                        );
+                    }
+                    Err(err) => {
+                        this.toast = Some(fill(
+                            &filing.create_failed(),
+                            &[("reason", &err.to_string())],
+                        ));
+                        cx.notify();
+                    }
                 }
             });
         })
@@ -1533,6 +1689,12 @@ struct SelectionState {
     all_starred: bool,
 }
 
+/// A label name as the rows and toasts show it: slashes become wide
+/// chevrons, so nesting reads without looking like a path.
+fn shown_label_name(name: &str) -> String {
+    name.replace('/', " \u{203a} ")
+}
+
 /// Reads the state of the selected rows. With nothing selected the answer
 /// reads as all read and all starred; the buttons stay disabled then, so
 /// the words never show.
@@ -1913,12 +2075,79 @@ impl Render for MailShell {
                 this.run_action(MailAction::Triage(triage), cx);
                 cx.notify();
             }));
+        // Labels files like the GTK split button: one menu with the
+        // account's labels ticked where they apply, plus its New item.
+        // The rows come from the last open, refreshed in the background
+        // so the menu opens at once.
+        let reached = self.reached_accounts();
+        let shown_ids: Vec<AccountId> = self.accounts.iter().map(|a| a.id).collect();
+        let filing = crate::offered::Filing::picker(&reached, &shown_ids, |id| {
+            self.bridge.offers(id)
+        });
+        let cached_rows = match reached.as_slice() {
+            [_] => self.label_rows.clone(),
+            _ => Vec::new(),
+        };
+        let cached_applied = self.applied_labels.clone();
+        let cached_empty = self.selected.is_empty();
+        let cached_single = matches!(reached.as_slice(), [_]);
+        let cached_account = match reached.as_slice() {
+            [account] => Some(*account),
+            _ => None,
+        };
+        // The popover opens on mouse-down, which a button on_click would
+        // swallow: open_labels() fills the rows from the picker's first
+        // update instead.
+        let labels = Button::new("toolbar-labels")
+            .label(filing.shortcut_line())
+            .dropdown_menu({
+                let weak = cx.entity().downgrade();
+                move |mut menu, _, _| {
+                    menu = menu.label(filing.shortcut_line());
+                    if cached_empty {
+                        return menu.item(PopupMenuItem::new(filing.nothing_picked()));
+                    }
+                    if !cached_single {
+                        return menu.item(PopupMenuItem::new(filing.one_account_only()));
+                    }
+                    if cached_rows.is_empty() {
+                        menu = menu.item(PopupMenuItem::new(filing.none_yet()));
+                    }
+                    if let Some(account) = cached_account {
+                        let weak = weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(filing.new_item()).on_click(move |_, _, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.ask_new_label(account, cx);
+                                });
+                            }),
+                        );
+                    }
+                    for row in &cached_rows {
+                        let applied = cached_applied.contains(&row.id);
+                        let (weak, id) = (weak.clone(), row.id.clone());
+                        let tick = match applied {
+                            true => "\u{2713} ",
+                            false => "",
+                        };
+                        let name = format!("{tick}{}", shown_label_name(&row.name));
+                        menu = menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
+                            let (id, weak) = (id.clone(), weak.clone());
+                            let _ = weak.update(cx, |this, cx| {
+                                this.toggle_label(id, applied, cx);
+                            });
+                        }));
+                    }
+                    menu
+                }
+            });
         let undo = Button::new("toolbar-undo")
             .label(gettext("Undo"))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.undo(cx);
                 cx.notify();
             }));
+
         reader_pane = reader_pane.child(
             div()
                 .h_flex()
@@ -1927,6 +2156,7 @@ impl Render for MailShell {
                 .child(archive)
                 .child(trash)
                 .child(junk)
+                .child(labels)
                 .child(read)
                 .child(flag)
                 .child(undo),
@@ -2134,6 +2364,53 @@ impl Render for MailShell {
             .child(mailbox_pane)
             .child(message_pane)
             .child(reader_pane);
+        if let Some(account_id) = self.new_label_in {
+            // New Label, with the nesting hint in its entry: creating
+            // applies the new label to the selection.
+            let filing = crate::offered::Filing::of([self.bridge.offers(account_id)]);
+            let entry = match self.new_label_entry.clone() {
+                Some(entry) => entry,
+                None => {
+                    let entry = cx.new(|cx| {
+                        InputState::new(window, cx)
+                            .placeholder(gettext("Name, or Parent/Name to nest it"))
+                    });
+                    entry.update(cx, |entry, cx| entry.focus(window, cx));
+                    self.new_label_entry = Some(entry.clone());
+                    entry
+                }
+            };
+            let weak = cx.entity().downgrade();
+            let close = weak.clone();
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .title(UiLabel::new(filing.new_heading()).id("new-label-heading"))
+                            .description(
+                                Input::new(&entry).cleanable(true).id("new-label-entry"),
+                            )
+                            .ok_text(gettext("Create"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = weak.update(cx, |this, cx| this.create_label(cx));
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = close.update(cx, |this, cx| {
+                                    this.new_label_in = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
         let Some(target) = self.pending_erase.clone() else {
             return panes;
         };
@@ -2295,6 +2572,27 @@ mod tests {
         let inbox = Mailbox::Unified(Standard::Inbox);
         assert!(junk.folder() == Some(Folder::Junk));
         assert!(inbox.folder() != Some(Folder::Junk));
+    }
+
+    #[::core::prelude::v1::test]
+    fn label_names_show_slashes_as_chevrons() {
+        assert_eq!(shown_label_name("Work"), "Work");
+        assert_eq!(shown_label_name("Work/Clients"), "Work \u{203a} Clients");
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_label_picker_reads_like_gtk_for_each_shape() {
+        use crate::offered::Filing;
+        let offers = |_: AccountId| crate::offered::offers_for(None);
+        assert_eq!(
+            Filing::picker(&[], &[1], offers),
+            Filing::of([crate::offered::offers_for(None)])
+        );
+        assert_eq!(Filing::of([offers(1)]), Filing::Labels);
+        assert_eq!(
+            Filing::picker(&[1, 2], &[1, 2], offers),
+            Filing::across([offers(1), offers(2)])
+        );
     }
 
     #[::core::prelude::v1::test]
