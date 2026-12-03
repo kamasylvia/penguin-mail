@@ -2553,6 +2553,20 @@ fn link_warning(url: &str) -> Option<PendingLink> {
     })
 }
 
+/// The page's own column: GTK's reading font and colours, the page at
+/// most 980 points wide with 36 at each side, pictures inside it, and a
+/// blockquote that reads as a quote.
+#[cfg(target_os = "macos")]
+const READER_CSS: &str = "html{background:#fff}\
+body{margin:0 auto;padding:8px 36px;max-width:980px;box-sizing:border-box;\
+font:14px/1.5 -apple-system,BlinkMacSystemFont,\"Helvetica Neue\",Arial,sans-serif;\
+color:#1d1d20;overflow-wrap:break-word}\
+img{max-width:100%!important;height:auto!important}\
+table{max-width:100%}a{color:#1c71d8}\
+blockquote{margin:0 0 0 8px;padding-left:10px;border-left:2px solid #dadce0;color:#3d3d40}\
+pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px}\
+.signature{color:#5f6368}";
+
 /// Tells the window how tall one page is, in CSS pixels, as it loads and
 /// whenever its content resizes. The reader gives the web view that
 /// height, so every message stands open in one scrolling column instead
@@ -2780,6 +2794,9 @@ impl Render for MailShell {
                 },
                 None => crate::render::render_text(&body.text),
             };
+            // The reader's own column, at the width GTK's page keeps:
+            // mail styles win where they name a rule of their own.
+            let page = format!("<style>{READER_CSS}</style>{page}");
             // Pictures from the network load only when the preferences
             // say so; the question the GTK reader asks each time has no
             // button here yet.
