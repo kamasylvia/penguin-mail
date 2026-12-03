@@ -282,7 +282,7 @@ pub(crate) fn track_dark_class(window: &adw::Window) {
 }
 
 /// The toast after erasing.
-fn deleted_forever_message(count: usize, threaded: bool) -> String {
+pub(crate) fn deleted_forever_message(count: usize, threaded: bool) -> String {
     let number = count.to_string();
     let values = [("count", number.as_str())];
     match (threaded, count) {

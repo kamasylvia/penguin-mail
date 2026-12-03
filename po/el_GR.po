@@ -1605,133 +1605,202 @@ msgstr "Άνοιγμα «Λογαριασμοί διαδικτύου»"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:288 app/src/gpui/shell.rs:290
+#: app/src/gpui/shell.rs:292 app/src/gpui/shell.rs:294
 msgid "VIPs"
 msgstr "Επαφές VIP"
 
-#: app/src/gpui/shell.rs:333
+#: app/src/gpui/shell.rs:337
 msgid "Outbox"
 msgstr "Εξερχόμενα"
 
-#: app/src/gpui/shell.rs:338
+#: app/src/gpui/shell.rs:342
 msgid "Send Later"
 msgstr "Αποστολή αργότερα"
 
-#: app/src/gpui/shell.rs:343
+#: app/src/gpui/shell.rs:347
 msgid "Remind Me"
 msgstr "Υπενθύμιση"
 
-#: app/src/gpui/shell.rs:348
+#: app/src/gpui/shell.rs:352
 msgid "Follow Up"
 msgstr "Για παρακολούθηση"
 
-#: app/src/gpui/shell.rs:503
+#: app/src/gpui/shell.rs:508
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Αναζήτηση αλληλογραφίας, π.χ. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:566
+#: app/src/gpui/shell.rs:571
 msgid "Checking for mail"
 msgstr "Έλεγχος για νέα αλληλογραφία"
 
-#: app/src/gpui/shell.rs:1094
+#: app/src/gpui/shell.rs:1099
 msgid "Nothing to undo"
 msgstr "Τίποτα για αναίρεση"
 
-#: app/src/gpui/shell.rs:1103
+#: app/src/gpui/shell.rs:1108
 msgid "{action} undone"
 msgstr "Αναιρέθηκε: {action}"
 
-#: app/src/gpui/shell.rs:1157
+#: app/src/gpui/shell.rs:1151
+msgid "Gmail wants the delete permission before it answers"
+msgstr ""
+
+#: app/src/gpui/shell.rs:1219
 msgid "Copied {address}"
 msgstr "Αντιγράφηκε η διεύθυνση {address}"
 
-#: app/src/gpui/shell.rs:1166
+#: app/src/gpui/shell.rs:1228
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Αντιγράφηκε η διεύθυνση {address}"
 
-#: app/src/gpui/shell.rs:1518
+#: app/src/gpui/shell.rs:1451
+msgid "Delete This Conversation Forever?"
+msgstr "Οριστική διαγραφή αυτής της συζήτησης;"
+
+#: app/src/gpui/shell.rs:1453
+msgid "Delete {count} Conversation Forever?"
+msgid_plural "Delete {count} Conversations Forever?"
+msgstr[0] "Οριστική διαγραφή {count} συζήτησης;"
+msgstr[1] "Οριστική διαγραφή {count} συζητήσεων;"
+
+#: app/src/gpui/shell.rs:1458
+msgid "Delete This Message Forever?"
+msgstr "Οριστική διαγραφή αυτού του μηνύματος;"
+
+#: app/src/gpui/shell.rs:1460
+msgid "Delete {count} Message Forever?"
+msgid_plural "Delete {count} Messages Forever?"
+msgstr[0] "Οριστική διαγραφή {count} μηνύματος;"
+msgstr[1] "Οριστική διαγραφή {count} μηνυμάτων;"
+
+#: app/src/gpui/shell.rs:1483
+msgid "{provider} deletes it from every device and cannot bring it back."
+msgstr ""
+"Το {provider} το διαγράφει από κάθε συσκευή και δεν μπορεί να το επαναφέρει."
+
+#: app/src/gpui/shell.rs:1487
+msgid "{provider} deletes them from every device and cannot bring them back."
+msgstr ""
+"Το {provider} τα διαγράφει από κάθε συσκευή και δεν μπορεί να τα επαναφέρει."
+
+#: app/src/gpui/shell.rs:1490
+msgid "The server deletes it from every device and cannot bring it back."
+msgstr ""
+"Ο διακομιστής το διαγράφει από κάθε συσκευή και δεν μπορεί να το επαναφέρει."
+
+#: app/src/gpui/shell.rs:1492
+msgid ""
+"Each account's server deletes them from every device and cannot bring them "
+"back."
+msgstr ""
+"Ο διακομιστής κάθε λογαριασμού τα διαγράφει από κάθε συσκευή και δεν μπορεί "
+"να τα επαναφέρει."
+
+#: app/src/gpui/shell.rs:1500
+msgid ""
+"Mail in {accounts} stays in the Trash, since its server cannot delete mail "
+"for good."
+msgid_plural ""
+"Mail in {accounts} stays in the Trash, since their servers cannot delete "
+"mail for good."
+msgstr[0] ""
+"Η αλληλογραφία στο {accounts} παραμένει στον Κάδο απορριμμάτων, καθώς ο "
+"διακομιστής του δεν μπορεί να διαγράψει οριστικά αλληλογραφία."
+msgstr[1] ""
+"Η αλληλογραφία στα {accounts} παραμένει στον Κάδο απορριμμάτων, καθώς οι "
+"διακομιστές τους δεν μπορούν να διαγράψουν οριστικά αλληλογραφία."
+
+#: app/src/gpui/shell.rs:1511
+msgid "Delete Forever"
+msgstr "Οριστική διαγραφή"
+
+#: app/src/gpui/shell.rs:1674
 msgid "Mailboxes"
 msgstr "Αλληλογραφία"
 
-#: app/src/gpui/shell.rs:1561
+#: app/src/gpui/shell.rs:1717
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Μήνυμα"
 
-#: app/src/gpui/shell.rs:1605
+#: app/src/gpui/shell.rs:1761
 msgid "Unread Only"
 msgstr "Μόνο μη αναγνωσμένα"
 
-#: app/src/gpui/shell.rs:1612
+#: app/src/gpui/shell.rs:1768
 msgid "Flagged Only"
 msgstr "Μόνο με σημαία"
 
-#: app/src/gpui/shell.rs:1619
+#: app/src/gpui/shell.rs:1775
 msgid "With Attachments"
 msgstr "Με συνημμένα"
 
-#: app/src/gpui/shell.rs:1672
+#: app/src/gpui/shell.rs:1828
 msgid "Show more"
 msgstr "Εμφάνιση περισσότερων"
 
-#: app/src/gpui/shell.rs:1686
+#: app/src/gpui/shell.rs:1842
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Ανάγνωση"
 
-#: app/src/gpui/shell.rs:1690
+#: app/src/gpui/shell.rs:1846
 msgid "Archive"
 msgstr "Αρχειοθέτηση"
 
-#: app/src/gpui/shell.rs:1697
+#: app/src/gpui/shell.rs:1853
 msgid "Move to Trash"
 msgstr "Μετακίνηση στον Κάδο"
 
-#: app/src/gpui/shell.rs:1705
+#: app/src/gpui/shell.rs:1861
 msgid "Mark as Read"
 msgstr "Σήμανση ως αναγνωσμένο"
 
-#: app/src/gpui/shell.rs:1707
+#: app/src/gpui/shell.rs:1863
 msgid "Mark as Unread"
 msgstr "Σήμανση ως μη αναγνωσμένο"
 
-#: app/src/gpui/shell.rs:1723
+#: app/src/gpui/shell.rs:1879
 msgid "Unflag"
 msgstr "Αφαίρεση σημαίας"
 
-#: app/src/gpui/shell.rs:1725
+#: app/src/gpui/shell.rs:1881
 msgid "Flag"
 msgstr "Σήμανση με σημαία"
 
-#: app/src/gpui/shell.rs:1740
+#: app/src/gpui/shell.rs:1896
 msgid "Undo"
 msgstr "Αναίρεση"
 
-#: app/src/gpui/shell.rs:1765
+#: app/src/gpui/shell.rs:1921
 msgid "No Preview"
 msgstr "Χωρίς προεπισκόπηση"
 
-#: app/src/gpui/shell.rs:1766
+#: app/src/gpui/shell.rs:1922
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Δεν επιλέχθηκε συζήτηση"
 
-#: app/src/gpui/shell.rs:1770
+#: app/src/gpui/shell.rs:1926
 msgid "From"
 msgstr "Από"
 
-#: app/src/gpui/shell.rs:1771
+#: app/src/gpui/shell.rs:1927
 msgid "Subject"
 msgstr "Θέμα"
 
-#: app/src/gpui/shell.rs:1794
+#: app/src/gpui/shell.rs:1951
 msgid "More Actions"
 msgstr "Περισσότερες ενέργειες"
+
+#: app/src/gpui/shell.rs:1996
+msgid "Clear Flag"
+msgstr "Αφαίρεση σημαίας"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -6923,11 +6992,6 @@ msgstr "Οριστική διαγραφή (Delete)"
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "Όχι ανεπιθύμητο (Ctrl+Shift+J)"
 
-#: app/src/ui/conversation.rs:1055 app/src/ui/window/message_menu.rs:148
-#: app/src/ui/window/press.rs:475
-msgid "Delete Forever"
-msgstr "Οριστική διαγραφή"
-
 #: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "Όχι ανεπιθύμητο"
@@ -6959,10 +7023,6 @@ msgstr "Σήμανση ως μη αναγνωσμένο (U)"
 #: app/src/ui/conversation.rs:2057
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color} (Ctrl+Alt+{number})"
-
-#: app/src/ui/conversation.rs:2074 app/src/ui/window/message_menu.rs:288
-msgid "Clear Flag"
-msgstr "Αφαίρεση σημαίας"
 
 #: app/src/ui/copied.rs:90 app/src/ui/goa_page.rs:210
 msgid "Copied"
@@ -10500,63 +10560,6 @@ msgstr "Θα σας υπενθυμίσει {when}"
 #: app/src/ui/window/press.rs:417
 msgid "Moved to {mailbox}"
 msgstr "Μετακινήθηκε στο {mailbox}"
-
-#: app/src/ui/window/press.rs:430
-msgid "Delete This Conversation Forever?"
-msgstr "Οριστική διαγραφή αυτής της συζήτησης;"
-
-#: app/src/ui/window/press.rs:432
-msgid "Delete {count} Conversation Forever?"
-msgid_plural "Delete {count} Conversations Forever?"
-msgstr[0] "Οριστική διαγραφή {count} συζήτησης;"
-msgstr[1] "Οριστική διαγραφή {count} συζητήσεων;"
-
-#: app/src/ui/window/press.rs:437
-msgid "Delete This Message Forever?"
-msgstr "Οριστική διαγραφή αυτού του μηνύματος;"
-
-#: app/src/ui/window/press.rs:439
-msgid "Delete {count} Message Forever?"
-msgid_plural "Delete {count} Messages Forever?"
-msgstr[0] "Οριστική διαγραφή {count} μηνύματος;"
-msgstr[1] "Οριστική διαγραφή {count} μηνυμάτων;"
-
-#: app/src/ui/window/press.rs:447
-msgid "{provider} deletes it from every device and cannot bring it back."
-msgstr ""
-"Το {provider} το διαγράφει από κάθε συσκευή και δεν μπορεί να το επαναφέρει."
-
-#: app/src/ui/window/press.rs:451
-msgid "{provider} deletes them from every device and cannot bring them back."
-msgstr ""
-"Το {provider} τα διαγράφει από κάθε συσκευή και δεν μπορεί να τα επαναφέρει."
-
-#: app/src/ui/window/press.rs:454
-msgid "The server deletes it from every device and cannot bring it back."
-msgstr ""
-"Ο διακομιστής το διαγράφει από κάθε συσκευή και δεν μπορεί να το επαναφέρει."
-
-#: app/src/ui/window/press.rs:456
-msgid ""
-"Each account's server deletes them from every device and cannot bring them "
-"back."
-msgstr ""
-"Ο διακομιστής κάθε λογαριασμού τα διαγράφει από κάθε συσκευή και δεν μπορεί "
-"να τα επαναφέρει."
-
-#: app/src/ui/window/press.rs:464
-msgid ""
-"Mail in {accounts} stays in the Trash, since its server cannot delete mail "
-"for good."
-msgid_plural ""
-"Mail in {accounts} stays in the Trash, since their servers cannot delete "
-"mail for good."
-msgstr[0] ""
-"Η αλληλογραφία στο {accounts} παραμένει στον Κάδο απορριμμάτων, καθώς ο "
-"διακομιστής του δεν μπορεί να διαγράψει οριστικά αλληλογραφία."
-msgstr[1] ""
-"Η αλληλογραφία στα {accounts} παραμένει στον Κάδο απορριμμάτων, καθώς οι "
-"διακομιστές τους δεν μπορούν να διαγράψουν οριστικά αλληλογραφία."
 
 #: app/src/ui/window/press.rs:489
 msgid "Cancel Send (Delete)"

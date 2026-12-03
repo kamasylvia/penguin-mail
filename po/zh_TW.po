@@ -1464,133 +1464,190 @@ msgstr "開啟線上帳號"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:288 app/src/gpui/shell.rs:290
+#: app/src/gpui/shell.rs:292 app/src/gpui/shell.rs:294
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:333
+#: app/src/gpui/shell.rs:337
 msgid "Outbox"
 msgstr "寄件匣"
 
-#: app/src/gpui/shell.rs:338
+#: app/src/gpui/shell.rs:342
 msgid "Send Later"
 msgstr "排程傳送"
 
-#: app/src/gpui/shell.rs:343
+#: app/src/gpui/shell.rs:347
 msgid "Remind Me"
 msgstr "提醒我"
 
-#: app/src/gpui/shell.rs:348
+#: app/src/gpui/shell.rs:352
 msgid "Follow Up"
 msgstr "追蹤"
 
-#: app/src/gpui/shell.rs:503
+#: app/src/gpui/shell.rs:508
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "搜尋郵件，例如 from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:566
+#: app/src/gpui/shell.rs:571
 msgid "Checking for mail"
 msgstr "正在檢查郵件"
 
-#: app/src/gpui/shell.rs:1094
+#: app/src/gpui/shell.rs:1099
 msgid "Nothing to undo"
 msgstr "沒有可復原的操作"
 
-#: app/src/gpui/shell.rs:1103
+#: app/src/gpui/shell.rs:1108
 msgid "{action} undone"
 msgstr "已復原 {action}"
 
-#: app/src/gpui/shell.rs:1157
+#: app/src/gpui/shell.rs:1151
+msgid "Gmail wants the delete permission before it answers"
+msgstr ""
+
+#: app/src/gpui/shell.rs:1219
 msgid "Copied {address}"
 msgstr "已複製 {address}"
 
-#: app/src/gpui/shell.rs:1166
+#: app/src/gpui/shell.rs:1228
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "已複製 {address}"
 
-#: app/src/gpui/shell.rs:1518
+#: app/src/gpui/shell.rs:1451
+msgid "Delete This Conversation Forever?"
+msgstr "是否永久刪除此對話？"
+
+#: app/src/gpui/shell.rs:1453
+msgid "Delete {count} Conversation Forever?"
+msgid_plural "Delete {count} Conversations Forever?"
+msgstr[0] "是否永久刪除 {count} 個對話？"
+
+#: app/src/gpui/shell.rs:1458
+msgid "Delete This Message Forever?"
+msgstr "是否永久刪除此郵件？"
+
+#: app/src/gpui/shell.rs:1460
+msgid "Delete {count} Message Forever?"
+msgid_plural "Delete {count} Messages Forever?"
+msgstr[0] "是否永久刪除 {count} 封郵件？"
+
+#: app/src/gpui/shell.rs:1483
+msgid "{provider} deletes it from every device and cannot bring it back."
+msgstr "{provider} 會從所有裝置刪除郵件，且無法還原。"
+
+#: app/src/gpui/shell.rs:1487
+msgid "{provider} deletes them from every device and cannot bring them back."
+msgstr "{provider} 會從所有裝置刪除這些郵件，且無法還原。"
+
+#: app/src/gpui/shell.rs:1490
+msgid "The server deletes it from every device and cannot bring it back."
+msgstr "伺服器會從所有裝置刪除郵件，且無法還原。"
+
+#: app/src/gpui/shell.rs:1492
+msgid ""
+"Each account's server deletes them from every device and cannot bring them "
+"back."
+msgstr "各帳號的伺服器會從所有裝置刪除這些郵件，且無法還原。"
+
+#: app/src/gpui/shell.rs:1500
+msgid ""
+"Mail in {accounts} stays in the Trash, since its server cannot delete mail "
+"for good."
+msgid_plural ""
+"Mail in {accounts} stays in the Trash, since their servers cannot delete "
+"mail for good."
+msgstr[0] "{accounts} 的郵件會留在垃圾桶中，因為伺服器無法永久刪除郵件。"
+
+#: app/src/gpui/shell.rs:1511
+msgid "Delete Forever"
+msgstr "永久刪除"
+
+#: app/src/gpui/shell.rs:1674
 msgid "Mailboxes"
 msgstr "信箱"
 
-#: app/src/gpui/shell.rs:1561
+#: app/src/gpui/shell.rs:1717
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "訊息"
 
-#: app/src/gpui/shell.rs:1605
+#: app/src/gpui/shell.rs:1761
 msgid "Unread Only"
 msgstr "僅限未讀"
 
-#: app/src/gpui/shell.rs:1612
+#: app/src/gpui/shell.rs:1768
 msgid "Flagged Only"
 msgstr "僅限已加旗標"
 
-#: app/src/gpui/shell.rs:1619
+#: app/src/gpui/shell.rs:1775
 msgid "With Attachments"
 msgstr "含附件"
 
-#: app/src/gpui/shell.rs:1672
+#: app/src/gpui/shell.rs:1828
 msgid "Show more"
 msgstr "顯示更多"
 
-#: app/src/gpui/shell.rs:1686
+#: app/src/gpui/shell.rs:1842
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "閱讀"
 
-#: app/src/gpui/shell.rs:1690
+#: app/src/gpui/shell.rs:1846
 msgid "Archive"
 msgstr "封存"
 
-#: app/src/gpui/shell.rs:1697
+#: app/src/gpui/shell.rs:1853
 msgid "Move to Trash"
 msgstr "移至垃圾桶"
 
-#: app/src/gpui/shell.rs:1705
+#: app/src/gpui/shell.rs:1861
 msgid "Mark as Read"
 msgstr "標示為已讀"
 
-#: app/src/gpui/shell.rs:1707
+#: app/src/gpui/shell.rs:1863
 msgid "Mark as Unread"
 msgstr "標示為未讀"
 
-#: app/src/gpui/shell.rs:1723
+#: app/src/gpui/shell.rs:1879
 msgid "Unflag"
 msgstr "移除旗標"
 
-#: app/src/gpui/shell.rs:1725
+#: app/src/gpui/shell.rs:1881
 msgid "Flag"
 msgstr "旗標"
 
-#: app/src/gpui/shell.rs:1740
+#: app/src/gpui/shell.rs:1896
 msgid "Undo"
 msgstr "復原"
 
-#: app/src/gpui/shell.rs:1765
+#: app/src/gpui/shell.rs:1921
 msgid "No Preview"
 msgstr "不顯示預覽"
 
-#: app/src/gpui/shell.rs:1766
+#: app/src/gpui/shell.rs:1922
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "未選取對話"
 
-#: app/src/gpui/shell.rs:1770
+#: app/src/gpui/shell.rs:1926
 msgid "From"
 msgstr "寄件者"
 
-#: app/src/gpui/shell.rs:1771
+#: app/src/gpui/shell.rs:1927
 msgid "Subject"
 msgstr "主旨"
 
-#: app/src/gpui/shell.rs:1794
+#: app/src/gpui/shell.rs:1951
 msgid "More Actions"
 msgstr "更多操作"
+
+#: app/src/gpui/shell.rs:1996
+msgid "Clear Flag"
+msgstr "清除旗標"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -6494,11 +6551,6 @@ msgstr "永久刪除（Delete）"
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "非垃圾郵件（Ctrl+Shift+J）"
 
-#: app/src/ui/conversation.rs:1055 app/src/ui/window/message_menu.rs:148
-#: app/src/ui/window/press.rs:475
-msgid "Delete Forever"
-msgstr "永久刪除"
-
 #: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "非垃圾郵件"
@@ -6528,10 +6580,6 @@ msgstr "標示為未讀（U）"
 #: app/src/ui/conversation.rs:2057
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color}（Ctrl+Alt+{number}）"
-
-#: app/src/ui/conversation.rs:2074 app/src/ui/window/message_menu.rs:288
-msgid "Clear Flag"
-msgstr "清除旗標"
 
 #: app/src/ui/copied.rs:90 app/src/ui/goa_page.rs:210
 msgid "Copied"
@@ -9867,51 +9915,6 @@ msgstr "將於 {when} 提醒"
 #: app/src/ui/window/press.rs:417
 msgid "Moved to {mailbox}"
 msgstr "已移至 {mailbox}"
-
-#: app/src/ui/window/press.rs:430
-msgid "Delete This Conversation Forever?"
-msgstr "是否永久刪除此對話？"
-
-#: app/src/ui/window/press.rs:432
-msgid "Delete {count} Conversation Forever?"
-msgid_plural "Delete {count} Conversations Forever?"
-msgstr[0] "是否永久刪除 {count} 個對話？"
-
-#: app/src/ui/window/press.rs:437
-msgid "Delete This Message Forever?"
-msgstr "是否永久刪除此郵件？"
-
-#: app/src/ui/window/press.rs:439
-msgid "Delete {count} Message Forever?"
-msgid_plural "Delete {count} Messages Forever?"
-msgstr[0] "是否永久刪除 {count} 封郵件？"
-
-#: app/src/ui/window/press.rs:447
-msgid "{provider} deletes it from every device and cannot bring it back."
-msgstr "{provider} 會從所有裝置刪除郵件，且無法還原。"
-
-#: app/src/ui/window/press.rs:451
-msgid "{provider} deletes them from every device and cannot bring them back."
-msgstr "{provider} 會從所有裝置刪除這些郵件，且無法還原。"
-
-#: app/src/ui/window/press.rs:454
-msgid "The server deletes it from every device and cannot bring it back."
-msgstr "伺服器會從所有裝置刪除郵件，且無法還原。"
-
-#: app/src/ui/window/press.rs:456
-msgid ""
-"Each account's server deletes them from every device and cannot bring them "
-"back."
-msgstr "各帳號的伺服器會從所有裝置刪除這些郵件，且無法還原。"
-
-#: app/src/ui/window/press.rs:464
-msgid ""
-"Mail in {accounts} stays in the Trash, since its server cannot delete mail "
-"for good."
-msgid_plural ""
-"Mail in {accounts} stays in the Trash, since their servers cannot delete "
-"mail for good."
-msgstr[0] "{accounts} 的郵件會留在垃圾桶中，因為伺服器無法永久刪除郵件。"
 
 #: app/src/ui/window/press.rs:489
 msgid "Cancel Send (Delete)"

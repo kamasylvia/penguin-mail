@@ -146,6 +146,18 @@ impl Bridge {
         .await
     }
 
+    /// Erases the targets for good. `None` when Gmail wants the delete
+    /// permission first, the way the GTK window asks for it then.
+    pub async fn erase(&self, targets: &[Target]) -> Result<Option<Outcome>> {
+        let core = Arc::clone(&self.core);
+        let actions = core.actions();
+        let targets = targets.to_vec();
+        core.call(async move {
+            Ok::<_, anyhow::Error>(actions.erase(&targets).await?.done())
+        })
+        .await
+    }
+
     /// What one account offers the window: categories, Focused Inbox and
     /// the rest, read off its running services, or everything while it
     /// has not started, the way the GTK window reads them.

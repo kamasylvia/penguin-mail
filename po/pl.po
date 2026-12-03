@@ -1578,133 +1578,204 @@ msgstr "Otwórz Konta online"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:288 app/src/gpui/shell.rs:290
+#: app/src/gpui/shell.rs:292 app/src/gpui/shell.rs:294
 msgid "VIPs"
 msgstr "VIP-y"
 
-#: app/src/gpui/shell.rs:333
+#: app/src/gpui/shell.rs:337
 msgid "Outbox"
 msgstr "Do wysłania"
 
-#: app/src/gpui/shell.rs:338
+#: app/src/gpui/shell.rs:342
 msgid "Send Later"
 msgstr "Wyślij później"
 
-#: app/src/gpui/shell.rs:343
+#: app/src/gpui/shell.rs:347
 msgid "Remind Me"
 msgstr "Przypomnij mi"
 
-#: app/src/gpui/shell.rs:348
+#: app/src/gpui/shell.rs:352
 msgid "Follow Up"
 msgstr "Ponowienie kontaktu"
 
-#: app/src/gpui/shell.rs:503
+#: app/src/gpui/shell.rs:508
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Szukaj poczty, np. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:566
+#: app/src/gpui/shell.rs:571
 msgid "Checking for mail"
 msgstr "Sprawdzanie poczty"
 
-#: app/src/gpui/shell.rs:1094
+#: app/src/gpui/shell.rs:1099
 msgid "Nothing to undo"
 msgstr "Nie ma czego cofnąć"
 
-#: app/src/gpui/shell.rs:1103
+#: app/src/gpui/shell.rs:1108
 msgid "{action} undone"
 msgstr "Cofnięto: {action}"
 
-#: app/src/gpui/shell.rs:1157
+#: app/src/gpui/shell.rs:1151
+msgid "Gmail wants the delete permission before it answers"
+msgstr ""
+
+#: app/src/gpui/shell.rs:1219
 msgid "Copied {address}"
 msgstr "Skopiowano {address}"
 
-#: app/src/gpui/shell.rs:1166
+#: app/src/gpui/shell.rs:1228
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Skopiowano {address}"
 
-#: app/src/gpui/shell.rs:1518
+#: app/src/gpui/shell.rs:1451
+msgid "Delete This Conversation Forever?"
+msgstr "Trwale usunąć tę rozmowę?"
+
+#: app/src/gpui/shell.rs:1453
+msgid "Delete {count} Conversation Forever?"
+msgid_plural "Delete {count} Conversations Forever?"
+msgstr[0] "Trwale usunąć {count} rozmowę?"
+msgstr[1] "Trwale usunąć {count} rozmowy?"
+msgstr[2] "Trwale usunąć {count} rozmów?"
+
+#: app/src/gpui/shell.rs:1458
+msgid "Delete This Message Forever?"
+msgstr "Trwale usunąć tę wiadomość?"
+
+#: app/src/gpui/shell.rs:1460
+msgid "Delete {count} Message Forever?"
+msgid_plural "Delete {count} Messages Forever?"
+msgstr[0] "Trwale usunąć {count} wiadomość?"
+msgstr[1] "Trwale usunąć {count} wiadomości?"
+msgstr[2] "Trwale usunąć {count} wiadomości?"
+
+#: app/src/gpui/shell.rs:1483
+msgid "{provider} deletes it from every device and cannot bring it back."
+msgstr "{provider} usunie ją z każdego urządzenia bez możliwości przywrócenia."
+
+#: app/src/gpui/shell.rs:1487
+msgid "{provider} deletes them from every device and cannot bring them back."
+msgstr "{provider} usunie je z każdego urządzenia bez możliwości przywrócenia."
+
+#: app/src/gpui/shell.rs:1490
+msgid "The server deletes it from every device and cannot bring it back."
+msgstr "Serwer usunie ją z każdego urządzenia bez możliwości przywrócenia."
+
+#: app/src/gpui/shell.rs:1492
+msgid ""
+"Each account's server deletes them from every device and cannot bring them "
+"back."
+msgstr ""
+"Serwer każdego konta usunie je z każdego urządzenia bez możliwości "
+"przywrócenia."
+
+#: app/src/gpui/shell.rs:1500
+msgid ""
+"Mail in {accounts} stays in the Trash, since its server cannot delete mail "
+"for good."
+msgid_plural ""
+"Mail in {accounts} stays in the Trash, since their servers cannot delete "
+"mail for good."
+msgstr[0] ""
+"Poczta w {accounts} pozostanie w koszu, ponieważ jej serwer nie może trwale "
+"usuwać poczty."
+msgstr[1] ""
+"Poczta w {accounts} pozostanie w koszu, ponieważ jej serwery nie mogą trwale "
+"usuwać poczty."
+msgstr[2] ""
+"Poczta w {accounts} pozostanie w koszu, ponieważ jej serwery nie mogą trwale "
+"usuwać poczty."
+
+#: app/src/gpui/shell.rs:1511
+msgid "Delete Forever"
+msgstr "Usuń trwale"
+
+#: app/src/gpui/shell.rs:1674
 msgid "Mailboxes"
 msgstr "Skrzynki pocztowe"
 
-#: app/src/gpui/shell.rs:1561
+#: app/src/gpui/shell.rs:1717
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Wiadomość"
 
-#: app/src/gpui/shell.rs:1605
+#: app/src/gpui/shell.rs:1761
 msgid "Unread Only"
 msgstr "Tylko nieprzeczytane"
 
-#: app/src/gpui/shell.rs:1612
+#: app/src/gpui/shell.rs:1768
 msgid "Flagged Only"
 msgstr "Tylko z flagą"
 
-#: app/src/gpui/shell.rs:1619
+#: app/src/gpui/shell.rs:1775
 msgid "With Attachments"
 msgstr "Z załącznikami"
 
-#: app/src/gpui/shell.rs:1672
+#: app/src/gpui/shell.rs:1828
 msgid "Show more"
 msgstr "Pokaż więcej"
 
-#: app/src/gpui/shell.rs:1686
+#: app/src/gpui/shell.rs:1842
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Czytanie"
 
-#: app/src/gpui/shell.rs:1690
+#: app/src/gpui/shell.rs:1846
 msgid "Archive"
 msgstr "Archiwum"
 
-#: app/src/gpui/shell.rs:1697
+#: app/src/gpui/shell.rs:1853
 msgid "Move to Trash"
 msgstr "Przenieś do kosza"
 
-#: app/src/gpui/shell.rs:1705
+#: app/src/gpui/shell.rs:1861
 msgid "Mark as Read"
 msgstr "Oznacz jako przeczytane"
 
-#: app/src/gpui/shell.rs:1707
+#: app/src/gpui/shell.rs:1863
 msgid "Mark as Unread"
 msgstr "Oznacz jako nieprzeczytane"
 
-#: app/src/gpui/shell.rs:1723
+#: app/src/gpui/shell.rs:1879
 msgid "Unflag"
 msgstr "Usuń flagę"
 
-#: app/src/gpui/shell.rs:1725
+#: app/src/gpui/shell.rs:1881
 msgid "Flag"
 msgstr "Oznacz flagą"
 
-#: app/src/gpui/shell.rs:1740
+#: app/src/gpui/shell.rs:1896
 msgid "Undo"
 msgstr "Cofnij"
 
-#: app/src/gpui/shell.rs:1765
+#: app/src/gpui/shell.rs:1921
 msgid "No Preview"
 msgstr "Bez podglądu"
 
-#: app/src/gpui/shell.rs:1766
+#: app/src/gpui/shell.rs:1922
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Nie wybrano rozmowy"
 
-#: app/src/gpui/shell.rs:1770
+#: app/src/gpui/shell.rs:1926
 msgid "From"
 msgstr "Od"
 
-#: app/src/gpui/shell.rs:1771
+#: app/src/gpui/shell.rs:1927
 msgid "Subject"
 msgstr "Temat"
 
-#: app/src/gpui/shell.rs:1794
+#: app/src/gpui/shell.rs:1951
 msgid "More Actions"
 msgstr "Więcej działań"
+
+#: app/src/gpui/shell.rs:1996
+msgid "Clear Flag"
+msgstr "Usuń flagę"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -6828,11 +6899,6 @@ msgstr "Usuń trwale (Delete)"
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "To nie jest niechciana poczta (Ctrl+Shift+J)"
 
-#: app/src/ui/conversation.rs:1055 app/src/ui/window/message_menu.rs:148
-#: app/src/ui/window/press.rs:475
-msgid "Delete Forever"
-msgstr "Usuń trwale"
-
 #: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "To nie jest niechciana poczta"
@@ -6866,10 +6932,6 @@ msgstr "Oznacz jako nieprzeczytane (U)"
 #: app/src/ui/conversation.rs:2057
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color} (Ctrl+Alt+{number})"
-
-#: app/src/ui/conversation.rs:2074 app/src/ui/window/message_menu.rs:288
-msgid "Clear Flag"
-msgstr "Usuń flagę"
 
 #: app/src/ui/copied.rs:90 app/src/ui/goa_page.rs:210
 msgid "Copied"
@@ -10375,65 +10437,6 @@ msgstr "Przypomnienie: {when}"
 #: app/src/ui/window/press.rs:417
 msgid "Moved to {mailbox}"
 msgstr "Przeniesiono do {mailbox}"
-
-#: app/src/ui/window/press.rs:430
-msgid "Delete This Conversation Forever?"
-msgstr "Trwale usunąć tę rozmowę?"
-
-#: app/src/ui/window/press.rs:432
-msgid "Delete {count} Conversation Forever?"
-msgid_plural "Delete {count} Conversations Forever?"
-msgstr[0] "Trwale usunąć {count} rozmowę?"
-msgstr[1] "Trwale usunąć {count} rozmowy?"
-msgstr[2] "Trwale usunąć {count} rozmów?"
-
-#: app/src/ui/window/press.rs:437
-msgid "Delete This Message Forever?"
-msgstr "Trwale usunąć tę wiadomość?"
-
-#: app/src/ui/window/press.rs:439
-msgid "Delete {count} Message Forever?"
-msgid_plural "Delete {count} Messages Forever?"
-msgstr[0] "Trwale usunąć {count} wiadomość?"
-msgstr[1] "Trwale usunąć {count} wiadomości?"
-msgstr[2] "Trwale usunąć {count} wiadomości?"
-
-#: app/src/ui/window/press.rs:447
-msgid "{provider} deletes it from every device and cannot bring it back."
-msgstr "{provider} usunie ją z każdego urządzenia bez możliwości przywrócenia."
-
-#: app/src/ui/window/press.rs:451
-msgid "{provider} deletes them from every device and cannot bring them back."
-msgstr "{provider} usunie je z każdego urządzenia bez możliwości przywrócenia."
-
-#: app/src/ui/window/press.rs:454
-msgid "The server deletes it from every device and cannot bring it back."
-msgstr "Serwer usunie ją z każdego urządzenia bez możliwości przywrócenia."
-
-#: app/src/ui/window/press.rs:456
-msgid ""
-"Each account's server deletes them from every device and cannot bring them "
-"back."
-msgstr ""
-"Serwer każdego konta usunie je z każdego urządzenia bez możliwości "
-"przywrócenia."
-
-#: app/src/ui/window/press.rs:464
-msgid ""
-"Mail in {accounts} stays in the Trash, since its server cannot delete mail "
-"for good."
-msgid_plural ""
-"Mail in {accounts} stays in the Trash, since their servers cannot delete "
-"mail for good."
-msgstr[0] ""
-"Poczta w {accounts} pozostanie w koszu, ponieważ jej serwer nie może trwale "
-"usuwać poczty."
-msgstr[1] ""
-"Poczta w {accounts} pozostanie w koszu, ponieważ jej serwery nie mogą trwale "
-"usuwać poczty."
-msgstr[2] ""
-"Poczta w {accounts} pozostanie w koszu, ponieważ jej serwery nie mogą trwale "
-"usuwać poczty."
 
 #: app/src/ui/window/press.rs:489
 msgid "Cancel Send (Delete)"

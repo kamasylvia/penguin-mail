@@ -22,18 +22,19 @@ use gpui_kit::ClipboardItem;
 use gpui_kit::component::Disableable;
 use gpui_kit::component::IconName;
 use gpui_kit::component::StyledExt;
+use gpui_kit::component::dialog::AlertDialog;
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 #[cfg(target_os = "macos")]
 use gpui_webview::WebView;
 
-use mailrs_domain::translate::{fill, gettext};
+use mailrs_domain::translate::{fill, fill_plural, gettext};
 use mailrs_domain::{
     Account, AccountId, Category, FlagColor, Label, ListFilter, SmartMailbox, ThreadSummary,
 };
 use mailrs_mcp::MailId;
 use mailrs_sync::mailbox::Standard;
 use mailrs_sync::{
-    Counts, History, Loaded, MailAction, Mailbox, Scope, TriageAction, View, now_millis,
+    Counts, History, Loaded, MailAction, Mailbox, Offers, Scope, TriageAction, View, now_millis,
 };
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
 use crate::ui::window::done_message;
@@ -105,6 +106,9 @@ pub struct MailShell {
     /// The last action's toast line, in GTK's words, or nothing when the
     /// change speaks for itself.
     toast: Option<String>,
+    /// The erase the delete question is asking about: one message and the
+    /// target erasing it, or nothing when no question is open.
+    pending_erase: Option<mailrs_domain::Target>,
     error: Option<String>,
 }
 
@@ -481,6 +485,7 @@ impl MailShell {
             #[cfg(target_os = "macos")]
             views: HashMap::new(),
             toast: None,
+            pending_erase: None,
             error: None,
         };
         // The shell is the main window under `--gpui`, so sync keeps the
@@ -1110,8 +1115,55 @@ impl MailShell {
         .detach();
     }
 
+    /// Opens the delete question for `target`: one message, erased for
+    /// good once the person says so. Nothing reverses this, so the dialog
+    /// carries GTK's question and the toast offers no Undo.
+    fn ask_erase(&mut self, target: mailrs_domain::Target, cx: &mut Context<Self>) {
+        self.pending_erase = Some(target);
+        cx.notify();
+    }
+
+    /// Erases the message the delete question is asking about.
+    fn erase_pending(&mut self, cx: &mut Context<Self>) {
+        let Some(target) = self.pending_erase.take() else {
+            return;
+        };
+        let threading = self.bridge.settings().threading;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let outcome = bridge.erase(&[target]).await;
+            let _ = this.update(cx, |this, cx| {
+                match outcome {
+                    Ok(Some(outcome)) => {
+                        if let Some(error) = outcome.first_error() {
+                            this.toast = Some(error.to_string());
+                        } else {
+                            this.toast = Some(crate::ui::window::deleted_forever_message(
+                                outcome.done.len(),
+                                threading,
+                            ));
+                            this.request_listing(cx);
+                        }
+                        cx.notify();
+                    }
+                    Ok(None) => {
+                        this.toast = Some(gettext(
+                            "Gmail wants the delete permission before it answers",
+                        ));
+                        cx.notify();
+                    }
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
     /// The ⋯ menu for the message at `index`: GTK's groups and heading,
-    /// filtered to what the spike carries out. `None` for queued mail and
+    /// filtered to what the shell carries out. `None` for queued mail and
     /// once the thread has moved on, where GTK shows no menu either.
     fn message_menu(&self, index: usize) -> Option<(String, MessageEntries)> {
         let body = self.bodies.get(index)?;
@@ -1143,6 +1195,16 @@ impl MailShell {
                     .into_iter()
                     .filter(|item| supported(*item))
                     .filter_map(|item| {
+                        if item == Item::DeleteForever {
+                            return Some((item, MessageOp::Erase {
+                                target: target.clone(),
+                            }));
+                        }
+                        if item == Item::FlagColor {
+                            return Some((item, MessageOp::FlagColor {
+                                target: target.clone(),
+                            }));
+                        }
                         let action = match item {
                             Item::Archive => MailAction::Triage(TriageAction::Archive),
                             Item::Trash => MailAction::Triage(TriageAction::Trash),
@@ -1367,6 +1429,89 @@ impl Pull {
         *self = Pull::default();
     }
 }
+/// The question before erasing `targets`, in GTK's words: one message or
+/// many, through one provider or several, naming the accounts whose
+/// servers cannot erase and stay in the Trash.
+struct EraseQuestion {
+    heading: String,
+    body: String,
+    verb: String,
+}
+
+fn erase_question(
+    targets: &[mailrs_domain::Target],
+    threaded: bool,
+    accounts: &[Account],
+    offers: impl Fn(AccountId) -> Offers,
+) -> EraseQuestion {
+    let count = targets.len();
+    let number = count.to_string();
+    let values = [("count", number.as_str())];
+    let heading = match (threaded, count) {
+        (true, 1) => gettext("Delete This Conversation Forever?"),
+        (true, _) => fill_plural(
+            "Delete {count} Conversation Forever?",
+            "Delete {count} Conversations Forever?",
+            count,
+            &values,
+        ),
+        (false, 1) => gettext("Delete This Message Forever?"),
+        (false, _) => fill_plural(
+            "Delete {count} Message Forever?",
+            "Delete {count} Messages Forever?",
+            count,
+            &values,
+        ),
+    };
+    let mut erasers: Vec<&str> = Vec::new();
+    let mut kept: Vec<&str> = Vec::new();
+    for target in targets {
+        let Some(account) = accounts.iter().find(|a| a.id == target.account_id) else {
+            continue;
+        };
+        if offers(account.id).delete_forever {
+            let provider = account.provider_name();
+            if !provider.is_empty() && !erasers.contains(&provider) {
+                erasers.push(provider);
+            }
+        } else if !kept.contains(&account.email.as_str()) {
+            kept.push(account.email.as_str());
+        }
+    }
+    let body = match (erasers.as_slice(), count) {
+        ([provider], 1) => fill(
+            &gettext("{provider} deletes it from every device and cannot bring it back."),
+            &[("provider", provider)],
+        ),
+        ([provider], _) => fill(
+            &gettext("{provider} deletes them from every device and cannot bring them back."),
+            &[("provider", provider)],
+        ),
+        (_, 1) => gettext("The server deletes it from every device and cannot bring it back."),
+        _ => gettext(
+            "Each account's server deletes them from every device and cannot bring them back.",
+        ),
+    };
+    let body = match kept.as_slice() {
+        [] => body,
+        kept => {
+            let joined = crate::protection::joined(kept);
+            let stays = fill_plural(
+                "Mail in {accounts} stays in the Trash, since its server cannot delete mail for good.",
+                "Mail in {accounts} stays in the Trash, since their servers cannot delete mail for good.",
+                kept.len(),
+                &[("accounts", &joined)],
+            );
+            format!("{body} {stays}")
+        }
+    };
+    EraseQuestion {
+        heading,
+        body,
+        verb: gettext("Delete Forever"),
+    }
+}
+
 
 /// Drops the named rows and inserts the fresh ones in sort order, the way
 /// the GTK list does.
@@ -1411,29 +1556,40 @@ fn selection_state(
 /// The ⋯ menu's entries: GTK's groups of item and what each entry does.
 type MessageEntries = Vec<Vec<(Item, MessageOp)>>;
 
-/// What one ⋯ menu entry does: a mail action on its message, or a string
-/// for the clipboard with the toast's words.
+/// What one ⋯ menu entry does: a mail action on its message, an erase
+/// behind the delete question, or a string for the clipboard with the
+/// toast's words.
 #[derive(Clone)]
 enum MessageOp {
     Act {
         target: mailrs_domain::Target,
         action: MailAction,
     },
+    Erase {
+        target: mailrs_domain::Target,
+    },
+    /// Opens the seven flag colours plus Clear Flag, as a submenu of the
+    /// one message's menu.
+    FlagColor {
+        target: mailrs_domain::Target,
+    },
     Copy { text: String, toast: String },
 }
 
-/// Whether the spike's ⋯ menu offers `item`: filing, marks and copies.
-/// Replies wait for the composer, colours, labels and tags for their
-/// pickers, export for its writer, and erasing for its question.
+/// Whether the shell's ⋯ menu offers `item`: filing, marks, colours,
+/// erasing and copies. Replies wait for the composer, labels and tags for
+/// their pickers, and export for its writer.
 fn supported(item: Item) -> bool {
     matches!(
         item,
         Item::Archive
             | Item::Trash
+            | Item::DeleteForever
             | Item::MarkRead
             | Item::MarkUnread
             | Item::Flag
             | Item::Unflag
+            | Item::FlagColor
             | Item::CopyAddress
             | Item::CopyMailId
     )
@@ -1791,8 +1947,9 @@ impl Render for MailShell {
                             .ghost()
                             .compact()
                             .icon(IconName::Ellipsis)
+                            .label("⋯")
                             .accessibility_label(gettext("More Actions"))
-                            .dropdown_menu(move |mut menu, _, _| {
+                            .dropdown_menu(move |mut menu, window, cx| {
                                 menu = menu.label(heading.clone());
                                 let mut first = true;
                                 for group in &entries {
@@ -1801,7 +1958,74 @@ impl Render for MailShell {
                                     }
                                     first = false;
                                     for (item, op) in group {
+                                        if let MessageOp::FlagColor { target } = op.clone() {
+                                            let menu_weak = weak.clone();
+                                            let mut colors = menu;
+                                            colors = colors.submenu(
+                                                item.label(),
+                                                window,
+                                                cx,
+                                                move |submenu, _, _| {
+                                                    let mut submenu = submenu;
+                                                    for color in FlagColor::ALL {
+                                                        let (menu_weak, target) =
+                                                            (menu_weak.clone(), target.clone());
+                                                        submenu = submenu.item(
+                                                            PopupMenuItem::new(color.name())
+                                                                .on_click(move |_, _, cx| {
+                                                                    let (target, color) =
+                                                                        (target.clone(), color);
+                                                                    let _ = menu_weak.update(
+                                                                        cx,
+                                                                        move |this, cx| {
+                                                                            this.run_targets(
+                                                                                vec![target],
+                                                                                MailAction::Flag(
+                                                                                    Some(color),
+                                                                                ),
+                                                                                cx,
+                                                                            );
+                                                                        },
+                                                                    );
+                                                                }),
+                                                        );
+                                                    }
+                                                    let (menu_weak, target) =
+                                                        (menu_weak.clone(), target.clone());
+                                                    submenu.separator().item(
+                                                        PopupMenuItem::new(gettext("Clear Flag"))
+                                                            .on_click(move |_, _, cx| {
+                                                                let target = target.clone();
+                                                                let _ = menu_weak.update(
+                                                                    cx,
+                                                                    move |this, cx| {
+                                                                        this.run_targets(
+                                                                            vec![target],
+                                                                            MailAction::Flag(None),
+                                                                            cx,
+                                                                        );
+                                                                    },
+                                                                );
+                                                            }),
+                                                    )
+                                                },
+                                            );
+                                            menu = colors;
+                                            continue;
+                                        }
                                         let entry = match op.clone() {
+                                            MessageOp::Erase { target } => {
+                                                let weak = weak.clone();
+                                                PopupMenuItem::new(item.label()).on_click(
+                                                    move |_, _, cx| {
+                                                        let target = target.clone();
+                                                        let _ = weak.update(cx, move |this, cx| {
+                                                            this.ask_erase(target, cx);
+                                                        });
+                                                    },
+                                                )
+                                            }
+                                            MessageOp::FlagColor { .. } => continue,
                                             MessageOp::Act { target, action } => {
                                                 let (weak, target, action) = (
                                                     weak.clone(),
@@ -1880,14 +2104,51 @@ impl Render for MailShell {
             }
         }
 
-        div()
+        let panes = div()
             .h_flex()
             .size_full()
             .gap_2()
             .p_2()
             .child(mailbox_pane)
             .child(message_pane)
-            .child(reader_pane)
+            .child(reader_pane);
+        let Some(target) = self.pending_erase.clone() else {
+            return panes;
+        };
+        // One message, about to be erased for good: GTK's question with
+        // its words, answered here.
+        let threading = self.bridge.settings().threading;
+        let question = erase_question(&[target], threading, &self.accounts, |id| {
+            self.bridge.offers(id)
+        });
+        let weak = cx.entity().downgrade();
+        let close = weak.clone();
+        panes.child(
+            div()
+                .absolute()
+                .size_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .title(UiLabel::new(question.heading).id("erase-heading"))
+                        .description(UiLabel::new(question.body).id("erase-body"))
+                        .ok_text(question.verb)
+                        .on_ok(move |_, _, cx| {
+                            let _ = weak.update(cx, |this, cx| this.erase_pending(cx));
+                            true
+                        })
+                        .on_cancel(move |_, _, cx| {
+                            let _ = close.update(cx, |this, cx| {
+                                this.pending_erase = None;
+                                cx.notify();
+                            });
+                            true
+                        }),
+                ),
+        )
     }
 }
 
@@ -1996,10 +2257,74 @@ mod tests {
                 Item::Trash,
                 Item::MarkRead,
                 Item::Flag,
+                Item::FlagColor,
                 Item::CopyAddress,
                 Item::CopyMailId,
             ]
         );
+    }
+
+    #[::core::prelude::v1::test]
+    fn trash_offers_delete_forever_where_the_server_erases() {
+        let message = message_menu::Message {
+            id: "m1".to_string(),
+            unread: false,
+            flagged: false,
+            answerable: true,
+            sender: None,
+            from: None,
+            alone: true,
+            loose: false,
+        };
+        let offers = mailrs_sync::Offers { delete_forever: true, ..crate::offered::offers_for(None) };
+        let trash = Mailbox::Folder {
+            account_id: None,
+            folder: mailrs_domain::Folder::Trash,
+        };
+        assert!(message_menu::groups(&message, &trash, offers)
+            .into_iter()
+            .flatten()
+            .any(|item| item == Item::DeleteForever && supported(item)));
+        let inbox = Mailbox::Standard {
+            account_id: 1,
+            which: Standard::Inbox,
+        };
+        assert!(message_menu::groups(&message, &inbox, offers)
+            .into_iter()
+            .flatten()
+            .all(|item| item != Item::DeleteForever));
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_erase_question_names_what_it_deletes() {
+        use mailrs_domain::Provider;
+        let accounts = vec![
+            Account {
+                id: 1,
+                email: "a@gmail.example".to_string(),
+                state: mailrs_domain::AccountState::Ok,
+                provider: mailrs_domain::Provider::Gmail,
+                provider_name: None,
+            },
+            Account {
+                id: 2,
+                email: "b@fastmail.example".to_string(),
+                state: mailrs_domain::AccountState::Ok,
+                provider: mailrs_domain::Provider::Imap,
+                provider_name: Some("Fastmail".to_string()),
+            },
+        ];
+        let offers = |id: AccountId| match id {
+            1 => mailrs_sync::Offers { delete_forever: true, ..crate::offered::offers_for(None) },
+            _ => mailrs_sync::Offers { delete_forever: false, ..crate::offered::offers_for(None) },
+        };
+        let target = |id: AccountId| mailrs_domain::Target { account_id: id, thread_id: "t".to_string(), message_id: Some("m".to_string()) };
+        let one = erase_question(&[target(1)], false, &accounts, offers);
+        assert_eq!(one.heading, "Delete This Message Forever?");
+        assert!(one.body.contains("Gmail"), "{}", one.body);
+        assert_eq!(one.verb, "Delete Forever");
+        let two = erase_question(&[target(1), target(2)], false, &accounts, offers);
+        assert!(two.body.contains("stays in the Trash"), "{}", two.body);
     }
 }
 

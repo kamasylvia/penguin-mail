@@ -1517,133 +1517,194 @@ msgstr "Mở Tài khoản trực tuyến"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:288 app/src/gpui/shell.rs:290
+#: app/src/gpui/shell.rs:292 app/src/gpui/shell.rs:294
 msgid "VIPs"
 msgstr "Người quan trọng"
 
-#: app/src/gpui/shell.rs:333
+#: app/src/gpui/shell.rs:337
 msgid "Outbox"
 msgstr "Hộp thư đi"
 
-#: app/src/gpui/shell.rs:338
+#: app/src/gpui/shell.rs:342
 msgid "Send Later"
 msgstr "Gửi sau"
 
-#: app/src/gpui/shell.rs:343
+#: app/src/gpui/shell.rs:347
 msgid "Remind Me"
 msgstr "Nhắc tôi"
 
-#: app/src/gpui/shell.rs:348
+#: app/src/gpui/shell.rs:352
 msgid "Follow Up"
 msgstr "Theo dõi"
 
-#: app/src/gpui/shell.rs:503
+#: app/src/gpui/shell.rs:508
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Tìm thư, ví dụ: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:566
+#: app/src/gpui/shell.rs:571
 msgid "Checking for mail"
 msgstr "Đang kiểm tra thư"
 
-#: app/src/gpui/shell.rs:1094
+#: app/src/gpui/shell.rs:1099
 msgid "Nothing to undo"
 msgstr "Không có gì để hoàn tác"
 
-#: app/src/gpui/shell.rs:1103
+#: app/src/gpui/shell.rs:1108
 msgid "{action} undone"
 msgstr "Đã hoàn tác {action}"
 
-#: app/src/gpui/shell.rs:1157
+#: app/src/gpui/shell.rs:1151
+msgid "Gmail wants the delete permission before it answers"
+msgstr ""
+
+#: app/src/gpui/shell.rs:1219
 msgid "Copied {address}"
 msgstr "Đã sao chép {address}"
 
-#: app/src/gpui/shell.rs:1166
+#: app/src/gpui/shell.rs:1228
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Đã sao chép {address}"
 
-#: app/src/gpui/shell.rs:1518
+#: app/src/gpui/shell.rs:1451
+msgid "Delete This Conversation Forever?"
+msgstr "Xóa vĩnh viễn cuộc hội thoại này?"
+
+#: app/src/gpui/shell.rs:1453
+msgid "Delete {count} Conversation Forever?"
+msgid_plural "Delete {count} Conversations Forever?"
+msgstr[0] "Xóa vĩnh viễn {count} cuộc hội thoại?"
+
+#: app/src/gpui/shell.rs:1458
+msgid "Delete This Message Forever?"
+msgstr "Xóa vĩnh viễn thư này?"
+
+#: app/src/gpui/shell.rs:1460
+msgid "Delete {count} Message Forever?"
+msgid_plural "Delete {count} Messages Forever?"
+msgstr[0] "Xóa vĩnh viễn {count} thư?"
+
+#: app/src/gpui/shell.rs:1483
+msgid "{provider} deletes it from every device and cannot bring it back."
+msgstr "{provider} xóa thư khỏi mọi thiết bị và không thể khôi phục."
+
+#: app/src/gpui/shell.rs:1487
+msgid "{provider} deletes them from every device and cannot bring them back."
+msgstr "{provider} xóa các thư khỏi mọi thiết bị và không thể khôi phục."
+
+#: app/src/gpui/shell.rs:1490
+msgid "The server deletes it from every device and cannot bring it back."
+msgstr "Máy chủ xóa thư khỏi mọi thiết bị và không thể khôi phục."
+
+#: app/src/gpui/shell.rs:1492
+msgid ""
+"Each account's server deletes them from every device and cannot bring them "
+"back."
+msgstr ""
+"Máy chủ của từng tài khoản xóa các thư khỏi mọi thiết bị và không thể khôi "
+"phục."
+
+#: app/src/gpui/shell.rs:1500
+msgid ""
+"Mail in {accounts} stays in the Trash, since its server cannot delete mail "
+"for good."
+msgid_plural ""
+"Mail in {accounts} stays in the Trash, since their servers cannot delete "
+"mail for good."
+msgstr[0] ""
+"Thư trong {accounts} vẫn ở Thùng rác vì máy chủ của chúng không thể xóa thư "
+"vĩnh viễn."
+
+#: app/src/gpui/shell.rs:1511
+msgid "Delete Forever"
+msgstr "Xóa vĩnh viễn"
+
+#: app/src/gpui/shell.rs:1674
 msgid "Mailboxes"
 msgstr "Hộp thư"
 
-#: app/src/gpui/shell.rs:1561
+#: app/src/gpui/shell.rs:1717
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Thông điệp"
 
-#: app/src/gpui/shell.rs:1605
+#: app/src/gpui/shell.rs:1761
 msgid "Unread Only"
 msgstr "Chỉ thư chưa đọc"
 
-#: app/src/gpui/shell.rs:1612
+#: app/src/gpui/shell.rs:1768
 msgid "Flagged Only"
 msgstr "Chỉ thư có cờ"
 
-#: app/src/gpui/shell.rs:1619
+#: app/src/gpui/shell.rs:1775
 msgid "With Attachments"
 msgstr "Có tệp đính kèm"
 
-#: app/src/gpui/shell.rs:1672
+#: app/src/gpui/shell.rs:1828
 msgid "Show more"
 msgstr "Hiện thêm"
 
-#: app/src/gpui/shell.rs:1686
+#: app/src/gpui/shell.rs:1842
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Đọc thư"
 
-#: app/src/gpui/shell.rs:1690
+#: app/src/gpui/shell.rs:1846
 msgid "Archive"
 msgstr "Lưu trữ"
 
-#: app/src/gpui/shell.rs:1697
+#: app/src/gpui/shell.rs:1853
 msgid "Move to Trash"
 msgstr "Chuyển vào Thùng rác"
 
-#: app/src/gpui/shell.rs:1705
+#: app/src/gpui/shell.rs:1861
 msgid "Mark as Read"
 msgstr "Đánh dấu đã đọc"
 
-#: app/src/gpui/shell.rs:1707
+#: app/src/gpui/shell.rs:1863
 msgid "Mark as Unread"
 msgstr "Đánh dấu chưa đọc"
 
-#: app/src/gpui/shell.rs:1723
+#: app/src/gpui/shell.rs:1879
 msgid "Unflag"
 msgstr "Bỏ cờ"
 
-#: app/src/gpui/shell.rs:1725
+#: app/src/gpui/shell.rs:1881
 msgid "Flag"
 msgstr "Gắn cờ"
 
-#: app/src/gpui/shell.rs:1740
+#: app/src/gpui/shell.rs:1896
 msgid "Undo"
 msgstr "Hoàn tác"
 
-#: app/src/gpui/shell.rs:1765
+#: app/src/gpui/shell.rs:1921
 msgid "No Preview"
 msgstr "Không xem trước"
 
-#: app/src/gpui/shell.rs:1766
+#: app/src/gpui/shell.rs:1922
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Chưa chọn cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:1770
+#: app/src/gpui/shell.rs:1926
 msgid "From"
 msgstr "Từ"
 
-#: app/src/gpui/shell.rs:1771
+#: app/src/gpui/shell.rs:1927
 msgid "Subject"
 msgstr "Tiêu đề"
 
-#: app/src/gpui/shell.rs:1794
+#: app/src/gpui/shell.rs:1951
 msgid "More Actions"
 msgstr "Thao tác khác"
+
+#: app/src/gpui/shell.rs:1996
+msgid "Clear Flag"
+msgstr "Bỏ cờ"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -6630,11 +6691,6 @@ msgstr "Xóa vĩnh viễn (Delete)"
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "Không phải thư rác (Ctrl+Shift+J)"
 
-#: app/src/ui/conversation.rs:1055 app/src/ui/window/message_menu.rs:148
-#: app/src/ui/window/press.rs:475
-msgid "Delete Forever"
-msgstr "Xóa vĩnh viễn"
-
 #: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "Không phải thư rác"
@@ -6664,10 +6720,6 @@ msgstr "Đánh dấu chưa đọc (U)"
 #: app/src/ui/conversation.rs:2057
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color} (Ctrl+Alt+{number})"
-
-#: app/src/ui/conversation.rs:2074 app/src/ui/window/message_menu.rs:288
-msgid "Clear Flag"
-msgstr "Bỏ cờ"
 
 #: app/src/ui/copied.rs:90 app/src/ui/goa_page.rs:210
 msgid "Copied"
@@ -10054,55 +10106,6 @@ msgstr "Sẽ nhắc bạn {when}"
 #: app/src/ui/window/press.rs:417
 msgid "Moved to {mailbox}"
 msgstr "Đã chuyển vào {mailbox}"
-
-#: app/src/ui/window/press.rs:430
-msgid "Delete This Conversation Forever?"
-msgstr "Xóa vĩnh viễn cuộc hội thoại này?"
-
-#: app/src/ui/window/press.rs:432
-msgid "Delete {count} Conversation Forever?"
-msgid_plural "Delete {count} Conversations Forever?"
-msgstr[0] "Xóa vĩnh viễn {count} cuộc hội thoại?"
-
-#: app/src/ui/window/press.rs:437
-msgid "Delete This Message Forever?"
-msgstr "Xóa vĩnh viễn thư này?"
-
-#: app/src/ui/window/press.rs:439
-msgid "Delete {count} Message Forever?"
-msgid_plural "Delete {count} Messages Forever?"
-msgstr[0] "Xóa vĩnh viễn {count} thư?"
-
-#: app/src/ui/window/press.rs:447
-msgid "{provider} deletes it from every device and cannot bring it back."
-msgstr "{provider} xóa thư khỏi mọi thiết bị và không thể khôi phục."
-
-#: app/src/ui/window/press.rs:451
-msgid "{provider} deletes them from every device and cannot bring them back."
-msgstr "{provider} xóa các thư khỏi mọi thiết bị và không thể khôi phục."
-
-#: app/src/ui/window/press.rs:454
-msgid "The server deletes it from every device and cannot bring it back."
-msgstr "Máy chủ xóa thư khỏi mọi thiết bị và không thể khôi phục."
-
-#: app/src/ui/window/press.rs:456
-msgid ""
-"Each account's server deletes them from every device and cannot bring them "
-"back."
-msgstr ""
-"Máy chủ của từng tài khoản xóa các thư khỏi mọi thiết bị và không thể khôi "
-"phục."
-
-#: app/src/ui/window/press.rs:464
-msgid ""
-"Mail in {accounts} stays in the Trash, since its server cannot delete mail "
-"for good."
-msgid_plural ""
-"Mail in {accounts} stays in the Trash, since their servers cannot delete "
-"mail for good."
-msgstr[0] ""
-"Thư trong {accounts} vẫn ở Thùng rác vì máy chủ của chúng không thể xóa thư "
-"vĩnh viễn."
 
 #: app/src/ui/window/press.rs:489
 msgid "Cancel Send (Delete)"

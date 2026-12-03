@@ -1584,133 +1584,207 @@ msgstr "Deschide „Conturi online”"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:288 app/src/gpui/shell.rs:290
+#: app/src/gpui/shell.rs:292 app/src/gpui/shell.rs:294
 msgid "VIPs"
 msgstr "Contacte VIP"
 
-#: app/src/gpui/shell.rs:333
+#: app/src/gpui/shell.rs:337
 msgid "Outbox"
 msgstr "De trimis"
 
-#: app/src/gpui/shell.rs:338
+#: app/src/gpui/shell.rs:342
 msgid "Send Later"
 msgstr "Trimite mai târziu"
 
-#: app/src/gpui/shell.rs:343
+#: app/src/gpui/shell.rs:347
 msgid "Remind Me"
 msgstr "Amintește-mi"
 
-#: app/src/gpui/shell.rs:348
+#: app/src/gpui/shell.rs:352
 msgid "Follow Up"
 msgstr "De urmărit"
 
-#: app/src/gpui/shell.rs:503
+#: app/src/gpui/shell.rs:508
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Căutați în corespondență, de ex. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:566
+#: app/src/gpui/shell.rs:571
 msgid "Checking for mail"
 msgstr "Se verifică corespondența"
 
-#: app/src/gpui/shell.rs:1094
+#: app/src/gpui/shell.rs:1099
 msgid "Nothing to undo"
 msgstr "Nimic de anulat"
 
-#: app/src/gpui/shell.rs:1103
+#: app/src/gpui/shell.rs:1108
 msgid "{action} undone"
 msgstr "{action}: anulat"
 
-#: app/src/gpui/shell.rs:1157
+#: app/src/gpui/shell.rs:1151
+msgid "Gmail wants the delete permission before it answers"
+msgstr ""
+
+#: app/src/gpui/shell.rs:1219
 msgid "Copied {address}"
 msgstr "S-a copiat {address}"
 
-#: app/src/gpui/shell.rs:1166
+#: app/src/gpui/shell.rs:1228
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "S-a copiat {address}"
 
-#: app/src/gpui/shell.rs:1518
+#: app/src/gpui/shell.rs:1451
+msgid "Delete This Conversation Forever?"
+msgstr "Ștergeți definitiv această conversație?"
+
+#: app/src/gpui/shell.rs:1453
+msgid "Delete {count} Conversation Forever?"
+msgid_plural "Delete {count} Conversations Forever?"
+msgstr[0] "Ștergeți definitiv {count} conversație?"
+msgstr[1] "Ștergeți definitiv {count} conversații?"
+msgstr[2] "Ștergeți definitiv {count} de conversații?"
+
+#: app/src/gpui/shell.rs:1458
+msgid "Delete This Message Forever?"
+msgstr "Ștergeți definitiv acest mesaj?"
+
+#: app/src/gpui/shell.rs:1460
+msgid "Delete {count} Message Forever?"
+msgid_plural "Delete {count} Messages Forever?"
+msgstr[0] "Ștergeți definitiv {count} mesaj?"
+msgstr[1] "Ștergeți definitiv {count} mesaje?"
+msgstr[2] "Ștergeți definitiv {count} de mesaje?"
+
+#: app/src/gpui/shell.rs:1483
+msgid "{provider} deletes it from every device and cannot bring it back."
+msgstr ""
+"{provider} îl șterge de pe toate dispozitivele și nu îl mai poate recupera."
+
+#: app/src/gpui/shell.rs:1487
+msgid "{provider} deletes them from every device and cannot bring them back."
+msgstr ""
+"{provider} le șterge de pe toate dispozitivele și nu le mai poate recupera."
+
+#: app/src/gpui/shell.rs:1490
+msgid "The server deletes it from every device and cannot bring it back."
+msgstr ""
+"Serverul îl șterge de pe toate dispozitivele și nu îl mai poate recupera."
+
+#: app/src/gpui/shell.rs:1492
+msgid ""
+"Each account's server deletes them from every device and cannot bring them "
+"back."
+msgstr ""
+"Serverul fiecărui cont le șterge de pe toate dispozitivele și nu le mai "
+"poate recupera."
+
+#: app/src/gpui/shell.rs:1500
+msgid ""
+"Mail in {accounts} stays in the Trash, since its server cannot delete mail "
+"for good."
+msgid_plural ""
+"Mail in {accounts} stays in the Trash, since their servers cannot delete "
+"mail for good."
+msgstr[0] ""
+"Corespondența din {accounts} rămâne în Coșul de gunoi, deoarece serverul său "
+"nu poate șterge definitiv mesajele."
+msgstr[1] ""
+"Corespondența din {accounts} rămâne în Coșul de gunoi, deoarece serverele "
+"lor nu pot șterge definitiv mesajele."
+msgstr[2] ""
+"Corespondența din {accounts} rămâne în Coșul de gunoi, deoarece serverele "
+"lor nu pot șterge definitiv mesajele."
+
+#: app/src/gpui/shell.rs:1511
+msgid "Delete Forever"
+msgstr "Șterge definitiv"
+
+#: app/src/gpui/shell.rs:1674
 msgid "Mailboxes"
 msgstr "Poșta"
 
-#: app/src/gpui/shell.rs:1561
+#: app/src/gpui/shell.rs:1717
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Mesaj"
 
-#: app/src/gpui/shell.rs:1605
+#: app/src/gpui/shell.rs:1761
 msgid "Unread Only"
 msgstr "Doar necitite"
 
-#: app/src/gpui/shell.rs:1612
+#: app/src/gpui/shell.rs:1768
 msgid "Flagged Only"
 msgstr "Doar cu steguleț"
 
-#: app/src/gpui/shell.rs:1619
+#: app/src/gpui/shell.rs:1775
 msgid "With Attachments"
 msgstr "Cu atașamente"
 
-#: app/src/gpui/shell.rs:1672
+#: app/src/gpui/shell.rs:1828
 msgid "Show more"
 msgstr "Afișează mai mult"
 
-#: app/src/gpui/shell.rs:1686
+#: app/src/gpui/shell.rs:1842
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Citire"
 
-#: app/src/gpui/shell.rs:1690
+#: app/src/gpui/shell.rs:1846
 msgid "Archive"
 msgstr "Arhivează"
 
-#: app/src/gpui/shell.rs:1697
+#: app/src/gpui/shell.rs:1853
 msgid "Move to Trash"
 msgstr "Mută în Coșul de gunoi"
 
-#: app/src/gpui/shell.rs:1705
+#: app/src/gpui/shell.rs:1861
 msgid "Mark as Read"
 msgstr "Marchează ca citit"
 
-#: app/src/gpui/shell.rs:1707
+#: app/src/gpui/shell.rs:1863
 msgid "Mark as Unread"
 msgstr "Marchează ca necitit"
 
-#: app/src/gpui/shell.rs:1723
+#: app/src/gpui/shell.rs:1879
 msgid "Unflag"
 msgstr "Elimină stegulețul"
 
-#: app/src/gpui/shell.rs:1725
+#: app/src/gpui/shell.rs:1881
 msgid "Flag"
 msgstr "Marchează cu steguleț"
 
-#: app/src/gpui/shell.rs:1740
+#: app/src/gpui/shell.rs:1896
 msgid "Undo"
 msgstr "Anulează"
 
-#: app/src/gpui/shell.rs:1765
+#: app/src/gpui/shell.rs:1921
 msgid "No Preview"
 msgstr "Fără previzualizare"
 
-#: app/src/gpui/shell.rs:1766
+#: app/src/gpui/shell.rs:1922
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Nicio conversație selectată"
 
-#: app/src/gpui/shell.rs:1770
+#: app/src/gpui/shell.rs:1926
 msgid "From"
 msgstr "De la"
 
-#: app/src/gpui/shell.rs:1771
+#: app/src/gpui/shell.rs:1927
 msgid "Subject"
 msgstr "Subiect"
 
-#: app/src/gpui/shell.rs:1794
+#: app/src/gpui/shell.rs:1951
 msgid "More Actions"
 msgstr "Mai multe acțiuni"
+
+#: app/src/gpui/shell.rs:1996
+msgid "Clear Flag"
+msgstr "Elimină stegulețul"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -6873,11 +6947,6 @@ msgstr "Șterge definitiv (Delete)"
 msgid "Not Junk (Ctrl+Shift+J)"
 msgstr "Nu este spam (Ctrl+Shift+J)"
 
-#: app/src/ui/conversation.rs:1055 app/src/ui/window/message_menu.rs:148
-#: app/src/ui/window/press.rs:475
-msgid "Delete Forever"
-msgstr "Șterge definitiv"
-
 #: app/src/ui/conversation.rs:1060
 msgid "Not Junk"
 msgstr "Nu este spam"
@@ -6911,10 +6980,6 @@ msgstr "Marchează ca necitit (U)"
 #: app/src/ui/conversation.rs:2057
 msgid "{color} (Ctrl+Alt+{number})"
 msgstr "{color} (Ctrl+Alt+{number})"
-
-#: app/src/ui/conversation.rs:2074 app/src/ui/window/message_menu.rs:288
-msgid "Clear Flag"
-msgstr "Elimină stegulețul"
 
 #: app/src/ui/copied.rs:90 app/src/ui/goa_page.rs:210
 msgid "Copied"
@@ -10455,68 +10520,6 @@ msgstr "Vă va reaminti {when}"
 #: app/src/ui/window/press.rs:417
 msgid "Moved to {mailbox}"
 msgstr "Mutat în {mailbox}"
-
-#: app/src/ui/window/press.rs:430
-msgid "Delete This Conversation Forever?"
-msgstr "Ștergeți definitiv această conversație?"
-
-#: app/src/ui/window/press.rs:432
-msgid "Delete {count} Conversation Forever?"
-msgid_plural "Delete {count} Conversations Forever?"
-msgstr[0] "Ștergeți definitiv {count} conversație?"
-msgstr[1] "Ștergeți definitiv {count} conversații?"
-msgstr[2] "Ștergeți definitiv {count} de conversații?"
-
-#: app/src/ui/window/press.rs:437
-msgid "Delete This Message Forever?"
-msgstr "Ștergeți definitiv acest mesaj?"
-
-#: app/src/ui/window/press.rs:439
-msgid "Delete {count} Message Forever?"
-msgid_plural "Delete {count} Messages Forever?"
-msgstr[0] "Ștergeți definitiv {count} mesaj?"
-msgstr[1] "Ștergeți definitiv {count} mesaje?"
-msgstr[2] "Ștergeți definitiv {count} de mesaje?"
-
-#: app/src/ui/window/press.rs:447
-msgid "{provider} deletes it from every device and cannot bring it back."
-msgstr ""
-"{provider} îl șterge de pe toate dispozitivele și nu îl mai poate recupera."
-
-#: app/src/ui/window/press.rs:451
-msgid "{provider} deletes them from every device and cannot bring them back."
-msgstr ""
-"{provider} le șterge de pe toate dispozitivele și nu le mai poate recupera."
-
-#: app/src/ui/window/press.rs:454
-msgid "The server deletes it from every device and cannot bring it back."
-msgstr ""
-"Serverul îl șterge de pe toate dispozitivele și nu îl mai poate recupera."
-
-#: app/src/ui/window/press.rs:456
-msgid ""
-"Each account's server deletes them from every device and cannot bring them "
-"back."
-msgstr ""
-"Serverul fiecărui cont le șterge de pe toate dispozitivele și nu le mai "
-"poate recupera."
-
-#: app/src/ui/window/press.rs:464
-msgid ""
-"Mail in {accounts} stays in the Trash, since its server cannot delete mail "
-"for good."
-msgid_plural ""
-"Mail in {accounts} stays in the Trash, since their servers cannot delete "
-"mail for good."
-msgstr[0] ""
-"Corespondența din {accounts} rămâne în Coșul de gunoi, deoarece serverul său "
-"nu poate șterge definitiv mesajele."
-msgstr[1] ""
-"Corespondența din {accounts} rămâne în Coșul de gunoi, deoarece serverele "
-"lor nu pot șterge definitiv mesajele."
-msgstr[2] ""
-"Corespondența din {accounts} rămâne în Coșul de gunoi, deoarece serverele "
-"lor nu pot șterge definitiv mesajele."
 
 #: app/src/ui/window/press.rs:489
 msgid "Cancel Send (Delete)"
