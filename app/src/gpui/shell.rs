@@ -11,6 +11,8 @@ use gpui_kit::component::button::*;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::list::{List, ListDelegate, ListItem, ListState};
+use gpui_kit::component::progress::Progress;
+use gpui_kit::{ScrollDelta, ScrollEvent};
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::label::Label as UiLabel;
 #[cfg(not(target_os = "macos"))]
@@ -64,6 +66,9 @@ pub struct MailShell {
     /// hand. It keeps its own scroll position, so refreshing the rows
     /// never jumps the person back to the top.
     list: Option<Entity<ListState<ThreadRows>>>,
+    /// The pull-to-check gesture over the list, fed by wheel events the
+    /// way the GTK overlay feeds its own.
+    pull: Pull,
     /// Rows on screen across all loaded pages.
     rows: Vec<ThreadSummary>,
     /// What the last page load left: rows cursor for the next page, and
@@ -459,6 +464,7 @@ impl MailShell {
             selected_mailbox: 0,
             feed: ListFeed::default(),
             list: None,
+            pull: Pull::default(),
             rows: Vec::new(),
             held: Loaded::nothing(),
             more: false,
@@ -550,6 +556,36 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// Pokes every account and relists, the way the menu's Check for
+    /// Mail does: the pull gesture and the action run through here.
+    fn check_for_mail(&mut self, cx: &mut Context<Self>) {
+        self.bridge.poke_all();
+        self.request_listing(cx);
+        self.toast = Some(gettext("Checking for mail"));
+    }
+
+    /// Folds one wheel event over the list into the pull gesture, and
+    /// checks for mail once the pull is long and slow enough. The person
+    /// turns the gesture on in reading preferences; off by default, as in
+    /// GTK.
+    fn pulled(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {
+        if !self.bridge.settings().pull_to_refresh {
+            return;
+        }
+        let ScrollDelta::Pixels(delta) = event.delta else {
+            self.pull.reset();
+            return;
+        };
+        let at_top = self.list.as_ref().is_some_and(|list| {
+            list.read(cx).scroll_handle().base_handle().offset().y <= px(0.)
+        });
+        let now = std::time::Instant::now();
+        if self.pull.scroll(at_top, delta.x.into(), delta.y.into(), now) {
+            self.check_for_mail(cx);
+        }
+        cx.notify();
     }
 
     /// The mailbox on screen, if it still has a row.
@@ -1288,6 +1324,50 @@ impl ListDelegate for ThreadRows {
     }
 }
 
+/// A deliberate overscroll at the top of the list runs Check for Mail,
+/// the way the GTK pull does: 140 logical pixels over at least 350
+/// milliseconds, all of it at the top, in one downward gesture. Reversing
+/// or leaving the top resets both.
+#[derive(Default)]
+struct Pull {
+    distance: f64,
+    since: Option<std::time::Instant>,
+    fired: bool,
+}
+
+impl Pull {
+    /// Folds one wheel event into the gesture. `at_top` says the list
+    /// sits at its first row; `(dx, dy)` is the event's delta in pixels,
+    /// positive down the way AppKit reports. True once, when the pull is
+    /// long and slow enough to check for mail.
+    fn scroll(&mut self, at_top: bool, dx: f64, dy: f64, now: std::time::Instant) -> bool {
+        if self.fired {
+            return false;
+        }
+        // Only a downward overscroll at the top extends the gesture; a
+        // sideways flick, a reversal, or leaving the top starts over.
+        if !at_top || !dx.is_finite() || !dy.is_finite() || dy <= 0.0 || dx.abs() > dy.abs() {
+            *self = Pull::default();
+            return false;
+        }
+        let since = *self.since.get_or_insert(now);
+        self.distance = (self.distance + dy).min(140.0);
+        self.fired =
+            self.distance >= 140.0 && now.duration_since(since) >= Duration::from_millis(350);
+        self.fired
+    }
+
+    /// How much of the pull is done, for the progress line under the
+    /// header. Nothing shows at rest.
+    fn fraction(&self) -> f32 {
+        (self.distance / 140.0).clamp(0.0, 1.0) as f32
+    }
+
+    fn reset(&mut self) {
+        *self = Pull::default();
+    }
+}
+
 /// Drops the named rows and inserts the fresh ones in sort order, the way
 /// the GTK list does.
 fn splice_into(rows: &mut Vec<ThreadSummary>, named: &[Named], fresh: Vec<ThreadSummary>) {
@@ -1494,6 +1574,15 @@ impl Render for MailShell {
         }
         message_pane = message_pane
             .child(Input::new(&search).cleanable(true).id("thread-search"));
+        // The pull's progress line, over the list while a pull is under
+        // way. Nothing at rest.
+        if self.pull.fraction() > 0.0 {
+            message_pane = message_pane.child(
+                Progress::new("thread-pull")
+                    .value(self.pull.fraction())
+                    .w_full(),
+            );
+        }
         let choices = self.category_choices();
         if !choices.is_empty() {
             let mut bar = div().h_flex().gap_1().id("category-bar");
@@ -1568,13 +1657,15 @@ impl Render for MailShell {
                     list
                 }
             };
-            message_pane = message_pane.child(
-                div()
-                    .flex_1()
-                    .min_h(px(0.))
-                    .overflow_hidden()
-                    .child(List::new(&list).scrollbar_visible(true)),
-            );
+            let wheel = div()
+                .flex_1()
+                .min_h(px(0.))
+                .overflow_hidden()
+                .child(List::new(&list).scrollbar_visible(true));
+            let wheel = wheel.on_scroll(cx.listener(move |this, event: &ScrollEvent, _, cx| {
+                this.pulled(event, cx);
+            }));
+            message_pane = message_pane.child(wheel);
             // A mailbox shorter than its viewport never scrolls, so the
             // page after it stays one click away.
             if self.more {
@@ -1803,6 +1894,39 @@ impl Render for MailShell {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn t0() -> std::time::Instant {
+        std::time::Instant::now()
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_pull_needs_both_distance_and_time_and_fires_once() {
+        let mut pull = Pull::default();
+        let start = t0();
+        assert!(!pull.scroll(true, 0.0, 70.0, start));
+        assert!(!pull.scroll(true, 0.0, 70.0, start + Duration::from_millis(100)));
+        assert!(pull.fraction() > 0.99);
+        // Far enough, but too fast to be deliberate.
+        assert!(!pull.scroll(true, 0.0, 1.0, start + Duration::from_millis(100)));
+        assert!(pull.scroll(true, 0.0, 1.0, start + Duration::from_millis(400)));
+        // Fires once per gesture.
+        assert!(!pull.scroll(true, 0.0, 10.0, start + Duration::from_millis(500)));
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_reversal_or_leaving_the_top_restarts_the_pull() {
+        let mut pull = Pull::default();
+        let start = t0();
+        assert!(!pull.scroll(true, 0.0, 100.0, start));
+        assert!(pull.fraction() > 0.0);
+        // Scrolling back up resets the distance.
+        assert!(!pull.scroll(true, 0.0, -10.0, start + Duration::from_millis(400)));
+        assert_eq!(pull.fraction(), 0.0);
+        // So does leaving the top.
+        assert!(!pull.scroll(true, 0.0, 100.0, start + Duration::from_millis(400)));
+        assert!(!pull.scroll(false, 0.0, 100.0, start + Duration::from_millis(800)));
+        assert_eq!(pull.fraction(), 0.0);
+    }
 
     fn row(account_id: AccountId, id: &str, at: i64) -> ThreadSummary {
         ThreadSummary {

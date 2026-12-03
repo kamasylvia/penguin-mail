@@ -1505,127 +1505,131 @@ msgstr "온라인 계정 열기"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:283 app/src/gpui/shell.rs:285
+#: app/src/gpui/shell.rs:288 app/src/gpui/shell.rs:290
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:328
+#: app/src/gpui/shell.rs:333
 msgid "Outbox"
 msgstr "보낼편지함"
 
-#: app/src/gpui/shell.rs:333
+#: app/src/gpui/shell.rs:338
 msgid "Send Later"
 msgstr "예약 발송"
 
-#: app/src/gpui/shell.rs:338
+#: app/src/gpui/shell.rs:343
 msgid "Remind Me"
 msgstr "나중에 알림"
 
-#: app/src/gpui/shell.rs:343
+#: app/src/gpui/shell.rs:348
 msgid "Follow Up"
 msgstr "후속 조치"
 
-#: app/src/gpui/shell.rs:497
+#: app/src/gpui/shell.rs:503
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "메일 검색, 예: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:1058
+#: app/src/gpui/shell.rs:566
+msgid "Checking for mail"
+msgstr "메일 확인 중"
+
+#: app/src/gpui/shell.rs:1094
 msgid "Nothing to undo"
 msgstr "실행 취소할 작업 없음"
 
-#: app/src/gpui/shell.rs:1067
+#: app/src/gpui/shell.rs:1103
 msgid "{action} undone"
 msgstr "{action} 실행을 취소했습니다"
 
-#: app/src/gpui/shell.rs:1121
+#: app/src/gpui/shell.rs:1157
 msgid "Copied {address}"
 msgstr "{address}을(를) 복사했습니다"
 
-#: app/src/gpui/shell.rs:1130
+#: app/src/gpui/shell.rs:1166
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address}을(를) 복사했습니다"
 
-#: app/src/gpui/shell.rs:1438
+#: app/src/gpui/shell.rs:1518
 msgid "Mailboxes"
 msgstr "메일함"
 
-#: app/src/gpui/shell.rs:1481
+#: app/src/gpui/shell.rs:1561
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "메시지"
 
-#: app/src/gpui/shell.rs:1516
+#: app/src/gpui/shell.rs:1605
 msgid "Unread Only"
 msgstr "읽지 않음만"
 
-#: app/src/gpui/shell.rs:1523
+#: app/src/gpui/shell.rs:1612
 msgid "Flagged Only"
 msgstr "깃발 표시만"
 
-#: app/src/gpui/shell.rs:1530
+#: app/src/gpui/shell.rs:1619
 msgid "With Attachments"
 msgstr "첨부 파일 있음"
 
-#: app/src/gpui/shell.rs:1581
+#: app/src/gpui/shell.rs:1672
 msgid "Show more"
 msgstr "더 보기"
 
-#: app/src/gpui/shell.rs:1595
+#: app/src/gpui/shell.rs:1686
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "읽기"
 
-#: app/src/gpui/shell.rs:1599
+#: app/src/gpui/shell.rs:1690
 msgid "Archive"
 msgstr "보관"
 
-#: app/src/gpui/shell.rs:1606
+#: app/src/gpui/shell.rs:1697
 msgid "Move to Trash"
 msgstr "휴지통으로 이동"
 
-#: app/src/gpui/shell.rs:1614
+#: app/src/gpui/shell.rs:1705
 msgid "Mark as Read"
 msgstr "읽음으로 표시"
 
-#: app/src/gpui/shell.rs:1616
+#: app/src/gpui/shell.rs:1707
 msgid "Mark as Unread"
 msgstr "읽지 않음으로 표시"
 
-#: app/src/gpui/shell.rs:1632
+#: app/src/gpui/shell.rs:1723
 msgid "Unflag"
 msgstr "깃발 해제"
 
-#: app/src/gpui/shell.rs:1634
+#: app/src/gpui/shell.rs:1725
 msgid "Flag"
 msgstr "깃발 표시"
 
-#: app/src/gpui/shell.rs:1649
+#: app/src/gpui/shell.rs:1740
 msgid "Undo"
 msgstr "실행 취소"
 
-#: app/src/gpui/shell.rs:1674
+#: app/src/gpui/shell.rs:1765
 msgid "No Preview"
 msgstr "미리 보기 없음"
 
-#: app/src/gpui/shell.rs:1675
+#: app/src/gpui/shell.rs:1766
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "선택한 대화 없음"
 
-#: app/src/gpui/shell.rs:1679
+#: app/src/gpui/shell.rs:1770
 msgid "From"
 msgstr "보낸 사람"
 
-#: app/src/gpui/shell.rs:1680
+#: app/src/gpui/shell.rs:1771
 msgid "Subject"
 msgstr "제목"
 
-#: app/src/gpui/shell.rs:1703
+#: app/src/gpui/shell.rs:1794
 msgid "More Actions"
 msgstr "추가 작업"
 
@@ -9056,10 +9060,6 @@ msgstr "메시지 필터 (사용 중)"
 #| msgid "Check for mail"
 msgid "Pull to check for mail"
 msgstr "메일 확인"
-
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
-msgid "Checking for mail"
-msgstr "메일 확인 중"
 
 #: app/src/ui/thread_row.rs:102
 msgid "VIP"

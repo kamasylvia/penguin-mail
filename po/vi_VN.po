@@ -1517,127 +1517,131 @@ msgstr "Mở Tài khoản trực tuyến"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:283 app/src/gpui/shell.rs:285
+#: app/src/gpui/shell.rs:288 app/src/gpui/shell.rs:290
 msgid "VIPs"
 msgstr "Người quan trọng"
 
-#: app/src/gpui/shell.rs:328
+#: app/src/gpui/shell.rs:333
 msgid "Outbox"
 msgstr "Hộp thư đi"
 
-#: app/src/gpui/shell.rs:333
+#: app/src/gpui/shell.rs:338
 msgid "Send Later"
 msgstr "Gửi sau"
 
-#: app/src/gpui/shell.rs:338
+#: app/src/gpui/shell.rs:343
 msgid "Remind Me"
 msgstr "Nhắc tôi"
 
-#: app/src/gpui/shell.rs:343
+#: app/src/gpui/shell.rs:348
 msgid "Follow Up"
 msgstr "Theo dõi"
 
-#: app/src/gpui/shell.rs:497
+#: app/src/gpui/shell.rs:503
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Tìm thư, ví dụ: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:1058
+#: app/src/gpui/shell.rs:566
+msgid "Checking for mail"
+msgstr "Đang kiểm tra thư"
+
+#: app/src/gpui/shell.rs:1094
 msgid "Nothing to undo"
 msgstr "Không có gì để hoàn tác"
 
-#: app/src/gpui/shell.rs:1067
+#: app/src/gpui/shell.rs:1103
 msgid "{action} undone"
 msgstr "Đã hoàn tác {action}"
 
-#: app/src/gpui/shell.rs:1121
+#: app/src/gpui/shell.rs:1157
 msgid "Copied {address}"
 msgstr "Đã sao chép {address}"
 
-#: app/src/gpui/shell.rs:1130
+#: app/src/gpui/shell.rs:1166
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Đã sao chép {address}"
 
-#: app/src/gpui/shell.rs:1438
+#: app/src/gpui/shell.rs:1518
 msgid "Mailboxes"
 msgstr "Hộp thư"
 
-#: app/src/gpui/shell.rs:1481
+#: app/src/gpui/shell.rs:1561
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Thông điệp"
 
-#: app/src/gpui/shell.rs:1516
+#: app/src/gpui/shell.rs:1605
 msgid "Unread Only"
 msgstr "Chỉ thư chưa đọc"
 
-#: app/src/gpui/shell.rs:1523
+#: app/src/gpui/shell.rs:1612
 msgid "Flagged Only"
 msgstr "Chỉ thư có cờ"
 
-#: app/src/gpui/shell.rs:1530
+#: app/src/gpui/shell.rs:1619
 msgid "With Attachments"
 msgstr "Có tệp đính kèm"
 
-#: app/src/gpui/shell.rs:1581
+#: app/src/gpui/shell.rs:1672
 msgid "Show more"
 msgstr "Hiện thêm"
 
-#: app/src/gpui/shell.rs:1595
+#: app/src/gpui/shell.rs:1686
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Đọc thư"
 
-#: app/src/gpui/shell.rs:1599
+#: app/src/gpui/shell.rs:1690
 msgid "Archive"
 msgstr "Lưu trữ"
 
-#: app/src/gpui/shell.rs:1606
+#: app/src/gpui/shell.rs:1697
 msgid "Move to Trash"
 msgstr "Chuyển vào Thùng rác"
 
-#: app/src/gpui/shell.rs:1614
+#: app/src/gpui/shell.rs:1705
 msgid "Mark as Read"
 msgstr "Đánh dấu đã đọc"
 
-#: app/src/gpui/shell.rs:1616
+#: app/src/gpui/shell.rs:1707
 msgid "Mark as Unread"
 msgstr "Đánh dấu chưa đọc"
 
-#: app/src/gpui/shell.rs:1632
+#: app/src/gpui/shell.rs:1723
 msgid "Unflag"
 msgstr "Bỏ cờ"
 
-#: app/src/gpui/shell.rs:1634
+#: app/src/gpui/shell.rs:1725
 msgid "Flag"
 msgstr "Gắn cờ"
 
-#: app/src/gpui/shell.rs:1649
+#: app/src/gpui/shell.rs:1740
 msgid "Undo"
 msgstr "Hoàn tác"
 
-#: app/src/gpui/shell.rs:1674
+#: app/src/gpui/shell.rs:1765
 msgid "No Preview"
 msgstr "Không xem trước"
 
-#: app/src/gpui/shell.rs:1675
+#: app/src/gpui/shell.rs:1766
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Chưa chọn cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:1679
+#: app/src/gpui/shell.rs:1770
 msgid "From"
 msgstr "Từ"
 
-#: app/src/gpui/shell.rs:1680
+#: app/src/gpui/shell.rs:1771
 msgid "Subject"
 msgstr "Tiêu đề"
 
-#: app/src/gpui/shell.rs:1703
+#: app/src/gpui/shell.rs:1794
 msgid "More Actions"
 msgstr "Thao tác khác"
 
@@ -9087,10 +9091,6 @@ msgstr "Lọc thư (đang bật)"
 #| msgid "Check for mail"
 msgid "Pull to check for mail"
 msgstr "Kiểm tra thư"
-
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
-msgid "Checking for mail"
-msgstr "Đang kiểm tra thư"
 
 #: app/src/ui/thread_row.rs:102
 msgid "VIP"

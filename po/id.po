@@ -1545,127 +1545,131 @@ msgstr "Buka Akun Daring"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:283 app/src/gpui/shell.rs:285
+#: app/src/gpui/shell.rs:288 app/src/gpui/shell.rs:290
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:328
+#: app/src/gpui/shell.rs:333
 msgid "Outbox"
 msgstr "Kotak Keluar"
 
-#: app/src/gpui/shell.rs:333
+#: app/src/gpui/shell.rs:338
 msgid "Send Later"
 msgstr "Kirim Nanti"
 
-#: app/src/gpui/shell.rs:338
+#: app/src/gpui/shell.rs:343
 msgid "Remind Me"
 msgstr "Ingatkan Saya"
 
-#: app/src/gpui/shell.rs:343
+#: app/src/gpui/shell.rs:348
 msgid "Follow Up"
 msgstr "Tindak Lanjut"
 
-#: app/src/gpui/shell.rs:497
+#: app/src/gpui/shell.rs:503
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Cari email, misalnya from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:1058
+#: app/src/gpui/shell.rs:566
+msgid "Checking for mail"
+msgstr "Memeriksa email"
+
+#: app/src/gpui/shell.rs:1094
 msgid "Nothing to undo"
 msgstr "Tidak ada yang dapat diurungkan"
 
-#: app/src/gpui/shell.rs:1067
+#: app/src/gpui/shell.rs:1103
 msgid "{action} undone"
 msgstr "{action} diurungkan"
 
-#: app/src/gpui/shell.rs:1121
+#: app/src/gpui/shell.rs:1157
 msgid "Copied {address}"
 msgstr "{address} disalin"
 
-#: app/src/gpui/shell.rs:1130
+#: app/src/gpui/shell.rs:1166
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address} disalin"
 
-#: app/src/gpui/shell.rs:1438
+#: app/src/gpui/shell.rs:1518
 msgid "Mailboxes"
 msgstr "Kotak Surat"
 
-#: app/src/gpui/shell.rs:1481
+#: app/src/gpui/shell.rs:1561
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Pesan"
 
-#: app/src/gpui/shell.rs:1516
+#: app/src/gpui/shell.rs:1605
 msgid "Unread Only"
 msgstr "Hanya Belum Dibaca"
 
-#: app/src/gpui/shell.rs:1523
+#: app/src/gpui/shell.rs:1612
 msgid "Flagged Only"
 msgstr "Hanya Berbendera"
 
-#: app/src/gpui/shell.rs:1530
+#: app/src/gpui/shell.rs:1619
 msgid "With Attachments"
 msgstr "Dengan Lampiran"
 
-#: app/src/gpui/shell.rs:1581
+#: app/src/gpui/shell.rs:1672
 msgid "Show more"
 msgstr "Tampilkan lebih banyak"
 
-#: app/src/gpui/shell.rs:1595
+#: app/src/gpui/shell.rs:1686
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Membaca"
 
-#: app/src/gpui/shell.rs:1599
+#: app/src/gpui/shell.rs:1690
 msgid "Archive"
 msgstr "Arsipkan"
 
-#: app/src/gpui/shell.rs:1606
+#: app/src/gpui/shell.rs:1697
 msgid "Move to Trash"
 msgstr "Pindahkan ke Sampah"
 
-#: app/src/gpui/shell.rs:1614
+#: app/src/gpui/shell.rs:1705
 msgid "Mark as Read"
 msgstr "Tandai Sudah Dibaca"
 
-#: app/src/gpui/shell.rs:1616
+#: app/src/gpui/shell.rs:1707
 msgid "Mark as Unread"
 msgstr "Tandai Belum Dibaca"
 
-#: app/src/gpui/shell.rs:1632
+#: app/src/gpui/shell.rs:1723
 msgid "Unflag"
 msgstr "Hapus Bendera"
 
-#: app/src/gpui/shell.rs:1634
+#: app/src/gpui/shell.rs:1725
 msgid "Flag"
 msgstr "Beri Bendera"
 
-#: app/src/gpui/shell.rs:1649
+#: app/src/gpui/shell.rs:1740
 msgid "Undo"
 msgstr "Urungkan"
 
-#: app/src/gpui/shell.rs:1674
+#: app/src/gpui/shell.rs:1765
 msgid "No Preview"
 msgstr "Tanpa Pratinjau"
 
-#: app/src/gpui/shell.rs:1675
+#: app/src/gpui/shell.rs:1766
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Tidak Ada Percakapan Dipilih"
 
-#: app/src/gpui/shell.rs:1679
+#: app/src/gpui/shell.rs:1770
 msgid "From"
 msgstr "Dari"
 
-#: app/src/gpui/shell.rs:1680
+#: app/src/gpui/shell.rs:1771
 msgid "Subject"
 msgstr "Subjek"
 
-#: app/src/gpui/shell.rs:1703
+#: app/src/gpui/shell.rs:1794
 msgid "More Actions"
 msgstr "Tindakan Lainnya"
 
@@ -9279,10 +9283,6 @@ msgstr "Filter Pesan (Aktif)"
 #| msgid "Check for mail"
 msgid "Pull to check for mail"
 msgstr "Periksa email"
-
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
-msgid "Checking for mail"
-msgstr "Memeriksa email"
 
 #: app/src/ui/thread_row.rs:102
 msgid "VIP"

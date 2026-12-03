@@ -1588,127 +1588,131 @@ msgstr "Ouvrir les Comptes en ligne"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:283 app/src/gpui/shell.rs:285
+#: app/src/gpui/shell.rs:288 app/src/gpui/shell.rs:290
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:328
+#: app/src/gpui/shell.rs:333
 msgid "Outbox"
 msgstr "Boîte d’envoi"
 
-#: app/src/gpui/shell.rs:333
+#: app/src/gpui/shell.rs:338
 msgid "Send Later"
 msgstr "Envoyer plus tard"
 
-#: app/src/gpui/shell.rs:338
+#: app/src/gpui/shell.rs:343
 msgid "Remind Me"
 msgstr "Me le rappeler"
 
-#: app/src/gpui/shell.rs:343
+#: app/src/gpui/shell.rs:348
 msgid "Follow Up"
 msgstr "Relances"
 
-#: app/src/gpui/shell.rs:497
+#: app/src/gpui/shell.rs:503
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Rechercher dans le courrier, p. ex. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:1058
+#: app/src/gpui/shell.rs:566
+msgid "Checking for mail"
+msgstr "Relève du courrier"
+
+#: app/src/gpui/shell.rs:1094
 msgid "Nothing to undo"
 msgstr "Rien à annuler"
 
-#: app/src/gpui/shell.rs:1067
+#: app/src/gpui/shell.rs:1103
 msgid "{action} undone"
 msgstr "{action} annulé"
 
-#: app/src/gpui/shell.rs:1121
+#: app/src/gpui/shell.rs:1157
 msgid "Copied {address}"
 msgstr "{address} copiée"
 
-#: app/src/gpui/shell.rs:1130
+#: app/src/gpui/shell.rs:1166
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address} copiée"
 
-#: app/src/gpui/shell.rs:1438
+#: app/src/gpui/shell.rs:1518
 msgid "Mailboxes"
 msgstr "Boîtes aux lettres"
 
-#: app/src/gpui/shell.rs:1481
+#: app/src/gpui/shell.rs:1561
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Message"
 
-#: app/src/gpui/shell.rs:1516
+#: app/src/gpui/shell.rs:1605
 msgid "Unread Only"
 msgstr "Non lus uniquement"
 
-#: app/src/gpui/shell.rs:1523
+#: app/src/gpui/shell.rs:1612
 msgid "Flagged Only"
 msgstr "Avec drapeau uniquement"
 
-#: app/src/gpui/shell.rs:1530
+#: app/src/gpui/shell.rs:1619
 msgid "With Attachments"
 msgstr "Avec pièces jointes"
 
-#: app/src/gpui/shell.rs:1581
+#: app/src/gpui/shell.rs:1672
 msgid "Show more"
 msgstr "Afficher plus"
 
-#: app/src/gpui/shell.rs:1595
+#: app/src/gpui/shell.rs:1686
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lecture"
 
-#: app/src/gpui/shell.rs:1599
+#: app/src/gpui/shell.rs:1690
 msgid "Archive"
 msgstr "Archiver"
 
-#: app/src/gpui/shell.rs:1606
+#: app/src/gpui/shell.rs:1697
 msgid "Move to Trash"
 msgstr "Mettre à la corbeille"
 
-#: app/src/gpui/shell.rs:1614
+#: app/src/gpui/shell.rs:1705
 msgid "Mark as Read"
 msgstr "Marquer comme lu"
 
-#: app/src/gpui/shell.rs:1616
+#: app/src/gpui/shell.rs:1707
 msgid "Mark as Unread"
 msgstr "Marquer comme non lu"
 
-#: app/src/gpui/shell.rs:1632
+#: app/src/gpui/shell.rs:1723
 msgid "Unflag"
 msgstr "Retirer le drapeau"
 
-#: app/src/gpui/shell.rs:1634
+#: app/src/gpui/shell.rs:1725
 msgid "Flag"
 msgstr "Drapeau"
 
-#: app/src/gpui/shell.rs:1649
+#: app/src/gpui/shell.rs:1740
 msgid "Undo"
 msgstr "Annuler"
 
-#: app/src/gpui/shell.rs:1674
+#: app/src/gpui/shell.rs:1765
 msgid "No Preview"
 msgstr "Pas d’aperçu"
 
-#: app/src/gpui/shell.rs:1675
+#: app/src/gpui/shell.rs:1766
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Aucune conversation sélectionnée"
 
-#: app/src/gpui/shell.rs:1679
+#: app/src/gpui/shell.rs:1770
 msgid "From"
 msgstr "De"
 
-#: app/src/gpui/shell.rs:1680
+#: app/src/gpui/shell.rs:1771
 msgid "Subject"
 msgstr "Objet"
 
-#: app/src/gpui/shell.rs:1703
+#: app/src/gpui/shell.rs:1794
 msgid "More Actions"
 msgstr "Plus d’actions"
 
@@ -9378,10 +9382,6 @@ msgstr "Filtrer les messages (actif)"
 #| msgid "Check for mail"
 msgid "Pull to check for mail"
 msgstr "Relever le courrier"
-
-#: app/src/ui/thread_list/pull.rs:126 app/src/ui/window/shortcuts.rs:847
-msgid "Checking for mail"
-msgstr "Relève du courrier"
 
 #: app/src/ui/thread_row.rs:102
 msgid "VIP"

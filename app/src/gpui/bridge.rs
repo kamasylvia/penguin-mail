@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use mailrs_domain::{Account, AccountId, ChangeEvent, Label, MessageBody, Role, Target};
-use mailrs_store::{accounts, bodies, labels, messages};
+use mailrs_store::{accounts, labels, messages};
 use mailrs_sync::{
     Changed, Counts, History, Listing, Loaded, MailAction, Mailbox, Offers, Outcome, Recorded,
     Scope, Undone, View,
@@ -222,7 +222,9 @@ impl Bridge {
         self.core.set_window_open(open);
     }
 
-    /// The thread's messages with cached bodies, oldest first.
+    /// The thread's messages with their bodies, oldest first. A body the
+    /// store lacks is fetched through sync, the way the GTK thread run
+    /// opens one.
     pub async fn thread_bodies(
         &self,
         account_id: AccountId,
@@ -230,17 +232,30 @@ impl Bridge {
     ) -> Result<Vec<ReaderBody>> {
         let core = Arc::clone(&self.core);
         let db = core.db.clone();
+        let sync = core.account(account_id);
         let thread_id = thread_id.to_string();
         core.call(async move {
             let held = db
                 .read(move |c| messages::thread_messages(c, account_id, &thread_id))
                 .await?;
+            let ids: Vec<String> = held.iter().map(|m| m.id.clone()).collect();
+            // Cached snippets are not bodies: a message the window never
+            // opened has no cached body yet, so the reader fetches through
+            // sync the way the GTK thread run does.
+            let fetched = match &sync {
+                Some(sync) => {
+                    let asked = ids.clone();
+                    sync.bodies_with_delivery(&asked, 10).await
+                }
+                None => Vec::new(),
+            };
+            let cached: std::collections::HashMap<String, Option<MessageBody>> = fetched
+                .into_iter()
+                .map(|(id, body)| (id, body.ok()))
+                .collect();
             let mut bodies = Vec::with_capacity(held.len());
             for msg in &held {
-                let message_id = msg.id.clone();
-                let body: Option<MessageBody> = db
-                    .read(move |c| bodies::peek_body(c, account_id, &message_id))
-                    .await?;
+                let body = cached.get(&msg.id).and_then(|b| b.clone());
                 let (html, text) = match body {
                     Some(body) => (body.html, body.text.unwrap_or_else(|| msg.snippet.clone())),
                     None => (None, msg.snippet.clone()),
