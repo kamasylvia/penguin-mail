@@ -2703,7 +2703,6 @@ fn spike_gate_remote_images(html: &str) -> String {
         while let Some(found) = gated[start..].find(&needle) {
             let url = start + found + 5;
             let end = gated[url..].find(quote).map_or(gated.len(), |i| url + i);
-            eprintln!("spike: gated {}", &gated[url..end]);
             gated.replace_range(url..end, "about:blank");
             start = url + "about:blank".len();
         }
@@ -2737,7 +2736,13 @@ impl Render for MailShell {
                 },
                 None => crate::render::render_text(&body.text),
             };
-            let gated = spike_gate_remote_images(&page);
+            // Pictures from the network load only when the preferences
+            // say so; the question the GTK reader asks each time has no
+            // button here yet.
+            let gated = match self.bridge.settings().remote_images {
+                crate::settings::RemoteImages::Always => page,
+                crate::settings::RemoteImages::Ask => spike_gate_remote_images(&page),
+            };
             let inline = Arc::clone(&self.inline);
             let links = self.links.clone();
             let heights = self.heights.clone();
@@ -2757,14 +2762,14 @@ impl Render for MailShell {
                 )
                 .with_navigation_handler({
                     let links = links.clone();
-                    move |url| {
+                    move |url: String| {
                         // A link leaves the reader: the page itself never
                         // navigates. `mailrs:` links wait for their actions.
                         if url.starts_with("about:") {
                             return true;
                         }
                         if external_target(&url).is_some() {
-                            let _ = links.try_send(url.to_string());
+                            let _ = links.try_send(url.clone());
                         }
                         false
                     }
@@ -3588,7 +3593,12 @@ impl Render for MailShell {
                         reader_messages = reader_messages.child(
                             TextView::html(format!("reader-body-{index}"), page)
                                 .image_source(spike_block_images)
-                                .on_link_click(|url, _, _, _| eprintln!("spike: link {url}"))
+                                .on_link_click(|url, _, _, cx| {
+                                    if let Some(target) = external_target(url) {
+                                        open_external(target);
+                                    }
+                                    cx.stop_propagation();
+                                })
                                 .link_tooltip(|url, _, cx| cx.new(|_| LinkTip(url.clone())).into()),
                         );
                     }

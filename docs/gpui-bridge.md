@@ -83,4 +83,18 @@ Strings a person reads go through `mailrs_domain::translate` on both sides, so b
 
 ## What the shell shows
 
-One window with three panes: mailbox list, message list, and reader. It opens the store through the shared `Core`, lists mail accounts, lists the unified inbox with the change feed relisting it, and shows a thread's messages with cached bodies: full HTML in a web view on macOS, styled text elsewhere. A toolbar row proves writes round-trip: Archive, Move to Trash, Mark as Read/Unread, Flag/Unflag, and Undo with GTK's toast words. Each message carries a ⋯ menu with the same filing, marks and copies as GTK. No composer, no calendar, no preferences. The next screens follow the order in `docs/gpui-parity.md`.
+One window with three panes: mailbox list, message list, and reader. It opens the store through the shared `Core`, lists mail accounts, lists the unified inbox with the change feed relisting it, and shows a thread's messages with cached bodies: every message is a web view on macOS, an HTML body as it arrived and a plain body through the GTK reader's own text renderer; elsewhere HTML goes to styled text and plain text to a label.
+
+The reader's toolbar acts on the selection (Archive, trash, junk, labels, read, flag, undo) and holds the reading tools: Find, Text Size over GTK's four levels, and Print. Each message carries a ⋯ menu with GTK's filing, marks and copies, a Details table from the header and the body's provenance, its invitation strip, and the names of its files. Opening a thread marks it read after the preference's wait. A reply's quoted history folds behind •••. The list shows each row as GTK does, with the unread, flagged and attachment marks, the sender and relative time, and the snippet.
+
+## The pages and the window
+
+A web view cannot call the shell, so two channels and two scripts carry what a page needs:
+
+- A `cid:` picture is addressed at `mailrs-cid://<account>/<message>/0/<content id>`, the GTK reader's scheme with the doubled slash WKWebView needs. An asynchronous custom protocol answers from a byte-limited cache, fetching through `Bridge::picture` what it lacks. Pages are cleaned with `crate::sanitize::sanitize_html`, the pass GTK runs.
+- Each page reports its own height over the web view's IPC, and the reader gives it that height, so a thread stands in one scrolling column. The same script folds the quoted history and reports a link under the pointer (a hover card needs pointer movement the web view does not receive yet).
+- A link that leaves for the desktop goes through a channel back to the window, where `link_safety` decides whether the address must be shown before the desktop opens it. `mailrs:` links stay inside the reader.
+
+The reading text size lives in the same `settings.toml` GTK reads, through `Bridge::text_size` and `Bridge::set_text_size`, so both frontends open at the size the person chose.
+
+No composer, no calendar, no preferences. The next screens follow the order in `docs/gpui-parity.md`.
