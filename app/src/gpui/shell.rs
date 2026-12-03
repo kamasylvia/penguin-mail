@@ -3747,10 +3747,14 @@ impl Render for MailShell {
         let weak = cx.entity().downgrade();
         // One screen at a time when the window is too narrow for three:
         // the list first, the reader after a row opens it.
-        let narrow = f32::from(window.viewport_size().width) < 900.0;
+        let width = f32::from(window.viewport_size().width);
+        let narrow = width < 900.0;
         let mut panes = div().h_flex().size_full().gap_2().p_2();
         panes = match (narrow, self.narrow_reader) {
             (true, true) => panes.child(reader_pane),
+            // Very narrow: the mailbox list would leave the rows a strip,
+            // so the list stands alone and the sidebar waits for Back.
+            (true, false) if width < 640.0 => panes.child(message_pane),
             (true, false) => panes.child(mailbox_pane).child(message_pane),
             (false, _) => panes.child(mailbox_pane).child(message_pane).child(reader_pane),
         };
