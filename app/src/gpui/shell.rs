@@ -113,6 +113,8 @@ pub struct MailShell {
     /// engine does the finding; what is kept here is the query, the
     /// place among the matches, and the bar's own entry.
     find: Option<Find>,
+    /// Messages whose details table is open, by store id.
+    details: std::collections::BTreeSet<String>,
     /// The reading text size, which scales the body text under the
     /// reader. Ctrl+plus and Ctrl+minus move through its levels, as GTK
     /// does, and the choice is saved where GTK reads it.
@@ -529,6 +531,7 @@ impl MailShell {
             #[cfg(target_os = "macos")]
             inline,
             find: None,
+            details: std::collections::BTreeSet::new(),
             text_size,
             #[cfg(target_os = "macos")]
             links: links.clone(),
@@ -2262,6 +2265,58 @@ struct SelectionState {
     all_starred: bool,
 }
 
+/// The header's details table: who it came from and went to, what the
+/// transport headers add, and when, the way GTK's `<details>` table reads
+/// it. Rows with nothing to say are left out.
+fn details_rows(body: &ReaderBody) -> Vec<(String, String)> {
+    let (mut name, mut value) = (Vec::new(), Vec::new());
+    let mut row = |key: String, text: String| {
+        if !text.trim().is_empty() {
+            name.push(key);
+            value.push(text);
+        }
+    };
+    let from = match body.sender.as_deref() {
+        Some(sender) if !body.from.trim().is_empty() => format!("{} <{sender}>", body.from),
+        _ => body.from.clone(),
+    };
+    row(gettext("from"), from);
+    row(gettext("to"), body.to.join(", "));
+    let delivered: Vec<&str> = body
+        .provenance
+        .delivery_addresses()
+        .iter()
+        .map(String::as_str)
+        .filter(|email| {
+            !body
+                .to
+                .iter()
+                .chain(&body.cc)
+                .any(|address| address.eq_ignore_ascii_case(email))
+        })
+        .collect();
+    row(gettext("delivered-to"), delivered.join(", "));
+    row(gettext("cc"), body.cc.join(", "));
+    row(gettext("date"), body.date.clone());
+    row(gettext("subject"), body.subject.clone());
+    if let Some(mailed_by) = &body.provenance.mailed_by {
+        row(gettext("mailed-by"), mailed_by.clone());
+    }
+    if let Some(signed_by) = &body.provenance.signed_by {
+        row(gettext("signed-by"), signed_by.clone());
+    }
+    if let Some(encrypted) = body.provenance.encrypted {
+        row(
+            gettext("security"),
+            match encrypted {
+                true => gettext("Standard encryption (TLS)"),
+                false => gettext("Not encrypted in transit"),
+            },
+        );
+    }
+    name.into_iter().zip(value).collect()
+}
+
 /// A link waiting for the person to agree: where it says it goes, the
 /// whole address, and what the check made of it.
 #[derive(Clone)]
@@ -3107,7 +3162,44 @@ impl Render for MailShell {
                             }),
                     );
                 }
+                // Details opens the header's own table, the way the
+                // page's `<details>` opens for GTK.
+                let shown = self.details.contains(&body.id);
+                let toggled = body.id.clone();
+                header = header.child(
+                    Button::new(format!("reader-details-{index}"))
+                        .ghost()
+                        .compact()
+                        .label(gettext("Details"))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            if !this.details.remove(&toggled) {
+                                this.details.insert(toggled.clone());
+                            }
+                            cx.notify();
+                        })),
+                );
                 reader_pane = reader_pane.child(header);
+                if shown {
+                    let mut rows = div().v_flex().gap_1().id(format!("reader-details-rows-{index}"));
+                    for (name, value) in details_rows(body) {
+                        rows = rows.child(
+                            div()
+                                .h_flex()
+                                .gap_2()
+                                .items_start()
+                                .child(
+                                    UiLabel::new(name.clone())
+                                        .id(format!("detail-name-{index}-{name}")),
+                                )
+                                .child(
+                                    UiLabel::new(value)
+                                        .id(format!("detail-value-{index}-{name}"))
+                                        .text_size(rems(reader_zoom)),
+                                ),
+                        );
+                    }
+                    reader_pane = reader_pane.child(rows);
+                }
                 if let Some(opened) = body.invitation.clone() {
                     // The invitation strip: the event's title and when, the
                     // three answers in the card's order with the given one
@@ -3724,6 +3816,41 @@ mod tests {
         assert_eq!(one.verb, "Delete Forever");
         let two = erase_question(&[target(1), target(2)], false, &accounts, offers);
         assert!(two.body.contains("stays in the Trash"), "{}", two.body);
+    }
+
+    #[::core::prelude::v1::test]
+    fn details_leave_out_what_the_headers_do_not_say() {
+        let body = ReaderBody {
+            from: "Ann Lee".into(),
+            sender: Some("ann@example.com".into()),
+            to: vec!["me@example.com".into()],
+            subject: "Invoice".into(),
+            date: "3 Dec 2026".into(),
+            ..ReaderBody::default()
+        };
+        let rows = details_rows(&body);
+        let has = |name: &str| rows.iter().any(|(key, _)| key == name);
+        assert!(has("from") && has("to") && has("date") && has("subject"));
+        assert!(!has("cc") && !has("delivered-to") && !has("security"));
+        let from = rows.iter().find(|(key, _)| key == "from").map(|(_, v)| v.clone()).unwrap();
+        assert_eq!(from, "Ann Lee <ann@example.com>");
+
+        // A delivery address the To line already names is not repeated; one
+        // that only the headers name explains a blind copy or a list.
+        let body = ReaderBody {
+            to: vec!["me@example.com".into()],
+            provenance: mailrs_domain::Provenance {
+                delivered_to: Some(vec!["me@example.com".into(), "list@example.com".into()]),
+                encrypted: Some(false),
+                ..Default::default()
+            },
+            ..ReaderBody::default()
+        };
+        let rows = details_rows(&body);
+        let delivered = rows.iter().find(|(key, _)| key == "delivered-to").map(|(_, v)| v.clone());
+        assert_eq!(delivered.as_deref(), Some("list@example.com"));
+        let security = rows.iter().find(|(key, _)| key == "security").map(|(_, v)| v.clone());
+        assert_eq!(security.as_deref(), Some("Not encrypted in transit"));
     }
 
     #[::core::prelude::v1::test]

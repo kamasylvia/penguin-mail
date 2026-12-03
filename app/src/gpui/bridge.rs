@@ -54,6 +54,13 @@ pub struct ReaderBody {
     /// The files the message carries, named and sized the way GTK's
     /// attachment strip names them.
     pub attachments: Vec<mailrs_domain::Attachment>,
+    /// When the message arrived, in the reader's date words. Empty when
+    /// the store holds no date.
+    pub date: String,
+    /// What the headers say about how the message came: delivery
+    /// addresses, the sending and signing domains, and whether it
+    /// crossed the network in the clear.
+    pub provenance: mailrs_domain::Provenance,
 }
 
 impl Bridge {
@@ -658,6 +665,11 @@ impl Bridge {
                     .as_ref()
                     .map(|body| body.attachments.clone())
                     .unwrap_or_default();
+                let provenance = body
+                    .as_ref()
+                    .map(|body| body.provenance.clone())
+                    .unwrap_or_default();
+                let date = crate::format::full_date(msg.date);
                 let (html, text) = match body {
                     Some(body) => (body.html, body.text.unwrap_or_else(|| msg.snippet.clone())),
                     None => (None, msg.snippet.clone()),
@@ -684,6 +696,8 @@ impl Bridge {
                     protection: None,
                     invitation,
                     attachments,
+                    date,
+                    provenance,
                 });
             }
             Ok::<_, anyhow::Error>(bodies)
