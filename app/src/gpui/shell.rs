@@ -18,6 +18,7 @@ use gpui_kit::component::label::Label as UiLabel;
 #[cfg(not(target_os = "macos"))]
 use gpui_kit::component::text::TextView;
 use gpui_kit::*;
+use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::ClipboardItem;
 use gpui_kit::component::Disableable;
 use gpui_kit::component::IconName;
@@ -2073,17 +2074,64 @@ impl ListDelegate for ThreadRows {
         &mut self,
         ix: IndexPath,
         _window: &mut Window,
-        _cx: &mut Context<ListState<Self>>,
+        cx: &mut Context<ListState<Self>>,
     ) -> Option<Self::Item> {
         let row = self.rows.get(ix.row)?.clone();
-        let label = format!("{}: {}", row.from, row.subject);
-        let mut button = Button::new(format!("thread-{}", ix.row)).label(label.clone());
-        if self.selected.contains(&(row.account_id, row.id.clone())) {
-            button = button.primary();
+        let selected = self.selected.contains(&(row.account_id, row.id.clone()));
+        let colors = cx.theme().colors;
+        // The marks GTK's row carries before the sender: unread, flagged,
+        // and a message with files.
+        let mut marks = String::new();
+        for (shown, mark) in [
+            (row.unread, "● "),
+            (row.starred, "★ "),
+            (row.has_attachments, "📎 "),
+        ] {
+            if shown {
+                marks.push_str(mark);
+            }
         }
+        let sender = format!("{marks}{}", row.from);
+        let time = crate::format::relative_date(row.last_message_at, chrono::Local::now());
+        let label = format!("{}: {}", row.from, row.subject);
+        let mut subject = UiLabel::new(row.subject.clone())
+            .id(format!("thread-subject-{}", ix.row))
+            .truncate();
+        if row.unread {
+            subject = subject.font_weight(gpui::FontWeight::SEMIBOLD);
+        }
+        let snippet = UiLabel::new(row.snippet.clone())
+            .id(format!("thread-snippet-{}", ix.row))
+            .truncate()
+            .text_color(colors.muted_foreground);
+        let mut line = div()
+            .id(format!("thread-row-{}", ix.row))
+            .v_flex()
+            .w_full()
+            .gap_0p5()
+            .p_1();
+        if selected {
+            line = line.bg(colors.list_active);
+        }
+        let line = line
+            .child(
+                div()
+                    .h_flex()
+                    .w_full()
+                    .justify_between()
+                    .child(UiLabel::new(sender).id(format!("thread-from-{}", ix.row)))
+                    .child(
+                        UiLabel::new(time)
+                            .id(format!("thread-time-{}", ix.row))
+                            .text_size(rems(0.8))
+                            .text_color(colors.muted_foreground),
+                    ),
+            )
+            .child(subject)
+            .child(snippet);
         let index = ix.row;
         let shell = self.shell.clone();
-        let button = button.w_full().on_click(move |event: &ClickEvent, _, cx: &mut App| {
+        let line = line.on_click(move |event: &ClickEvent, _, cx: &mut App| {
             let modifiers = event.modifiers();
             let replace = !modifiers.secondary(cx) && !modifiers.shift;
             let _ = shell.update(cx, |shell, cx| shell.select_thread(index, replace, cx));
@@ -2091,7 +2139,7 @@ impl ListDelegate for ThreadRows {
         Some(
             ListItem::new(format!("thread-row-{}", ix.row))
                 .accessibility_label(label)
-                .child(button),
+                .child(line),
         )
     }
 
