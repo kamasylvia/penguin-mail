@@ -241,10 +241,7 @@ impl Bridge {
         }
         let account = core
             .db
-            .read({
-                let account_id = account_id;
-                move |c| accounts::account(c, account_id)
-            })
+            .read(move |c| accounts::account(c, account_id))
             .await?
             .map(|a| a.email);
         let from = from.to_string();
@@ -253,7 +250,7 @@ impl Bridge {
             .call(async move {
                 use crate::compose;
                 use mailrs_domain::Address;
-                let mut draft = compose::Draft::new(
+                let draft = compose::Draft::new(
                     account_id,
                     Address {
                         name: None,
@@ -418,26 +415,6 @@ impl Bridge {
         Ok(Some(read))
     }
 
-    /// Opens the invitation the message carries, the way the thread run
-    /// does when the reader lands on it: the event, what else the file
-    /// holds, and the answer already sent, if any.
-    pub async fn open_invitation(
-        &self,
-        account_id: AccountId,
-        message_id: &str,
-        ics: &str,
-    ) -> Result<Option<mailrs_sync::invitations::Opened>> {
-        let core = Arc::clone(&self.core);
-        let invitations = core.invitations();
-        let message_id = message_id.to_string();
-        let ics = ics.to_string();
-        core.call_for(account_id, async move {
-            invitations
-                .open(account_id, &message_id, &ics, mailrs_sync::now_millis())
-                .await
-        })
-        .await
-    }
 
     /// Sends the answer to the invitation's organizer and says where it
     /// went, in GTK's words.
