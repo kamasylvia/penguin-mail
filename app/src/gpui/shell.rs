@@ -124,6 +124,8 @@ pub struct MailShell {
     find: Option<Find>,
     /// Messages whose details table is open, by store id.
     details: std::collections::BTreeSet<String>,
+    /// Accounts whose folders are folded away in the sidebar.
+    folded: std::collections::BTreeSet<AccountId>,
     /// The window's focus, so keys reach the shortcuts below.
     focus: FocusHandle,
     /// Whether the window has been given that focus once.
@@ -556,6 +558,7 @@ impl MailShell {
             heights: heights.clone(),
             find: None,
             details: std::collections::BTreeSet::new(),
+            folded: std::collections::BTreeSet::new(),
             focus: cx.focus_handle(),
             focused_once: false,
             text_size,
@@ -2826,6 +2829,21 @@ impl Render for MailShell {
                     depth,
                     count,
                 } => {
+                    // An account's Inbox row is its door and its fold
+                    // handle; its folders fold under it.
+                    let account = mailbox.account();
+                    let door = depth == 0
+                        && matches!(
+                            mailbox,
+                            Mailbox::Standard {
+                                which: Standard::Inbox,
+                                ..
+                            }
+                        );
+                    let folded = account.is_some_and(|id| self.folded.contains(&id));
+                    if folded && !door {
+                        continue;
+                    }
                     let selected = self.showing() == Some(&mailbox);
                     let mut button =
                         Button::new(format!("sidebar-row-{position}")).label(name);
@@ -2845,7 +2863,27 @@ impl Render for MailShell {
                         this.select_sidebar(picked.clone(), cx);
                         cx.notify();
                     }));
-                    mailbox_pane = mailbox_pane.child(button);
+                    let mut row = div().h_flex().items_center().gap_1();
+                    if door {
+                        let arrow = match folded {
+                            true => "▸",
+                            false => "▾",
+                        };
+                        let mut fold = Button::new(format!("sidebar-fold-{position}"))
+                            .ghost()
+                            .compact()
+                            .label(arrow);
+                        if let Some(account) = account {
+                            fold = fold.on_click(cx.listener(move |this, _, _, cx| {
+                                if !this.folded.remove(&account) {
+                                    this.folded.insert(account);
+                                }
+                                cx.notify();
+                            }));
+                        }
+                        row = row.child(fold);
+                    }
+                    mailbox_pane = mailbox_pane.child(row.child(button));
                 }
             }
         }
