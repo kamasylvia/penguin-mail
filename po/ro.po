@@ -1643,27 +1643,27 @@ msgstr "Căutați în corespondență, de ex. from:ann has:attachment"
 msgid "Checking for mail"
 msgstr "Se verifică corespondența"
 
-#: app/src/gpui/shell.rs:1204
+#: app/src/gpui/shell.rs:1271
 msgid "Nothing to undo"
 msgstr "Nimic de anulat"
 
-#: app/src/gpui/shell.rs:1213
+#: app/src/gpui/shell.rs:1280
 msgid "{action} undone"
 msgstr "{action}: anulat"
 
-#: app/src/gpui/shell.rs:1381
+#: app/src/gpui/shell.rs:1448
 msgid "Find in the conversation"
 msgstr "Caută în conversație"
 
-#: app/src/gpui/shell.rs:1579 app/src/gpui/shell.rs:3155
+#: app/src/gpui/shell.rs:1646 app/src/gpui/shell.rs:3222
 msgid "this list"
 msgstr "această listă"
 
-#: app/src/gpui/shell.rs:1611 app/src/gpui/shell.rs:1632
+#: app/src/gpui/shell.rs:1678 app/src/gpui/shell.rs:1699
 msgid "Unsubscribed from {sender}"
 msgstr "V-ați dezabonat de la {sender}"
 
-#: app/src/gpui/shell.rs:1639
+#: app/src/gpui/shell.rs:1706
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1671,75 +1671,75 @@ msgstr ""
 "Cererea de dezabonare de la {sender} așteaptă în „De trimis”. Va fi trimisă "
 "cât mai curând posibil."
 
-#: app/src/gpui/shell.rs:1647 app/src/gpui/shell.rs:1664
+#: app/src/gpui/shell.rs:1714 app/src/gpui/shell.rs:1731
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Dezabonarea de la {sender} nu a reușit: {reason}"
 
-#: app/src/gpui/shell.rs:1661
+#: app/src/gpui/shell.rs:1728
 msgid "The page needs you to finish it"
 msgstr "Pagina așteaptă să o finalizați"
 
-#: app/src/gpui/shell.rs:1695
+#: app/src/gpui/shell.rs:1762
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr ""
 "Această invitație nu numește niciun eveniment, așa că nu aveți la ce răspunde"
 
-#: app/src/gpui/shell.rs:1737
+#: app/src/gpui/shell.rs:1804
 msgid "Could not send your reply: {reason}"
 msgstr "Răspunsul nu a putut fi trimis: {reason}"
 
-#: app/src/gpui/shell.rs:1781
+#: app/src/gpui/shell.rs:1848
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1849
+#: app/src/gpui/shell.rs:1916
 msgid "Copied {address}"
 msgstr "S-a copiat {address}"
 
-#: app/src/gpui/shell.rs:1858
+#: app/src/gpui/shell.rs:1925
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "S-a copiat {address}"
 
-#: app/src/gpui/shell.rs:2081
+#: app/src/gpui/shell.rs:2148
 msgid "Delete This Conversation Forever?"
 msgstr "Ștergeți definitiv această conversație?"
 
-#: app/src/gpui/shell.rs:2083
+#: app/src/gpui/shell.rs:2150
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Ștergeți definitiv {count} conversație?"
 msgstr[1] "Ștergeți definitiv {count} conversații?"
 msgstr[2] "Ștergeți definitiv {count} de conversații?"
 
-#: app/src/gpui/shell.rs:2088
+#: app/src/gpui/shell.rs:2155
 msgid "Delete This Message Forever?"
 msgstr "Ștergeți definitiv acest mesaj?"
 
-#: app/src/gpui/shell.rs:2090
+#: app/src/gpui/shell.rs:2157
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Ștergeți definitiv {count} mesaj?"
 msgstr[1] "Ștergeți definitiv {count} mesaje?"
 msgstr[2] "Ștergeți definitiv {count} de mesaje?"
 
-#: app/src/gpui/shell.rs:2113
+#: app/src/gpui/shell.rs:2180
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 "{provider} îl șterge de pe toate dispozitivele și nu îl mai poate recupera."
 
-#: app/src/gpui/shell.rs:2117
+#: app/src/gpui/shell.rs:2184
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr ""
 "{provider} le șterge de pe toate dispozitivele și nu le mai poate recupera."
 
-#: app/src/gpui/shell.rs:2120
+#: app/src/gpui/shell.rs:2187
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr ""
 "Serverul îl șterge de pe toate dispozitivele și nu îl mai poate recupera."
 
-#: app/src/gpui/shell.rs:2122
+#: app/src/gpui/shell.rs:2189
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1747,7 +1747,7 @@ msgstr ""
 "Serverul fiecărui cont le șterge de pe toate dispozitivele și nu le mai "
 "poate recupera."
 
-#: app/src/gpui/shell.rs:2130
+#: app/src/gpui/shell.rs:2197
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1764,165 +1764,165 @@ msgstr[2] ""
 "Corespondența din {accounts} rămâne în Coșul de gunoi, deoarece serverele "
 "lor nu pot șterge definitiv mesajele."
 
-#: app/src/gpui/shell.rs:2141
+#: app/src/gpui/shell.rs:2208
 msgid "Delete Forever"
 msgstr "Șterge definitiv"
 
-#: app/src/gpui/shell.rs:2191
+#: app/src/gpui/shell.rs:2258
 msgid "Checked"
 msgstr "Verificat"
 
-#: app/src/gpui/shell.rs:2192
+#: app/src/gpui/shell.rs:2259
 msgid "Warning"
 msgstr "Avertisment"
 
-#: app/src/gpui/shell.rs:2193
+#: app/src/gpui/shell.rs:2260
 msgid "Not checked"
 msgstr "Neverificat"
 
-#: app/src/gpui/shell.rs:2377
+#: app/src/gpui/shell.rs:2444
 msgid "Mailboxes"
 msgstr "Poșta"
 
-#: app/src/gpui/shell.rs:2420
+#: app/src/gpui/shell.rs:2487
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Mesaj"
 
-#: app/src/gpui/shell.rs:2464
+#: app/src/gpui/shell.rs:2531
 msgid "Unread Only"
 msgstr "Doar necitite"
 
-#: app/src/gpui/shell.rs:2471
+#: app/src/gpui/shell.rs:2538
 msgid "Flagged Only"
 msgstr "Doar cu steguleț"
 
-#: app/src/gpui/shell.rs:2478
+#: app/src/gpui/shell.rs:2545
 msgid "With Attachments"
 msgstr "Cu atașamente"
 
-#: app/src/gpui/shell.rs:2531
+#: app/src/gpui/shell.rs:2598
 msgid "Show more"
 msgstr "Afișează mai mult"
 
-#: app/src/gpui/shell.rs:2548
+#: app/src/gpui/shell.rs:2615
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Citire"
 
-#: app/src/gpui/shell.rs:2552
+#: app/src/gpui/shell.rs:2619
 msgid "Archive"
 msgstr "Arhivează"
 
-#: app/src/gpui/shell.rs:2559
+#: app/src/gpui/shell.rs:2626
 msgid "Move to Trash"
 msgstr "Mută în Coșul de gunoi"
 
-#: app/src/gpui/shell.rs:2569
+#: app/src/gpui/shell.rs:2636
 msgid "Not Junk"
 msgstr "Nu este spam"
 
-#: app/src/gpui/shell.rs:2570
+#: app/src/gpui/shell.rs:2637
 msgid "Junk"
 msgstr "Spam"
 
-#: app/src/gpui/shell.rs:2588
+#: app/src/gpui/shell.rs:2655
 msgid "Mark as Read"
 msgstr "Marchează ca citit"
 
-#: app/src/gpui/shell.rs:2590
+#: app/src/gpui/shell.rs:2657
 msgid "Mark as Unread"
 msgstr "Marchează ca necitit"
 
-#: app/src/gpui/shell.rs:2606
+#: app/src/gpui/shell.rs:2673
 msgid "Unflag"
 msgstr "Elimină stegulețul"
 
-#: app/src/gpui/shell.rs:2608
+#: app/src/gpui/shell.rs:2675
 msgid "Flag"
 msgstr "Marchează cu steguleț"
 
-#: app/src/gpui/shell.rs:2689
+#: app/src/gpui/shell.rs:2756
 msgid "Undo"
 msgstr "Anulează"
 
-#: app/src/gpui/shell.rs:2695
+#: app/src/gpui/shell.rs:2762
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2704
+#: app/src/gpui/shell.rs:2771
 msgid "Text Size"
 msgstr "Dimensiunea textului"
 
-#: app/src/gpui/shell.rs:2743
+#: app/src/gpui/shell.rs:2810
 msgid "Previous Match"
 msgstr "Potrivirea anterioară"
 
-#: app/src/gpui/shell.rs:2748
+#: app/src/gpui/shell.rs:2815
 msgid "Next Match"
 msgstr "Potrivirea următoare"
 
-#: app/src/gpui/shell.rs:2753
+#: app/src/gpui/shell.rs:2820
 msgid "Close"
 msgstr "Închide"
 
-#: app/src/gpui/shell.rs:2783
+#: app/src/gpui/shell.rs:2850
 msgid "This message is from a mailing list"
 msgstr "Acest mesaj provine de la o listă de discuții"
 
-#: app/src/gpui/shell.rs:2788 app/src/gpui/shell.rs:3196
+#: app/src/gpui/shell.rs:2855 app/src/gpui/shell.rs:3263
 msgid "Unsubscribe"
 msgstr "Dezabonare"
 
-#: app/src/gpui/shell.rs:2790
+#: app/src/gpui/shell.rs:2857
 msgid "Unsubscribe…"
 msgstr "Dezabonare…"
 
-#: app/src/gpui/shell.rs:2807
+#: app/src/gpui/shell.rs:2874
 msgid "No Preview"
 msgstr "Fără previzualizare"
 
-#: app/src/gpui/shell.rs:2808
+#: app/src/gpui/shell.rs:2875
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Nicio conversație selectată"
 
-#: app/src/gpui/shell.rs:2812
+#: app/src/gpui/shell.rs:2879
 msgid "From"
 msgstr "De la"
 
-#: app/src/gpui/shell.rs:2813
+#: app/src/gpui/shell.rs:2880
 msgid "Subject"
 msgstr "Subiect"
 
-#: app/src/gpui/shell.rs:2842
+#: app/src/gpui/shell.rs:2909
 msgid "More Actions"
 msgstr "Mai multe acțiuni"
 
-#: app/src/gpui/shell.rs:2887
+#: app/src/gpui/shell.rs:2954
 msgid "Clear Flag"
 msgstr "Elimină stegulețul"
 
-#: app/src/gpui/shell.rs:3109
+#: app/src/gpui/shell.rs:3176
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nume sau Părinte/Nume pentru imbricare"
 
-#: app/src/gpui/shell.rs:3132
+#: app/src/gpui/shell.rs:3199
 msgid "Create"
 msgstr "Creează"
 
-#: app/src/gpui/shell.rs:3158
+#: app/src/gpui/shell.rs:3225
 msgid "ask the sender to take you off the list"
 msgstr "cere expeditorului să vă scoată de pe listă"
 
-#: app/src/gpui/shell.rs:3167
+#: app/src/gpui/shell.rs:3234
 msgid "send this request from {address}"
 msgstr "trimite această cerere de la {address}"
 
-#: app/src/gpui/shell.rs:3189
+#: app/src/gpui/shell.rs:3256
 msgid "Unsubscribe from {sender}?"
 msgstr "Vă dezabonați de la {sender}?"
 

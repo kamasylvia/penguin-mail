@@ -814,6 +814,37 @@ impl MailShell {
         self.load_first_page(ticket, cx);
     }
 
+    /// Keeps the open thread's reader through a relist when the thread is
+    /// still listed: a change event must not clear the page, reset its
+    /// scroll, or rebuild its web views. Otherwise the reader follows the
+    /// selection, or the top row.
+    fn keep_reader_or_open(&mut self, cx: &mut Context<Self>) {
+        let listed = self.open.clone().filter(|key| {
+            self.rows
+                .iter()
+                .any(|row| (row.account_id, row.id.clone()) == *key)
+        });
+        match listed {
+            Some(key) => {
+                if self.open.as_ref() != Some(&key) || self.bodies.is_empty() {
+                    self.open_thread(key, cx);
+                } else {
+                    cx.notify();
+                }
+            }
+            None => {
+                self.bodies.clear();
+                #[cfg(target_os = "macos")]
+                self.views.clear();
+                match self.first_selected() {
+                    Some(key) => self.open_thread(key, cx),
+                    None if !self.rows.is_empty() => self.select_thread(0, true, cx),
+                    None => cx.notify(),
+                }
+            }
+        }
+    }
+
     /// Lists the first page under `ticket`, which the feed dropped all
     /// earlier requests for.
     fn load_first_page(&mut self, ticket: Ticket, cx: &mut Context<Self>) {
@@ -844,21 +875,12 @@ impl MailShell {
                         this.empty_title = listing.empty.title.clone();
                         this.empty_subtitle = listing.empty.description.clone();
                         this.refresh_list(cx);
-                        this.bodies.clear();
-                        #[cfg(target_os = "macos")]
-                        this.views.clear();
                         this.selected.retain(|key| {
                             this.rows
                                 .iter()
                                 .any(|row| (row.account_id, row.id.clone()) == *key)
                         });
-                        if let Some(key) = this.first_selected() {
-                            this.open_thread(key, cx);
-                        } else if !this.rows.is_empty() {
-                            this.select_thread(0, true, cx);
-                        } else {
-                            cx.notify();
-                        }
+                        this.keep_reader_or_open(cx);
                         let _ = landed;
                     }
                     Err(err) => {
@@ -892,14 +914,7 @@ impl MailShell {
                         this.empty_title = listing.empty.title.clone();
                         this.empty_subtitle = listing.empty.description.clone();
                         this.refresh_list(cx);
-                        this.bodies.clear();
-                        #[cfg(target_os = "macos")]
-                        this.views.clear();
-                        if !this.rows.is_empty() {
-                            this.select_thread(0, true, cx);
-                        } else {
-                            cx.notify();
-                        }
+                        this.keep_reader_or_open(cx);
                     }
                     Err(err) => {
                         this.error = Some(err.to_string());
@@ -1074,7 +1089,7 @@ impl MailShell {
         cx.spawn(async move |this, cx| {
             let bodies = bridge.thread_bodies(account_id, &thread_id).await;
             let _ = this.update(cx, |this, cx| {
-                if this.open != Some(wanted) {
+                if this.open.as_ref() != Some(&wanted) {
                     return;
                 }
                 match bodies {
@@ -1086,7 +1101,11 @@ impl MailShell {
                             this.inline
                                 .remember(account_id, &body.id, &body.attachments);
                         }
+                        let had_unread = bodies.iter().any(|body| body.unread);
                         this.bodies = bodies;
+                        if had_unread {
+                            this.mark_read_after_open(wanted.clone(), cx);
+                        }
                         // Another thread under an open bar recounts: the
                         // views rebuild on the next frame and highlight
                         // there, since none exist yet to run a script in.
@@ -1101,6 +1120,54 @@ impl MailShell {
                     }
                 }
                 cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Marks the thread on screen read after the wait the preferences
+    /// ask for. A thread left before the wait ends keeps its own marks:
+    /// the act runs only while the thread is still the one shown.
+    fn mark_read_after_open(&mut self, wanted: (AccountId, String), cx: &mut Context<Self>) {
+        let delay = match self.bridge.settings().mark_read {
+            crate::settings::MarkRead::Immediately => Duration::ZERO,
+            crate::settings::MarkRead::AfterDelay => Duration::from_secs(2),
+            crate::settings::MarkRead::Manually => return,
+        };
+        let (account_id, thread_id) = wanted.clone();
+        let target = mailrs_domain::Target {
+            account_id,
+            thread_id,
+            message_id: None,
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            if !delay.is_zero() {
+                cx.background_executor().timer(delay).await;
+            }
+            let on_screen = this
+                .update(cx, |this, _| this.open.as_ref() == Some(&wanted))
+                .unwrap_or(false);
+            if !on_screen {
+                return;
+            }
+            let outcome = bridge
+                .act(
+                    &[target],
+                    MailAction::Triage(TriageAction::MarkRead),
+                    History::Record,
+                )
+                .await;
+            let _ = this.update(cx, |this, cx| match outcome {
+                // The list redraws from the store and the badges follow:
+                // marking read does not wait for a change event.
+                Ok(_) => {
+                    this.refresh_sidebar(cx);
+                    this.request_listing(cx);
+                }
+                Err(err) => {
+                    tracing::warn!(error = %err, "could not mark the open thread read");
+                }
             });
         })
         .detach();

@@ -1629,27 +1629,27 @@ msgstr "Buscar correo, p. ej., from:ann has:attachment"
 msgid "Checking for mail"
 msgstr "Comprobando el correo"
 
-#: app/src/gpui/shell.rs:1204
+#: app/src/gpui/shell.rs:1271
 msgid "Nothing to undo"
 msgstr "No hay nada que deshacer"
 
-#: app/src/gpui/shell.rs:1213
+#: app/src/gpui/shell.rs:1280
 msgid "{action} undone"
 msgstr "Deshecho: {action}"
 
-#: app/src/gpui/shell.rs:1381
+#: app/src/gpui/shell.rs:1448
 msgid "Find in the conversation"
 msgstr "Buscar en la conversación"
 
-#: app/src/gpui/shell.rs:1579 app/src/gpui/shell.rs:3155
+#: app/src/gpui/shell.rs:1646 app/src/gpui/shell.rs:3222
 msgid "this list"
 msgstr "esta lista"
 
-#: app/src/gpui/shell.rs:1611 app/src/gpui/shell.rs:1632
+#: app/src/gpui/shell.rs:1678 app/src/gpui/shell.rs:1699
 msgid "Unsubscribed from {sender}"
 msgstr "Se ha cancelado la suscripción a {sender}"
 
-#: app/src/gpui/shell.rs:1639
+#: app/src/gpui/shell.rs:1706
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1657,73 +1657,73 @@ msgstr ""
 "La solicitud para darte de baja de {sender} espera en la bandeja de salida. "
 "Saldrá en cuanto pueda."
 
-#: app/src/gpui/shell.rs:1647 app/src/gpui/shell.rs:1664
+#: app/src/gpui/shell.rs:1714 app/src/gpui/shell.rs:1731
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "No se ha podido cancelar la suscripción a {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:1661
+#: app/src/gpui/shell.rs:1728
 msgid "The page needs you to finish it"
 msgstr "La página necesita que la termines tú"
 
-#: app/src/gpui/shell.rs:1695
+#: app/src/gpui/shell.rs:1762
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr ""
 "Esta invitación no indica ningún evento, así que no hay nada que responder"
 
-#: app/src/gpui/shell.rs:1737
+#: app/src/gpui/shell.rs:1804
 msgid "Could not send your reply: {reason}"
 msgstr "No se ha podido enviar tu respuesta: {reason}"
 
-#: app/src/gpui/shell.rs:1781
+#: app/src/gpui/shell.rs:1848
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1849
+#: app/src/gpui/shell.rs:1916
 msgid "Copied {address}"
 msgstr "Se ha copiado {address}"
 
-#: app/src/gpui/shell.rs:1858
+#: app/src/gpui/shell.rs:1925
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Se ha copiado {address}"
 
-#: app/src/gpui/shell.rs:2081
+#: app/src/gpui/shell.rs:2148
 msgid "Delete This Conversation Forever?"
 msgstr "¿Eliminar esta conversación para siempre?"
 
-#: app/src/gpui/shell.rs:2083
+#: app/src/gpui/shell.rs:2150
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "¿Eliminar {count} conversación para siempre?"
 msgstr[1] "¿Eliminar {count} conversaciones para siempre?"
 
-#: app/src/gpui/shell.rs:2088
+#: app/src/gpui/shell.rs:2155
 msgid "Delete This Message Forever?"
 msgstr "¿Eliminar este mensaje para siempre?"
 
-#: app/src/gpui/shell.rs:2090
+#: app/src/gpui/shell.rs:2157
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "¿Eliminar {count} mensaje para siempre?"
 msgstr[1] "¿Eliminar {count} mensajes para siempre?"
 
-#: app/src/gpui/shell.rs:2113
+#: app/src/gpui/shell.rs:2180
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 "{provider} lo elimina de todos los dispositivos y no podrá recuperarlo."
 
-#: app/src/gpui/shell.rs:2117
+#: app/src/gpui/shell.rs:2184
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr ""
 "{provider} los elimina de todos los dispositivos y no podrá recuperarlos."
 
-#: app/src/gpui/shell.rs:2120
+#: app/src/gpui/shell.rs:2187
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr ""
 "El servidor lo elimina de todos los dispositivos y no podrá recuperarlo."
 
-#: app/src/gpui/shell.rs:2122
+#: app/src/gpui/shell.rs:2189
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1731,7 +1731,7 @@ msgstr ""
 "El servidor de cada cuenta los elimina de todos los dispositivos y no podrá "
 "recuperarlos."
 
-#: app/src/gpui/shell.rs:2130
+#: app/src/gpui/shell.rs:2197
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1745,165 +1745,165 @@ msgstr[1] ""
 "El correo de {accounts} se queda en la papelera, porque sus servidores no "
 "pueden eliminar correo definitivamente."
 
-#: app/src/gpui/shell.rs:2141
+#: app/src/gpui/shell.rs:2208
 msgid "Delete Forever"
 msgstr "Eliminar para siempre"
 
-#: app/src/gpui/shell.rs:2191
+#: app/src/gpui/shell.rs:2258
 msgid "Checked"
 msgstr "Comprobado"
 
-#: app/src/gpui/shell.rs:2192
+#: app/src/gpui/shell.rs:2259
 msgid "Warning"
 msgstr "Advertencia"
 
-#: app/src/gpui/shell.rs:2193
+#: app/src/gpui/shell.rs:2260
 msgid "Not checked"
 msgstr "Sin comprobar"
 
-#: app/src/gpui/shell.rs:2377
+#: app/src/gpui/shell.rs:2444
 msgid "Mailboxes"
 msgstr "Buzones"
 
-#: app/src/gpui/shell.rs:2420
+#: app/src/gpui/shell.rs:2487
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Mensaje"
 
-#: app/src/gpui/shell.rs:2464
+#: app/src/gpui/shell.rs:2531
 msgid "Unread Only"
 msgstr "Solo no leídos"
 
-#: app/src/gpui/shell.rs:2471
+#: app/src/gpui/shell.rs:2538
 msgid "Flagged Only"
 msgstr "Solo con bandera"
 
-#: app/src/gpui/shell.rs:2478
+#: app/src/gpui/shell.rs:2545
 msgid "With Attachments"
 msgstr "Con adjuntos"
 
-#: app/src/gpui/shell.rs:2531
+#: app/src/gpui/shell.rs:2598
 msgid "Show more"
 msgstr "Mostrar más"
 
-#: app/src/gpui/shell.rs:2548
+#: app/src/gpui/shell.rs:2615
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lectura"
 
-#: app/src/gpui/shell.rs:2552
+#: app/src/gpui/shell.rs:2619
 msgid "Archive"
 msgstr "Archivar"
 
-#: app/src/gpui/shell.rs:2559
+#: app/src/gpui/shell.rs:2626
 msgid "Move to Trash"
 msgstr "Mover a la papelera"
 
-#: app/src/gpui/shell.rs:2569
+#: app/src/gpui/shell.rs:2636
 msgid "Not Junk"
 msgstr "No es correo no deseado"
 
-#: app/src/gpui/shell.rs:2570
+#: app/src/gpui/shell.rs:2637
 msgid "Junk"
 msgstr "Correo no deseado"
 
-#: app/src/gpui/shell.rs:2588
+#: app/src/gpui/shell.rs:2655
 msgid "Mark as Read"
 msgstr "Marcar como leído"
 
-#: app/src/gpui/shell.rs:2590
+#: app/src/gpui/shell.rs:2657
 msgid "Mark as Unread"
 msgstr "Marcar como no leído"
 
-#: app/src/gpui/shell.rs:2606
+#: app/src/gpui/shell.rs:2673
 msgid "Unflag"
 msgstr "Quitar bandera"
 
-#: app/src/gpui/shell.rs:2608
+#: app/src/gpui/shell.rs:2675
 msgid "Flag"
 msgstr "Bandera"
 
-#: app/src/gpui/shell.rs:2689
+#: app/src/gpui/shell.rs:2756
 msgid "Undo"
 msgstr "Deshacer"
 
-#: app/src/gpui/shell.rs:2695
+#: app/src/gpui/shell.rs:2762
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2704
+#: app/src/gpui/shell.rs:2771
 msgid "Text Size"
 msgstr "Tamaño del texto"
 
-#: app/src/gpui/shell.rs:2743
+#: app/src/gpui/shell.rs:2810
 msgid "Previous Match"
 msgstr "Coincidencia anterior"
 
-#: app/src/gpui/shell.rs:2748
+#: app/src/gpui/shell.rs:2815
 msgid "Next Match"
 msgstr "Coincidencia siguiente"
 
-#: app/src/gpui/shell.rs:2753
+#: app/src/gpui/shell.rs:2820
 msgid "Close"
 msgstr "Cerrar"
 
-#: app/src/gpui/shell.rs:2783
+#: app/src/gpui/shell.rs:2850
 msgid "This message is from a mailing list"
 msgstr "Este mensaje es de una lista de correo"
 
-#: app/src/gpui/shell.rs:2788 app/src/gpui/shell.rs:3196
+#: app/src/gpui/shell.rs:2855 app/src/gpui/shell.rs:3263
 msgid "Unsubscribe"
 msgstr "Cancelar suscripción"
 
-#: app/src/gpui/shell.rs:2790
+#: app/src/gpui/shell.rs:2857
 msgid "Unsubscribe…"
 msgstr "Cancelar suscripción…"
 
-#: app/src/gpui/shell.rs:2807
+#: app/src/gpui/shell.rs:2874
 msgid "No Preview"
 msgstr "Sin vista previa"
 
-#: app/src/gpui/shell.rs:2808
+#: app/src/gpui/shell.rs:2875
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "No hay ninguna conversación seleccionada"
 
-#: app/src/gpui/shell.rs:2812
+#: app/src/gpui/shell.rs:2879
 msgid "From"
 msgstr "De"
 
-#: app/src/gpui/shell.rs:2813
+#: app/src/gpui/shell.rs:2880
 msgid "Subject"
 msgstr "Asunto"
 
-#: app/src/gpui/shell.rs:2842
+#: app/src/gpui/shell.rs:2909
 msgid "More Actions"
 msgstr "Más acciones"
 
-#: app/src/gpui/shell.rs:2887
+#: app/src/gpui/shell.rs:2954
 msgid "Clear Flag"
 msgstr "Quitar bandera"
 
-#: app/src/gpui/shell.rs:3109
+#: app/src/gpui/shell.rs:3176
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nombre, o Padre/Nombre para anidarla"
 
-#: app/src/gpui/shell.rs:3132
+#: app/src/gpui/shell.rs:3199
 msgid "Create"
 msgstr "Crear"
 
-#: app/src/gpui/shell.rs:3158
+#: app/src/gpui/shell.rs:3225
 msgid "ask the sender to take you off the list"
 msgstr "pedir al remitente que te quite de la lista"
 
-#: app/src/gpui/shell.rs:3167
+#: app/src/gpui/shell.rs:3234
 msgid "send this request from {address}"
 msgstr "enviar esta solicitud desde {address}"
 
-#: app/src/gpui/shell.rs:3189
+#: app/src/gpui/shell.rs:3256
 msgid "Unsubscribe from {sender}?"
 msgstr "¿Cancelar la suscripción a {sender}?"
 
