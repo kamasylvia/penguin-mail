@@ -57,6 +57,8 @@ pub struct ReaderBody {
     /// When the message arrived, in the reader's date words. Empty when
     /// the store holds no date.
     pub date: String,
+    /// When the message arrived, for the header's short time.
+    pub at: mailrs_domain::EpochMillis,
     /// What the headers say about how the message came: delivery
     /// addresses, the sending and signing domains, and whether it
     /// crossed the network in the clear.
@@ -674,6 +676,7 @@ impl Bridge {
                     invitation,
                     attachments,
                     date,
+                    at: msg.date,
                     provenance,
                 });
             }

@@ -3320,6 +3320,15 @@ impl Render for MailShell {
                                 .text_size(rems(reader_zoom)),
                         ),
                 );
+                if body.at > 0 {
+                    let when = crate::format::relative_date(body.at, chrono::Local::now());
+                    header = header.child(
+                        UiLabel::new(when)
+                            .id(format!("reader-time-{index}"))
+                            .text_size(rems(0.8))
+                            .text_color(cx.theme().colors.muted_foreground),
+                    );
+                }
                 if let Some((heading, entries)) = self.message_menu(index) {
                     let weak = weak.clone();
                     header = header.child(
