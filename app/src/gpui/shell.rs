@@ -126,6 +126,8 @@ pub struct MailShell {
     details: std::collections::BTreeSet<String>,
     /// Accounts whose folders are folded away in the sidebar.
     folded: std::collections::BTreeSet<AccountId>,
+    /// Messages the reader folded from their headers, by store id.
+    collapsed: std::collections::BTreeSet<String>,
     /// The window's focus, so keys reach the shortcuts below.
     focus: FocusHandle,
     /// Whether the window has been given that focus once.
@@ -559,6 +561,7 @@ impl MailShell {
             find: None,
             details: std::collections::BTreeSet::new(),
             folded: std::collections::BTreeSet::new(),
+            collapsed: std::collections::BTreeSet::new(),
             focus: cx.focus_handle(),
             focused_once: false,
             text_size,
@@ -3302,24 +3305,34 @@ impl Render for MailShell {
             let subject_label = gettext("Subject");
             let weak = cx.entity().downgrade();
             for (index, body) in self.bodies.iter().enumerate() {
-                let mut header = div().h_flex().gap_1().child(
-                    div()
-                        .v_flex()
-                        .flex_1()
-                        // The reading text size scales the message lines
-                        // and the body, the way the web view's own zoom
-                        // scales an HTML body.
-                        .child(
-                            UiLabel::new(format!("{}: {}", from_label, body.from))
-                                .id(format!("reader-from-{index}"))
-                                .text_size(rems(reader_zoom)),
-                        )
-                        .child(
-                            UiLabel::new(format!("{}: {}", subject_label, body.subject))
-                                .id(format!("reader-subject-{index}"))
-                                .text_size(rems(reader_zoom)),
-                        ),
-                );
+                // The sender and subject fold the message: GTK's reader
+                // closes a message from its header, and so does this one.
+                let toggled = body.id.clone();
+                let lines = div()
+                    .id(format!("reader-who-{index}"))
+                    .v_flex()
+                    .flex_1()
+                    .cursor_pointer()
+                    // The reading text size scales the message lines and
+                    // the body, the way the web view's own zoom scales an
+                    // HTML body.
+                    .child(
+                        UiLabel::new(format!("{}: {}", from_label, body.from))
+                            .id(format!("reader-from-{index}"))
+                            .text_size(rems(reader_zoom)),
+                    )
+                    .child(
+                        UiLabel::new(format!("{}: {}", subject_label, body.subject))
+                            .id(format!("reader-subject-{index}"))
+                            .text_size(rems(reader_zoom)),
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if !this.collapsed.remove(&toggled) {
+                            this.collapsed.insert(toggled.clone());
+                        }
+                        cx.notify();
+                    }));
+                let mut header = div().h_flex().gap_1().child(lines);
                 if body.at > 0 {
                     let when = crate::format::relative_date(body.at, chrono::Local::now());
                     header = header.child(
@@ -3485,6 +3498,8 @@ impl Render for MailShell {
                         })),
                 );
                 reader_messages = reader_messages.child(header);
+                let folded_message = self.collapsed.contains(&body.id);
+                if !folded_message {
                 if shown {
                     let mut rows = div().v_flex().gap_1().id(format!("reader-details-rows-{index}"));
                     for (name, value) in details_rows(body) {
@@ -3634,6 +3649,7 @@ impl Render for MailShell {
                             .id(format!("reader-file-{index}-{}", file.part_id))
                             .text_size(rems(reader_zoom)),
                     );
+                }
                 }
             }
         }
