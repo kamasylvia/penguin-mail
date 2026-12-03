@@ -126,6 +126,9 @@ pub struct MailShell {
     details: std::collections::BTreeSet<String>,
     /// Accounts whose folders are folded away in the sidebar.
     folded: std::collections::BTreeSet<AccountId>,
+    /// The reader's place in its column: another thread opens at the top,
+    /// and Page Up and Page Down move the column.
+    reader_scroll: ScrollHandle,
     /// Messages the reader folded from their headers, by store id.
     collapsed: std::collections::BTreeSet<String>,
     /// The window's focus, so keys reach the shortcuts below.
@@ -561,6 +564,7 @@ impl MailShell {
             find: None,
             details: std::collections::BTreeSet::new(),
             folded: std::collections::BTreeSet::new(),
+            reader_scroll: ScrollHandle::new(),
             collapsed: std::collections::BTreeSet::new(),
             focus: cx.focus_handle(),
             focused_once: false,
@@ -1183,6 +1187,7 @@ impl MailShell {
                         }
                         let had_unread = bodies.iter().any(|body| body.unread);
                         this.bodies = bodies;
+                        this.reader_scroll.set_offset(point(px(0.), px(0.)));
                         if had_unread {
                             this.mark_read_after_open(wanted.clone(), cx);
                         }
@@ -1203,6 +1208,21 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// Moves the reader's column by a screenful, the way Page Up and Page
+    /// Down move GTK's page.
+    fn scroll_reader(&mut self, fraction: f32, cx: &mut Context<Self>) -> bool {
+        let height = f32::from(self.reader_scroll.bounds().size.height);
+        if height <= 0.0 {
+            return false;
+        }
+        let offset = self.reader_scroll.offset();
+        let moved = f32::from(offset.y) + fraction * height;
+        self.reader_scroll
+            .set_offset(point(px(0.), px(moved.max(0.0))));
+        cx.notify();
+        true
     }
 
     /// Moves the selection one row down or up and scrolls the list to it,
@@ -3656,13 +3676,32 @@ impl Render for MailShell {
             }
         }
 
+        // The column scrolls itself rather than through the scrollable
+        // wrapper, so Page Up and Page Down and a new thread have a place
+        // to move; the bar beside it is the same bar.
+        use gpui_kit::component::scroll::Scrollbar;
         reader_pane = reader_pane.child(
             div()
+                .relative()
                 .flex_1()
                 .min_h(px(0.))
-                .overflow_y_scrollbar()
-                .id("reader-scroll")
-                .child(reader_messages),
+                .child(
+                    div()
+                        .id("reader-scroll")
+                        .size_full()
+                        .overflow_y_scroll()
+                        .track_scroll(&self.reader_scroll)
+                        .child(reader_messages),
+                )
+                .child(
+                    div()
+                        .absolute()
+                        .top(px(0.))
+                        .right(px(0.))
+                        .bottom(px(0.))
+                        .w(px(10.))
+                        .child(Scrollbar::vertical(&self.reader_scroll)),
+                ),
         );
         // The window's keys reach the mail actions from here. A field
         // keeps its own keys first and they bubble on.
@@ -3691,6 +3730,12 @@ impl Render for MailShell {
                         let _ = weak.update(cx, |this, cx| this.open_find(window, cx));
                         true
                     }
+                    (false, "pageup") => weak
+                        .update(cx, |this, cx| this.scroll_reader(-0.9, cx))
+                        .unwrap_or(false),
+                    (false, "pagedown") => weak
+                        .update(cx, |this, cx| this.scroll_reader(0.9, cx))
+                        .unwrap_or(false),
                     (false, "down") => weak
                         .update(cx, |this, cx| this.move_selection(1, window, cx))
                         .unwrap_or(false),
