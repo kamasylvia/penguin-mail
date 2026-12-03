@@ -51,6 +51,9 @@ pub struct ReaderBody {
     /// The invitation the message carries, opened the way the thread run
     /// opens one. `None` for a message with no `text/calendar` part.
     pub invitation: Option<mailrs_sync::invitations::Opened>,
+    /// The files the message carries, named and sized the way GTK's
+    /// attachment strip names them.
+    pub attachments: Vec<mailrs_domain::Attachment>,
 }
 
 impl Bridge {
@@ -626,6 +629,10 @@ impl Bridge {
                         body.html.as_deref(),
                     )
                 });
+                let attachments = body
+                    .as_ref()
+                    .map(|body| body.attachments.clone())
+                    .unwrap_or_default();
                 let (html, text) = match body {
                     Some(body) => (body.html, body.text.unwrap_or_else(|| msg.snippet.clone())),
                     None => (None, msg.snippet.clone()),
@@ -651,6 +658,7 @@ impl Bridge {
                     // the card stays down until then.
                     protection: None,
                     invitation,
+                    attachments,
                 });
             }
             Ok::<_, anyhow::Error>(bodies)

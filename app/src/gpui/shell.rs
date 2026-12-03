@@ -3013,6 +3013,21 @@ impl Render for MailShell {
                         );
                     }
                 }
+                // The files the message carries, named and sized the way
+                // GTK's attachment strip names them. Saving and Quick Look
+                // come with the download bridge.
+                for file in &body.attachments {
+                    let line = format!(
+                        "{} · {}",
+                        file.filename,
+                        crate::format::human_size(file.size)
+                    );
+                    reader_pane = reader_pane.child(
+                        UiLabel::new(line)
+                            .id(format!("reader-file-{index}-{}", file.part_id))
+                            .text_size(rems(reader_zoom)),
+                    );
+                }
             }
         }
 
