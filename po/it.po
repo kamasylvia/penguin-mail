@@ -1636,7 +1636,7 @@ msgstr "{action} annullato"
 msgid "Find in the conversation"
 msgstr "Trova nella conversazione"
 
-#: app/src/gpui/shell.rs:1750 app/src/gpui/shell.rs:3571
+#: app/src/gpui/shell.rs:1750 app/src/gpui/shell.rs:3616
 msgid "this list"
 msgstr "questo elenco"
 
@@ -1800,173 +1800,177 @@ msgstr ""
 "Questo link contiene caratteri nascosti o che cambiano la direzione del "
 "testo."
 
-#: app/src/gpui/shell.rs:2516
+#: app/src/gpui/shell.rs:2531
+msgid "Show trimmed content"
+msgstr "Mostra contenuto tagliato"
+
+#: app/src/gpui/shell.rs:2561
 msgid "Checked"
 msgstr "Verificato"
 
-#: app/src/gpui/shell.rs:2517
+#: app/src/gpui/shell.rs:2562
 msgid "Warning"
 msgstr "Avviso"
 
-#: app/src/gpui/shell.rs:2518
+#: app/src/gpui/shell.rs:2563
 msgid "Not checked"
 msgstr "Non verificato"
 
-#: app/src/gpui/shell.rs:2731
+#: app/src/gpui/shell.rs:2776
 msgid "Mailboxes"
 msgstr "Caselle di posta"
 
-#: app/src/gpui/shell.rs:2774
+#: app/src/gpui/shell.rs:2819
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Messaggio"
 
-#: app/src/gpui/shell.rs:2818
+#: app/src/gpui/shell.rs:2863
 msgid "Unread Only"
 msgstr "Solo da leggere"
 
-#: app/src/gpui/shell.rs:2825
+#: app/src/gpui/shell.rs:2870
 msgid "Flagged Only"
 msgstr "Solo contrassegnati"
 
-#: app/src/gpui/shell.rs:2832
+#: app/src/gpui/shell.rs:2877
 msgid "With Attachments"
 msgstr "Con allegati"
 
-#: app/src/gpui/shell.rs:2885
+#: app/src/gpui/shell.rs:2930
 msgid "Show more"
 msgstr "Mostra altro"
 
-#: app/src/gpui/shell.rs:2902
+#: app/src/gpui/shell.rs:2947
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lettura"
 
-#: app/src/gpui/shell.rs:2906
+#: app/src/gpui/shell.rs:2951
 msgid "Archive"
 msgstr "Archivia"
 
-#: app/src/gpui/shell.rs:2913
+#: app/src/gpui/shell.rs:2958
 msgid "Move to Trash"
 msgstr "Sposta nel Cestino"
 
-#: app/src/gpui/shell.rs:2923
+#: app/src/gpui/shell.rs:2968
 msgid "Not Junk"
 msgstr "Non indesiderata"
 
-#: app/src/gpui/shell.rs:2924
+#: app/src/gpui/shell.rs:2969
 msgid "Junk"
 msgstr "Posta indesiderata"
 
-#: app/src/gpui/shell.rs:2942
+#: app/src/gpui/shell.rs:2987
 msgid "Mark as Read"
 msgstr "Segna come letto"
 
-#: app/src/gpui/shell.rs:2944
+#: app/src/gpui/shell.rs:2989
 msgid "Mark as Unread"
 msgstr "Segna come da leggere"
 
-#: app/src/gpui/shell.rs:2960
+#: app/src/gpui/shell.rs:3005
 msgid "Unflag"
 msgstr "Rimuovi contrassegno"
 
-#: app/src/gpui/shell.rs:2962
+#: app/src/gpui/shell.rs:3007
 msgid "Flag"
 msgstr "Contrassegna"
 
-#: app/src/gpui/shell.rs:3043
+#: app/src/gpui/shell.rs:3088
 msgid "Undo"
 msgstr "Annulla"
 
-#: app/src/gpui/shell.rs:3049
+#: app/src/gpui/shell.rs:3094
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3055
+#: app/src/gpui/shell.rs:3100
 msgid "Print…"
 msgstr "Stampa…"
 
-#: app/src/gpui/shell.rs:3064
+#: app/src/gpui/shell.rs:3109
 msgid "Text Size"
 msgstr "Dimensione del testo"
 
-#: app/src/gpui/shell.rs:3104
+#: app/src/gpui/shell.rs:3149
 msgid "Previous Match"
 msgstr "Corrispondenza precedente"
 
-#: app/src/gpui/shell.rs:3109
+#: app/src/gpui/shell.rs:3154
 msgid "Next Match"
 msgstr "Corrispondenza successiva"
 
-#: app/src/gpui/shell.rs:3114
+#: app/src/gpui/shell.rs:3159
 msgid "Close"
 msgstr "Chiudi"
 
-#: app/src/gpui/shell.rs:3144
+#: app/src/gpui/shell.rs:3189
 msgid "This message is from a mailing list"
 msgstr "Questo messaggio proviene da una mailing list"
 
-#: app/src/gpui/shell.rs:3149 app/src/gpui/shell.rs:3612
+#: app/src/gpui/shell.rs:3194 app/src/gpui/shell.rs:3657
 msgid "Unsubscribe"
 msgstr "Annulla iscrizione"
 
-#: app/src/gpui/shell.rs:3151
+#: app/src/gpui/shell.rs:3196
 msgid "Unsubscribe…"
 msgstr "Annulla iscrizione…"
 
-#: app/src/gpui/shell.rs:3169
+#: app/src/gpui/shell.rs:3214
 msgid "No Preview"
 msgstr "Nessuna anteprima"
 
-#: app/src/gpui/shell.rs:3170
+#: app/src/gpui/shell.rs:3215
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Nessuna conversazione selezionata"
 
-#: app/src/gpui/shell.rs:3174
+#: app/src/gpui/shell.rs:3219
 msgid "From"
 msgstr "Da"
 
-#: app/src/gpui/shell.rs:3175
+#: app/src/gpui/shell.rs:3220
 msgid "Subject"
 msgstr "Oggetto"
 
-#: app/src/gpui/shell.rs:3204
+#: app/src/gpui/shell.rs:3249
 msgid "More Actions"
 msgstr "Altre azioni"
 
-#: app/src/gpui/shell.rs:3249
+#: app/src/gpui/shell.rs:3294
 msgid "Clear Flag"
 msgstr "Rimuovi contrassegno"
 
-#: app/src/gpui/shell.rs:3343
+#: app/src/gpui/shell.rs:3388
 msgid "Details"
 msgstr "Dettagli"
 
-#: app/src/gpui/shell.rs:3525
+#: app/src/gpui/shell.rs:3570
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nome, o Genitore/Nome per annidarla"
 
-#: app/src/gpui/shell.rs:3548
+#: app/src/gpui/shell.rs:3593
 msgid "Create"
 msgstr "Crea"
 
-#: app/src/gpui/shell.rs:3574
+#: app/src/gpui/shell.rs:3619
 msgid "ask the sender to take you off the list"
 msgstr "chiedere al mittente di rimuoverti dalla lista"
 
-#: app/src/gpui/shell.rs:3583
+#: app/src/gpui/shell.rs:3628
 msgid "send this request from {address}"
 msgstr "inviare questa richiesta da {address}"
 
-#: app/src/gpui/shell.rs:3605
+#: app/src/gpui/shell.rs:3650
 msgid "Unsubscribe from {sender}?"
 msgstr "Annullare l'iscrizione a {sender}?"
 
-#: app/src/gpui/shell.rs:3651
+#: app/src/gpui/shell.rs:3696
 msgid "Open"
 msgstr "Apri"
 
@@ -3696,11 +3700,6 @@ msgstr[1] "{named} e altre {count} persone"
 #: app/src/render.rs:740
 msgid "me"
 msgstr "me"
-
-#: app/src/render.rs:750 app/src/ui/composer/mod.rs:620
-#: app/src/ui/composer/mod.rs:624
-msgid "Show trimmed content"
-msgstr "Mostra contenuto tagliato"
 
 #: app/src/render/receipt.rs:35
 msgid "Read receipt requested"

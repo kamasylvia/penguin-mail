@@ -1586,7 +1586,7 @@ msgstr "Đã hoàn tác {action}"
 msgid "Find in the conversation"
 msgstr "Tìm trong cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:1750 app/src/gpui/shell.rs:3571
+#: app/src/gpui/shell.rs:1750 app/src/gpui/shell.rs:3616
 msgid "this list"
 msgstr "danh sách này"
 
@@ -1741,173 +1741,177 @@ msgstr "Địa chỉ này chứa tên người dùng có thể che giấu địa
 msgid "This link contains hidden or direction-changing characters."
 msgstr "Liên kết này chứa ký tự ẩn hoặc ký tự thay đổi hướng văn bản."
 
-#: app/src/gpui/shell.rs:2516
+#: app/src/gpui/shell.rs:2531
+msgid "Show trimmed content"
+msgstr "Hiện nội dung đã thu gọn"
+
+#: app/src/gpui/shell.rs:2561
 msgid "Checked"
 msgstr "Đã kiểm tra"
 
-#: app/src/gpui/shell.rs:2517
+#: app/src/gpui/shell.rs:2562
 msgid "Warning"
 msgstr "Cảnh báo"
 
-#: app/src/gpui/shell.rs:2518
+#: app/src/gpui/shell.rs:2563
 msgid "Not checked"
 msgstr "Chưa kiểm tra"
 
-#: app/src/gpui/shell.rs:2731
+#: app/src/gpui/shell.rs:2776
 msgid "Mailboxes"
 msgstr "Hộp thư"
 
-#: app/src/gpui/shell.rs:2774
+#: app/src/gpui/shell.rs:2819
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Thông điệp"
 
-#: app/src/gpui/shell.rs:2818
+#: app/src/gpui/shell.rs:2863
 msgid "Unread Only"
 msgstr "Chỉ thư chưa đọc"
 
-#: app/src/gpui/shell.rs:2825
+#: app/src/gpui/shell.rs:2870
 msgid "Flagged Only"
 msgstr "Chỉ thư có cờ"
 
-#: app/src/gpui/shell.rs:2832
+#: app/src/gpui/shell.rs:2877
 msgid "With Attachments"
 msgstr "Có tệp đính kèm"
 
-#: app/src/gpui/shell.rs:2885
+#: app/src/gpui/shell.rs:2930
 msgid "Show more"
 msgstr "Hiện thêm"
 
-#: app/src/gpui/shell.rs:2902
+#: app/src/gpui/shell.rs:2947
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Đọc thư"
 
-#: app/src/gpui/shell.rs:2906
+#: app/src/gpui/shell.rs:2951
 msgid "Archive"
 msgstr "Lưu trữ"
 
-#: app/src/gpui/shell.rs:2913
+#: app/src/gpui/shell.rs:2958
 msgid "Move to Trash"
 msgstr "Chuyển vào Thùng rác"
 
-#: app/src/gpui/shell.rs:2923
+#: app/src/gpui/shell.rs:2968
 msgid "Not Junk"
 msgstr "Không phải thư rác"
 
-#: app/src/gpui/shell.rs:2924
+#: app/src/gpui/shell.rs:2969
 msgid "Junk"
 msgstr "Thư rác"
 
-#: app/src/gpui/shell.rs:2942
+#: app/src/gpui/shell.rs:2987
 msgid "Mark as Read"
 msgstr "Đánh dấu đã đọc"
 
-#: app/src/gpui/shell.rs:2944
+#: app/src/gpui/shell.rs:2989
 msgid "Mark as Unread"
 msgstr "Đánh dấu chưa đọc"
 
-#: app/src/gpui/shell.rs:2960
+#: app/src/gpui/shell.rs:3005
 msgid "Unflag"
 msgstr "Bỏ cờ"
 
-#: app/src/gpui/shell.rs:2962
+#: app/src/gpui/shell.rs:3007
 msgid "Flag"
 msgstr "Gắn cờ"
 
-#: app/src/gpui/shell.rs:3043
+#: app/src/gpui/shell.rs:3088
 msgid "Undo"
 msgstr "Hoàn tác"
 
-#: app/src/gpui/shell.rs:3049
+#: app/src/gpui/shell.rs:3094
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3055
+#: app/src/gpui/shell.rs:3100
 msgid "Print…"
 msgstr "In…"
 
-#: app/src/gpui/shell.rs:3064
+#: app/src/gpui/shell.rs:3109
 msgid "Text Size"
 msgstr "Cỡ chữ"
 
-#: app/src/gpui/shell.rs:3104
+#: app/src/gpui/shell.rs:3149
 msgid "Previous Match"
 msgstr "Kết quả trước"
 
-#: app/src/gpui/shell.rs:3109
+#: app/src/gpui/shell.rs:3154
 msgid "Next Match"
 msgstr "Kết quả sau"
 
-#: app/src/gpui/shell.rs:3114
+#: app/src/gpui/shell.rs:3159
 msgid "Close"
 msgstr "Đóng"
 
-#: app/src/gpui/shell.rs:3144
+#: app/src/gpui/shell.rs:3189
 msgid "This message is from a mailing list"
 msgstr "Thư này từ danh sách gửi thư"
 
-#: app/src/gpui/shell.rs:3149 app/src/gpui/shell.rs:3612
+#: app/src/gpui/shell.rs:3194 app/src/gpui/shell.rs:3657
 msgid "Unsubscribe"
 msgstr "Hủy đăng ký"
 
-#: app/src/gpui/shell.rs:3151
+#: app/src/gpui/shell.rs:3196
 msgid "Unsubscribe…"
 msgstr "Hủy đăng ký…"
 
-#: app/src/gpui/shell.rs:3169
+#: app/src/gpui/shell.rs:3214
 msgid "No Preview"
 msgstr "Không xem trước"
 
-#: app/src/gpui/shell.rs:3170
+#: app/src/gpui/shell.rs:3215
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Chưa chọn cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:3174
+#: app/src/gpui/shell.rs:3219
 msgid "From"
 msgstr "Từ"
 
-#: app/src/gpui/shell.rs:3175
+#: app/src/gpui/shell.rs:3220
 msgid "Subject"
 msgstr "Tiêu đề"
 
-#: app/src/gpui/shell.rs:3204
+#: app/src/gpui/shell.rs:3249
 msgid "More Actions"
 msgstr "Thao tác khác"
 
-#: app/src/gpui/shell.rs:3249
+#: app/src/gpui/shell.rs:3294
 msgid "Clear Flag"
 msgstr "Bỏ cờ"
 
-#: app/src/gpui/shell.rs:3343
+#: app/src/gpui/shell.rs:3388
 msgid "Details"
 msgstr "Chi tiết"
 
-#: app/src/gpui/shell.rs:3525
+#: app/src/gpui/shell.rs:3570
 msgid "Name, or Parent/Name to nest it"
 msgstr "Tên hoặc Cha/Tên để lồng vào"
 
-#: app/src/gpui/shell.rs:3548
+#: app/src/gpui/shell.rs:3593
 msgid "Create"
 msgstr "Tạo"
 
-#: app/src/gpui/shell.rs:3574
+#: app/src/gpui/shell.rs:3619
 msgid "ask the sender to take you off the list"
 msgstr "yêu cầu người gửi xóa bạn khỏi danh sách"
 
-#: app/src/gpui/shell.rs:3583
+#: app/src/gpui/shell.rs:3628
 msgid "send this request from {address}"
 msgstr "gửi yêu cầu này từ {address}"
 
-#: app/src/gpui/shell.rs:3605
+#: app/src/gpui/shell.rs:3650
 msgid "Unsubscribe from {sender}?"
 msgstr "Hủy đăng ký từ {sender}?"
 
-#: app/src/gpui/shell.rs:3651
+#: app/src/gpui/shell.rs:3696
 msgid "Open"
 msgstr "Mở"
 
@@ -3562,11 +3566,6 @@ msgstr[0] "{named} và {count} người khác"
 #: app/src/render.rs:740
 msgid "me"
 msgstr "tôi"
-
-#: app/src/render.rs:750 app/src/ui/composer/mod.rs:620
-#: app/src/ui/composer/mod.rs:624
-msgid "Show trimmed content"
-msgstr "Hiện nội dung đã thu gọn"
 
 #: app/src/render/receipt.rs:35
 msgid "Read receipt requested"

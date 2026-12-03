@@ -1687,7 +1687,7 @@ impl MailShell {
                     let _ = view.set_zoom(zoom);
                     // The viewport narrows with a bigger zoom, so the page
                     // measures itself again for the reader's height.
-                    let _ = view.raw().evaluate_script(MEASURE_PAGE);
+                    let _ = view.raw().evaluate_script(&page_scripts());
                 });
             }
         }
@@ -2488,6 +2488,51 @@ const MEASURE_PAGE: &str = "(function(){\
   if (document.readyState === 'complete') report();\
 })();";
 
+/// Folds a reply's quoted history behind GTK's "•••" button, the way the
+/// page GTK builds folds it server-side. The last quote that names who
+/// wrote is the history under the reply.
+#[cfg(target_os = "macos")]
+const FOLD_SCRIPT: &str = r#"
+(function(){
+  var name = %NAME%;
+  function fold(el){
+    if (!el || el.closest('details.pm-trimmed')) return;
+    var style = document.createElement('style');
+    style.textContent = 'details.pm-trimmed>summary{display:inline-block;padding:0 7px;border-radius:6px;cursor:pointer;color:#5e5e5e;background:#e8e8e8;font-size:12px;list-style:none}details.pm-trimmed>summary::-webkit-details-marker{display:none}details.pm-trimmed[open]>summary{margin-bottom:6px}';
+    (document.head || document.documentElement).appendChild(style);
+    var details = document.createElement('details');
+    details.className = 'pm-trimmed';
+    var summary = document.createElement('summary');
+    summary.textContent = '•••';
+    summary.title = name;
+    summary.setAttribute('aria-label', name);
+    el.parentNode.insertBefore(details, el);
+    details.appendChild(summary);
+    details.appendChild(el);
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    var named = document.querySelector('.gmail_quote');
+    if (named) { fold(named); return; }
+    var quotes = document.querySelectorAll('blockquote');
+    for (var i = quotes.length - 1; i >= 0; i--) {
+      if (quotes[i].textContent.slice(0, 300).indexOf('wrote:') !== -1) {
+        fold(quotes[i]);
+        return;
+      }
+    }
+  });
+})();
+"#;
+
+/// What one reader page runs as it opens: its height report, and the fold
+/// over its quoted history, with the words GTK gives that button.
+#[cfg(target_os = "macos")]
+fn page_scripts() -> String {
+    let name = serde_json::to_string(&gettext("Show trimmed content"))
+        .unwrap_or_else(|_| "\"\"".to_string());
+    format!("{MEASURE_PAGE}{}", FOLD_SCRIPT.replace("%NAME%", &name))
+}
+
 /// The address a link leaves for, when the desktop is the one that
 /// answers it. A `mailrs:` link is an action inside the reader, and an
 /// unknown scheme has no one to take it.
@@ -2656,7 +2701,7 @@ impl Render for MailShell {
             let heights = self.heights.clone();
             let builder = wry::WebViewBuilder::new()
                 .with_html(gated)
-                .with_initialization_script(MEASURE_PAGE)
+                .with_initialization_script(page_scripts())
                 .with_ipc_handler(move |request: wry::http::Request<String>| {
                     if let Ok(height) = request.body().trim().parse::<f32>() {
                         let _ = heights.try_send((index, height));
