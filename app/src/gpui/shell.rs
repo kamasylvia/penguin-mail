@@ -36,6 +36,7 @@ use mailrs_sync::mailbox::Standard;
 use mailrs_sync::{
     Counts, History, Loaded, MailAction, Mailbox, Offers, Scope, TriageAction, View, now_millis,
 };
+use crate::settings::Choice as _;
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
 use crate::ui::window::done_message;
 use crate::ui::window::message_menu::{self, Item};
@@ -108,6 +109,10 @@ pub struct MailShell {
     /// engine does the finding; what is kept here is the query, the
     /// place among the matches, and the bar's own entry.
     find: Option<Find>,
+    /// The reading text size, which scales the body text under the
+    /// reader. Ctrl+plus and Ctrl+minus move through its levels, as GTK
+    /// does, and the choice is saved where GTK reads it.
+    text_size: crate::settings::TextSize,
     /// The last action's toast line, in GTK's words, or nothing when the
     /// change speaks for itself.
     toast: Option<String>,
@@ -478,6 +483,8 @@ impl MailShell {
     /// Opens over `bridge` and loads the unified inbox on a background
     /// task, with the feed following behind it.
     pub fn new(bridge: Arc<Bridge>, cx: &mut Context<Self>) -> Self {
+        // Read before the bridge moves into the shell.
+        let text_size = bridge.text_size();
         let mut shell = MailShell {
             bridge,
             sidebar: Vec::new(),
@@ -505,6 +512,7 @@ impl MailShell {
             #[cfg(target_os = "macos")]
             views: HashMap::new(),
             find: None,
+            text_size,
             toast: None,
             pending_erase: None,
             pending_unsubscribe: None,
@@ -1471,6 +1479,34 @@ impl MailShell {
         }
     }
 
+    /// Moves the reading text size to `size`, saving it where GTK reads
+    /// it and scaling every open body at once.
+    fn choose_text_size(&mut self, size: crate::settings::TextSize, cx: &mut Context<Self>) {
+        if size == self.text_size {
+            return;
+        }
+        self.text_size = size;
+        if let Err(err) = self.bridge.set_text_size(size) {
+            self.error = Some(err.to_string());
+        }
+        self.apply_zoom(cx);
+        cx.notify();
+    }
+
+    /// Scales the open bodies to the reading text size. macOS only: the
+    /// Linux reader renders bodies in TextView, which takes no zoom yet.
+    fn apply_zoom(&self, #[allow(unused_variables)] cx: &Context<Self>) {
+        #[cfg(target_os = "macos")]
+        {
+            let zoom = self.text_size.zoom();
+            for view in self.views.values() {
+                view.read_with(cx, |view, _| {
+                    let _ = view.set_zoom(zoom);
+                });
+            }
+        }
+    }
+
     /// Opens the unsubscribe question for the thread's list, with the
     /// sender's name in its heading.
     fn ask_unsubscribe(&mut self, index: usize, cx: &mut Context<Self>) {
@@ -2263,6 +2299,12 @@ impl Render for MailShell {
                 gpui_webview::WebView::build(builder, window, cx)
                     .expect("the reader web view builds")
             });
+            // A view built here starts at the person's text size, the way
+            // one built before a zoom change was scaled then.
+            let zoom = self.text_size.zoom();
+            view.read_with(cx, |view, _| {
+                let _ = view.set_zoom(zoom);
+            });
             self.views.insert(index, view);
             find_built = true;
         }
@@ -2439,6 +2481,9 @@ impl Render for MailShell {
                 message_pane = message_pane.child(older);
             }
         }
+        // The reading text size, which scales message lines and plain
+        // bodies here and HTML bodies through each web view's zoom.
+        let reader_zoom = self.text_size.zoom() as f32;
         let mut reader_pane = div()
             .v_flex()
             .flex_1()
@@ -2597,6 +2642,29 @@ impl Render for MailShell {
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.open_find(window, cx);
             }));
+        // Text Size opens the four levels GTK's zoom shortcuts move
+        // through, ticked on the one in force.
+        let text_size = self.text_size;
+        let text_size_button = Button::new("toolbar-text-size")
+            .label(gettext("Text Size"))
+            .dropdown_menu({
+                let weak = cx.entity().downgrade();
+                move |mut menu, _, _| {
+                    for size in crate::settings::TextSize::ALL.iter().copied() {
+                        let weak = weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(size.label())
+                                .checked(size == text_size)
+                                .on_click(move |_, _, cx| {
+                                    let _ = weak.update(cx, move |this, cx| {
+                                        this.choose_text_size(size, cx);
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                }
+            });
 
         reader_pane = reader_pane.child(
             div()
@@ -2610,7 +2678,8 @@ impl Render for MailShell {
                 .child(read)
                 .child(flag)
                 .child(undo)
-                .child(find_button),
+                .child(find_button)
+                .child(text_size_button),
         );
         if let Some(find) = &self.find {
             // The find bar: an entry, the count in GTK's words, and the
@@ -2693,13 +2762,18 @@ impl Render for MailShell {
                     div()
                         .v_flex()
                         .flex_1()
+                        // The reading text size scales the message lines
+                        // and the body, the way the web view's own zoom
+                        // scales an HTML body.
                         .child(
                             UiLabel::new(format!("{}: {}", from_label, body.from))
-                                .id(format!("reader-from-{index}")),
+                                .id(format!("reader-from-{index}"))
+                                .text_size(rems(reader_zoom)),
                         )
                         .child(
                             UiLabel::new(format!("{}: {}", subject_label, body.subject))
-                                .id(format!("reader-subject-{index}")),
+                                .id(format!("reader-subject-{index}"))
+                                .text_size(rems(reader_zoom)),
                         ),
                 );
                 if let Some((heading, entries)) = self.message_menu(index) {
@@ -2933,7 +3007,9 @@ impl Render for MailShell {
                     }
                     None => {
                         reader_pane = reader_pane.child(
-                            UiLabel::new(body.text.as_str()).id(format!("reader-text-{index}")),
+                            UiLabel::new(body.text.as_str())
+                                .id(format!("reader-text-{index}"))
+                                .text_size(rems(reader_zoom)),
                         );
                     }
                 }

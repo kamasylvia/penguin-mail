@@ -1609,55 +1609,55 @@ msgstr[2] "Wynik {position} z {total}"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:312 app/src/gpui/shell.rs:314
+#: app/src/gpui/shell.rs:317 app/src/gpui/shell.rs:319
 msgid "VIPs"
 msgstr "VIP-y"
 
-#: app/src/gpui/shell.rs:357
+#: app/src/gpui/shell.rs:362
 msgid "Outbox"
 msgstr "Do wysłania"
 
-#: app/src/gpui/shell.rs:362
+#: app/src/gpui/shell.rs:367
 msgid "Send Later"
 msgstr "Wyślij później"
 
-#: app/src/gpui/shell.rs:367
+#: app/src/gpui/shell.rs:372
 msgid "Remind Me"
 msgstr "Przypomnij mi"
 
-#: app/src/gpui/shell.rs:372
+#: app/src/gpui/shell.rs:377
 msgid "Follow Up"
 msgstr "Ponowienie kontaktu"
 
-#: app/src/gpui/shell.rs:534
+#: app/src/gpui/shell.rs:542
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Szukaj poczty, np. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:597
+#: app/src/gpui/shell.rs:605
 msgid "Checking for mail"
 msgstr "Sprawdzanie poczty"
 
-#: app/src/gpui/shell.rs:1181
+#: app/src/gpui/shell.rs:1189
 msgid "Nothing to undo"
 msgstr "Nie ma czego cofnąć"
 
-#: app/src/gpui/shell.rs:1190
+#: app/src/gpui/shell.rs:1198
 msgid "{action} undone"
 msgstr "Cofnięto: {action}"
 
-#: app/src/gpui/shell.rs:1359
+#: app/src/gpui/shell.rs:1366
 msgid "Find in the conversation"
 msgstr "Znajdź w rozmowie"
 
-#: app/src/gpui/shell.rs:1529 app/src/gpui/shell.rs:3011
+#: app/src/gpui/shell.rs:1564 app/src/gpui/shell.rs:3082
 msgid "this list"
 msgstr "tę listę"
 
-#: app/src/gpui/shell.rs:1561 app/src/gpui/shell.rs:1582
+#: app/src/gpui/shell.rs:1596 app/src/gpui/shell.rs:1617
 msgid "Unsubscribed from {sender}"
 msgstr "Zrezygnowano z subskrypcji od {sender}"
 
-#: app/src/gpui/shell.rs:1589
+#: app/src/gpui/shell.rs:1624
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1665,71 +1665,71 @@ msgstr ""
 "Prośba o rezygnację z subskrypcji od {sender} czeka w Do wysłania. Zostanie "
 "wysłana, gdy tylko będzie to możliwe."
 
-#: app/src/gpui/shell.rs:1597 app/src/gpui/shell.rs:1614
+#: app/src/gpui/shell.rs:1632 app/src/gpui/shell.rs:1649
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Nie udało się zrezygnować z subskrypcji od {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:1611
+#: app/src/gpui/shell.rs:1646
 msgid "The page needs you to finish it"
 msgstr "Musisz dokończyć działanie na stronie"
 
-#: app/src/gpui/shell.rs:1645
+#: app/src/gpui/shell.rs:1680
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "To zaproszenie nie wskazuje wydarzenia, więc nie ma na co odpowiedzieć"
 
-#: app/src/gpui/shell.rs:1687
+#: app/src/gpui/shell.rs:1722
 msgid "Could not send your reply: {reason}"
 msgstr "Nie udało się wysłać odpowiedzi: {reason}"
 
-#: app/src/gpui/shell.rs:1731
+#: app/src/gpui/shell.rs:1766
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1799
+#: app/src/gpui/shell.rs:1834
 msgid "Copied {address}"
 msgstr "Skopiowano {address}"
 
-#: app/src/gpui/shell.rs:1808
+#: app/src/gpui/shell.rs:1843
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Skopiowano {address}"
 
-#: app/src/gpui/shell.rs:2031
+#: app/src/gpui/shell.rs:2066
 msgid "Delete This Conversation Forever?"
 msgstr "Trwale usunąć tę rozmowę?"
 
-#: app/src/gpui/shell.rs:2033
+#: app/src/gpui/shell.rs:2068
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Trwale usunąć {count} rozmowę?"
 msgstr[1] "Trwale usunąć {count} rozmowy?"
 msgstr[2] "Trwale usunąć {count} rozmów?"
 
-#: app/src/gpui/shell.rs:2038
+#: app/src/gpui/shell.rs:2073
 msgid "Delete This Message Forever?"
 msgstr "Trwale usunąć tę wiadomość?"
 
-#: app/src/gpui/shell.rs:2040
+#: app/src/gpui/shell.rs:2075
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Trwale usunąć {count} wiadomość?"
 msgstr[1] "Trwale usunąć {count} wiadomości?"
 msgstr[2] "Trwale usunąć {count} wiadomości?"
 
-#: app/src/gpui/shell.rs:2063
+#: app/src/gpui/shell.rs:2098
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} usunie ją z każdego urządzenia bez możliwości przywrócenia."
 
-#: app/src/gpui/shell.rs:2067
+#: app/src/gpui/shell.rs:2102
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} usunie je z każdego urządzenia bez możliwości przywrócenia."
 
-#: app/src/gpui/shell.rs:2070
+#: app/src/gpui/shell.rs:2105
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "Serwer usunie ją z każdego urządzenia bez możliwości przywrócenia."
 
-#: app/src/gpui/shell.rs:2072
+#: app/src/gpui/shell.rs:2107
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1737,7 +1737,7 @@ msgstr ""
 "Serwer każdego konta usunie je z każdego urządzenia bez możliwości "
 "przywrócenia."
 
-#: app/src/gpui/shell.rs:2080
+#: app/src/gpui/shell.rs:2115
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1754,161 +1754,165 @@ msgstr[2] ""
 "Poczta w {accounts} pozostanie w koszu, ponieważ jej serwery nie mogą trwale "
 "usuwać poczty."
 
-#: app/src/gpui/shell.rs:2091
+#: app/src/gpui/shell.rs:2126
 msgid "Delete Forever"
 msgstr "Usuń trwale"
 
-#: app/src/gpui/shell.rs:2120
+#: app/src/gpui/shell.rs:2155
 msgid "Checked"
 msgstr "Sprawdzono"
 
-#: app/src/gpui/shell.rs:2121
+#: app/src/gpui/shell.rs:2156
 msgid "Warning"
 msgstr "Ostrzeżenie"
 
-#: app/src/gpui/shell.rs:2122
+#: app/src/gpui/shell.rs:2157
 msgid "Not checked"
 msgstr "Nie sprawdzono"
 
-#: app/src/gpui/shell.rs:2281
+#: app/src/gpui/shell.rs:2322
 msgid "Mailboxes"
 msgstr "Skrzynki pocztowe"
 
-#: app/src/gpui/shell.rs:2324
+#: app/src/gpui/shell.rs:2365
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Wiadomość"
 
-#: app/src/gpui/shell.rs:2368
+#: app/src/gpui/shell.rs:2409
 msgid "Unread Only"
 msgstr "Tylko nieprzeczytane"
 
-#: app/src/gpui/shell.rs:2375
+#: app/src/gpui/shell.rs:2416
 msgid "Flagged Only"
 msgstr "Tylko z flagą"
 
-#: app/src/gpui/shell.rs:2382
+#: app/src/gpui/shell.rs:2423
 msgid "With Attachments"
 msgstr "Z załącznikami"
 
-#: app/src/gpui/shell.rs:2435
+#: app/src/gpui/shell.rs:2476
 msgid "Show more"
 msgstr "Pokaż więcej"
 
-#: app/src/gpui/shell.rs:2449
+#: app/src/gpui/shell.rs:2493
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Czytanie"
 
-#: app/src/gpui/shell.rs:2453
+#: app/src/gpui/shell.rs:2497
 msgid "Archive"
 msgstr "Archiwum"
 
-#: app/src/gpui/shell.rs:2460
+#: app/src/gpui/shell.rs:2504
 msgid "Move to Trash"
 msgstr "Przenieś do kosza"
 
-#: app/src/gpui/shell.rs:2470
+#: app/src/gpui/shell.rs:2514
 msgid "Not Junk"
 msgstr "To nie jest niechciana poczta"
 
-#: app/src/gpui/shell.rs:2471
+#: app/src/gpui/shell.rs:2515
 msgid "Junk"
 msgstr "Niechciana poczta"
 
-#: app/src/gpui/shell.rs:2489
+#: app/src/gpui/shell.rs:2533
 msgid "Mark as Read"
 msgstr "Oznacz jako przeczytane"
 
-#: app/src/gpui/shell.rs:2491
+#: app/src/gpui/shell.rs:2535
 msgid "Mark as Unread"
 msgstr "Oznacz jako nieprzeczytane"
 
-#: app/src/gpui/shell.rs:2507
+#: app/src/gpui/shell.rs:2551
 msgid "Unflag"
 msgstr "Usuń flagę"
 
-#: app/src/gpui/shell.rs:2509
+#: app/src/gpui/shell.rs:2553
 msgid "Flag"
 msgstr "Oznacz flagą"
 
-#: app/src/gpui/shell.rs:2594
+#: app/src/gpui/shell.rs:2634
 msgid "Undo"
 msgstr "Cofnij"
 
-#: app/src/gpui/shell.rs:2600
+#: app/src/gpui/shell.rs:2640
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2624
+#: app/src/gpui/shell.rs:2649
+msgid "Text Size"
+msgstr "Rozmiar tekstu"
+
+#: app/src/gpui/shell.rs:2688
 msgid "Previous Match"
 msgstr "Poprzedni wynik"
 
-#: app/src/gpui/shell.rs:2629
+#: app/src/gpui/shell.rs:2693
 msgid "Next Match"
 msgstr "Następny wynik"
 
-#: app/src/gpui/shell.rs:2634
+#: app/src/gpui/shell.rs:2698
 msgid "Close"
 msgstr "Zamknij"
 
-#: app/src/gpui/shell.rs:2664
+#: app/src/gpui/shell.rs:2728
 msgid "This message is from a mailing list"
 msgstr "Ta wiadomość pochodzi z listy dyskusyjnej"
 
-#: app/src/gpui/shell.rs:2669 app/src/gpui/shell.rs:3052
+#: app/src/gpui/shell.rs:2733 app/src/gpui/shell.rs:3123
 msgid "Unsubscribe"
 msgstr "Zrezygnuj z subskrypcji"
 
-#: app/src/gpui/shell.rs:2671
+#: app/src/gpui/shell.rs:2735
 msgid "Unsubscribe…"
 msgstr "Zrezygnuj z subskrypcji…"
 
-#: app/src/gpui/shell.rs:2688
+#: app/src/gpui/shell.rs:2752
 msgid "No Preview"
 msgstr "Bez podglądu"
 
-#: app/src/gpui/shell.rs:2689
+#: app/src/gpui/shell.rs:2753
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Nie wybrano rozmowy"
 
-#: app/src/gpui/shell.rs:2693
+#: app/src/gpui/shell.rs:2757
 msgid "From"
 msgstr "Od"
 
-#: app/src/gpui/shell.rs:2694
+#: app/src/gpui/shell.rs:2758
 msgid "Subject"
 msgstr "Temat"
 
-#: app/src/gpui/shell.rs:2718
+#: app/src/gpui/shell.rs:2787
 msgid "More Actions"
 msgstr "Więcej działań"
 
-#: app/src/gpui/shell.rs:2763
+#: app/src/gpui/shell.rs:2832
 msgid "Clear Flag"
 msgstr "Usuń flagę"
 
-#: app/src/gpui/shell.rs:2965
+#: app/src/gpui/shell.rs:3036
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nazwa lub Nadrzędny/Nazwa, aby zagnieździć"
 
-#: app/src/gpui/shell.rs:2988
+#: app/src/gpui/shell.rs:3059
 msgid "Create"
 msgstr "Utwórz"
 
-#: app/src/gpui/shell.rs:3014
+#: app/src/gpui/shell.rs:3085
 msgid "ask the sender to take you off the list"
 msgstr "poproś nadawcę o usunięcie cię z listy"
 
-#: app/src/gpui/shell.rs:3023
+#: app/src/gpui/shell.rs:3094
 msgid "send this request from {address}"
 msgstr "wyślij tę prośbę z {address}"
 
-#: app/src/gpui/shell.rs:3045
+#: app/src/gpui/shell.rs:3116
 msgid "Unsubscribe from {sender}?"
 msgstr "Zrezygnować z subskrypcji od {sender}?"
 
@@ -8014,10 +8018,6 @@ msgstr "Wygląd"
 #: app/src/ui/preferences.rs:228
 msgid "Style"
 msgstr "Styl"
-
-#: app/src/ui/preferences.rs:235
-msgid "Text Size"
-msgstr "Rozmiar tekstu"
 
 #: app/src/ui/preferences.rs:242
 msgid "Message Preview"

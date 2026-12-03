@@ -543,13 +543,32 @@ impl Bridge {
     /// file, or the person's own. Live preferences edits land in Phase 5;
     /// until then the shell rereads at each rebuild.
     pub fn settings(&self) -> crate::settings::Settings {
-        let path = self
-            .core
+        crate::settings::Settings::open(&self.settings_path()).settings
+    }
+
+    /// The reading text size, which scales the body text on both sides.
+    pub fn text_size(&self) -> crate::settings::TextSize {
+        self.settings().text_size
+    }
+
+    /// Saves a reading text size, so the next open and the GTK window
+    /// read it too. The three levels of zoom land on this one setting.
+    pub fn set_text_size(&self, size: crate::settings::TextSize) -> Result<()> {
+        let path = self.settings_path();
+        let mut settings = crate::settings::Settings::open(&path).settings;
+        settings.text_size = size;
+        settings.save(&path)?;
+        Ok(())
+    }
+
+    /// Where the preferences live: the demo's throwaway folder, or the
+    /// person's own file.
+    fn settings_path(&self) -> std::path::PathBuf {
+        self.core
             .demo_folder()
             .map_or_else(crate::settings::Settings::default_path, |folder| {
                 folder.join("settings.toml")
-            });
-        crate::settings::Settings::open(&path).settings
+            })
     }
 
     /// Tells sync whether the main window is open, so an account looks at
