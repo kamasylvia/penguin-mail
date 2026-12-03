@@ -608,10 +608,35 @@ impl Bridge {
                 }
                 None => Vec::new(),
             };
-            let cached: std::collections::HashMap<String, Option<MessageBody>> = fetched
+            let mut cached: std::collections::HashMap<String, Option<MessageBody>> = fetched
                 .into_iter()
                 .map(|(id, body)| (id, body.ok()))
                 .collect();
+            // Sync may not be registered yet, or a fetch may fail while the
+            // store already holds the body: read what is cached before
+            // showing a thread as snippets.
+            let missing: Vec<String> = ids
+                .iter()
+                .filter(|id| cached.get(*id).is_none_or(Option::is_none))
+                .cloned()
+                .collect();
+            if !missing.is_empty() {
+                let asked = missing.clone();
+                let stored = db
+                    .read(move |c| {
+                        asked
+                            .iter()
+                            .map(|id| bodies::peek_body(c, account_id, id))
+                            .collect::<std::result::Result<Vec<_>, _>>()
+                    })
+                    .await
+                    .unwrap_or_default();
+                for (id, body) in missing.iter().zip(stored) {
+                    if let Some(body) = body {
+                        cached.insert(id.clone(), Some(body));
+                    }
+                }
+            }
             let mut bodies = Vec::with_capacity(held.len());
             for msg in &held {
                 let body = cached.get(&msg.id).and_then(|b| b.clone());
