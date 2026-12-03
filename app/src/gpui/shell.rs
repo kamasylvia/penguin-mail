@@ -3214,6 +3214,7 @@ impl Render for MailShell {
         reader_pane = reader_pane.child(
             div()
                 .h_flex()
+                .flex_wrap()
                 .gap_1()
                 .id("toolbar")
                 .child(archive)
