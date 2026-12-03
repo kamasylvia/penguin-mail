@@ -2635,24 +2635,20 @@ impl Render for MailShell {
         #[cfg(target_os = "macos")]
         let open_account = self.open.as_ref().map(|(account_id, _)| *account_id);
         #[cfg(target_os = "macos")]
-        for (index, message_id, html) in self
-            .bodies
-            .iter()
-            .enumerate()
-            .filter_map(|(index, body)| {
-                body.html
-                    .clone()
-                    .map(|html| (index, body.id.clone(), html))
-            })
-        {
+        for (index, body) in self.bodies.iter().enumerate() {
             if self.views.contains_key(&index) {
                 continue;
             }
             // The page is cleaned here, the pass the GTK reader runs, and
-            // its `cid:` pictures point at the scheme served below.
-            let page = match open_account {
-                Some(account_id) => self.inline.page(account_id, &message_id, &html),
-                None => crate::sanitize::sanitize_html(&html, None),
+            // its `cid:` pictures point at the scheme served below. A body
+            // with no HTML part goes through the text renderer GTK uses:
+            // quoted lines become a blockquote and addresses become links.
+            let page = match &body.html {
+                Some(html) => match open_account {
+                    Some(account_id) => self.inline.page(account_id, &body.id, html),
+                    None => crate::sanitize::sanitize_html(html, None),
+                },
+                None => crate::render::render_text(&body.text),
             };
             let gated = spike_gate_remote_images(&page);
             let inline = Arc::clone(&self.inline);
@@ -3449,8 +3445,11 @@ impl Render for MailShell {
                     );
                 }
                 match &body.html {
+                    // Every message on macOS is a page, plain ones through
+                    // the text renderer, so links and quoted lines work the
+                    // same in both kinds.
                     #[cfg(target_os = "macos")]
-                    Some(_) => {
+                    _ => {
                         let view = self.views.get(&index).expect("built above");
                         // The page measured itself; a view that has not
                         // answered yet stands at the old fixed height.
@@ -3471,6 +3470,7 @@ impl Render for MailShell {
                                 .link_tooltip(|url, _, cx| cx.new(|_| LinkTip(url.clone())).into()),
                         );
                     }
+                    #[cfg(not(target_os = "macos"))]
                     None => {
                         reader_messages = reader_messages.child(
                             UiLabel::new(body.text.as_str())
