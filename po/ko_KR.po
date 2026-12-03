@@ -1534,55 +1534,55 @@ msgstr[0] "일치 항목 {total}개 중 {position}번째"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:321 app/src/gpui/shell.rs:323
+#: app/src/gpui/shell.rs:328 app/src/gpui/shell.rs:330
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:366
+#: app/src/gpui/shell.rs:373
 msgid "Outbox"
 msgstr "보낼편지함"
 
-#: app/src/gpui/shell.rs:371
+#: app/src/gpui/shell.rs:378
 msgid "Send Later"
 msgstr "예약 발송"
 
-#: app/src/gpui/shell.rs:376
+#: app/src/gpui/shell.rs:383
 msgid "Remind Me"
 msgstr "나중에 알림"
 
-#: app/src/gpui/shell.rs:381
+#: app/src/gpui/shell.rs:388
 msgid "Follow Up"
 msgstr "후속 조치"
 
-#: app/src/gpui/shell.rs:550
+#: app/src/gpui/shell.rs:570
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "메일 검색, 예: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:613
+#: app/src/gpui/shell.rs:633
 msgid "Checking for mail"
 msgstr "메일 확인 중"
 
-#: app/src/gpui/shell.rs:1271
+#: app/src/gpui/shell.rs:1291
 msgid "Nothing to undo"
 msgstr "실행 취소할 작업 없음"
 
-#: app/src/gpui/shell.rs:1280
+#: app/src/gpui/shell.rs:1300
 msgid "{action} undone"
 msgstr "{action} 실행을 취소했습니다"
 
-#: app/src/gpui/shell.rs:1448
+#: app/src/gpui/shell.rs:1468
 msgid "Find in the conversation"
 msgstr "대화에서 찾기"
 
-#: app/src/gpui/shell.rs:1646 app/src/gpui/shell.rs:3222
+#: app/src/gpui/shell.rs:1678 app/src/gpui/shell.rs:3292
 msgid "this list"
 msgstr "이 목록"
 
-#: app/src/gpui/shell.rs:1678 app/src/gpui/shell.rs:1699
+#: app/src/gpui/shell.rs:1710 app/src/gpui/shell.rs:1731
 msgid "Unsubscribed from {sender}"
 msgstr "{sender}의 구독을 해지했습니다"
 
-#: app/src/gpui/shell.rs:1706
+#: app/src/gpui/shell.rs:1738
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1590,73 +1590,73 @@ msgstr ""
 "{sender}의 구독 해지 요청이 보낼편지함에서 대기 중입니다. 가능한 즉시 보냅니"
 "다."
 
-#: app/src/gpui/shell.rs:1714 app/src/gpui/shell.rs:1731
+#: app/src/gpui/shell.rs:1746 app/src/gpui/shell.rs:1763
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "{sender}의 구독을 해지할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:1728
+#: app/src/gpui/shell.rs:1760
 msgid "The page needs you to finish it"
 msgstr "페이지에서 직접 완료해야 합니다"
 
-#: app/src/gpui/shell.rs:1762
+#: app/src/gpui/shell.rs:1794
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "이 초대에는 일정이 없어 응답할 수 없습니다"
 
-#: app/src/gpui/shell.rs:1804
+#: app/src/gpui/shell.rs:1836
 msgid "Could not send your reply: {reason}"
 msgstr "답장을 보낼 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:1848
+#: app/src/gpui/shell.rs:1880
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1916
+#: app/src/gpui/shell.rs:1948
 msgid "Copied {address}"
 msgstr "{address}을(를) 복사했습니다"
 
-#: app/src/gpui/shell.rs:1925
+#: app/src/gpui/shell.rs:1957
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address}을(를) 복사했습니다"
 
-#: app/src/gpui/shell.rs:2148
+#: app/src/gpui/shell.rs:2180
 msgid "Delete This Conversation Forever?"
 msgstr "이 대화를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:2150
+#: app/src/gpui/shell.rs:2182
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "대화 {count}개를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:2155
+#: app/src/gpui/shell.rs:2187
 msgid "Delete This Message Forever?"
 msgstr "이 메시지를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:2157
+#: app/src/gpui/shell.rs:2189
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "메시지 {count}개를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:2180
+#: app/src/gpui/shell.rs:2212
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider}이(가) 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:2184
+#: app/src/gpui/shell.rs:2216
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider}이(가) 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:2187
+#: app/src/gpui/shell.rs:2219
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "서버가 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:2189
+#: app/src/gpui/shell.rs:2221
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr "각 계정의 서버가 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:2197
+#: app/src/gpui/shell.rs:2229
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1666,167 +1666,183 @@ msgid_plural ""
 msgstr[0] ""
 "{accounts}의 서버가 메일을 영구 삭제할 수 없어 해당 메일은 휴지통에 남습니다."
 
-#: app/src/gpui/shell.rs:2208
+#: app/src/gpui/shell.rs:2240
 msgid "Delete Forever"
 msgstr "영구 삭제"
 
-#: app/src/gpui/shell.rs:2258
+#: app/src/gpui/shell.rs:2282
+msgid "The displayed address points to a different site."
+msgstr "표시된 주소가 다른 사이트로 연결됩니다."
+
+#: app/src/gpui/shell.rs:2285
+msgid "This address contains a username that can disguise the destination."
+msgstr "목적지를 숨길 수 있는 사용자 이름이 이 주소에 포함되어 있습니다."
+
+#: app/src/gpui/shell.rs:2288
+msgid "This link contains hidden or direction-changing characters."
+msgstr "이 링크에 숨겨진 문자나 방향 전환 문자가 있습니다."
+
+#: app/src/gpui/shell.rs:2324
 msgid "Checked"
 msgstr "확인됨"
 
-#: app/src/gpui/shell.rs:2259
+#: app/src/gpui/shell.rs:2325
 msgid "Warning"
 msgstr "경고"
 
-#: app/src/gpui/shell.rs:2260
+#: app/src/gpui/shell.rs:2326
 msgid "Not checked"
 msgstr "확인하지 않음"
 
-#: app/src/gpui/shell.rs:2444
+#: app/src/gpui/shell.rs:2514
 msgid "Mailboxes"
 msgstr "메일함"
 
-#: app/src/gpui/shell.rs:2487
+#: app/src/gpui/shell.rs:2557
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "메시지"
 
-#: app/src/gpui/shell.rs:2531
+#: app/src/gpui/shell.rs:2601
 msgid "Unread Only"
 msgstr "읽지 않음만"
 
-#: app/src/gpui/shell.rs:2538
+#: app/src/gpui/shell.rs:2608
 msgid "Flagged Only"
 msgstr "깃발 표시만"
 
-#: app/src/gpui/shell.rs:2545
+#: app/src/gpui/shell.rs:2615
 msgid "With Attachments"
 msgstr "첨부 파일 있음"
 
-#: app/src/gpui/shell.rs:2598
+#: app/src/gpui/shell.rs:2668
 msgid "Show more"
 msgstr "더 보기"
 
-#: app/src/gpui/shell.rs:2615
+#: app/src/gpui/shell.rs:2685
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "읽기"
 
-#: app/src/gpui/shell.rs:2619
+#: app/src/gpui/shell.rs:2689
 msgid "Archive"
 msgstr "보관"
 
-#: app/src/gpui/shell.rs:2626
+#: app/src/gpui/shell.rs:2696
 msgid "Move to Trash"
 msgstr "휴지통으로 이동"
 
-#: app/src/gpui/shell.rs:2636
+#: app/src/gpui/shell.rs:2706
 msgid "Not Junk"
 msgstr "스팸 아님"
 
-#: app/src/gpui/shell.rs:2637
+#: app/src/gpui/shell.rs:2707
 msgid "Junk"
 msgstr "스팸"
 
-#: app/src/gpui/shell.rs:2655
+#: app/src/gpui/shell.rs:2725
 msgid "Mark as Read"
 msgstr "읽음으로 표시"
 
-#: app/src/gpui/shell.rs:2657
+#: app/src/gpui/shell.rs:2727
 msgid "Mark as Unread"
 msgstr "읽지 않음으로 표시"
 
-#: app/src/gpui/shell.rs:2673
+#: app/src/gpui/shell.rs:2743
 msgid "Unflag"
 msgstr "깃발 해제"
 
-#: app/src/gpui/shell.rs:2675
+#: app/src/gpui/shell.rs:2745
 msgid "Flag"
 msgstr "깃발 표시"
 
-#: app/src/gpui/shell.rs:2756
+#: app/src/gpui/shell.rs:2826
 msgid "Undo"
 msgstr "실행 취소"
 
-#: app/src/gpui/shell.rs:2762
+#: app/src/gpui/shell.rs:2832
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2771
+#: app/src/gpui/shell.rs:2841
 msgid "Text Size"
 msgstr "텍스트 크기"
 
-#: app/src/gpui/shell.rs:2810
+#: app/src/gpui/shell.rs:2880
 msgid "Previous Match"
 msgstr "이전 일치 항목"
 
-#: app/src/gpui/shell.rs:2815
+#: app/src/gpui/shell.rs:2885
 msgid "Next Match"
 msgstr "다음 일치 항목"
 
-#: app/src/gpui/shell.rs:2820
+#: app/src/gpui/shell.rs:2890
 msgid "Close"
 msgstr "닫기"
 
-#: app/src/gpui/shell.rs:2850
+#: app/src/gpui/shell.rs:2920
 msgid "This message is from a mailing list"
 msgstr "메일링 리스트에서 보낸 메시지입니다"
 
-#: app/src/gpui/shell.rs:2855 app/src/gpui/shell.rs:3263
+#: app/src/gpui/shell.rs:2925 app/src/gpui/shell.rs:3333
 msgid "Unsubscribe"
 msgstr "구독 해지"
 
-#: app/src/gpui/shell.rs:2857
+#: app/src/gpui/shell.rs:2927
 msgid "Unsubscribe…"
 msgstr "구독 해지…"
 
-#: app/src/gpui/shell.rs:2874
+#: app/src/gpui/shell.rs:2944
 msgid "No Preview"
 msgstr "미리 보기 없음"
 
-#: app/src/gpui/shell.rs:2875
+#: app/src/gpui/shell.rs:2945
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "선택한 대화 없음"
 
-#: app/src/gpui/shell.rs:2879
+#: app/src/gpui/shell.rs:2949
 msgid "From"
 msgstr "보낸 사람"
 
-#: app/src/gpui/shell.rs:2880
+#: app/src/gpui/shell.rs:2950
 msgid "Subject"
 msgstr "제목"
 
-#: app/src/gpui/shell.rs:2909
+#: app/src/gpui/shell.rs:2979
 msgid "More Actions"
 msgstr "추가 작업"
 
-#: app/src/gpui/shell.rs:2954
+#: app/src/gpui/shell.rs:3024
 msgid "Clear Flag"
 msgstr "깃발 지우기"
 
-#: app/src/gpui/shell.rs:3176
+#: app/src/gpui/shell.rs:3246
 msgid "Name, or Parent/Name to nest it"
 msgstr "이름, 하위 항목은 상위/이름으로 입력"
 
-#: app/src/gpui/shell.rs:3199
+#: app/src/gpui/shell.rs:3269
 msgid "Create"
 msgstr "만들기"
 
-#: app/src/gpui/shell.rs:3225
+#: app/src/gpui/shell.rs:3295
 msgid "ask the sender to take you off the list"
 msgstr "발신자에게 목록에서 삭제하도록 요청"
 
-#: app/src/gpui/shell.rs:3234
+#: app/src/gpui/shell.rs:3304
 msgid "send this request from {address}"
 msgstr "{address}에서 이 요청 보내기"
 
-#: app/src/gpui/shell.rs:3256
+#: app/src/gpui/shell.rs:3326
 msgid "Unsubscribe from {sender}?"
 msgstr "{sender}의 구독을 해지할까요?"
+
+#: app/src/gpui/shell.rs:3372
+msgid "Open"
+msgstr "열기"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -7495,18 +7511,6 @@ msgstr[0] "외 {count}개"
 msgid "Could not read {file}: {reason}"
 msgstr "{file}을(를) 읽을 수 없습니다: {reason}"
 
-#: app/src/ui/link_preview.rs:29
-msgid "The displayed address points to a different site."
-msgstr "표시된 주소가 다른 사이트로 연결됩니다."
-
-#: app/src/ui/link_preview.rs:32
-msgid "This address contains a username that can disguise the destination."
-msgstr "목적지를 숨길 수 있는 사용자 이름이 이 주소에 포함되어 있습니다."
-
-#: app/src/ui/link_preview.rs:35
-msgid "This link contains hidden or direction-changing characters."
-msgstr "이 링크에 숨겨진 문자나 방향 전환 문자가 있습니다."
-
 #: app/src/ui/manage_folders.rs:189 app/src/ui/manage_folders.rs:192
 #, fuzzy
 #| msgid "Search models"
@@ -9737,10 +9741,6 @@ msgstr "{file}을(를) 저장할 수 없습니다: {reason}"
 #: app/src/ui/window/export.rs:153 app/src/ui/window/export.rs:270
 msgid "Saved {file}"
 msgstr "{file}을(를) 저장했습니다"
-
-#: app/src/ui/window/attachments.rs:319
-msgid "Open"
-msgstr "열기"
 
 #: app/src/ui/window/attachments.rs:454 app/src/ui/window/attachments.rs:457
 msgid "Open in Another Program"

@@ -1554,55 +1554,55 @@ msgstr[0] "{total}件中{position}件目"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:321 app/src/gpui/shell.rs:323
+#: app/src/gpui/shell.rs:328 app/src/gpui/shell.rs:330
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:366
+#: app/src/gpui/shell.rs:373
 msgid "Outbox"
 msgstr "送信トレイ"
 
-#: app/src/gpui/shell.rs:371
+#: app/src/gpui/shell.rs:378
 msgid "Send Later"
 msgstr "予約送信"
 
-#: app/src/gpui/shell.rs:376
+#: app/src/gpui/shell.rs:383
 msgid "Remind Me"
 msgstr "後で通知"
 
-#: app/src/gpui/shell.rs:381
+#: app/src/gpui/shell.rs:388
 msgid "Follow Up"
 msgstr "フォローアップ"
 
-#: app/src/gpui/shell.rs:550
+#: app/src/gpui/shell.rs:570
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "メールを検索、例: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:613
+#: app/src/gpui/shell.rs:633
 msgid "Checking for mail"
 msgstr "新着メールを確認中"
 
-#: app/src/gpui/shell.rs:1271
+#: app/src/gpui/shell.rs:1291
 msgid "Nothing to undo"
 msgstr "元に戻せる操作がありません"
 
-#: app/src/gpui/shell.rs:1280
+#: app/src/gpui/shell.rs:1300
 msgid "{action} undone"
 msgstr "{action}を元に戻しました"
 
-#: app/src/gpui/shell.rs:1448
+#: app/src/gpui/shell.rs:1468
 msgid "Find in the conversation"
 msgstr "スレッド内を検索"
 
-#: app/src/gpui/shell.rs:1646 app/src/gpui/shell.rs:3222
+#: app/src/gpui/shell.rs:1678 app/src/gpui/shell.rs:3292
 msgid "this list"
 msgstr "この一覧"
 
-#: app/src/gpui/shell.rs:1678 app/src/gpui/shell.rs:1699
+#: app/src/gpui/shell.rs:1710 app/src/gpui/shell.rs:1731
 msgid "Unsubscribed from {sender}"
 msgstr "{sender}の配信を停止しました"
 
-#: app/src/gpui/shell.rs:1706
+#: app/src/gpui/shell.rs:1738
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1610,74 +1610,74 @@ msgstr ""
 "{sender}の配信停止リクエストは送信トレイで待機しています。送信可能になり次"
 "第、送ります。"
 
-#: app/src/gpui/shell.rs:1714 app/src/gpui/shell.rs:1731
+#: app/src/gpui/shell.rs:1746 app/src/gpui/shell.rs:1763
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "{sender}の配信を停止できませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:1728
+#: app/src/gpui/shell.rs:1760
 msgid "The page needs you to finish it"
 msgstr "ページで残りの操作を行ってください"
 
-#: app/src/gpui/shell.rs:1762
+#: app/src/gpui/shell.rs:1794
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "この招待には予定が指定されていないため、回答できません"
 
-#: app/src/gpui/shell.rs:1804
+#: app/src/gpui/shell.rs:1836
 msgid "Could not send your reply: {reason}"
 msgstr "返信を送信できませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:1848
+#: app/src/gpui/shell.rs:1880
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1916
+#: app/src/gpui/shell.rs:1948
 msgid "Copied {address}"
 msgstr "{address}をコピーしました"
 
-#: app/src/gpui/shell.rs:1925
+#: app/src/gpui/shell.rs:1957
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address}をコピーしました"
 
-#: app/src/gpui/shell.rs:2148
+#: app/src/gpui/shell.rs:2180
 msgid "Delete This Conversation Forever?"
 msgstr "このスレッドを完全に削除しますか？"
 
-#: app/src/gpui/shell.rs:2150
+#: app/src/gpui/shell.rs:2182
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "{count}件のスレッドを完全に削除しますか？"
 
-#: app/src/gpui/shell.rs:2155
+#: app/src/gpui/shell.rs:2187
 msgid "Delete This Message Forever?"
 msgstr "このメッセージを完全に削除しますか？"
 
-#: app/src/gpui/shell.rs:2157
+#: app/src/gpui/shell.rs:2189
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "{count}件のメッセージを完全に削除しますか？"
 
-#: app/src/gpui/shell.rs:2180
+#: app/src/gpui/shell.rs:2212
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider}はすべての端末から削除します。復元できません。"
 
-#: app/src/gpui/shell.rs:2184
+#: app/src/gpui/shell.rs:2216
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider}はすべての端末から削除します。いずれも復元できません。"
 
-#: app/src/gpui/shell.rs:2187
+#: app/src/gpui/shell.rs:2219
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "サーバーはすべての端末から削除します。復元できません。"
 
-#: app/src/gpui/shell.rs:2189
+#: app/src/gpui/shell.rs:2221
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr ""
 "各アカウントのサーバーはすべての端末から削除します。いずれも復元できません。"
 
-#: app/src/gpui/shell.rs:2197
+#: app/src/gpui/shell.rs:2229
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1688,167 +1688,183 @@ msgstr[0] ""
 "{accounts}のメールは、サーバーが完全削除に対応していないため、ゴミ箱に残りま"
 "す。"
 
-#: app/src/gpui/shell.rs:2208
+#: app/src/gpui/shell.rs:2240
 msgid "Delete Forever"
 msgstr "完全に削除"
 
-#: app/src/gpui/shell.rs:2258
+#: app/src/gpui/shell.rs:2282
+msgid "The displayed address points to a different site."
+msgstr "表示されているアドレスとリンク先のサイトが異なります。"
+
+#: app/src/gpui/shell.rs:2285
+msgid "This address contains a username that can disguise the destination."
+msgstr "このアドレスには、リンク先を偽装できるユーザー名が含まれています。"
+
+#: app/src/gpui/shell.rs:2288
+msgid "This link contains hidden or direction-changing characters."
+msgstr "このリンクには、見えない文字や文字の方向を変える文字が含まれています。"
+
+#: app/src/gpui/shell.rs:2324
 msgid "Checked"
 msgstr "確認済み"
 
-#: app/src/gpui/shell.rs:2259
+#: app/src/gpui/shell.rs:2325
 msgid "Warning"
 msgstr "警告"
 
-#: app/src/gpui/shell.rs:2260
+#: app/src/gpui/shell.rs:2326
 msgid "Not checked"
 msgstr "未確認"
 
-#: app/src/gpui/shell.rs:2444
+#: app/src/gpui/shell.rs:2514
 msgid "Mailboxes"
 msgstr "メールボックス"
 
-#: app/src/gpui/shell.rs:2487
+#: app/src/gpui/shell.rs:2557
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "メッセージ"
 
-#: app/src/gpui/shell.rs:2531
+#: app/src/gpui/shell.rs:2601
 msgid "Unread Only"
 msgstr "未読のみ"
 
-#: app/src/gpui/shell.rs:2538
+#: app/src/gpui/shell.rs:2608
 msgid "Flagged Only"
 msgstr "フラグ付きのみ"
 
-#: app/src/gpui/shell.rs:2545
+#: app/src/gpui/shell.rs:2615
 msgid "With Attachments"
 msgstr "添付ファイルあり"
 
-#: app/src/gpui/shell.rs:2598
+#: app/src/gpui/shell.rs:2668
 msgid "Show more"
 msgstr "もっと表示"
 
-#: app/src/gpui/shell.rs:2615
+#: app/src/gpui/shell.rs:2685
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "閲覧"
 
-#: app/src/gpui/shell.rs:2619
+#: app/src/gpui/shell.rs:2689
 msgid "Archive"
 msgstr "アーカイブ"
 
-#: app/src/gpui/shell.rs:2626
+#: app/src/gpui/shell.rs:2696
 msgid "Move to Trash"
 msgstr "ゴミ箱に移動"
 
-#: app/src/gpui/shell.rs:2636
+#: app/src/gpui/shell.rs:2706
 msgid "Not Junk"
 msgstr "迷惑メールではない"
 
-#: app/src/gpui/shell.rs:2637
+#: app/src/gpui/shell.rs:2707
 msgid "Junk"
 msgstr "迷惑メール"
 
-#: app/src/gpui/shell.rs:2655
+#: app/src/gpui/shell.rs:2725
 msgid "Mark as Read"
 msgstr "既読にする"
 
-#: app/src/gpui/shell.rs:2657
+#: app/src/gpui/shell.rs:2727
 msgid "Mark as Unread"
 msgstr "未読にする"
 
-#: app/src/gpui/shell.rs:2673
+#: app/src/gpui/shell.rs:2743
 msgid "Unflag"
 msgstr "フラグを外す"
 
-#: app/src/gpui/shell.rs:2675
+#: app/src/gpui/shell.rs:2745
 msgid "Flag"
 msgstr "フラグ"
 
-#: app/src/gpui/shell.rs:2756
+#: app/src/gpui/shell.rs:2826
 msgid "Undo"
 msgstr "元に戻す"
 
-#: app/src/gpui/shell.rs:2762
+#: app/src/gpui/shell.rs:2832
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2771
+#: app/src/gpui/shell.rs:2841
 msgid "Text Size"
 msgstr "文字サイズ"
 
-#: app/src/gpui/shell.rs:2810
+#: app/src/gpui/shell.rs:2880
 msgid "Previous Match"
 msgstr "前の一致箇所"
 
-#: app/src/gpui/shell.rs:2815
+#: app/src/gpui/shell.rs:2885
 msgid "Next Match"
 msgstr "次の一致箇所"
 
-#: app/src/gpui/shell.rs:2820
+#: app/src/gpui/shell.rs:2890
 msgid "Close"
 msgstr "閉じる"
 
-#: app/src/gpui/shell.rs:2850
+#: app/src/gpui/shell.rs:2920
 msgid "This message is from a mailing list"
 msgstr "このメッセージはメーリングリストから届きました"
 
-#: app/src/gpui/shell.rs:2855 app/src/gpui/shell.rs:3263
+#: app/src/gpui/shell.rs:2925 app/src/gpui/shell.rs:3333
 msgid "Unsubscribe"
 msgstr "購読を解除"
 
-#: app/src/gpui/shell.rs:2857
+#: app/src/gpui/shell.rs:2927
 msgid "Unsubscribe…"
 msgstr "購読を解除…"
 
-#: app/src/gpui/shell.rs:2874
+#: app/src/gpui/shell.rs:2944
 msgid "No Preview"
 msgstr "プレビューなし"
 
-#: app/src/gpui/shell.rs:2875
+#: app/src/gpui/shell.rs:2945
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "スレッドを選択していません"
 
-#: app/src/gpui/shell.rs:2879
+#: app/src/gpui/shell.rs:2949
 msgid "From"
 msgstr "差出人"
 
-#: app/src/gpui/shell.rs:2880
+#: app/src/gpui/shell.rs:2950
 msgid "Subject"
 msgstr "件名"
 
-#: app/src/gpui/shell.rs:2909
+#: app/src/gpui/shell.rs:2979
 msgid "More Actions"
 msgstr "その他の操作"
 
-#: app/src/gpui/shell.rs:2954
+#: app/src/gpui/shell.rs:3024
 msgid "Clear Flag"
 msgstr "フラグを解除"
 
-#: app/src/gpui/shell.rs:3176
+#: app/src/gpui/shell.rs:3246
 msgid "Name, or Parent/Name to nest it"
 msgstr "名前、または入れ子にする場合は親/名前"
 
-#: app/src/gpui/shell.rs:3199
+#: app/src/gpui/shell.rs:3269
 msgid "Create"
 msgstr "作成"
 
-#: app/src/gpui/shell.rs:3225
+#: app/src/gpui/shell.rs:3295
 msgid "ask the sender to take you off the list"
 msgstr "メーリングリストからの削除を差出人に依頼"
 
-#: app/src/gpui/shell.rs:3234
+#: app/src/gpui/shell.rs:3304
 msgid "send this request from {address}"
 msgstr "{address}からこのリクエストを送信"
 
-#: app/src/gpui/shell.rs:3256
+#: app/src/gpui/shell.rs:3326
 msgid "Unsubscribe from {sender}?"
 msgstr "{sender}の配信を停止しますか？"
+
+#: app/src/gpui/shell.rs:3372
+msgid "Open"
+msgstr "開く"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -7544,18 +7560,6 @@ msgstr[0] "ほかに{count}件"
 msgid "Could not read {file}: {reason}"
 msgstr "{file}を読み取れませんでした: {reason}"
 
-#: app/src/ui/link_preview.rs:29
-msgid "The displayed address points to a different site."
-msgstr "表示されているアドレスとリンク先のサイトが異なります。"
-
-#: app/src/ui/link_preview.rs:32
-msgid "This address contains a username that can disguise the destination."
-msgstr "このアドレスには、リンク先を偽装できるユーザー名が含まれています。"
-
-#: app/src/ui/link_preview.rs:35
-msgid "This link contains hidden or direction-changing characters."
-msgstr "このリンクには、見えない文字や文字の方向を変える文字が含まれています。"
-
 #: app/src/ui/manage_folders.rs:189 app/src/ui/manage_folders.rs:192
 #, fuzzy
 #| msgid "Search models"
@@ -9805,10 +9809,6 @@ msgstr "{file}を保存できませんでした: {reason}"
 #: app/src/ui/window/export.rs:153 app/src/ui/window/export.rs:270
 msgid "Saved {file}"
 msgstr "{file}を保存しました"
-
-#: app/src/ui/window/attachments.rs:319
-msgid "Open"
-msgstr "開く"
 
 #: app/src/ui/window/attachments.rs:454 app/src/ui/window/attachments.rs:457
 msgid "Open in Another Program"

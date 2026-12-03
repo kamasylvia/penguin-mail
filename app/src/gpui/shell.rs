@@ -117,6 +117,13 @@ pub struct MailShell {
     /// reader. Ctrl+plus and Ctrl+minus move through its levels, as GTK
     /// does, and the choice is saved where GTK reads it.
     text_size: crate::settings::TextSize,
+    /// Links a page asked to leave for. The web view asks on its own
+    /// thread, so a channel carries the address back to the window.
+    #[cfg(target_os = "macos")]
+    links: async_channel::Sender<String>,
+    /// A link whose destination claims another site, waiting for the
+    /// person to agree.
+    pending_link: Option<PendingLink>,
     /// The last action's toast line, in GTK's words, or nothing when the
     /// change speaks for itself.
     toast: Option<String>,
@@ -491,6 +498,8 @@ impl MailShell {
         let text_size = bridge.text_size();
         #[cfg(target_os = "macos")]
         let inline = Arc::new(super::inline::Inline::new(Arc::clone(&bridge)));
+        #[cfg(target_os = "macos")]
+        let (links, asked) = async_channel::unbounded::<String>();
         let mut shell = MailShell {
             bridge,
             sidebar: Vec::new(),
@@ -521,6 +530,9 @@ impl MailShell {
             inline,
             find: None,
             text_size,
+            #[cfg(target_os = "macos")]
+            links: links.clone(),
+            pending_link: None,
             toast: None,
             pending_erase: None,
             pending_unsubscribe: None,
@@ -534,6 +546,14 @@ impl MailShell {
         // window-open pace rather than the tray's.
         shell.bridge.set_window_open(true);
         shell.reload_all(cx);
+        // A page's link arrives here, off the web view's own thread.
+        #[cfg(target_os = "macos")]
+        cx.spawn(async move |this, cx| {
+            while let Ok(url) = asked.recv().await {
+                let _ = this.update(cx, |this, cx| this.link_clicked(url, cx));
+            }
+        })
+        .detach();
         shell.follow_feed(cx);
         shell
     }
@@ -1502,6 +1522,18 @@ impl MailShell {
         }
     }
 
+    /// A page asked to leave for `url`. A link whose address can pass
+    /// itself off asks first; every other one goes to the desktop.
+    fn link_clicked(&mut self, url: String, cx: &mut Context<Self>) {
+        match link_warning(&url) {
+            Some(pending) => {
+                self.pending_link = Some(pending);
+                cx.notify();
+            }
+            None => open_external(&url),
+        }
+    }
+
     /// Closes the find bar and clears the highlight.
     fn close_find(&mut self, cx: &mut Context<Self>) {
         self.find = None;
@@ -2230,6 +2262,40 @@ struct SelectionState {
     all_starred: bool,
 }
 
+/// A link waiting for the person to agree: where it says it goes, the
+/// whole address, and what the check made of it.
+#[derive(Clone)]
+struct PendingLink {
+    url: String,
+    site: String,
+    address: String,
+    reason: String,
+}
+
+/// What the check says about a link with no words beside it: where it
+/// goes and, when the address is suspicious, the reason in GTK's words.
+fn link_warning(url: &str) -> Option<PendingLink> {
+    let link = crate::link_safety::inspect(url, "")?;
+    let concern = link.concern?;
+    let reason = match concern {
+        crate::link_safety::Concern::DifferentSite => {
+            gettext("The displayed address points to a different site.")
+        }
+        crate::link_safety::Concern::Credentials => {
+            gettext("This address contains a username that can disguise the destination.")
+        }
+        crate::link_safety::Concern::HiddenCharacters => {
+            gettext("This link contains hidden or direction-changing characters.")
+        }
+    };
+    Some(PendingLink {
+        url: url.to_string(),
+        site: link.site,
+        address: link.address,
+        reason,
+    })
+}
+
 /// The address a link leaves for, when the desktop is the one that
 /// answers it. A `mailrs:` link is an action inside the reader, and an
 /// unknown scheme has no one to take it.
@@ -2398,6 +2464,7 @@ impl Render for MailShell {
             };
             let gated = spike_gate_remote_images(&page);
             let inline = Arc::clone(&self.inline);
+            let links = self.links.clone();
             let builder = wry::WebViewBuilder::new()
                 .with_html(gated)
                 .with_asynchronous_custom_protocol(
@@ -2406,16 +2473,19 @@ impl Render for MailShell {
                         responder.respond(inline.serve(&request.uri().to_string()));
                     },
                 )
-                .with_navigation_handler(|url| {
-                    // A link leaves the reader: the page itself never
-                    // navigates. `mailrs:` links wait for their actions.
-                    if url.starts_with("about:") {
-                        return true;
+                .with_navigation_handler({
+                    let links = links.clone();
+                    move |url| {
+                        // A link leaves the reader: the page itself never
+                        // navigates. `mailrs:` links wait for their actions.
+                        if url.starts_with("about:") {
+                            return true;
+                        }
+                        if external_target(&url).is_some() {
+                            let _ = links.try_send(url.to_string());
+                        }
+                        false
                     }
-                    if let Some(target) = external_target(&url) {
-                        open_external(target);
-                    }
-                    false
                 });
             let view = cx.new(|cx| {
                 gpui_webview::WebView::build(builder, window, cx)
@@ -3275,6 +3345,50 @@ impl Render for MailShell {
                     ),
             );
         }
+        if let Some(pending) = self.pending_link.clone() {
+            // The address could pass itself off as another site: the
+            // person sees where it really goes before the desktop opens it.
+            let close = cx.entity().downgrade();
+            let weak = cx.entity().downgrade();
+            let url = pending.url.clone();
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .title(UiLabel::new(pending.site.clone()).id("link-site"))
+                            .description(
+                                div()
+                                    .v_flex()
+                                    .gap_1()
+                                    .child(UiLabel::new(pending.address.clone()).id("link-address"))
+                                    .child(UiLabel::new(pending.reason.clone()).id("link-reason")),
+                            )
+                            .ok_text(gettext("Open"))
+                            .on_ok(move |_, _, cx| {
+                                let url = url.clone();
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.pending_link = None;
+                                    open_external(&url);
+                                    cx.notify();
+                                });
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = close.update(cx, |this, cx| {
+                                    this.pending_link = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
         let Some(target) = self.pending_erase.clone() else {
             return panes;
         };
@@ -3610,6 +3724,19 @@ mod tests {
         assert_eq!(one.verb, "Delete Forever");
         let two = erase_question(&[target(1), target(2)], false, &accounts, offers);
         assert!(two.body.contains("stays in the Trash"), "{}", two.body);
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_link_that_hides_its_site_asks_first() {
+        // A username in the address can spell a domain the link is not on.
+        let warned = link_warning("https://paypal.com@evil.example/").expect("a warning");
+        assert_eq!(warned.site, "evil.example");
+        assert!(warned.reason.contains("username"), "{}", warned.reason);
+        // Hidden or direction-changing characters get their own reason.
+        assert!(link_warning("https://example.com/\u{202e}gpj").is_some());
+        // A plain address asks nothing.
+        assert!(link_warning("https://example.com/invoice").is_none());
+        assert!(link_warning("mailto:ann@example.com").is_none());
     }
 
     #[::core::prelude::v1::test]
