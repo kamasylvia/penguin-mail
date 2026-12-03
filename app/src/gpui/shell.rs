@@ -2163,6 +2163,27 @@ struct SelectionState {
     all_starred: bool,
 }
 
+/// The address a link leaves for, when the desktop is the one that
+/// answers it. A `mailrs:` link is an action inside the reader, and an
+/// unknown scheme has no one to take it.
+fn external_target(url: &str) -> Option<&str> {
+    ["https://", "http://", "mailto:"]
+        .iter()
+        .find(|scheme| url.starts_with(*scheme))
+        .map(|_| url)
+}
+
+/// Hands `url` to the desktop: the reader never draws another page.
+fn open_external(url: &str) {
+    let opener = match cfg!(target_os = "macos") {
+        true => "open",
+        false => "xdg-open",
+    };
+    if let Err(err) = std::process::Command::new(opener).arg(url).spawn() {
+        tracing::warn!(error = %err, "could not hand a link to the desktop");
+    }
+}
+
 /// What the protection card's tone stands for, in words: a colour or
 /// an icon alone says nothing out loud.
 fn tone_name(tone: crate::protection::Tone) -> String {
@@ -2319,8 +2340,15 @@ impl Render for MailShell {
                     },
                 )
                 .with_navigation_handler(|url| {
-                    eprintln!("spike: nav {url}");
-                    url.starts_with("about:")
+                    // A link leaves the reader: the page itself never
+                    // navigates. `mailrs:` links wait for their actions.
+                    if url.starts_with("about:") {
+                        return true;
+                    }
+                    if let Some(target) = external_target(&url) {
+                        open_external(target);
+                    }
+                    false
                 });
             let view = cx.new(|cx| {
                 gpui_webview::WebView::build(builder, window, cx)
@@ -3517,5 +3545,20 @@ mod tests {
         assert!(two.body.contains("stays in the Trash"), "{}", two.body);
     }
 
+    #[::core::prelude::v1::test]
+    fn only_a_link_the_desktop_answers_leaves_the_reader() {
+        assert_eq!(
+            external_target("https://example.com/a?b=1"),
+            Some("https://example.com/a?b=1")
+        );
+        assert_eq!(external_target("http://example.com"), Some("http://example.com"));
+        assert_eq!(external_target("mailto:ann@example.com"), Some("mailto:ann@example.com"));
+        // An action inside the reader, and a scheme with no one behind it,
+        // stay put.
+        assert_eq!(external_target("mailrs:contact/ann@example.com"), None);
+        assert_eq!(external_target("mailrs-cid:1/m/0/logo"), None);
+        assert_eq!(external_target("javascript:alert(1)"), None);
+        assert_eq!(external_target("about:blank"), None);
+    }
 }
 
