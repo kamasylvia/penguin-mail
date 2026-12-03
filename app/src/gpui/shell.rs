@@ -2565,7 +2565,11 @@ img{max-width:100%!important;height:auto!important}\
 table{max-width:100%}a{color:#1c71d8}\
 blockquote{margin:0 0 0 8px;padding-left:10px;border-left:2px solid #dadce0;color:#3d3d40}\
 pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px}\
-.signature{color:#5f6368}";
+.signature{color:#5f6368}\
+@media (prefers-color-scheme:dark){\
+html{background:#1e1e20}body{color:#e6e6e9}\
+a{color:#78aeed}blockquote{border-left-color:#3d3d40;color:#c5c5c9}\
+.signature{color:#9a9aa0}}";
 
 /// Tells the window how tall one page is, in CSS pixels, as it loads and
 /// whenever its content resizes. The reader gives the web view that
