@@ -4204,6 +4204,16 @@ mod tests {
         assert!(two.body.contains("stays in the Trash"), "{}", two.body);
     }
 
+    #[cfg(target_os = "macos")]
+    #[::core::prelude::v1::test]
+    fn a_page_script_carries_the_fold_words_and_no_placeholder() {
+        let script = page_scripts();
+        assert!(script.contains("Show trimmed content"), "{script}");
+        assert!(!script.contains("%NAME%"));
+        assert!(script.contains("pm-trimmed"));
+        assert!(script.contains("window.ipc.postMessage"));
+    }
+
     #[::core::prelude::v1::test]
     fn details_leave_out_what_the_headers_do_not_say() {
         let body = ReaderBody {
