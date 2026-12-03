@@ -129,6 +129,9 @@ pub struct MailShell {
     /// The reader's place in its column: another thread opens at the top,
     /// and Page Up and Page Down move the column.
     reader_scroll: ScrollHandle,
+    /// In a narrow window, whether the reader covers the list. A row
+    /// opens it; Back and Escape return to the list.
+    narrow_reader: bool,
     /// Messages the reader folded from their headers, by store id.
     collapsed: std::collections::BTreeSet<String>,
     /// The window's focus, so keys reach the shortcuts below.
@@ -565,6 +568,7 @@ impl MailShell {
             details: std::collections::BTreeSet::new(),
             folded: std::collections::BTreeSet::new(),
             reader_scroll: ScrollHandle::new(),
+            narrow_reader: false,
             collapsed: std::collections::BTreeSet::new(),
             focus: cx.focus_handle(),
             focused_once: false,
@@ -1210,6 +1214,19 @@ impl MailShell {
         .detach();
     }
 
+    /// Leaves the narrow window's reader page for the list. The pages'
+    /// web views go with it: a native view outside the layout keeps its
+    /// last frame over whatever is drawn beneath it.
+    fn leave_narrow_reader(&mut self, cx: &mut Context<Self>) {
+        self.narrow_reader = false;
+        #[cfg(target_os = "macos")]
+        {
+            self.views.clear();
+            self.view_heights.clear();
+        }
+        cx.notify();
+    }
+
     /// Moves the reader's column by a screenful, the way Page Up and Page
     /// Down move GTK's page.
     fn scroll_reader(&mut self, fraction: f32, cx: &mut Context<Self>) -> bool {
@@ -1248,6 +1265,7 @@ impl MailShell {
             .unwrap_or(0);
         let last = self.rows.len() as i32 - 1;
         let next = (current as i32 + step).clamp(0, last) as usize;
+        self.narrow_reader = true;
         self.select_thread(next, true, cx);
         if let Some(list) = self.list.clone() {
             let row = IndexPath::new(next);
@@ -2267,7 +2285,10 @@ impl ListDelegate for ThreadRows {
         let line = line.on_click(move |event: &ClickEvent, _, cx: &mut App| {
             let modifiers = event.modifiers();
             let replace = !modifiers.secondary(cx) && !modifiers.shift;
-            let _ = shell.update(cx, |shell, cx| shell.select_thread(index, replace, cx));
+            let _ = shell.update(cx, |shell, cx| {
+                shell.narrow_reader = true;
+                shell.select_thread(index, replace, cx);
+            });
         });
         Some(
             ListItem::new(format!("thread-row-{}", ix.row))
@@ -3048,8 +3069,22 @@ impl Render for MailShell {
             .flex_1()
             .h_full()
             .p_2()
-            .gap_1()
-            .child(UiLabel::new(gettext("Reader")).id("reader-heading"));
+            .gap_1();
+        let reader_narrow = f32::from(window.viewport_size().width) < 900.0;
+        if reader_narrow {
+            reader_pane = reader_pane.child(
+                Button::new("reader-back")
+                    .ghost()
+                    .compact()
+                    .label(format!("‹ {}", gettext("Back")))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.leave_narrow_reader(cx);
+                    })),
+            );
+        } else {
+            reader_pane =
+                reader_pane.child(UiLabel::new(gettext("Reader")).id("reader-heading"));
+        }
         let state = selection_state(&self.rows, &self.selected);
         let empty = self.selected.is_empty();
         let archive = Button::new("toolbar-archive")
@@ -3710,14 +3745,16 @@ impl Render for MailShell {
             window.focus(&self.focus, cx);
         }
         let weak = cx.entity().downgrade();
-        let panes = div()
-            .h_flex()
-            .size_full()
-            .gap_2()
-            .p_2()
-            .child(mailbox_pane)
-            .child(message_pane)
-            .child(reader_pane)
+        // One screen at a time when the window is too narrow for three:
+        // the list first, the reader after a row opens it.
+        let narrow = f32::from(window.viewport_size().width) < 900.0;
+        let mut panes = div().h_flex().size_full().gap_2().p_2();
+        panes = match (narrow, self.narrow_reader) {
+            (true, true) => panes.child(reader_pane),
+            (true, false) => panes.child(mailbox_pane).child(message_pane),
+            (false, _) => panes.child(mailbox_pane).child(message_pane).child(reader_pane),
+        };
+        let panes = panes
             .track_focus(&self.focus)
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let secondary = event.keystroke.modifiers.secondary(cx);
@@ -3746,6 +3783,9 @@ impl Render for MailShell {
                         .update(cx, |this, cx| {
                             if this.find.is_some() {
                                 this.close_find(cx);
+                                true
+                            } else if this.narrow_reader {
+                                this.leave_narrow_reader(cx);
                                 true
                             } else {
                                 false
