@@ -1561,55 +1561,69 @@ msgstr "{answer}. Penyelenggara telah diberi tahu."
 msgid "{answer}. Your reply is on its way to the organizer."
 msgstr "{answer}. Balasan Anda sedang dikirim ke penyelenggara."
 
-#: app/src/gpui/mod.rs:34
+#: app/src/gpui/find.rs:68
+msgid "No matches"
+msgstr "Tidak ada kecocokan"
+
+#: app/src/gpui/find.rs:76
+msgid "{position} of {total} match"
+msgid_plural "{position} of {total} matches"
+msgstr[0] "{position} dari {total} kecocokan"
+msgstr[1] "{position} dari {total} kecocokan"
+
+#: app/src/gpui/mod.rs:35
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:307 app/src/gpui/shell.rs:309
+#: app/src/gpui/shell.rs:312 app/src/gpui/shell.rs:314
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:352
+#: app/src/gpui/shell.rs:357
 msgid "Outbox"
 msgstr "Kotak Keluar"
 
-#: app/src/gpui/shell.rs:357
+#: app/src/gpui/shell.rs:362
 msgid "Send Later"
 msgstr "Kirim Nanti"
 
-#: app/src/gpui/shell.rs:362
+#: app/src/gpui/shell.rs:367
 msgid "Remind Me"
 msgstr "Ingatkan Saya"
 
-#: app/src/gpui/shell.rs:367
+#: app/src/gpui/shell.rs:372
 msgid "Follow Up"
 msgstr "Tindak Lanjut"
 
-#: app/src/gpui/shell.rs:528
+#: app/src/gpui/shell.rs:534
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Cari email, misalnya from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:591
+#: app/src/gpui/shell.rs:597
 msgid "Checking for mail"
 msgstr "Memeriksa email"
 
-#: app/src/gpui/shell.rs:1168
+#: app/src/gpui/shell.rs:1181
 msgid "Nothing to undo"
 msgstr "Tidak ada yang dapat diurungkan"
 
-#: app/src/gpui/shell.rs:1177
+#: app/src/gpui/shell.rs:1190
 msgid "{action} undone"
 msgstr "{action} diurungkan"
 
-#: app/src/gpui/shell.rs:1393 app/src/gpui/shell.rs:2822
+#: app/src/gpui/shell.rs:1359
+msgid "Find in the conversation"
+msgstr "Cari dalam percakapan"
+
+#: app/src/gpui/shell.rs:1529 app/src/gpui/shell.rs:3011
 msgid "this list"
 msgstr "daftar ini"
 
-#: app/src/gpui/shell.rs:1425 app/src/gpui/shell.rs:1446
+#: app/src/gpui/shell.rs:1561 app/src/gpui/shell.rs:1582
 msgid "Unsubscribed from {sender}"
 msgstr "Berhenti berlangganan dari {sender}"
 
-#: app/src/gpui/shell.rs:1453
+#: app/src/gpui/shell.rs:1589
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1617,74 +1631,74 @@ msgstr ""
 "Permintaan berhenti berlangganan dari {sender} menunggu di Kotak Keluar. "
 "Permintaan akan dikirim saat memungkinkan."
 
-#: app/src/gpui/shell.rs:1461 app/src/gpui/shell.rs:1478
+#: app/src/gpui/shell.rs:1597 app/src/gpui/shell.rs:1614
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Tidak dapat berhenti berlangganan dari {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:1475
+#: app/src/gpui/shell.rs:1611
 msgid "The page needs you to finish it"
 msgstr "Halaman memerlukan Anda untuk menyelesaikannya"
 
-#: app/src/gpui/shell.rs:1509
+#: app/src/gpui/shell.rs:1645
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr ""
 "Undangan ini tidak menyebut acara, sehingga tidak ada yang dapat dijawab"
 
-#: app/src/gpui/shell.rs:1551
+#: app/src/gpui/shell.rs:1687
 msgid "Could not send your reply: {reason}"
 msgstr "Tidak dapat mengirim balasan Anda: {reason}"
 
-#: app/src/gpui/shell.rs:1595
+#: app/src/gpui/shell.rs:1731
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1663
+#: app/src/gpui/shell.rs:1799
 msgid "Copied {address}"
 msgstr "{address} disalin"
 
-#: app/src/gpui/shell.rs:1672
+#: app/src/gpui/shell.rs:1808
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address} disalin"
 
-#: app/src/gpui/shell.rs:1895
+#: app/src/gpui/shell.rs:2031
 msgid "Delete This Conversation Forever?"
 msgstr "Hapus Percakapan Ini Permanen?"
 
-#: app/src/gpui/shell.rs:1897
+#: app/src/gpui/shell.rs:2033
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Hapus {count} Percakapan Permanen?"
 msgstr[1] "Hapus {count} Percakapan Permanen?"
 
-#: app/src/gpui/shell.rs:1902
+#: app/src/gpui/shell.rs:2038
 msgid "Delete This Message Forever?"
 msgstr "Hapus Pesan Ini Permanen?"
 
-#: app/src/gpui/shell.rs:1904
+#: app/src/gpui/shell.rs:2040
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Hapus {count} Pesan Permanen?"
 msgstr[1] "Hapus {count} Pesan Permanen?"
 
-#: app/src/gpui/shell.rs:1927
+#: app/src/gpui/shell.rs:2063
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 "{provider} menghapusnya dari semua perangkat dan tidak dapat memulihkannya."
 
-#: app/src/gpui/shell.rs:1931
+#: app/src/gpui/shell.rs:2067
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr ""
 "{provider} menghapus semuanya dari semua perangkat dan tidak dapat "
 "memulihkannya."
 
-#: app/src/gpui/shell.rs:1934
+#: app/src/gpui/shell.rs:2070
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr ""
 "Server menghapusnya dari semua perangkat dan tidak dapat memulihkannya."
 
-#: app/src/gpui/shell.rs:1936
+#: app/src/gpui/shell.rs:2072
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1692,7 +1706,7 @@ msgstr ""
 "Server setiap akun menghapus semuanya dari semua perangkat dan tidak dapat "
 "memulihkannya."
 
-#: app/src/gpui/shell.rs:1944
+#: app/src/gpui/shell.rs:2080
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1706,145 +1720,161 @@ msgstr[1] ""
 "Email di {accounts} tetap berada di Sampah karena servernya tidak dapat "
 "menghapus email secara permanen."
 
-#: app/src/gpui/shell.rs:1955
+#: app/src/gpui/shell.rs:2091
 msgid "Delete Forever"
 msgstr "Hapus Permanen"
 
-#: app/src/gpui/shell.rs:1984
+#: app/src/gpui/shell.rs:2120
 msgid "Checked"
 msgstr "Diperiksa"
 
-#: app/src/gpui/shell.rs:1985
+#: app/src/gpui/shell.rs:2121
 msgid "Warning"
 msgstr "Peringatan"
 
-#: app/src/gpui/shell.rs:1986
+#: app/src/gpui/shell.rs:2122
 msgid "Not checked"
 msgstr "Belum diperiksa"
 
-#: app/src/gpui/shell.rs:2134
+#: app/src/gpui/shell.rs:2281
 msgid "Mailboxes"
 msgstr "Kotak Surat"
 
-#: app/src/gpui/shell.rs:2177
+#: app/src/gpui/shell.rs:2324
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Pesan"
 
-#: app/src/gpui/shell.rs:2221
+#: app/src/gpui/shell.rs:2368
 msgid "Unread Only"
 msgstr "Hanya Belum Dibaca"
 
-#: app/src/gpui/shell.rs:2228
+#: app/src/gpui/shell.rs:2375
 msgid "Flagged Only"
 msgstr "Hanya Berbendera"
 
-#: app/src/gpui/shell.rs:2235
+#: app/src/gpui/shell.rs:2382
 msgid "With Attachments"
 msgstr "Dengan Lampiran"
 
-#: app/src/gpui/shell.rs:2288
+#: app/src/gpui/shell.rs:2435
 msgid "Show more"
 msgstr "Tampilkan lebih banyak"
 
-#: app/src/gpui/shell.rs:2302
+#: app/src/gpui/shell.rs:2449
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Membaca"
 
-#: app/src/gpui/shell.rs:2306
+#: app/src/gpui/shell.rs:2453
 msgid "Archive"
 msgstr "Arsipkan"
 
-#: app/src/gpui/shell.rs:2313
+#: app/src/gpui/shell.rs:2460
 msgid "Move to Trash"
 msgstr "Pindahkan ke Sampah"
 
-#: app/src/gpui/shell.rs:2323
+#: app/src/gpui/shell.rs:2470
 msgid "Not Junk"
 msgstr "Bukan Spam"
 
-#: app/src/gpui/shell.rs:2324
+#: app/src/gpui/shell.rs:2471
 msgid "Junk"
 msgstr "Spam"
 
-#: app/src/gpui/shell.rs:2342
+#: app/src/gpui/shell.rs:2489
 msgid "Mark as Read"
 msgstr "Tandai Sudah Dibaca"
 
-#: app/src/gpui/shell.rs:2344
+#: app/src/gpui/shell.rs:2491
 msgid "Mark as Unread"
 msgstr "Tandai Belum Dibaca"
 
-#: app/src/gpui/shell.rs:2360
+#: app/src/gpui/shell.rs:2507
 msgid "Unflag"
 msgstr "Hapus Bendera"
 
-#: app/src/gpui/shell.rs:2362
+#: app/src/gpui/shell.rs:2509
 msgid "Flag"
 msgstr "Beri Bendera"
 
-#: app/src/gpui/shell.rs:2443
+#: app/src/gpui/shell.rs:2594
 msgid "Undo"
 msgstr "Urungkan"
 
-#: app/src/gpui/shell.rs:2475
+#: app/src/gpui/shell.rs:2600
+msgid "Find"
+msgstr ""
+
+#: app/src/gpui/shell.rs:2624
+msgid "Previous Match"
+msgstr "Kecocokan Sebelumnya"
+
+#: app/src/gpui/shell.rs:2629
+msgid "Next Match"
+msgstr "Kecocokan Berikutnya"
+
+#: app/src/gpui/shell.rs:2634
+msgid "Close"
+msgstr "Tutup"
+
+#: app/src/gpui/shell.rs:2664
 msgid "This message is from a mailing list"
 msgstr "Pesan ini berasal dari milis"
 
-#: app/src/gpui/shell.rs:2480 app/src/gpui/shell.rs:2863
+#: app/src/gpui/shell.rs:2669 app/src/gpui/shell.rs:3052
 msgid "Unsubscribe"
 msgstr "Berhenti Berlangganan"
 
-#: app/src/gpui/shell.rs:2482
+#: app/src/gpui/shell.rs:2671
 msgid "Unsubscribe…"
 msgstr "Berhenti Berlangganan…"
 
-#: app/src/gpui/shell.rs:2499
+#: app/src/gpui/shell.rs:2688
 msgid "No Preview"
 msgstr "Tanpa Pratinjau"
 
-#: app/src/gpui/shell.rs:2500
+#: app/src/gpui/shell.rs:2689
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Tidak Ada Percakapan Dipilih"
 
-#: app/src/gpui/shell.rs:2504
+#: app/src/gpui/shell.rs:2693
 msgid "From"
 msgstr "Dari"
 
-#: app/src/gpui/shell.rs:2505
+#: app/src/gpui/shell.rs:2694
 msgid "Subject"
 msgstr "Subjek"
 
-#: app/src/gpui/shell.rs:2529
+#: app/src/gpui/shell.rs:2718
 msgid "More Actions"
 msgstr "Tindakan Lainnya"
 
-#: app/src/gpui/shell.rs:2574
+#: app/src/gpui/shell.rs:2763
 msgid "Clear Flag"
 msgstr "Hapus Bendera"
 
-#: app/src/gpui/shell.rs:2776
+#: app/src/gpui/shell.rs:2965
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nama, atau Induk/Nama untuk membuat turunan"
 
-#: app/src/gpui/shell.rs:2799
+#: app/src/gpui/shell.rs:2988
 msgid "Create"
 msgstr "Buat"
 
-#: app/src/gpui/shell.rs:2825
+#: app/src/gpui/shell.rs:3014
 msgid "ask the sender to take you off the list"
 msgstr "minta pengirim menghapus Anda dari daftar"
 
-#: app/src/gpui/shell.rs:2834
+#: app/src/gpui/shell.rs:3023
 msgid "send this request from {address}"
 msgstr "kirim permintaan ini dari {address}"
 
-#: app/src/gpui/shell.rs:2856
+#: app/src/gpui/shell.rs:3045
 msgid "Unsubscribe from {sender}?"
 msgstr "Berhenti berlangganan dari {sender}?"
 
@@ -6987,29 +7017,6 @@ msgstr "File ini tidak berisi pesan."
 msgid "Could Not Open This File"
 msgstr "Tidak Dapat Membuka Berkas Ini"
 
-#: app/src/ui/find.rs:77
-msgid "No matches"
-msgstr "Tidak ada kecocokan"
-
-#: app/src/ui/find.rs:85
-msgid "{position} of {total} match"
-msgid_plural "{position} of {total} matches"
-msgstr[0] "{position} dari {total} kecocokan"
-msgstr[1] "{position} dari {total} kecocokan"
-
-#: app/src/ui/find.rs:115 app/src/ui/find.rs:130
-#: app/src/ui/window/shortcuts.rs:334
-msgid "Find in the conversation"
-msgstr "Cari dalam percakapan"
-
-#: app/src/ui/find.rs:128 app/src/ui/find.rs:131
-msgid "Previous Match"
-msgstr "Kecocokan Sebelumnya"
-
-#: app/src/ui/find.rs:129 app/src/ui/find.rs:132
-msgid "Next Match"
-msgstr "Kecocokan Berikutnya"
-
 #. Translators: App password is the name of Google's page; use the words Google's own
 #. page shows in your language.
 #: app/src/ui/gmail_password_page.rs:35
@@ -7603,11 +7610,6 @@ msgstr "Sertifikat"
 #: app/src/ui/key_import.rs:99
 msgid "All Files"
 msgstr "Semua Berkas"
-
-#: app/src/ui/key_import.rs:213 app/src/ui/key_import.rs:217
-#: app/src/ui/window.rs:4232
-msgid "Close"
-msgstr "Tutup"
 
 #: app/src/ui/key_import.rs:279
 msgid "Key Not Imported"

@@ -46,6 +46,7 @@ use std::time::Duration;
 const COALESCE: Duration = Duration::from_millis(150);
 
 use super::bridge::{Bridge, ReaderBody};
+use super::find::{count_matches, plain_text, Find, FindPlace};
 
 /// Mail, message list, and reader over one [`Bridge`].
 pub struct MailShell {
@@ -103,6 +104,10 @@ pub struct MailShell {
     /// cleared whenever another thread's bodies arrive.
     #[cfg(target_os = "macos")]
     views: HashMap<usize, Entity<WebView>>,
+    /// The find bar over the reader, or nothing when closed. The web
+    /// engine does the finding; what is kept here is the query, the
+    /// place among the matches, and the bar's own entry.
+    find: Option<Find>,
     /// The last action's toast line, in GTK's words, or nothing when the
     /// change speaks for itself.
     toast: Option<String>,
@@ -499,6 +504,7 @@ impl MailShell {
             bodies: Vec::new(),
             #[cfg(target_os = "macos")]
             views: HashMap::new(),
+            find: None,
             toast: None,
             pending_erase: None,
             pending_unsubscribe: None,
@@ -1058,6 +1064,13 @@ impl MailShell {
                         #[cfg(target_os = "macos")]
                         this.views.clear();
                         this.bodies = bodies;
+                        // Another thread under an open bar recounts: the
+                        // views rebuild on the next frame and highlight
+                        // there, since none exist yet to run a script in.
+                        if this.find.is_some() {
+                            let query = this.find.as_ref().map(|find| find.place.query.clone()).unwrap_or_default();
+                            this.find_typed(query, cx);
+                        }
                         this.ask_protection(cx);
                     }
                     Err(err) => {
@@ -1334,6 +1347,128 @@ impl MailShell {
                     .clone()
                     .map(|way| (index, way))
             })
+    }
+
+    /// Opens the find bar over the reader, focusing its entry. A second
+    /// open keeps the query and recounts, the way the bar does when the
+    /// thread under it changes.
+    fn open_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.find.is_none() {
+            let entry = cx.new(|cx| {
+                InputState::new(window, cx).placeholder(gettext("Find in the conversation"))
+            });
+            cx.subscribe(&entry, |this: &mut MailShell, state, event, cx| {
+                if !matches!(event, &InputEvent::Change) {
+                    return;
+                }
+                let query = state.read(cx).value().to_string();
+                this.find_typed(query, cx);
+            })
+            .detach();
+            self.find = Some(Find {
+                entry: entry.clone(),
+                place: FindPlace::default(),
+            });
+            entry.update(cx, |entry, cx| entry.focus(window, cx));
+        }
+        let query = self.find.as_ref().map(|find| find.place.query.clone()).unwrap_or_default();
+        self.find_typed(query, cx);
+        cx.notify();
+    }
+
+    /// The query changed: recount over the bodies on screen and move the
+    /// web views' highlight to the first match. Every body counts over
+    /// its plain text in Rust; the web views only mark what the bar
+    /// counted.
+    fn find_typed(&mut self, query: String, cx: &mut Context<Self>) {
+        let Some(find) = self.find.as_mut() else {
+            return;
+        };
+        find.place.start(&query);
+        if !query.is_empty() {
+            let mut total = 0;
+            for body in &self.bodies {
+                total += count_matches(plain_text(body).as_str(), &query);
+            }
+            find.place.counted(total);
+        }
+        self.find_rehighlight(cx);
+        cx.notify();
+    }
+
+    /// Steps the highlight to the next match, or the previous one,
+    /// wrapping at the ends.
+    fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
+        let stepped = match self.find.as_mut() {
+            Some(find) if find.place.matches > 0 => {
+                find.place.step(forward);
+                true
+            }
+            _ => false,
+        };
+        if stepped {
+            self.find_rehighlight(cx);
+            cx.notify();
+        }
+    }
+
+    /// Closes the find bar and clears the highlight.
+    fn close_find(&mut self, cx: &mut Context<Self>) {
+        self.find = None;
+        self.find_rehighlight(cx);
+        cx.notify();
+    }
+
+    /// Marks the query's matches in every reader web view and scrolls
+    /// the one holding the bar's place into view. macOS only: other
+    /// platforms render bodies in TextView and labels, which hold no
+    /// highlight, so the bar counts without one.
+    fn find_rehighlight(&self, cx: &Context<Self>) {
+        #[cfg(target_os = "macos")]
+        {
+            use super::find::{find_script, FIND_CLEAR};
+            let Some(find) = self.find.as_ref() else {
+                return;
+            };
+            if find.place.query.is_empty() || find.place.matches == 0 {
+                for view in self.views.values() {
+                    view.read_with(cx, |view, _| {
+                        let _ = view.raw().evaluate_script(FIND_CLEAR);
+                    });
+                }
+                return;
+            }
+            for index in 0..self.bodies.len() {
+                let Some(view) = self.views.get(&index) else {
+                    continue;
+                };
+                let local = self.find_local_at(index, &find.place.query, find.place.at);
+                let script = find_script(&find.place.query, local);
+                view.read_with(cx, |view, _| {
+                    let _ = view.raw().evaluate_script(&script);
+                });
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = cx;
+        }
+    }
+
+    /// Which match of body `index` the bar's place points at, or 0 when
+    /// the place sits in another body: each web view marks its own
+    /// matches and only scrolls the one holding the place.
+    #[cfg(target_os = "macos")]
+    fn find_local_at(&self, index: usize, query: &str, at: usize) -> usize {
+        let mut before = 0;
+        for body in self.bodies.iter().take(index) {
+            before += count_matches(plain_text(body).as_str(), query);
+        }
+        let count = self.bodies.get(index).map(|body| count_matches(plain_text(body).as_str(), query)).unwrap_or(0);
+        match at > before && at <= before + count {
+            true => at - before,
+            false => 0,
+        }
     }
 
     /// Opens the unsubscribe question for the thread's list, with the
@@ -2095,7 +2230,11 @@ fn spike_gate_remote_images(html: &str) -> String {
 impl Render for MailShell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // macOS builds each message's web view once, here, where both the
-        // window and the app context are at hand.
+        // window and the app context are at hand. A view built while the
+        // find bar is open highlights at once; later keystrokes go
+        // through find_typed instead, so steady frames never re-mark.
+        #[cfg(target_os = "macos")]
+        let mut find_built = false;
         #[cfg(target_os = "macos")]
         for (index, html) in self
             .bodies
@@ -2103,26 +2242,33 @@ impl Render for MailShell {
             .enumerate()
             .filter_map(|(index, body)| body.html.clone().map(|html| (index, html)))
         {
-            self.views.entry(index).or_insert_with(|| {
-                let gated = spike_gate_remote_images(&html);
-                let builder = wry::WebViewBuilder::new()
-                    .with_html(gated)
-                    .with_custom_protocol("cid".to_string(), |_, request| {
-                        eprintln!("spike: cid {}", request.uri());
-                        wry::http::Response::builder()
-                            .status(404)
-                            .body(std::borrow::Cow::Owned(Vec::new()))
-                            .unwrap()
-                    })
-                    .with_navigation_handler(|url| {
-                        eprintln!("spike: nav {url}");
-                        url.starts_with("about:")
-                    });
-                cx.new(|cx| {
-                    gpui_webview::WebView::build(builder, window, cx)
-                        .expect("the reader web view builds")
+            if self.views.contains_key(&index) {
+                continue;
+            }
+            let gated = spike_gate_remote_images(&html);
+            let builder = wry::WebViewBuilder::new()
+                .with_html(gated)
+                .with_custom_protocol("cid".to_string(), |_, request| {
+                    eprintln!("spike: cid {}", request.uri());
+                    wry::http::Response::builder()
+                        .status(404)
+                        .body(std::borrow::Cow::Owned(Vec::new()))
+                        .unwrap()
                 })
+                .with_navigation_handler(|url| {
+                    eprintln!("spike: nav {url}");
+                    url.starts_with("about:")
+                });
+            let view = cx.new(|cx| {
+                gpui_webview::WebView::build(builder, window, cx)
+                    .expect("the reader web view builds")
             });
+            self.views.insert(index, view);
+            find_built = true;
+        }
+        #[cfg(target_os = "macos")]
+        if find_built && self.find.is_some() {
+            self.find_rehighlight(cx);
         }
         use gpui_kit::component::scroll::ScrollableElement as _;
         let mut mailbox_pane = div()
@@ -2445,6 +2591,12 @@ impl Render for MailShell {
                 this.undo(cx);
                 cx.notify();
             }));
+        let find_button = Button::new("toolbar-find")
+            .label(gettext("Find"))
+            .disabled(empty)
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.open_find(window, cx);
+            }));
 
         reader_pane = reader_pane.child(
             div()
@@ -2457,8 +2609,40 @@ impl Render for MailShell {
                 .child(labels)
                 .child(read)
                 .child(flag)
-                .child(undo),
+                .child(undo)
+                .child(find_button),
         );
+        if let Some(find) = &self.find {
+            // The find bar: an entry, the count in GTK's words, and the
+            // two arrows, over the open conversation.
+            let previous = Button::new("find-prev")
+                .label(gettext("Previous Match"))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.find_step(false, cx);
+                }));
+            let next = Button::new("find-next")
+                .label(gettext("Next Match"))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.find_step(true, cx);
+                }));
+            let close = Button::new("find-close")
+                .label(gettext("Close"))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.close_find(cx);
+                }));
+            reader_pane = reader_pane.child(
+                div()
+                    .h_flex()
+                    .gap_1()
+                    .items_center()
+                    .id("find-bar")
+                    .child(Input::new(&find.entry).cleanable(true).id("find-entry"))
+                    .child(UiLabel::new(find.place.label()).id("find-count"))
+                    .child(previous)
+                    .child(next)
+                    .child(close),
+            );
+        }
         if let Some(toast) = &self.toast {
             reader_pane = reader_pane.child(UiLabel::new(toast.as_str()).id("toast"));
         }
@@ -3211,5 +3395,6 @@ mod tests {
         let two = erase_question(&[target(1), target(2)], false, &accounts, offers);
         assert!(two.body.contains("stays in the Trash"), "{}", two.body);
     }
+
 }
 
