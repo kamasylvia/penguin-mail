@@ -110,6 +110,14 @@ pub struct MailShell {
     /// over the app's own scheme.
     #[cfg(target_os = "macos")]
     inline: Arc<super::inline::Inline>,
+    /// Each page's own height in CSS pixels, measured by its script, so a
+    /// web view stands as tall as what it draws and the reader scrolls as
+    /// one column.
+    #[cfg(target_os = "macos")]
+    view_heights: HashMap<usize, f32>,
+    /// Heights a page measured, from its own thread back to the window.
+    #[cfg(target_os = "macos")]
+    heights: async_channel::Sender<(usize, f32)>,
     /// The find bar over the reader, or nothing when closed. The web
     /// engine does the finding; what is kept here is the query, the
     /// place among the matches, and the bar's own entry.
@@ -503,6 +511,8 @@ impl MailShell {
         let inline = Arc::new(super::inline::Inline::new(Arc::clone(&bridge)));
         #[cfg(target_os = "macos")]
         let (links, asked) = async_channel::unbounded::<String>();
+        #[cfg(target_os = "macos")]
+        let (heights, measured) = async_channel::unbounded::<(usize, f32)>();
         let mut shell = MailShell {
             bridge,
             sidebar: Vec::new(),
@@ -531,6 +541,10 @@ impl MailShell {
             views: HashMap::new(),
             #[cfg(target_os = "macos")]
             inline,
+            #[cfg(target_os = "macos")]
+            view_heights: HashMap::new(),
+            #[cfg(target_os = "macos")]
+            heights: heights.clone(),
             find: None,
             details: std::collections::BTreeSet::new(),
             text_size,
@@ -555,6 +569,22 @@ impl MailShell {
         cx.spawn(async move |this, cx| {
             while let Ok(url) = asked.recv().await {
                 let _ = this.update(cx, |this, cx| this.link_clicked(url, cx));
+            }
+        })
+        .detach();
+        // A page's measured height arrives here. A page that reports the
+        // same height again, as a picture finishing changes nothing, keeps
+        // the frame.
+        #[cfg(target_os = "macos")]
+        cx.spawn(async move |this, cx| {
+            while let Ok((index, height)) = measured.recv().await {
+                let _ = this.update(cx, |this, cx| {
+                    let was = this.view_heights.get(&index).copied();
+                    if was.is_none_or(|was| (was - height).abs() > 0.5) {
+                        this.view_heights.insert(index, height.max(80.0));
+                        cx.notify();
+                    }
+                });
             }
         })
         .detach();
@@ -860,6 +890,13 @@ impl MailShell {
                 self.bodies.clear();
                 #[cfg(target_os = "macos")]
                 self.views.clear();
+                // The selection may still name a thread the new list does
+                // not: it goes too, and the reader follows the top row.
+                self.selected.retain(|key| {
+                    self.rows
+                        .iter()
+                        .any(|row| (row.account_id, row.id.clone()) == *key)
+                });
                 match self.first_selected() {
                     Some(key) => self.open_thread(key, cx),
                     None if !self.rows.is_empty() => self.select_thread(0, true, cx),
@@ -1641,6 +1678,9 @@ impl MailShell {
             for view in self.views.values() {
                 view.read_with(cx, |view, _| {
                     let _ = view.set_zoom(zoom);
+                    // The viewport narrows with a bigger zoom, so the page
+                    // measures itself again for the reader's height.
+                    let _ = view.raw().evaluate_script(MEASURE_PAGE);
                 });
             }
         }
@@ -2420,6 +2460,27 @@ fn link_warning(url: &str) -> Option<PendingLink> {
     })
 }
 
+/// Tells the window how tall one page is, in CSS pixels, as it loads and
+/// whenever its content resizes. The reader gives the web view that
+/// height, so every message stands open in one scrolling column instead
+/// of a fixed box.
+#[cfg(target_os = "macos")]
+const MEASURE_PAGE: &str = "(function(){\
+  function report(){\
+    var bottom = 0, scroll = window.scrollY || 0;\
+    var nodes = document.body ? document.body.querySelectorAll('*') : [];\
+    for (var i = 0; i < nodes.length; i++) {\
+      var r = nodes[i].getBoundingClientRect();\
+      if (r.width || r.height) bottom = Math.max(bottom, r.bottom + scroll);\
+    }\
+    var pad = document.body ? (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) : 0;\
+    try { window.ipc.postMessage(String(Math.ceil(bottom + pad))); } catch (e) {}\
+  }\
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(report, 0); });\
+  window.addEventListener('load', function(){ report(); setTimeout(report, 400); });\
+  if (document.readyState === 'complete') report();\
+})();";
+
 /// The address a link leaves for, when the desktop is the one that
 /// answers it. A `mailrs:` link is an action inside the reader, and an
 /// unknown scheme has no one to take it.
@@ -2589,8 +2650,15 @@ impl Render for MailShell {
             let gated = spike_gate_remote_images(&page);
             let inline = Arc::clone(&self.inline);
             let links = self.links.clone();
+            let heights = self.heights.clone();
             let builder = wry::WebViewBuilder::new()
                 .with_html(gated)
+                .with_initialization_script(MEASURE_PAGE)
+                .with_ipc_handler(move |request: wry::http::Request<String>| {
+                    if let Ok(height) = request.body().trim().parse::<f32>() {
+                        let _ = heights.try_send((index, height));
+                    }
+                })
                 .with_asynchronous_custom_protocol(
                     crate::open_thread::inline::SCHEME.to_string(),
                     move |_, request, responder| {
@@ -3070,12 +3138,13 @@ impl Render for MailShell {
                 );
             reader_pane = reader_pane.child(strip);
         }
+        let mut reader_messages = div().v_flex().gap_1().id("reader-messages");
         if self.bodies.is_empty() {
             let empty = match self.open {
                 Some(_) => gettext("No Preview"),
                 None => gettext("No thread selected"),
             };
-            reader_pane = reader_pane.child(UiLabel::new(empty).id("reader-empty"));
+            reader_messages = reader_messages.child(UiLabel::new(empty).id("reader-empty"));
         } else {
             let from_label = gettext("From");
             let subject_label = gettext("Subject");
@@ -3254,7 +3323,7 @@ impl Render for MailShell {
                             cx.notify();
                         })),
                 );
-                reader_pane = reader_pane.child(header);
+                reader_messages = reader_messages.child(header);
                 if shown {
                     let mut rows = div().v_flex().gap_1().id(format!("reader-details-rows-{index}"));
                     for (name, value) in details_rows(body) {
@@ -3274,7 +3343,7 @@ impl Render for MailShell {
                                 ),
                         );
                     }
-                    reader_pane = reader_pane.child(rows);
+                    reader_messages = reader_messages.child(rows);
                 }
                 if let Some(opened) = body.invitation.clone() {
                     // The invitation strip: the event's title and when, the
@@ -3323,7 +3392,7 @@ impl Render for MailShell {
                             UiLabel::new(said.said()).id(format!("invitation-said-{index}")),
                         );
                     }
-                    reader_pane = reader_pane.child(strip);
+                    reader_messages = reader_messages.child(strip);
                 }
                 if let Some(mark) = body.protection.clone() {
 
@@ -3337,7 +3406,7 @@ impl Render for MailShell {
                             UiLabel::new(detail).id(format!("protection-detail-{index}")),
                         );
                     }
-                    reader_pane = reader_pane.child(
+                    reader_messages = reader_messages.child(
                         div()
                             .h_flex()
                             .gap_2()
@@ -3354,14 +3423,19 @@ impl Render for MailShell {
                     #[cfg(target_os = "macos")]
                     Some(_) => {
                         let view = self.views.get(&index).expect("built above");
-                        reader_pane = reader_pane.child(div().h(px(600.)).child(view.clone()));
+                        // The page measured itself; a view that has not
+                        // answered yet stands at the old fixed height.
+                        let height = self.view_heights.get(&index).copied().unwrap_or(600.)
+                            * reader_zoom;
+                        reader_messages =
+                            reader_messages.child(div().h(px(height)).child(view.clone()));
                     }
                     #[cfg(not(target_os = "macos"))]
                     Some(html) => {
                         // Cleaned the same way; without a scheme to serve
                         // them on, a body's `cid:` pictures stay unfetched.
                         let page = crate::sanitize::sanitize_html(html, None);
-                        reader_pane = reader_pane.child(
+                        reader_messages = reader_messages.child(
                             TextView::html(format!("reader-body-{index}"), page)
                                 .image_source(spike_block_images)
                                 .on_link_click(|url, _, _, _| eprintln!("spike: link {url}"))
@@ -3369,7 +3443,7 @@ impl Render for MailShell {
                         );
                     }
                     None => {
-                        reader_pane = reader_pane.child(
+                        reader_messages = reader_messages.child(
                             UiLabel::new(body.text.as_str())
                                 .id(format!("reader-text-{index}"))
                                 .text_size(rems(reader_zoom)),
@@ -3385,7 +3459,7 @@ impl Render for MailShell {
                         file.filename,
                         crate::format::human_size(file.size)
                     );
-                    reader_pane = reader_pane.child(
+                    reader_messages = reader_messages.child(
                         UiLabel::new(line)
                             .id(format!("reader-file-{index}-{}", file.part_id))
                             .text_size(rems(reader_zoom)),
@@ -3394,6 +3468,14 @@ impl Render for MailShell {
             }
         }
 
+        reader_pane = reader_pane.child(
+            div()
+                .flex_1()
+                .min_h(px(0.))
+                .overflow_y_scrollbar()
+                .id("reader-scroll")
+                .child(reader_messages),
+        );
         let panes = div()
             .h_flex()
             .size_full()
