@@ -11,7 +11,7 @@ use mailrs_domain::{Account, AccountId, ChangeEvent, Label, MessageBody, Role, T
 use mailrs_store::{accounts, bodies, labels, messages};
 use mailrs_sync::{
     Changed, Counts, History, Leave, Listing, Loaded, MailAction, Mailbox, Offers, Outcome, Recorded,
-    Scope, Undone, Unsubscribe, View,
+    Scope, Stop, Undone, Unsubscribe, View,
 };
 
 use crate::core::{CalendarCopy, Contacts, Core, Events, GmailSettings, RunningEngine, Waiting};
@@ -147,6 +147,33 @@ impl Bridge {
         let (query, scope, view) = (query.to_string(), scope.clone(), view);
         core.call(async move { lists.stored_search(&query, None, &scope, &view).await })
             .await
+    }
+
+    /// The servers' answer to `query`, which takes the place of the stored
+    /// one. `stop` ends it early: what came back by then stays for the
+    /// next listing of the same search.
+    pub async fn server_search(
+        &self,
+        query: &str,
+        scope: &Scope,
+        view: View,
+        stop: Stop,
+    ) -> Result<Listing> {
+        let core = Arc::clone(&self.core);
+        let lists = core.lists();
+        let (query, scope) = (query.to_string(), scope.clone());
+        let mailbox = Mailbox::Search {
+            query,
+            account_id: None,
+        };
+        core.call(async move {
+            Ok::<_, anyhow::Error>(
+                lists
+                    .list_until(&mailbox, &scope, &view, Loaded::nothing(), &stop)
+                    .await?,
+            )
+        })
+        .await
     }
 
     /// Rereads the changed threads of a mailbox, for the splice the feed
@@ -1186,6 +1213,28 @@ mod tests {
             futures::executor::block_on(bridge.wait_for_sent(row, 10, Duration::from_millis(20)))
                 .expect("polled");
         assert!(sent, "back online, the row goes out");
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_server_search_answers() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, _) = demo();
+        let accounts = futures::executor::block_on(bridge.accounts()).expect("accounts");
+        let scope = Scope::of_mail_accounts(&accounts);
+        let view = View::default();
+        let found = futures::executor::block_on(bridge.server_search(
+            "saturday",
+            &scope,
+            view.clone(),
+            Stop::default(),
+        ))
+        .expect("the servers answer");
+        assert!(
+            !found.rows.is_empty(),
+            "the demo's Saturday mail comes back from the servers"
+        );
     }
 
     #[::core::prelude::v1::test]

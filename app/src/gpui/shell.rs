@@ -35,7 +35,8 @@ use mailrs_domain::{
 use mailrs_mcp::MailId;
 use mailrs_sync::mailbox::Standard;
 use mailrs_sync::{
-    Counts, History, Loaded, MailAction, Mailbox, Offers, Scope, TriageAction, View, now_millis,
+    Counts, History, Loaded, MailAction, Mailbox, Offers, Scope, Stop, TriageAction, View,
+    now_millis,
 };
 use crate::settings::Choice as _;
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
@@ -93,6 +94,9 @@ pub struct MailShell {
     /// window is at hand and lists the stored matches for what it holds,
     /// the way the GTK search does.
     search: Option<Entity<InputState>>,
+    /// The server search in flight for the search field, if one is. A
+    /// newer query stops it, and its answer then stays off screen.
+    searching: Option<Stop>,
     /// The inbox slice on screen, chosen on the category bar.
     category: Category,
     /// The thread whose bodies the reader shows, by key. Keys survive
@@ -569,6 +573,7 @@ impl MailShell {
             empty_subtitle: String::new(),
             selected: std::collections::BTreeSet::new(),
             search: None,
+            searching: None,
             category: Category::All,
             open: None,
             filter: ListFilter::default(),
@@ -663,6 +668,10 @@ impl MailShell {
     /// Searches the stored mail for what the field holds, the way the
     /// GTK run lists stored matches while the person is still typing.
     fn run_search(&mut self, query: String, cx: &mut Context<Self>) {
+        // Typing on gives up on the servers' answer to the last query.
+        if let Some(stop) = self.searching.take() {
+            stop.stop();
+        }
         if query.is_empty() {
             let ticket = self.feed.shown();
             self.load_first_page(ticket, cx);
@@ -999,37 +1008,65 @@ impl MailShell {
         .detach();
     }
 
-    /// Lists the first page of the stored matches for `query`, under a
-    /// fresh ticket that drops any mailbox page on its way.
+    /// Lists the first page of the stored matches for `query`, then, under
+    /// the same ticket, the servers' answer in its place, the way the GTK
+    /// search does. A newer query stops the servers' search, whose answer
+    /// then stays off screen and the stored rows stay.
     fn load_search_page(&mut self, query: String, cx: &mut Context<Self>) {
         let ticket = self.feed.reload();
-        let (bridge, scope, view) = (Arc::clone(&self.bridge), self.scope.clone(), self.view());
+        let stop = Stop::default();
+        self.searching = Some(stop.clone());
+        let (bridge, scope, view) = (
+            Arc::clone(&self.bridge),
+            self.scope.clone(),
+            self.view(),
+        );
         cx.spawn(async move |this, cx| {
-            let listing = bridge.stored_search(&query, &scope, view).await;
+            let stored = bridge.stored_search(&query, &scope, view.clone()).await;
+            let _ = this.update(cx, |this, cx| this.land_search(ticket, stored, cx));
+            if stop.stopped() {
+                return;
+            }
+            let found = bridge
+                .server_search(&query, &scope, view, stop.clone())
+                .await;
             let _ = this.update(cx, |this, cx| {
-                if this.feed.first_page(ticket, &listing).is_none() {
-                    return;
-                }
-                match listing {
-                    Ok(listing) => {
-                        this.rows = listing.rows;
-                        this.held = Loaded::nothing();
-                        this.more = false;
-                        this.title = listing.title.clone();
-                        this.subtitle = listing.subtitle.clone();
-                        this.empty_title = listing.empty.title.clone();
-                        this.empty_subtitle = listing.empty.description.clone();
-                        this.refresh_list(cx);
-                        this.keep_reader_or_open(cx);
-                    }
-                    Err(err) => {
-                        this.error = Some(err.to_string());
-                        cx.notify();
-                    }
+                if !stop.stopped() {
+                    this.land_search(ticket, found, cx);
                 }
             });
         })
         .detach();
+    }
+
+    /// Puts a search's answer on screen while its ticket is the current
+    /// one: the stored answer first, then the servers'.
+    fn land_search(
+        &mut self,
+        ticket: Ticket,
+        listing: anyhow::Result<mailrs_sync::Listing>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.feed.first_page(ticket, &listing).is_none() {
+            return;
+        }
+        match listing {
+            Ok(listing) => {
+                self.rows = listing.rows;
+                self.held = Loaded::nothing();
+                self.more = false;
+                self.title = listing.title.clone();
+                self.subtitle = listing.subtitle.clone();
+                self.empty_title = listing.empty.title.clone();
+                self.empty_subtitle = listing.empty.description.clone();
+                self.refresh_list(cx);
+                self.keep_reader_or_open(cx);
+            }
+            Err(err) => {
+                self.error = Some(err.to_string());
+                cx.notify();
+            }
+        }
     }
 
     /// Rebuilds the rows named by a change event in place, without
@@ -4394,6 +4431,9 @@ mod tests {
         assert_eq!(
             shown,
             vec![
+                Item::Reply,
+                Item::ReplyAll,
+                Item::Forward,
                 Item::Archive,
                 Item::Trash,
                 Item::MarkRead,
