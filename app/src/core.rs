@@ -768,9 +768,9 @@ impl Core {
     }
 
     /// Plays the demo Gmail account's network being down, so a send
-    /// waits in the outbox. Tests only; `false` when the account is no
-    /// demo Gmail account.
-    #[cfg(test)]
+    /// waits in the outbox. The GPUI bridge tests only; `false` when the
+    /// account is no demo Gmail account.
+    #[cfg(all(test, feature = "gpui"))]
     pub(crate) fn set_demo_offline(&self, account_id: AccountId, offline: bool) -> bool {
         let Some(mail) = self.demo_mail.as_ref() else {
             return false;
