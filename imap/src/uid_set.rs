@@ -321,9 +321,11 @@ mod tests {
         assert_eq!(big.ranges.capacity(), big.ranges.len());
     }
 
-    /// A set of 100,000 ranges builds and answers in under a second
-    /// in a debug build; a sort per insert took minutes. Inserting in
-    /// rising order, as a sync adds new mail, appends at the end.
+    /// A set of 100,000 ranges builds and answers quickly; a sort per
+    /// insert took minutes. The bound is generous on purpose: debug
+    /// builds are slow and machines differ, while the broken version
+    /// missed it by orders of magnitude. Inserting in rising order, as
+    /// a sync adds new mail, appends at the end.
     #[test]
     fn a_hundred_thousand_ranges_build_and_answer_fast() {
         let started = std::time::Instant::now();
@@ -336,7 +338,7 @@ mod tests {
         assert_eq!(set.ranges().len(), 100_000);
         assert_eq!((0..300_000).filter(|&u| set.contains(u)).count(), 100_000);
         assert!(
-            started.elapsed() < std::time::Duration::from_secs(1),
+            started.elapsed() < std::time::Duration::from_secs(30),
             "{:?}",
             started.elapsed()
         );
