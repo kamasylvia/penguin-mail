@@ -21,6 +21,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 ### New
 
 - Notifications can show a message preview with a choice of length, and macOS can show the subject in bold, when enabled in Preferences.
+- The new experimental window answers mail: Reply, Reply All and Forward from a message's menu open a small composer and send through the Outbox.
 
 - Smart mailboxes can hide unread counts, count downloaded messages, or count matching messages on supported servers in the background.
 

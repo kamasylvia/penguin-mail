@@ -767,6 +767,21 @@ impl Core {
         self.engine.account(account_id)
     }
 
+    /// Plays the demo Gmail account's network being down, so a send
+    /// waits in the outbox. Tests only; `false` when the account is no
+    /// demo Gmail account.
+    #[cfg(test)]
+    pub(crate) fn set_demo_offline(&self, account_id: AccountId, offline: bool) -> bool {
+        let Some(mail) = self.demo_mail.as_ref() else {
+            return false;
+        };
+        let Some(gmail) = mail.gmail(account_id) else {
+            return false;
+        };
+        gmail.with(|state| state.offline = offline);
+        true
+    }
+
     /// Whether the account's rules, or some of them, run on this
     /// computer.
     pub fn rules_here(&self, account_id: AccountId) -> bool {

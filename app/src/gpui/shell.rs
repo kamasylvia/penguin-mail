@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use gpui_kit::component::button::*;
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::list::{List, ListDelegate, ListItem, ListState};
 use gpui_kit::component::progress::Progress;
 use gpui_kit::{ScrollDelta, ScrollEvent};
@@ -47,7 +47,7 @@ use std::time::Duration;
 /// listing run does.
 const COALESCE: Duration = Duration::from_millis(150);
 
-use super::bridge::{Bridge, ReaderBody};
+use super::bridge::{Bridge, ReaderBody, SendOutcome};
 use super::find::{count_matches, plain_text, Find, FindPlace};
 
 /// Mail, message list, and reader over one [`Bridge`].
@@ -175,6 +175,23 @@ pub struct MailShell {
     applied_labels: std::collections::HashSet<String>,
     /// The New Label dialog's entry, built once the window is at hand.
     new_label_entry: Option<Entity<InputState>>,
+    error: Option<String>,
+    /// The reply dialog over the reader, or nothing when closed. The
+    /// fields build on first render, which alone holds the window.
+    compose: Option<Compose>,
+}
+
+/// The reply dialog's draft and fields. To, Subject and body are the
+/// whole first version: a Reply All's Cc rides along unseen, and a
+/// forward's carried files send without a preview.
+struct Compose {
+    /// Reply, Reply All or Forward, in GTK's words.
+    title: String,
+    draft: crate::compose::Draft,
+    to: Option<Entity<InputState>>,
+    subject: Option<Entity<InputState>>,
+    body: Option<Entity<TextareaState>>,
+    /// Why the last Send did not go, shown under the body.
     error: Option<String>,
 }
 
@@ -586,6 +603,7 @@ impl MailShell {
             applied_labels: std::collections::HashSet::new(),
             new_label_entry: None,
             error: None,
+            compose: None,
         };
         // The shell is the main window under `--gpui`, so sync keeps the
         // window-open pace rather than the tray's.
@@ -1999,6 +2017,131 @@ impl MailShell {
         .detach();
     }
 
+    /// Opens the reply dialog for the ⋯ menu's `target`. The draft
+    /// arrives on a background task; the fields build on first render.
+    /// `title` is Reply, Reply All or Forward in GTK's words.
+    fn open_compose(
+        &mut self,
+        target: mailrs_domain::Target,
+        kind: crate::compose::ReplyKind,
+        title: String,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(message_id) = target.message_id.clone() else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        let (account_id, thread_id) = (target.account_id, target.thread_id.clone());
+        cx.spawn(async move |this, cx| {
+            let draft = bridge
+                .reply_draft(account_id, &thread_id, &message_id, kind)
+                .await;
+            let _ = this.update(cx, |this, cx| match draft {
+                Ok(draft) => {
+                    this.compose = Some(Compose {
+                        title,
+                        draft,
+                        to: None,
+                        subject: None,
+                        body: None,
+                        error: None,
+                    });
+                    cx.notify();
+                }
+                Err(err) => {
+                    this.error = Some(err.to_string());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Sends the reply dialog: validates from the fields in GTK's words,
+    /// closes at once, and says what happened in a toast. A failure
+    /// reopens the dialog with the draft intact, the way GTK's composer
+    /// reopens. `true` closes the dialog.
+    fn send_compose(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(compose) = self.compose.as_ref() else {
+            return true;
+        };
+        let (Some(to), Some(subject), Some(body)) =
+            (compose.to.clone(), compose.subject.clone(), compose.body.clone())
+        else {
+            return false;
+        };
+        let mut draft = compose.draft.clone();
+        draft.to = to
+            .read(cx)
+            .value()
+            .split([',', ';'])
+            .map(str::trim)
+            .filter(|email| !email.is_empty())
+            .map(|email| mailrs_domain::Address {
+                name: None,
+                email: email.to_string(),
+            })
+            .collect();
+        draft.subject = subject.read(cx).value().trim().to_string();
+        // The quote went into the body text, where the writer may have
+        // changed it; it sends as written rather than folded.
+        draft.markdown = body.read(cx).value().to_string();
+        draft.quoted = None;
+        if let Some(problem) = draft.problem() {
+            if let Some(compose) = self.compose.as_mut() {
+                compose.error = Some(problem);
+            }
+            cx.notify();
+            return false;
+        }
+        let title = self.compose.take().map(|compose| compose.title).unwrap_or_default();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let kept = draft.clone();
+            let outcome = bridge.send_draft(draft).await;
+            // A waiting message usually goes out on the next try; the
+            // dialog only says it waits once it still does.
+            let outcome = match outcome {
+                Ok(SendOutcome::Waiting(row)) => {
+                    match bridge
+                        .wait_for_sent(row, 5, std::time::Duration::from_secs(1))
+                        .await
+                    {
+                        Ok(true) => Ok(SendOutcome::Sent),
+                        Ok(false) => Ok(SendOutcome::Waiting(row)),
+                        Err(err) => Err(err),
+                    }
+                }
+                outcome => outcome,
+            };
+            let _ = this.update(cx, |this, cx| match outcome {
+                Ok(SendOutcome::Sent) => {
+                    this.toast = Some(gettext("Message sent"));
+                    cx.notify();
+                }
+                Ok(SendOutcome::Waiting(_)) => {
+                    this.toast = Some(gettext(
+                        "Waiting in the Outbox. It goes out as soon as it can.",
+                    ));
+                    cx.notify();
+                }
+                Err(err) => {
+                    this.compose = Some(Compose {
+                        title,
+                        draft: kept,
+                        to: None,
+                        subject: None,
+                        body: None,
+                        error: Some(err.to_string()),
+                    });
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+        true
+    }
+
     /// Opens the delete question for `target`: one message, erased for
     /// good once the person says so. Nothing reverses this, so the dialog
     /// carries GTK's question and the toast offers no Undo.
@@ -2087,6 +2230,17 @@ impl MailShell {
                         if item == Item::FlagColor {
                             return Some((item, MessageOp::FlagColor {
                                 target: target.clone(),
+                            }));
+                        }
+                        if matches!(item, Item::Reply | Item::ReplyAll | Item::Forward) {
+                            let kind = match item {
+                                Item::Reply => crate::compose::ReplyKind::Reply,
+                                Item::ReplyAll => crate::compose::ReplyKind::ReplyAll,
+                                _ => crate::compose::ReplyKind::Forward,
+                            };
+                            return Some((item, MessageOp::Compose {
+                                target: target.clone(),
+                                kind,
                             }));
                         }
                         let action = match item {
@@ -2698,8 +2852,8 @@ fn selection_state(
 type MessageEntries = Vec<Vec<(Item, MessageOp)>>;
 
 /// What one ⋯ menu entry does: a mail action on its message, an erase
-/// behind the delete question, or a string for the clipboard with the
-/// toast's words.
+/// behind the delete question, a reply in the compose dialog, or a
+/// string for the clipboard with the toast's words.
 #[derive(Clone)]
 enum MessageOp {
     Act {
@@ -2714,16 +2868,26 @@ enum MessageOp {
     FlagColor {
         target: mailrs_domain::Target,
     },
-    Copy { text: String, toast: String },
+    Compose {
+        target: mailrs_domain::Target,
+        kind: crate::compose::ReplyKind,
+    },
+    Copy {
+        text: String,
+        toast: String,
+    },
 }
 
-/// Whether the shell's ⋯ menu offers `item`: filing, marks, colours,
-/// erasing and copies. Replies wait for the composer, labels and tags for
-/// their pickers, and export for its writer.
+/// Whether the shell's ⋯ menu offers `item`: replies, filing, marks,
+/// colours, erasing and copies. Labels and tags wait for their pickers,
+/// and export for its writer.
 fn supported(item: Item) -> bool {
     matches!(
         item,
-        Item::Archive
+        Item::Reply
+            | Item::ReplyAll
+            | Item::Forward
+            | Item::Archive
             | Item::Trash
             | Item::DeleteForever
             | Item::MarkRead
@@ -3507,6 +3671,27 @@ impl Render for MailShell {
                                                 )
                                             }
                                             MessageOp::FlagColor { .. } => continue,
+                                            MessageOp::Compose { target, kind } => {
+                                                let (weak, target, title) = (
+                                                    weak.clone(),
+                                                    target.clone(),
+                                                    item.label().to_string(),
+                                                );
+                                                PopupMenuItem::new(item.label()).on_click(
+                                                    move |_, _, cx| {
+                                                        let (target, title) =
+                                                            (target.clone(), title.clone());
+                                                        let _ = weak.update(
+                                                            cx,
+                                                            move |this, cx| {
+                                                                this.open_compose(
+                                                                    target, kind, title, cx,
+                                                                );
+                                                            },
+                                                        );
+                                                    },
+                                                )
+                                            }
                                             MessageOp::Act { target, action } => {
                                                 let (weak, target, action) = (
                                                     weak.clone(),
@@ -3865,6 +4050,90 @@ impl Render for MailShell {
                             .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.new_label_in = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if self.compose.is_some() {
+            // To, Subject and body over the reader: the first composer.
+            // The fields build here, where the window is at hand, and
+            // stay built while the dialog is open.
+            if let Some(compose) = self.compose.as_mut() {
+                if compose.to.is_none() {
+                    let initial = compose
+                        .draft
+                        .to
+                        .iter()
+                        .map(|address| address.email.clone())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    compose.to = Some(cx.new(|cx| {
+                        InputState::new(window, cx)
+                            .placeholder(gettext("To"))
+                            .default_value(initial)
+                    }));
+                }
+                if compose.subject.is_none() {
+                    let initial = compose.draft.subject.clone();
+                    compose.subject = Some(cx.new(|cx| {
+                        InputState::new(window, cx)
+                            .placeholder(gettext("Subject"))
+                            .default_value(initial)
+                    }));
+                }
+                if compose.body.is_none() {
+                    let mut initial = compose.draft.markdown.clone();
+                    if let Some(quoted) = compose.draft.quoted.as_deref() {
+                        initial.push_str(quoted);
+                    }
+                    compose.body = Some(cx.new(|cx| {
+                        TextareaState::new(window, cx).default_value(initial)
+                    }));
+                }
+            }
+            let Some(compose) = self.compose.as_ref() else {
+                return panes;
+            };
+            let (Some(to), Some(subject), Some(body)) =
+                (compose.to.clone(), compose.subject.clone(), compose.body.clone())
+            else {
+                return panes;
+            };
+            let weak = cx.entity().downgrade();
+            let close = weak.clone();
+            let send = weak.clone();
+            let mut fields = div()
+                .v_flex()
+                .gap_2()
+                .child(Input::new(&to).id("compose-to"))
+                .child(Input::new(&subject).id("compose-subject"))
+                .child(Textarea::new(&body).h(px(240.)));
+            if let Some(error) = compose.error.as_deref() {
+                fields = fields.child(UiLabel::new(error.to_string()).id("compose-error"));
+            }
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(560.))
+                            .title(UiLabel::new(compose.title.clone()).id("compose-heading"))
+                            .description(fields)
+                            .ok_text(gettext("Send"))
+                            .on_ok(move |_, _, cx| {
+                                send.update(cx, |this, cx| this.send_compose(cx)).unwrap_or(true)
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = close.update(cx, |this, cx| {
+                                    this.compose = None;
                                     cx.notify();
                                 });
                                 true

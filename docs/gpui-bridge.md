@@ -97,6 +97,6 @@ A web view cannot call the shell, so two channels and two scripts carry what a p
 
 The reading text size lives in the same `settings.toml` GTK reads, through `Bridge::text_size` and `Bridge::set_text_size`, so both frontends open at the size the person chose.
 
-The composer's data half is in place: `Bridge::reply_draft` answers or forwards one message with GTK's sender choice, attribution, folded quote and signature, and `Bridge::send_draft` builds the message and queues it through the outbox, answering Sent or Waiting as the GTK composer does. Drafts to sign or encrypt wait for the engine path. The composer window itself is the next screen.
+The first composer is in place: `Bridge::reply_draft` answers or forwards one message with GTK's sender choice, attribution, folded quote and signature, and a forward carries the original's files. `Bridge::send_draft` builds the message through the same builder GTK's composer uses, engines and all, and queues it through the outbox, answering Sent or Waiting as the GTK composer does; `Bridge::wait_for_sent` retries a waiting row before the window says it waits. The window shows To, Subject and body in a dialog from the message's ⋯ menu, validated in GTK's words. Rich body, Cc/Bcc fields, and draft save follow.
 
 No calendar, no preferences. The next screens follow the order in `docs/gpui-parity.md`.

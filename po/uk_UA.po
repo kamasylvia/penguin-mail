@@ -1062,53 +1062,53 @@ msgid "That account is not connected. Check its status in the sidebar."
 msgstr ""
 "Цей обліковий запис не під'єднано. Перевірте його стан на бічній панелі."
 
-#: app/src/app/sending.rs:123 app/src/app/sending.rs:159
+#: app/src/app/sending.rs:123 app/src/app/sending.rs:388
 msgid "Could not build the message: {reason}"
 msgstr "Не вдалося створити повідомлення: {reason}"
 
-#: app/src/app/sending.rs:180 app/src/app/sending.rs:232
-msgid "Not encrypted, so not sent: {reason}"
-msgstr "Не зашифровано, тому не надіслано: {reason}"
-
-#: app/src/app/sending.rs:233
-msgid "Not signed, so not sent: {reason}"
-msgstr "Не підписано, тому не надіслано: {reason}"
-
-#: app/src/app/sending.rs:261 app/src/app/sending.rs:285
-#: app/src/app/sending.rs:290
+#: app/src/app/sending.rs:172 app/src/app/sending.rs:196
+#: app/src/app/sending.rs:201
 msgid "Not sent: {reason}"
 msgstr "Не надіслано: {reason}"
 
-#: app/src/app/sending.rs:272
+#: app/src/app/sending.rs:183
 msgid "Message sent"
 msgstr "Повідомлення надіслано"
 
-#: app/src/app/sending.rs:280
+#: app/src/app/sending.rs:191
 msgid "Waiting in the Outbox. It goes out as soon as it can."
 msgstr "Очікує у «Вихідних». Буде надіслано, щойно це стане можливим."
 
-#: app/src/app/sending.rs:315 app/src/app/sending.rs:326
-#: app/src/app/sending.rs:339
+#: app/src/app/sending.rs:226 app/src/app/sending.rs:237
+#: app/src/app/sending.rs:250
 msgid "Not scheduled: {reason}"
 msgstr "Не заплановано: {reason}"
 
-#: app/src/app/sending.rs:332
+#: app/src/app/sending.rs:243
 msgid "Will send {when}"
 msgstr "Буде надіслано {when}"
 
-#: app/src/app/sending.rs:390
+#: app/src/app/sending.rs:301
 msgid "Sent {message}"
 msgstr "Надіслано {message}"
 
-#: app/src/app/sending.rs:399
+#: app/src/app/sending.rs:310
 msgid "Still in the Outbox: {message}"
 msgstr "Досі у «Вихідних»: {message}"
 
-#: app/src/app/sending.rs:503
+#: app/src/app/sending.rs:409 app/src/app/sending.rs:459
+msgid "Not encrypted, so not sent: {reason}"
+msgstr "Не зашифровано, тому не надіслано: {reason}"
+
+#: app/src/app/sending.rs:460
+msgid "Not signed, so not sent: {reason}"
+msgstr "Не підписано, тому не надіслано: {reason}"
+
+#: app/src/app/sending.rs:510
 msgid "your message"
 msgstr "ваше повідомлення"
 
-#: app/src/app/sending.rs:505
+#: app/src/app/sending.rs:512
 msgid "“{subject}”"
 msgstr "«{subject}»"
 
@@ -1218,39 +1218,39 @@ msgstr ""
 msgid "Penguin Mail could not update its mail store, and kept the old one."
 msgstr "Penguin Mail не вдалося оновити сховище пошти, тому залишено старе."
 
-#: app/src/core.rs:977 app/src/core.rs:1050 app/src/core.rs:1126
-#: app/src/core.rs:1255 app/src/core.rs:1269 app/src/core.rs:1334
-#: app/src/core.rs:1430 app/src/core.rs:1682
+#: app/src/core.rs:992 app/src/core.rs:1065 app/src/core.rs:1141
+#: app/src/core.rs:1270 app/src/core.rs:1284 app/src/core.rs:1349
+#: app/src/core.rs:1445 app/src/core.rs:1697
 msgid "Demo mode cannot add real accounts."
 msgstr "Демонстраційний режим не може додавати справжні облікові записи."
 
-#: app/src/core.rs:995 app/src/core.rs:1706 app/src/core.rs:1747
-#: app/src/core.rs:2004
+#: app/src/core.rs:1010 app/src/core.rs:1721 app/src/core.rs:1762
+#: app/src/core.rs:2019
 msgid "Canceled."
 msgstr "Скасовано."
 
-#: app/src/core.rs:1602 app/src/core.rs:1627
+#: app/src/core.rs:1617 app/src/core.rs:1642
 msgid "This account keeps no password a calendar or contacts server takes."
 msgstr ""
 "Цей обліковий запис не зберігає пароля, який приймає сервер календаря чи "
 "контактів."
 
-#: app/src/core.rs:1751
+#: app/src/core.rs:1766
 msgid ""
 "Remove this account's shared mailboxes before removing its sign-in account."
 msgstr ""
 "Вилучіть спільні поштові скриньки цього облікового запису, перш ніж вилучати "
 "обліковий запис для входу."
 
-#: app/src/core.rs:1930 app/src/core.rs:2030
+#: app/src/core.rs:1945 app/src/core.rs:2045
 msgid "The demo cannot switch accounts."
 msgstr "Демонстраційний режим не може перемикати облікові записи."
 
-#: app/src/core.rs:1984
+#: app/src/core.rs:1999
 msgid "The demo cannot connect a calendar."
 msgstr "Демонстрація не може підключити календар."
 
-#: app/src/core.rs:2050
+#: app/src/core.rs:2065
 msgid "Gave up waiting for the browser after five minutes."
 msgstr "Очікування браузера припинено через п'ять хвилин."
 
@@ -1570,29 +1570,25 @@ msgstr ""
 msgid "Open Online Accounts"
 msgstr "Відкрити «Облікові записи в мережі»"
 
-#: app/src/gpui/bridge.rs:451
+#: app/src/gpui/bridge.rs:459
 msgid "Replied Yes"
 msgstr "Відповідь: так"
 
-#: app/src/gpui/bridge.rs:452
+#: app/src/gpui/bridge.rs:460
 msgid "Replied No"
 msgstr "Відповідь: ні"
 
-#: app/src/gpui/bridge.rs:453
+#: app/src/gpui/bridge.rs:461
 msgid "Replied Maybe"
 msgstr "Відповідь: можливо"
 
-#: app/src/gpui/bridge.rs:456
+#: app/src/gpui/bridge.rs:464
 msgid "{answer}. The organizer has been told."
 msgstr "{answer}. Організатора повідомлено."
 
-#: app/src/gpui/bridge.rs:457
+#: app/src/gpui/bridge.rs:465
 msgid "{answer}. Your reply is on its way to the organizer."
 msgstr "{answer}. Ваша відповідь надсилається організаторові."
-
-#: app/src/gpui/bridge.rs:793
-msgid "Signing and encrypting come later in the GPUI composer"
-msgstr ""
 
 #: app/src/gpui/find.rs:68
 msgid "No matches"
@@ -1609,55 +1605,55 @@ msgstr[2] "{position} з {total} збігів"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:358 app/src/gpui/shell.rs:360
+#: app/src/gpui/shell.rs:375 app/src/gpui/shell.rs:377
 msgid "VIPs"
 msgstr "VIP-контакти"
 
-#: app/src/gpui/shell.rs:403
+#: app/src/gpui/shell.rs:420
 msgid "Outbox"
 msgstr "Вихідні"
 
-#: app/src/gpui/shell.rs:408
+#: app/src/gpui/shell.rs:425
 msgid "Send Later"
 msgstr "Надіслати пізніше"
 
-#: app/src/gpui/shell.rs:413
+#: app/src/gpui/shell.rs:430
 msgid "Remind Me"
 msgstr "Нагадати"
 
-#: app/src/gpui/shell.rs:418
+#: app/src/gpui/shell.rs:435
 msgid "Follow Up"
 msgstr "Без відповіді"
 
-#: app/src/gpui/shell.rs:631
+#: app/src/gpui/shell.rs:649
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Пошук пошти, напр. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:694
+#: app/src/gpui/shell.rs:712
 msgid "Checking for mail"
 msgstr "Перевірка пошти"
 
-#: app/src/gpui/shell.rs:1422
+#: app/src/gpui/shell.rs:1440
 msgid "Nothing to undo"
 msgstr "Нічого скасовувати"
 
-#: app/src/gpui/shell.rs:1431
+#: app/src/gpui/shell.rs:1449
 msgid "{action} undone"
 msgstr "Скасовано: {action}"
 
-#: app/src/gpui/shell.rs:1599
+#: app/src/gpui/shell.rs:1617
 msgid "Find in the conversation"
 msgstr "Пошук у розмові"
 
-#: app/src/gpui/shell.rs:1833 app/src/gpui/shell.rs:3883
+#: app/src/gpui/shell.rs:1851 app/src/gpui/shell.rs:4152
 msgid "this list"
 msgstr "цей список"
 
-#: app/src/gpui/shell.rs:1865 app/src/gpui/shell.rs:1886
+#: app/src/gpui/shell.rs:1883 app/src/gpui/shell.rs:1904
 msgid "Unsubscribed from {sender}"
 msgstr "Ви відписалися від {sender}"
 
-#: app/src/gpui/shell.rs:1893
+#: app/src/gpui/shell.rs:1911
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1665,71 +1661,71 @@ msgstr ""
 "Запит на відписку від {sender} очікує у «Вихідних». Його буде надіслано, "
 "щойно це стане можливим."
 
-#: app/src/gpui/shell.rs:1901 app/src/gpui/shell.rs:1918
+#: app/src/gpui/shell.rs:1919 app/src/gpui/shell.rs:1936
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Не вдалося відписатися від {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:1915
+#: app/src/gpui/shell.rs:1933
 msgid "The page needs you to finish it"
 msgstr "Сторінка потребує, щоб ви завершили дію"
 
-#: app/src/gpui/shell.rs:1949
+#: app/src/gpui/shell.rs:1967
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "У цьому запрошенні не вказано події, тож нема на що відповідати"
 
-#: app/src/gpui/shell.rs:1991
+#: app/src/gpui/shell.rs:2009
 msgid "Could not send your reply: {reason}"
 msgstr "Не вдалося надіслати вашу відповідь: {reason}"
 
-#: app/src/gpui/shell.rs:2035
+#: app/src/gpui/shell.rs:2178
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2103
+#: app/src/gpui/shell.rs:2257
 msgid "Copied {address}"
 msgstr "Скопійовано {address}"
 
-#: app/src/gpui/shell.rs:2112
+#: app/src/gpui/shell.rs:2266
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Скопійовано {address}"
 
-#: app/src/gpui/shell.rs:2385
+#: app/src/gpui/shell.rs:2539
 msgid "Delete This Conversation Forever?"
 msgstr "Вилучити цю розмову назавжди?"
 
-#: app/src/gpui/shell.rs:2387
+#: app/src/gpui/shell.rs:2541
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Вилучити {count} розмову назавжди?"
 msgstr[1] "Вилучити {count} розмови назавжди?"
 msgstr[2] "Вилучити {count} розмов назавжди?"
 
-#: app/src/gpui/shell.rs:2392
+#: app/src/gpui/shell.rs:2546
 msgid "Delete This Message Forever?"
 msgstr "Вилучити це повідомлення назавжди?"
 
-#: app/src/gpui/shell.rs:2394
+#: app/src/gpui/shell.rs:2548
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Вилучити {count} повідомлення назавжди?"
 msgstr[1] "Вилучити {count} повідомлення назавжди?"
 msgstr[2] "Вилучити {count} повідомлень назавжди?"
 
-#: app/src/gpui/shell.rs:2417
+#: app/src/gpui/shell.rs:2571
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} вилучає його з усіх пристроїв і не може відновити."
 
-#: app/src/gpui/shell.rs:2421
+#: app/src/gpui/shell.rs:2575
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} вилучає їх з усіх пристроїв і не може відновити."
 
-#: app/src/gpui/shell.rs:2424
+#: app/src/gpui/shell.rs:2578
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "Сервер вилучає його з усіх пристроїв і не може відновити."
 
-#: app/src/gpui/shell.rs:2426
+#: app/src/gpui/shell.rs:2580
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1737,7 +1733,7 @@ msgstr ""
 "Сервер кожного облікового запису вилучає їх з усіх пристроїв і не може "
 "відновити."
 
-#: app/src/gpui/shell.rs:2434
+#: app/src/gpui/shell.rs:2588
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1754,239 +1750,247 @@ msgstr[2] ""
 "Пошта в {accounts} залишається в «Смітнику», бо їхні сервери не можуть "
 "вилучати пошту назавжди."
 
-#: app/src/gpui/shell.rs:2445
+#: app/src/gpui/shell.rs:2599
 msgid "Delete Forever"
 msgstr "Вилучити назавжди"
 
-#: app/src/gpui/shell.rs:2485
+#: app/src/gpui/shell.rs:2639
 msgid "from"
 msgstr "від"
 
-#: app/src/gpui/shell.rs:2486
+#: app/src/gpui/shell.rs:2640
 msgid "to"
 msgstr "кому"
 
-#: app/src/gpui/shell.rs:2500
+#: app/src/gpui/shell.rs:2654
 msgid "delivered-to"
 msgstr "адреса доставки"
 
-#: app/src/gpui/shell.rs:2501
+#: app/src/gpui/shell.rs:2655
 msgid "cc"
 msgstr "копія"
 
-#: app/src/gpui/shell.rs:2502
+#: app/src/gpui/shell.rs:2656
 msgid "date"
 msgstr "дата"
 
-#: app/src/gpui/shell.rs:2503
+#: app/src/gpui/shell.rs:2657
 msgid "subject"
 msgstr "тема"
 
-#: app/src/gpui/shell.rs:2505
+#: app/src/gpui/shell.rs:2659
 msgid "mailed-by"
 msgstr "надіслано через"
 
-#: app/src/gpui/shell.rs:2508
+#: app/src/gpui/shell.rs:2662
 msgid "signed-by"
 msgstr "підписано"
 
-#: app/src/gpui/shell.rs:2512
+#: app/src/gpui/shell.rs:2666
 msgid "security"
 msgstr "безпека"
 
-#: app/src/gpui/shell.rs:2514
+#: app/src/gpui/shell.rs:2668
 msgid "Standard encryption (TLS)"
 msgstr "Стандартне шифрування (TLS)"
 
-#: app/src/gpui/shell.rs:2515
+#: app/src/gpui/shell.rs:2669
 msgid "Not encrypted in transit"
 msgstr "Не зашифровано під час передавання"
 
-#: app/src/gpui/shell.rs:2539
+#: app/src/gpui/shell.rs:2693
 msgid "The displayed address points to a different site."
 msgstr "Показана адреса веде на інший сайт."
 
-#: app/src/gpui/shell.rs:2542
+#: app/src/gpui/shell.rs:2696
 msgid "This address contains a username that can disguise the destination."
 msgstr ""
 "Ця адреса містить ім'я користувача, яке може приховати справжнє призначення."
 
-#: app/src/gpui/shell.rs:2545
+#: app/src/gpui/shell.rs:2699
 msgid "This link contains hidden or direction-changing characters."
 msgstr ""
 "Це посилання містить приховані символи або символи зміни напрямку тексту."
 
-#: app/src/gpui/shell.rs:2635
+#: app/src/gpui/shell.rs:2789
 msgid "Show trimmed content"
 msgstr "Показати обрізаний вміст"
 
-#: app/src/gpui/shell.rs:2665
+#: app/src/gpui/shell.rs:2819
 msgid "Checked"
 msgstr "Перевірено"
 
-#: app/src/gpui/shell.rs:2666
+#: app/src/gpui/shell.rs:2820
 msgid "Warning"
 msgstr "Попередження"
 
-#: app/src/gpui/shell.rs:2667
+#: app/src/gpui/shell.rs:2821
 msgid "Not checked"
 msgstr "Не перевірено"
 
-#: app/src/gpui/shell.rs:2890
+#: app/src/gpui/shell.rs:3054
 msgid "Mailboxes"
 msgstr "Пошта"
 
-#: app/src/gpui/shell.rs:2968
+#: app/src/gpui/shell.rs:3132
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Повідомлення"
 
-#: app/src/gpui/shell.rs:3012
+#: app/src/gpui/shell.rs:3176
 msgid "Unread Only"
 msgstr "Лише непрочитані"
 
-#: app/src/gpui/shell.rs:3019
+#: app/src/gpui/shell.rs:3183
 msgid "Flagged Only"
 msgstr "Лише з прапорцем"
 
-#: app/src/gpui/shell.rs:3026
+#: app/src/gpui/shell.rs:3190
 msgid "With Attachments"
 msgstr "З вкладеннями"
 
-#: app/src/gpui/shell.rs:3079
+#: app/src/gpui/shell.rs:3243
 msgid "Show more"
 msgstr "Показати більше"
 
-#: app/src/gpui/shell.rs:3109
+#: app/src/gpui/shell.rs:3273
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Читання"
 
-#: app/src/gpui/shell.rs:3114
+#: app/src/gpui/shell.rs:3278
 msgid "Archive"
 msgstr "Архівувати"
 
-#: app/src/gpui/shell.rs:3121
+#: app/src/gpui/shell.rs:3285
 msgid "Move to Trash"
 msgstr "Перемістити до «Смітника»"
 
-#: app/src/gpui/shell.rs:3131
+#: app/src/gpui/shell.rs:3295
 msgid "Not Junk"
 msgstr "Не спам"
 
-#: app/src/gpui/shell.rs:3132
+#: app/src/gpui/shell.rs:3296
 msgid "Junk"
 msgstr "Спам"
 
-#: app/src/gpui/shell.rs:3150
+#: app/src/gpui/shell.rs:3314
 msgid "Mark as Read"
 msgstr "Позначити як прочитане"
 
-#: app/src/gpui/shell.rs:3152
+#: app/src/gpui/shell.rs:3316
 msgid "Mark as Unread"
 msgstr "Позначити як непрочитане"
 
-#: app/src/gpui/shell.rs:3168
+#: app/src/gpui/shell.rs:3332
 msgid "Unflag"
 msgstr "Зняти прапорець"
 
-#: app/src/gpui/shell.rs:3170
+#: app/src/gpui/shell.rs:3334
 msgid "Flag"
 msgstr "Позначити прапорцем"
 
-#: app/src/gpui/shell.rs:3251
+#: app/src/gpui/shell.rs:3415
 msgid "Undo"
 msgstr "Скасувати"
 
-#: app/src/gpui/shell.rs:3257
+#: app/src/gpui/shell.rs:3421
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3263
+#: app/src/gpui/shell.rs:3427
 msgid "Print…"
 msgstr "Друкувати…"
 
-#: app/src/gpui/shell.rs:3272
+#: app/src/gpui/shell.rs:3436
 msgid "Text Size"
 msgstr "Розмір тексту"
 
-#: app/src/gpui/shell.rs:3313
+#: app/src/gpui/shell.rs:3477
 msgid "Previous Match"
 msgstr "Попередній збіг"
 
-#: app/src/gpui/shell.rs:3318
+#: app/src/gpui/shell.rs:3482
 msgid "Next Match"
 msgstr "Наступний збіг"
 
-#: app/src/gpui/shell.rs:3323
+#: app/src/gpui/shell.rs:3487
 msgid "Close"
 msgstr "Закрити"
 
-#: app/src/gpui/shell.rs:3353
+#: app/src/gpui/shell.rs:3517
 msgid "This message is from a mailing list"
 msgstr "Це повідомлення зі списку розсилки"
 
-#: app/src/gpui/shell.rs:3358 app/src/gpui/shell.rs:3924
+#: app/src/gpui/shell.rs:3522 app/src/gpui/shell.rs:4193
 msgid "Unsubscribe"
 msgstr "Відписатися"
 
-#: app/src/gpui/shell.rs:3360
+#: app/src/gpui/shell.rs:3524
 msgid "Unsubscribe…"
 msgstr "Відписатися…"
 
-#: app/src/gpui/shell.rs:3378
+#: app/src/gpui/shell.rs:3542
 msgid "No Preview"
 msgstr "Без попереднього перегляду"
 
-#: app/src/gpui/shell.rs:3379
+#: app/src/gpui/shell.rs:3543
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Розмову не вибрано"
 
-#: app/src/gpui/shell.rs:3383
+#: app/src/gpui/shell.rs:3547
 msgid "From"
 msgstr "Від"
 
-#: app/src/gpui/shell.rs:3384
+#: app/src/gpui/shell.rs:3548 app/src/gpui/shell.rs:4083
 msgid "Subject"
 msgstr "Тема"
 
-#: app/src/gpui/shell.rs:3432
+#: app/src/gpui/shell.rs:3596
 msgid "More Actions"
 msgstr "Інші дії"
 
-#: app/src/gpui/shell.rs:3477
+#: app/src/gpui/shell.rs:3641
 msgid "Clear Flag"
 msgstr "Зняти прапорець"
 
-#: app/src/gpui/shell.rs:3571
+#: app/src/gpui/shell.rs:3756
 msgid "Details"
 msgstr "Подробиці"
 
-#: app/src/gpui/shell.rs:3837
+#: app/src/gpui/shell.rs:4022
 msgid "Name, or Parent/Name to nest it"
 msgstr "Назва, або Батьківська/Назва для вкладення"
 
-#: app/src/gpui/shell.rs:3860
+#: app/src/gpui/shell.rs:4045
 msgid "Create"
 msgstr "Створити"
 
-#: app/src/gpui/shell.rs:3886
+#: app/src/gpui/shell.rs:4075
+msgid "To"
+msgstr "Кому"
+
+#: app/src/gpui/shell.rs:4130
+msgid "Send"
+msgstr "Надіслати"
+
+#: app/src/gpui/shell.rs:4155
 msgid "ask the sender to take you off the list"
 msgstr "попросити відправника вилучити вас зі списку розсилки"
 
-#: app/src/gpui/shell.rs:3895
+#: app/src/gpui/shell.rs:4164
 msgid "send this request from {address}"
 msgstr "надіслати цей запит з адреси {address}"
 
-#: app/src/gpui/shell.rs:3917
+#: app/src/gpui/shell.rs:4186
 msgid "Unsubscribe from {sender}?"
 msgstr "Відписатися від {sender}?"
 
-#: app/src/gpui/shell.rs:3963
+#: app/src/gpui/shell.rs:4232
 msgid "Open"
 msgstr "Відкрити"
 
@@ -5912,11 +5916,6 @@ msgstr "Надіслати гостям скасування"
 msgid "Send an update to the guests"
 msgstr "Надіслати гостям оновлення"
 
-#: app/src/ui/calendar/scope.rs:152 app/src/ui/composer/mod.rs:388
-#: app/src/ui/composer/mod.rs:1931 app/src/ui/window/shortcuts.rs:496
-msgid "Send"
-msgstr "Надіслати"
-
 #: app/src/ui/calendar/scope.rs:254
 msgid "Move “{title}”?"
 msgstr "Перемістити «{title}»?"
@@ -6419,10 +6418,6 @@ msgstr "Нова замаскована адреса"
 #: app/src/ui/composer/mod.rs:531
 msgid "Masked"
 msgstr "Замаскована"
-
-#: app/src/ui/composer/mod.rs:565 app/src/ui/rules.rs:445
-msgid "To"
-msgstr "Кому"
 
 #: app/src/ui/composer/mod.rs:569
 msgid "Cc"

@@ -1075,53 +1075,53 @@ msgid "That account is not connected. Check its status in the sidebar."
 msgstr ""
 "Ce compte n’est pas connecté. Vérifiez son état dans la barre latérale."
 
-#: app/src/app/sending.rs:123 app/src/app/sending.rs:159
+#: app/src/app/sending.rs:123 app/src/app/sending.rs:388
 msgid "Could not build the message: {reason}"
 msgstr "Impossible de créer le message : {reason}"
 
-#: app/src/app/sending.rs:180 app/src/app/sending.rs:232
-msgid "Not encrypted, so not sent: {reason}"
-msgstr "Non chiffré, donc non envoyé : {reason}"
-
-#: app/src/app/sending.rs:233
-msgid "Not signed, so not sent: {reason}"
-msgstr "Non signé, donc non envoyé : {reason}"
-
-#: app/src/app/sending.rs:261 app/src/app/sending.rs:285
-#: app/src/app/sending.rs:290
+#: app/src/app/sending.rs:172 app/src/app/sending.rs:196
+#: app/src/app/sending.rs:201
 msgid "Not sent: {reason}"
 msgstr "Non envoyé : {reason}"
 
-#: app/src/app/sending.rs:272
+#: app/src/app/sending.rs:183
 msgid "Message sent"
 msgstr "Message envoyé"
 
-#: app/src/app/sending.rs:280
+#: app/src/app/sending.rs:191
 msgid "Waiting in the Outbox. It goes out as soon as it can."
 msgstr "En attente dans la Boîte d’envoi. Il partira dès que possible."
 
-#: app/src/app/sending.rs:315 app/src/app/sending.rs:326
-#: app/src/app/sending.rs:339
+#: app/src/app/sending.rs:226 app/src/app/sending.rs:237
+#: app/src/app/sending.rs:250
 msgid "Not scheduled: {reason}"
 msgstr "Non programmé : {reason}"
 
-#: app/src/app/sending.rs:332
+#: app/src/app/sending.rs:243
 msgid "Will send {when}"
 msgstr "Envoi prévu {when}"
 
-#: app/src/app/sending.rs:390
+#: app/src/app/sending.rs:301
 msgid "Sent {message}"
 msgstr "{message} envoyé"
 
-#: app/src/app/sending.rs:399
+#: app/src/app/sending.rs:310
 msgid "Still in the Outbox: {message}"
 msgstr "Toujours dans la Boîte d’envoi : {message}"
 
-#: app/src/app/sending.rs:503
+#: app/src/app/sending.rs:409 app/src/app/sending.rs:459
+msgid "Not encrypted, so not sent: {reason}"
+msgstr "Non chiffré, donc non envoyé : {reason}"
+
+#: app/src/app/sending.rs:460
+msgid "Not signed, so not sent: {reason}"
+msgstr "Non signé, donc non envoyé : {reason}"
+
+#: app/src/app/sending.rs:510
 msgid "your message"
 msgstr "votre message"
 
-#: app/src/app/sending.rs:505
+#: app/src/app/sending.rs:512
 msgid "“{subject}”"
 msgstr "« {subject} »"
 
@@ -1231,39 +1231,39 @@ msgstr ""
 "Penguin Mail n’a pas pu mettre à jour son stockage de courrier et a conservé "
 "l’ancien."
 
-#: app/src/core.rs:977 app/src/core.rs:1050 app/src/core.rs:1126
-#: app/src/core.rs:1255 app/src/core.rs:1269 app/src/core.rs:1334
-#: app/src/core.rs:1430 app/src/core.rs:1682
+#: app/src/core.rs:992 app/src/core.rs:1065 app/src/core.rs:1141
+#: app/src/core.rs:1270 app/src/core.rs:1284 app/src/core.rs:1349
+#: app/src/core.rs:1445 app/src/core.rs:1697
 msgid "Demo mode cannot add real accounts."
 msgstr "Le mode démo ne peut pas ajouter de vrais comptes."
 
-#: app/src/core.rs:995 app/src/core.rs:1706 app/src/core.rs:1747
-#: app/src/core.rs:2004
+#: app/src/core.rs:1010 app/src/core.rs:1721 app/src/core.rs:1762
+#: app/src/core.rs:2019
 msgid "Canceled."
 msgstr "Annulé."
 
-#: app/src/core.rs:1602 app/src/core.rs:1627
+#: app/src/core.rs:1617 app/src/core.rs:1642
 msgid "This account keeps no password a calendar or contacts server takes."
 msgstr ""
 "Ce compte ne conserve aucun mot de passe qu’un serveur de calendrier ou de "
 "contacts accepte."
 
-#: app/src/core.rs:1751
+#: app/src/core.rs:1766
 msgid ""
 "Remove this account's shared mailboxes before removing its sign-in account."
 msgstr ""
 "Supprimez les boîtes partagées de ce compte avant de supprimer son compte de "
 "connexion."
 
-#: app/src/core.rs:1930 app/src/core.rs:2030
+#: app/src/core.rs:1945 app/src/core.rs:2045
 msgid "The demo cannot switch accounts."
 msgstr "Le mode démo ne peut pas faire basculer de comptes."
 
-#: app/src/core.rs:1984
+#: app/src/core.rs:1999
 msgid "The demo cannot connect a calendar."
 msgstr "La démonstration ne peut pas connecter d’agenda."
 
-#: app/src/core.rs:2050
+#: app/src/core.rs:2065
 msgid "Gave up waiting for the browser after five minutes."
 msgstr "Abandon après cinq minutes d’attente du navigateur."
 
@@ -1584,29 +1584,25 @@ msgstr "Impossible d’atteindre les Comptes en ligne sur cet ordinateur."
 msgid "Open Online Accounts"
 msgstr "Ouvrir les Comptes en ligne"
 
-#: app/src/gpui/bridge.rs:451
+#: app/src/gpui/bridge.rs:459
 msgid "Replied Yes"
 msgstr "Réponse : oui"
 
-#: app/src/gpui/bridge.rs:452
+#: app/src/gpui/bridge.rs:460
 msgid "Replied No"
 msgstr "Réponse : non"
 
-#: app/src/gpui/bridge.rs:453
+#: app/src/gpui/bridge.rs:461
 msgid "Replied Maybe"
 msgstr "Réponse : peut-être"
 
-#: app/src/gpui/bridge.rs:456
+#: app/src/gpui/bridge.rs:464
 msgid "{answer}. The organizer has been told."
 msgstr "{answer}. L’organisateur a été prévenu."
 
-#: app/src/gpui/bridge.rs:457
+#: app/src/gpui/bridge.rs:465
 msgid "{answer}. Your reply is on its way to the organizer."
 msgstr "{answer}. Votre réponse est en route vers l’organisateur."
-
-#: app/src/gpui/bridge.rs:793
-msgid "Signing and encrypting come later in the GPUI composer"
-msgstr ""
 
 #: app/src/gpui/find.rs:68
 msgid "No matches"
@@ -1622,55 +1618,55 @@ msgstr[1] "Correspondance {position} sur {total}"
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:358 app/src/gpui/shell.rs:360
+#: app/src/gpui/shell.rs:375 app/src/gpui/shell.rs:377
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:403
+#: app/src/gpui/shell.rs:420
 msgid "Outbox"
 msgstr "Boîte d’envoi"
 
-#: app/src/gpui/shell.rs:408
+#: app/src/gpui/shell.rs:425
 msgid "Send Later"
 msgstr "Envoyer plus tard"
 
-#: app/src/gpui/shell.rs:413
+#: app/src/gpui/shell.rs:430
 msgid "Remind Me"
 msgstr "Me le rappeler"
 
-#: app/src/gpui/shell.rs:418
+#: app/src/gpui/shell.rs:435
 msgid "Follow Up"
 msgstr "Relances"
 
-#: app/src/gpui/shell.rs:631
+#: app/src/gpui/shell.rs:649
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Rechercher dans le courrier, p. ex. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:694
+#: app/src/gpui/shell.rs:712
 msgid "Checking for mail"
 msgstr "Relève du courrier"
 
-#: app/src/gpui/shell.rs:1422
+#: app/src/gpui/shell.rs:1440
 msgid "Nothing to undo"
 msgstr "Rien à annuler"
 
-#: app/src/gpui/shell.rs:1431
+#: app/src/gpui/shell.rs:1449
 msgid "{action} undone"
 msgstr "{action} annulé"
 
-#: app/src/gpui/shell.rs:1599
+#: app/src/gpui/shell.rs:1617
 msgid "Find in the conversation"
 msgstr "Rechercher dans la conversation"
 
-#: app/src/gpui/shell.rs:1833 app/src/gpui/shell.rs:3883
+#: app/src/gpui/shell.rs:1851 app/src/gpui/shell.rs:4152
 msgid "this list"
 msgstr "cette liste"
 
-#: app/src/gpui/shell.rs:1865 app/src/gpui/shell.rs:1886
+#: app/src/gpui/shell.rs:1883 app/src/gpui/shell.rs:1904
 msgid "Unsubscribed from {sender}"
 msgstr "Désabonné de {sender}"
 
-#: app/src/gpui/shell.rs:1893
+#: app/src/gpui/shell.rs:1911
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1678,73 +1674,73 @@ msgstr ""
 "La demande de désabonnement de {sender} attend dans la Boîte d’envoi. Elle "
 "partira dès que possible."
 
-#: app/src/gpui/shell.rs:1901 app/src/gpui/shell.rs:1918
+#: app/src/gpui/shell.rs:1919 app/src/gpui/shell.rs:1936
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Impossible de se désabonner de {sender} : {reason}"
 
-#: app/src/gpui/shell.rs:1915
+#: app/src/gpui/shell.rs:1933
 msgid "The page needs you to finish it"
 msgstr "La page attend que vous la terminiez"
 
-#: app/src/gpui/shell.rs:1949
+#: app/src/gpui/shell.rs:1967
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr ""
 "Cette invitation ne nomme aucun événement, il n’y a donc rien à quoi répondre"
 
-#: app/src/gpui/shell.rs:1991
+#: app/src/gpui/shell.rs:2009
 msgid "Could not send your reply: {reason}"
 msgstr "Impossible d’envoyer votre réponse : {reason}"
 
-#: app/src/gpui/shell.rs:2035
+#: app/src/gpui/shell.rs:2178
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2103
+#: app/src/gpui/shell.rs:2257
 msgid "Copied {address}"
 msgstr "{address} copiée"
 
-#: app/src/gpui/shell.rs:2112
+#: app/src/gpui/shell.rs:2266
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address} copiée"
 
-#: app/src/gpui/shell.rs:2385
+#: app/src/gpui/shell.rs:2539
 msgid "Delete This Conversation Forever?"
 msgstr "Supprimer définitivement cette conversation ?"
 
-#: app/src/gpui/shell.rs:2387
+#: app/src/gpui/shell.rs:2541
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Supprimer définitivement {count} conversation ?"
 msgstr[1] "Supprimer définitivement {count} conversations ?"
 
-#: app/src/gpui/shell.rs:2392
+#: app/src/gpui/shell.rs:2546
 msgid "Delete This Message Forever?"
 msgstr "Supprimer définitivement ce message ?"
 
-#: app/src/gpui/shell.rs:2394
+#: app/src/gpui/shell.rs:2548
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Supprimer définitivement {count} message ?"
 msgstr[1] "Supprimer définitivement {count} messages ?"
 
-#: app/src/gpui/shell.rs:2417
+#: app/src/gpui/shell.rs:2571
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 "{provider} le supprime de tous les appareils et ne pourra pas le récupérer."
 
-#: app/src/gpui/shell.rs:2421
+#: app/src/gpui/shell.rs:2575
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr ""
 "{provider} les supprime de tous les appareils et ne pourra pas les récupérer."
 
-#: app/src/gpui/shell.rs:2424
+#: app/src/gpui/shell.rs:2578
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr ""
 "Le serveur le supprime de tous les appareils et ne pourra pas le récupérer."
 
-#: app/src/gpui/shell.rs:2426
+#: app/src/gpui/shell.rs:2580
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -1752,7 +1748,7 @@ msgstr ""
 "Le serveur de chaque compte les supprime de tous les appareils et ne pourra "
 "pas les récupérer."
 
-#: app/src/gpui/shell.rs:2434
+#: app/src/gpui/shell.rs:2588
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1766,239 +1762,247 @@ msgstr[1] ""
 "Le courrier de {accounts} reste dans la corbeille, car leurs serveurs ne "
 "peuvent pas supprimer définitivement le courrier."
 
-#: app/src/gpui/shell.rs:2445
+#: app/src/gpui/shell.rs:2599
 msgid "Delete Forever"
 msgstr "Supprimer définitivement"
 
-#: app/src/gpui/shell.rs:2485
+#: app/src/gpui/shell.rs:2639
 msgid "from"
 msgstr "de"
 
-#: app/src/gpui/shell.rs:2486
+#: app/src/gpui/shell.rs:2640
 msgid "to"
 msgstr "à"
 
-#: app/src/gpui/shell.rs:2500
+#: app/src/gpui/shell.rs:2654
 msgid "delivered-to"
 msgstr "adresse de livraison"
 
-#: app/src/gpui/shell.rs:2501
+#: app/src/gpui/shell.rs:2655
 msgid "cc"
 msgstr "cc"
 
-#: app/src/gpui/shell.rs:2502
+#: app/src/gpui/shell.rs:2656
 msgid "date"
 msgstr "date"
 
-#: app/src/gpui/shell.rs:2503
+#: app/src/gpui/shell.rs:2657
 msgid "subject"
 msgstr "objet"
 
-#: app/src/gpui/shell.rs:2505
+#: app/src/gpui/shell.rs:2659
 msgid "mailed-by"
 msgstr "envoyé par"
 
-#: app/src/gpui/shell.rs:2508
+#: app/src/gpui/shell.rs:2662
 msgid "signed-by"
 msgstr "signé par"
 
-#: app/src/gpui/shell.rs:2512
+#: app/src/gpui/shell.rs:2666
 msgid "security"
 msgstr "sécurité"
 
-#: app/src/gpui/shell.rs:2514
+#: app/src/gpui/shell.rs:2668
 msgid "Standard encryption (TLS)"
 msgstr "Chiffrement standard (TLS)"
 
-#: app/src/gpui/shell.rs:2515
+#: app/src/gpui/shell.rs:2669
 msgid "Not encrypted in transit"
 msgstr "Non chiffré pendant le transfert"
 
-#: app/src/gpui/shell.rs:2539
+#: app/src/gpui/shell.rs:2693
 msgid "The displayed address points to a different site."
 msgstr "L’adresse affichée pointe vers un autre site."
 
-#: app/src/gpui/shell.rs:2542
+#: app/src/gpui/shell.rs:2696
 msgid "This address contains a username that can disguise the destination."
 msgstr ""
 "Cette adresse contient un nom d’utilisateur qui peut masquer la destination."
 
-#: app/src/gpui/shell.rs:2545
+#: app/src/gpui/shell.rs:2699
 msgid "This link contains hidden or direction-changing characters."
 msgstr ""
 "Ce lien contient des caractères invisibles ou qui changent le sens du texte."
 
-#: app/src/gpui/shell.rs:2635
+#: app/src/gpui/shell.rs:2789
 msgid "Show trimmed content"
 msgstr "Afficher le contenu masqué"
 
-#: app/src/gpui/shell.rs:2665
+#: app/src/gpui/shell.rs:2819
 msgid "Checked"
 msgstr "Vérifié"
 
-#: app/src/gpui/shell.rs:2666
+#: app/src/gpui/shell.rs:2820
 msgid "Warning"
 msgstr "Avertissement"
 
-#: app/src/gpui/shell.rs:2667
+#: app/src/gpui/shell.rs:2821
 msgid "Not checked"
 msgstr "Non vérifié"
 
-#: app/src/gpui/shell.rs:2890
+#: app/src/gpui/shell.rs:3054
 msgid "Mailboxes"
 msgstr "Boîtes aux lettres"
 
-#: app/src/gpui/shell.rs:2968
+#: app/src/gpui/shell.rs:3132
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Message"
 
-#: app/src/gpui/shell.rs:3012
+#: app/src/gpui/shell.rs:3176
 msgid "Unread Only"
 msgstr "Non lus uniquement"
 
-#: app/src/gpui/shell.rs:3019
+#: app/src/gpui/shell.rs:3183
 msgid "Flagged Only"
 msgstr "Avec drapeau uniquement"
 
-#: app/src/gpui/shell.rs:3026
+#: app/src/gpui/shell.rs:3190
 msgid "With Attachments"
 msgstr "Avec pièces jointes"
 
-#: app/src/gpui/shell.rs:3079
+#: app/src/gpui/shell.rs:3243
 msgid "Show more"
 msgstr "Afficher plus"
 
-#: app/src/gpui/shell.rs:3109
+#: app/src/gpui/shell.rs:3273
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lecture"
 
-#: app/src/gpui/shell.rs:3114
+#: app/src/gpui/shell.rs:3278
 msgid "Archive"
 msgstr "Archiver"
 
-#: app/src/gpui/shell.rs:3121
+#: app/src/gpui/shell.rs:3285
 msgid "Move to Trash"
 msgstr "Mettre à la corbeille"
 
-#: app/src/gpui/shell.rs:3131
+#: app/src/gpui/shell.rs:3295
 msgid "Not Junk"
 msgstr "Non indésirable"
 
-#: app/src/gpui/shell.rs:3132
+#: app/src/gpui/shell.rs:3296
 msgid "Junk"
 msgstr "Indésirable"
 
-#: app/src/gpui/shell.rs:3150
+#: app/src/gpui/shell.rs:3314
 msgid "Mark as Read"
 msgstr "Marquer comme lu"
 
-#: app/src/gpui/shell.rs:3152
+#: app/src/gpui/shell.rs:3316
 msgid "Mark as Unread"
 msgstr "Marquer comme non lu"
 
-#: app/src/gpui/shell.rs:3168
+#: app/src/gpui/shell.rs:3332
 msgid "Unflag"
 msgstr "Retirer le drapeau"
 
-#: app/src/gpui/shell.rs:3170
+#: app/src/gpui/shell.rs:3334
 msgid "Flag"
 msgstr "Drapeau"
 
-#: app/src/gpui/shell.rs:3251
+#: app/src/gpui/shell.rs:3415
 msgid "Undo"
 msgstr "Annuler"
 
-#: app/src/gpui/shell.rs:3257
+#: app/src/gpui/shell.rs:3421
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3263
+#: app/src/gpui/shell.rs:3427
 msgid "Print…"
 msgstr "Imprimer…"
 
-#: app/src/gpui/shell.rs:3272
+#: app/src/gpui/shell.rs:3436
 msgid "Text Size"
 msgstr "Taille du texte"
 
-#: app/src/gpui/shell.rs:3313
+#: app/src/gpui/shell.rs:3477
 msgid "Previous Match"
 msgstr "Correspondance précédente"
 
-#: app/src/gpui/shell.rs:3318
+#: app/src/gpui/shell.rs:3482
 msgid "Next Match"
 msgstr "Correspondance suivante"
 
-#: app/src/gpui/shell.rs:3323
+#: app/src/gpui/shell.rs:3487
 msgid "Close"
 msgstr "Fermer"
 
-#: app/src/gpui/shell.rs:3353
+#: app/src/gpui/shell.rs:3517
 msgid "This message is from a mailing list"
 msgstr "Ce message provient d’une liste de diffusion"
 
-#: app/src/gpui/shell.rs:3358 app/src/gpui/shell.rs:3924
+#: app/src/gpui/shell.rs:3522 app/src/gpui/shell.rs:4193
 msgid "Unsubscribe"
 msgstr "Se désabonner"
 
-#: app/src/gpui/shell.rs:3360
+#: app/src/gpui/shell.rs:3524
 msgid "Unsubscribe…"
 msgstr "Se désabonner…"
 
-#: app/src/gpui/shell.rs:3378
+#: app/src/gpui/shell.rs:3542
 msgid "No Preview"
 msgstr "Pas d’aperçu"
 
-#: app/src/gpui/shell.rs:3379
+#: app/src/gpui/shell.rs:3543
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Aucune conversation sélectionnée"
 
-#: app/src/gpui/shell.rs:3383
+#: app/src/gpui/shell.rs:3547
 msgid "From"
 msgstr "De"
 
-#: app/src/gpui/shell.rs:3384
+#: app/src/gpui/shell.rs:3548 app/src/gpui/shell.rs:4083
 msgid "Subject"
 msgstr "Objet"
 
-#: app/src/gpui/shell.rs:3432
+#: app/src/gpui/shell.rs:3596
 msgid "More Actions"
 msgstr "Plus d’actions"
 
-#: app/src/gpui/shell.rs:3477
+#: app/src/gpui/shell.rs:3641
 msgid "Clear Flag"
 msgstr "Retirer le drapeau"
 
-#: app/src/gpui/shell.rs:3571
+#: app/src/gpui/shell.rs:3756
 msgid "Details"
 msgstr "Détails"
 
-#: app/src/gpui/shell.rs:3837
+#: app/src/gpui/shell.rs:4022
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nom, ou Parent/Nom pour l’imbriquer"
 
-#: app/src/gpui/shell.rs:3860
+#: app/src/gpui/shell.rs:4045
 msgid "Create"
 msgstr "Créer"
 
-#: app/src/gpui/shell.rs:3886
+#: app/src/gpui/shell.rs:4075
+msgid "To"
+msgstr "À"
+
+#: app/src/gpui/shell.rs:4130
+msgid "Send"
+msgstr "Envoyer"
+
+#: app/src/gpui/shell.rs:4155
 msgid "ask the sender to take you off the list"
 msgstr "demander à l’expéditeur de vous retirer de la liste"
 
-#: app/src/gpui/shell.rs:3895
+#: app/src/gpui/shell.rs:4164
 msgid "send this request from {address}"
 msgstr "envoyer cette demande depuis {address}"
 
-#: app/src/gpui/shell.rs:3917
+#: app/src/gpui/shell.rs:4186
 msgid "Unsubscribe from {sender}?"
 msgstr "Se désabonner de {sender} ?"
 
-#: app/src/gpui/shell.rs:3963
+#: app/src/gpui/shell.rs:4232
 msgid "Open"
 msgstr "Ouvrir"
 
@@ -5931,11 +5935,6 @@ msgstr "Envoyer une annulation aux invités"
 msgid "Send an update to the guests"
 msgstr "Envoyer une mise à jour aux invités"
 
-#: app/src/ui/calendar/scope.rs:152 app/src/ui/composer/mod.rs:388
-#: app/src/ui/composer/mod.rs:1931 app/src/ui/window/shortcuts.rs:496
-msgid "Send"
-msgstr "Envoyer"
-
 #: app/src/ui/calendar/scope.rs:254
 msgid "Move “{title}”?"
 msgstr "Déplacer « {title} » ?"
@@ -6429,10 +6428,6 @@ msgstr "Nouvelle adresse masquée"
 #: app/src/ui/composer/mod.rs:531
 msgid "Masked"
 msgstr "Masquée"
-
-#: app/src/ui/composer/mod.rs:565 app/src/ui/rules.rs:445
-msgid "To"
-msgstr "À"
 
 #: app/src/ui/composer/mod.rs:569
 msgid "Cc"

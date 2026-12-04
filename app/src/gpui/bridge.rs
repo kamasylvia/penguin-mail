@@ -65,6 +65,14 @@ pub struct ReaderBody {
     pub provenance: mailrs_domain::Provenance,
 }
 
+/// What became of a draft handed to [`Bridge::send_draft`]: out, or
+/// waiting in the Outbox under a row [`Bridge::wait_for_sent`] retries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SendOutcome {
+    Sent,
+    Waiting(i64),
+}
+
 impl Bridge {
     /// Opens the store and starts syncing every account, as GTK does. The
     /// demo seeds a throwaway store.
@@ -704,7 +712,6 @@ impl Bridge {
         .await
     }
 
-    #[allow(dead_code)] // the composer window calls these next
     /// A draft that answers or forwards one message of a thread, signed the
     /// way a new composer is signed. The reply comes from the address the
     /// message was written to, and carries GTK's attribution and quote
@@ -719,9 +726,8 @@ impl Bridge {
         use crate::compose;
         let core = Arc::clone(&self.core);
         let db = core.db.clone();
-        let mail = core
-            .account(account_id)
-            .map(|sync| sync.services().mail.clone());
+        let sync = core.account(account_id);
+        let mail = sync.as_ref().map(|sync| sync.services().mail.clone());
         let settings = self.settings();
         let thread_id = thread_id.to_string();
         let message_id = message_id.to_string();
@@ -776,78 +782,109 @@ impl Bridge {
                 &compose::expand_signature(template, &draft.from.email),
             );
             draft.html_signature = compose::expand_html_signature(template, &draft.from.email);
+            if matches!(kind, compose::ReplyKind::Forward) {
+                // A forward carries the original's files: without their
+                // bytes it would send the words and drop every file.
+                let sync = sync.ok_or_else(|| anyhow::anyhow!("no account {account_id}"))?;
+                let files = body
+                    .as_ref()
+                    .map(|body| body.attachments.clone())
+                    .unwrap_or_default();
+                for file in &files {
+                    let Some(id) = file.attachment_id.as_deref() else {
+                        continue;
+                    };
+                    let bytes = sync.attachment(&message_id, id).await?;
+                    draft.attachments.push(compose::OutgoingAttachment {
+                        filename: file.filename.clone(),
+                        mime_type: file.mime_type.clone(),
+                        data: compose::FileBytes::from(bytes),
+                        content_id: file.content_id.clone(),
+                    });
+                }
+            }
             Ok::<_, anyhow::Error>(draft)
         })
         .await
     }
 
-    #[allow(dead_code)] // the composer window calls these next
-    /// Queues a draft for sending and answers as GTK's composer does: `None`
-    /// once it has left, the account's address while it waits in the
-    /// Outbox. A draft to sign or encrypt takes the engine path the GTK
-    /// composer uses and is refused here for now.
-    pub async fn send_draft(&self, draft: crate::compose::Draft) -> Result<Option<String>> {
+    /// Queues a draft for sending through the same builder GTK's composer
+    /// uses, engines and all: a draft to sign or encrypt takes the engine
+    /// path, and the words on every failure are GTK's.
+    pub async fn send_draft(&self, draft: crate::compose::Draft) -> Result<SendOutcome> {
         use crate::compose;
-        if draft.sign || draft.encrypt {
-            anyhow::bail!(mailrs_domain::translate::gettext(
-                "Signing and encrypting come later in the GPUI composer"
-            ));
-        }
         let core = Arc::clone(&self.core);
-        let db = core.db.clone();
-        let outbox = core.outbox();
         let account_id = draft.account_id;
         if core.account(account_id).is_none() {
             anyhow::bail!("that account is not connected")
         }
-        let out = core
-            .call(async move {
-                let account = db
-                    .read(move |c| accounts::account(c, account_id))
-                    .await?
-                    .map(|account| account.email);
-                let message_id = compose::new_message_id(&draft.from.email);
-                let raw =
-                    compose::build_mime(&draft, mailrs_sync::now_millis() / 1000, &message_id)
-                        .map_err(|reason| {
-                            anyhow::anyhow!(mailrs_domain::translate::fill(
-                                &mailrs_domain::translate::gettext(
-                                    "Could not build the message: {reason}",
-                                ),
-                                &[("reason", &reason)],
-                            ))
-                        })?;
-                let recipients = draft
-                    .to
-                    .iter()
-                    .chain(&draft.cc)
-                    .chain(&draft.bcc)
-                    .map(|address| address.display().to_string())
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let queued = mailrs_store::outbox::Queued {
-                    account_id: draft.account_id,
-                    draft_id: draft.draft_id.clone(),
-                    thread_id: draft.thread_id.clone(),
-                    subject: draft.subject.clone(),
-                    recipients,
-                    send_at: mailrs_sync::now_millis(),
-                    raw: Some(raw),
-                    composer: serde_json::to_string(&draft).unwrap_or_default(),
-                    ..mailrs_store::outbox::Queued::default()
-                };
-                Ok::<_, anyhow::Error>((account, outbox.post(queued).await))
-            })
-            .await?;
-        let (account, posted) = out;
-        match posted? {
+        // The engine may put a pinentry in front of the person and wait,
+        // so this runs outside the call below rather than on a runtime
+        // worker with the mail on it.
+        let raw = crate::app::sending::raw_for(&core, &draft, None)
+            .await
+            .map_err(|problem| anyhow::anyhow!(problem))?;
+        // Writing the draft down encodes its files, so it happens on a
+        // thread of its own rather than the runtime.
+        let kept = draft.clone();
+        let item = compose::off_thread(move || {
+            crate::app::sending::queued(&kept, raw, mailrs_sync::now_millis())
+        })
+        .await
+        .map_err(|problem| {
+            anyhow::anyhow!(mailrs_domain::translate::fill(
+                &mailrs_domain::translate::gettext("Not sent: {reason}"),
+                &[("reason", &problem)],
+            ))
+        })?;
+        let outbox = core.outbox();
+        let posted = core.call(async move { outbox.post(item).await }).await?;
+        match posted {
             mailrs_sync::Posted::Sent(_) => {
                 core.poke(account_id);
-                Ok(None)
+                Ok(SendOutcome::Sent)
             }
-            mailrs_sync::Posted::Waiting(_) => Ok(account),
+            mailrs_sync::Posted::Waiting(row) => Ok(SendOutcome::Waiting(row)),
             mailrs_sync::Posted::Refused(problem) => anyhow::bail!("{problem}"),
         }
+    }
+
+    /// Tries a waiting outbox row again until it goes out, `attempts`
+    /// tries `interval` apart: `true` once it has left, `false` when it
+    /// still waits. A row the outbox refuses comes back as an error in
+    /// GTK's words, since no further try would send it.
+    pub async fn wait_for_sent(
+        &self,
+        row: i64,
+        attempts: u32,
+        interval: std::time::Duration,
+    ) -> Result<bool> {
+        let core = Arc::clone(&self.core);
+        let outbox = core.outbox();
+        core.call(async move {
+            for _ in 0..attempts {
+                // Sending drops the row once the message has left.
+                if outbox.find(row).await?.is_none() {
+                    return Ok::<_, anyhow::Error>(true);
+                }
+                match outbox.send_one(row).await? {
+                    mailrs_sync::Posted::Sent(_) => return Ok(true),
+                    mailrs_sync::Posted::Waiting(_) => tokio::time::sleep(interval).await,
+                    mailrs_sync::Posted::Refused(problem) => {
+                        // Gone between the check and the send means sent.
+                        if outbox.find(row).await?.is_none() {
+                            return Ok(true);
+                        }
+                        anyhow::bail!(mailrs_domain::translate::fill(
+                            &mailrs_domain::translate::gettext("Not sent: {reason}"),
+                            &[("reason", &problem)],
+                        ));
+                    }
+                }
+            }
+            Ok(false)
+        })
+        .await
     }
 
     /// The next change event, with threads as the feed names them: the
@@ -986,6 +1023,19 @@ mod tests {
             .find(|account| account.email == "dana.reyes@example.com")
             .expect("the demo's first account")
             .id;
+        // Account syncs start on the runtime after open; a send checks
+        // for its sync on the calling thread, so the tests wait for
+        // this one's running rather than winning a race.
+        for _ in 0..100 {
+            if bridge.core.account(account).is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        assert!(
+            bridge.core.account(account).is_some(),
+            "the demo's sync started"
+        );
         (bridge, account)
     }
 
@@ -1016,6 +1066,29 @@ mod tests {
     }
 
     #[::core::prelude::v1::test]
+    fn a_forward_carries_the_original_under_a_fwd_subject() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        use crate::compose::ReplyKind;
+        let (bridge, account) = demo();
+        let draft = futures::executor::block_on(bridge.reply_draft(
+            account,
+            "t-hike",
+            "hike-1",
+            ReplyKind::Forward,
+        ))
+        .expect("a forward draft");
+        assert_eq!(draft.account_id, account);
+        assert!(draft.subject.starts_with("Fwd: "), "{}", draft.subject);
+        assert!(
+            draft.forwarded.is_some(),
+            "the forward carries the original"
+        );
+        assert!(draft.to.is_empty(), "a forward starts with no recipients");
+    }
+
+    #[::core::prelude::v1::test]
     fn a_draft_leaves_through_the_outbox() {
         let _demo = super::super::DEMO_TEST_LOCK
             .lock()
@@ -1041,7 +1114,93 @@ mod tests {
         }];
         draft.subject = "A test".into();
         draft.markdown = "Body of the test.".into();
-        let waiting = futures::executor::block_on(bridge.send_draft(draft)).expect("sent");
-        assert!(waiting.is_none(), "the demo's server sent it at once: {waiting:?}");
+        let outcome = futures::executor::block_on(bridge.send_draft(draft)).expect("sent");
+        assert_eq!(outcome, SendOutcome::Sent);
+    }
+
+    #[::core::prelude::v1::test]
+    fn an_encrypted_draft_with_a_blind_copy_is_refused_in_gtk_words() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        use mailrs_domain::Address;
+        let (bridge, account) = demo();
+        let mut draft = crate::compose::Draft::new(
+            account,
+            Address {
+                name: None,
+                email: "dana.reyes@example.com".into(),
+            },
+        );
+        draft.to = vec![Address {
+            name: None,
+            email: "mara.okafor@example.org".into(),
+        }];
+        draft.bcc = vec![Address {
+            name: None,
+            email: "hidden@example.org".into(),
+        }];
+        draft.encrypt = true;
+        draft.standard = crate::protection::Standard::Smime;
+        // No keyring is touched: the blind copy is refused before any
+        // engine runs.
+        let err = futures::executor::block_on(bridge.send_draft(draft)).expect_err("refused");
+        assert!(
+            err.to_string().starts_with("Not encrypted, so not sent: "),
+            "{err:?}"
+        );
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_waiting_row_is_polled_until_it_goes_out() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        use mailrs_domain::Address;
+        use std::time::Duration;
+        let (bridge, account) = demo();
+        assert!(bridge.core.set_demo_offline(account, true));
+        let mut draft = crate::compose::Draft::new(
+            account,
+            Address {
+                name: None,
+                email: "dana.reyes@example.com".into(),
+            },
+        );
+        draft.to = vec![Address {
+            name: None,
+            email: "mara.okafor@example.org".into(),
+        }];
+        draft.subject = "Waiting test".into();
+        draft.markdown = "Body of the test.".into();
+        let row = match futures::executor::block_on(bridge.send_draft(draft)).expect("queued") {
+            SendOutcome::Waiting(row) => row,
+            SendOutcome::Sent => panic!("offline, the message must wait"),
+        };
+        let waiting =
+            futures::executor::block_on(bridge.wait_for_sent(row, 2, Duration::from_millis(5)))
+                .expect("polled");
+        assert!(!waiting, "offline, the row still waits");
+        assert!(bridge.core.set_demo_offline(account, false));
+        let sent =
+            futures::executor::block_on(bridge.wait_for_sent(row, 10, Duration::from_millis(20)))
+                .expect("polled");
+        assert!(sent, "back online, the row goes out");
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_missing_row_counts_as_sent() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        use std::time::Duration;
+        let (bridge, _) = demo();
+        let sent = futures::executor::block_on(bridge.wait_for_sent(
+            i64::MAX,
+            1,
+            Duration::from_millis(1),
+        ))
+        .expect("polled");
+        assert!(sent, "no row waits under an unknown id");
     }
 }

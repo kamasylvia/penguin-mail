@@ -44,7 +44,7 @@ mod hidden;
 mod mail_file;
 mod notifications;
 mod reminders;
-mod sending;
+pub(crate) mod sending;
 mod storage;
 mod tray_feed;
 
