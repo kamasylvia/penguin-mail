@@ -3453,23 +3453,26 @@ impl Render for MailShell {
                 }
             });
 
-        reader_pane = reader_pane.child(
-            div()
-                .h_flex()
-                .flex_wrap()
-                .gap_1()
-                .id("toolbar")
-                .child(archive)
-                .child(trash)
+        // A narrow window keeps the filing pair and drops the secondary
+        // buttons, as GTK's phone-width header does; their actions stay
+        // in each message's ⋯ menu.
+        let mut toolbar = div()
+            .h_flex()
+            .flex_wrap()
+            .gap_1()
+            .id("toolbar")
+            .child(archive)
+            .child(trash);
+        if !reader_narrow {
+            toolbar = toolbar
                 .child(junk)
                 .child(labels)
                 .child(read)
                 .child(flag)
-                .child(undo)
-                .child(find_button)
-                .child(text_size_button)
-                .child(print),
-        );
+                .child(print);
+        }
+        reader_pane =
+            reader_pane.child(toolbar.child(undo).child(find_button).child(text_size_button));
         if let Some(find) = &self.find {
             // The find bar: an entry, the count in GTK's words, and the
             // two arrows, over the open conversation.
