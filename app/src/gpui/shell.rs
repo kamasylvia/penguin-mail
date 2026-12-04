@@ -2269,6 +2269,13 @@ impl MailShell {
                                 target: target.clone(),
                             }));
                         }
+                        if matches!(item, Item::Label | Item::MoveToFolder) {
+                            return Some((item, MessageOp::Label {
+                                target: target.clone(),
+                                rows: self.label_rows.clone(),
+                                applied: self.applied_labels.clone(),
+                            }));
+                        }
                         if matches!(item, Item::Reply | Item::ReplyAll | Item::Forward) {
                             let kind = match item {
                                 Item::Reply => crate::compose::ReplyKind::Reply,
@@ -2905,6 +2912,13 @@ enum MessageOp {
     FlagColor {
         target: mailrs_domain::Target,
     },
+    /// Opens the account's labels, ticked where the thread carries them,
+    /// as a submenu that files this one message.
+    Label {
+        target: mailrs_domain::Target,
+        rows: Vec<Label>,
+        applied: std::collections::HashSet<String>,
+    },
     Compose {
         target: mailrs_domain::Target,
         kind: crate::compose::ReplyKind,
@@ -2916,8 +2930,8 @@ enum MessageOp {
 }
 
 /// Whether the shell's ⋯ menu offers `item`: replies, filing, marks,
-/// colours, erasing and copies. Labels and tags wait for their pickers,
-/// and export for its writer.
+/// colours, labels, erasing and copies. Tags wait for their picker, and
+/// export for its writer.
 fn supported(item: Item) -> bool {
     matches!(
         item,
@@ -2932,6 +2946,8 @@ fn supported(item: Item) -> bool {
             | Item::Flag
             | Item::Unflag
             | Item::FlagColor
+            | Item::Label
+            | Item::MoveToFolder
             | Item::CopyAddress
             | Item::CopyMailId
     )
@@ -3698,6 +3714,77 @@ impl Render for MailShell {
                                             menu = colors;
                                             continue;
                                         }
+                                        if let MessageOp::Label {
+                                            target,
+                                            rows,
+                                            applied,
+                                        } = op.clone()
+                                        {
+                                            let menu_weak = weak.clone();
+                                            let mut filing = menu;
+                                            filing = filing.submenu(
+                                                item.label(),
+                                                window,
+                                                cx,
+                                                move |submenu, _, _| {
+                                                    let mut submenu = submenu;
+                                                    if rows.is_empty() {
+                                                        return submenu.item(PopupMenuItem::new(
+                                                            crate::offered::Filing::Labels
+                                                                .none_yet(),
+                                                        ));
+                                                    }
+                                                    for row in &rows {
+                                                        let ticked =
+                                                            applied.contains(&row.id);
+                                                        let tick = match ticked {
+                                                            true => "\u{2713} ",
+                                                            false => "",
+                                                        };
+                                                        let name = format!(
+                                                            "{tick}{}",
+                                                            shown_label_name(&row.name)
+                                                        );
+                                                        let (menu_weak, target, id) = (
+                                                            menu_weak.clone(),
+                                                            target.clone(),
+                                                            row.id.clone(),
+                                                        );
+                                                        submenu = submenu.item(
+                                                            PopupMenuItem::new(name).on_click(
+                                                                move |_, _, cx| {
+                                                                    let triage = match ticked {
+                                                                        true => TriageAction::RemoveLabel(
+                                                                            id.clone(),
+                                                                        ),
+                                                                        false => TriageAction::AddLabel(
+                                                                            id.clone(),
+                                                                        ),
+                                                                    };
+                                                                    let target =
+                                                                        target.clone();
+                                                                    let _ = menu_weak.update(
+                                                                        cx,
+                                                                        move |this, cx| {
+                                                                            this.run_targets(
+                                                                                vec![target],
+                                                                                MailAction::Triage(
+                                                                                    triage,
+                                                                                ),
+                                                                                cx,
+                                                                            );
+                                                                        },
+                                                                    );
+                                                                },
+                                                            ),
+                                                        );
+                                                    }
+                                                    submenu
+                                                },
+                                            );
+                                            menu = filing;
+                                            continue;
+                                        }
                                         let entry = match op.clone() {
                                             MessageOp::Erase { target } => {
                                                 let weak = weak.clone();
@@ -3711,6 +3798,7 @@ impl Render for MailShell {
                                                 )
                                             }
                                             MessageOp::FlagColor { .. } => continue,
+                                            MessageOp::Label { .. } => continue,
                                             MessageOp::Compose { target, kind } => {
                                                 let (weak, target, title) = (
                                                     weak.clone(),
@@ -4439,6 +4527,7 @@ mod tests {
                 Item::MarkRead,
                 Item::Flag,
                 Item::FlagColor,
+                Item::Label,
                 Item::CopyAddress,
                 Item::CopyMailId,
             ]
