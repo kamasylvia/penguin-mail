@@ -570,6 +570,45 @@ impl Bridge {
             .collect())
     }
 
+    /// A blank message from the account the settings prefer, signed the
+    /// way GTK's new composer is. `None` when no account sends mail.
+    pub async fn new_draft(&self) -> Result<Option<crate::compose::Draft>> {
+        let settings = self.settings();
+        let accounts = self.accounts().await?;
+        let mails: Vec<&mailrs_domain::Account> = accounts
+            .iter()
+            .filter(|account| {
+                mailrs_domain::mail_accounts(std::slice::from_ref(account)).len() == 1
+            })
+            .collect();
+        let preferred = settings.default_account.clone();
+        let account = mails
+            .iter()
+            .find(|account| {
+                preferred
+                    .as_deref()
+                    .is_some_and(|email| email.eq_ignore_ascii_case(&account.email))
+            })
+            .or_else(|| mails.first());
+        let Some(account) = account.copied() else {
+            return Ok(None);
+        };
+        let mut draft = crate::compose::Draft::new(
+            account.id,
+            mailrs_domain::Address {
+                name: None,
+                email: account.email.clone(),
+            },
+        );
+        let template = settings.signature_for(&account.email, &draft.from.email);
+        draft.markdown = crate::compose::with_signature(
+            &draft.markdown,
+            &crate::compose::expand_signature(template, &draft.from.email),
+        );
+        draft.html_signature = crate::compose::expand_html_signature(template, &draft.from.email);
+        Ok(Some(draft))
+    }
+
     /// Saves the draft to its account's Drafts folder, replacing the one
     /// it was opened from, the way GTK's Save Draft does.
     pub async fn save_draft(
@@ -642,6 +681,12 @@ impl Bridge {
             answering.html.as_deref(),
             &answering.thread,
         );
+        let template = settings.signature_for(&account.email, &draft.from.email);
+        draft.markdown = crate::compose::with_signature(
+            &draft.markdown,
+            &crate::compose::expand_signature(template, &draft.from.email),
+        );
+        draft.html_signature = crate::compose::expand_html_signature(template, &draft.from.email);
         draft.encrypt |= answering.secret;
         Ok(Some(draft))
     }

@@ -2544,6 +2544,29 @@ impl MailShell {
         .detach();
     }
 
+    /// Opens a blank message from the account the settings prefer,
+    /// signed, as GTK's New Message does.
+    fn new_message(&mut self, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let draft = bridge.new_draft().await;
+            let _ = this.update(cx, |this, cx| match draft {
+                Ok(Some(draft)) => {
+                    this.open_draft(draft, gettext("New Message"), cx);
+                }
+                Ok(None) => {
+                    this.error = Some(gettext("Add an account to write from"));
+                    cx.notify();
+                }
+                Err(err) => {
+                    this.error = Some(err.to_string());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     /// Opens the composer on a draft made elsewhere, such as a reply to a
     /// message read from an `.eml` file.
     pub fn open_draft(&mut self, draft: crate::compose::Draft, title: String, cx: &mut Context<Self>) {
@@ -3954,7 +3977,21 @@ impl Render for MailShell {
             .h_full()
             .p_2()
             .gap_1()
-            .child(UiLabel::new(heading).id("messages-heading"));
+            .child(
+                div()
+                    .h_flex()
+                    .items_center()
+                    .justify_between()
+                    .child(UiLabel::new(heading).id("messages-heading"))
+                    .child(
+                        Button::new("new-message")
+                            .compact()
+                            .label(gettext("New Message"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.new_message(cx);
+                            })),
+                    ),
+            );
         if !self.subtitle.is_empty() {
             message_pane = message_pane
                 .child(UiLabel::new(self.subtitle.as_str()).id("messages-subtitle"));
@@ -5138,6 +5175,10 @@ impl Render for MailShell {
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let secondary = event.keystroke.modifiers.secondary(cx);
                 let handled = match (secondary, event.keystroke.key.as_str()) {
+                    (true, "n") => {
+                        let _ = weak.update(cx, |this, cx| this.new_message(cx));
+                        true
+                    }
                     (true, "r") => {
                         let _ = weak.update(cx, |this, cx| this.check_for_mail(cx));
                         true
