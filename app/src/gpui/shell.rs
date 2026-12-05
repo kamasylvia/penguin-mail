@@ -167,6 +167,9 @@ pub struct MailShell {
     /// The unsubscribe the question is asking about: the message's index
     /// and the way out, or nothing when no question is open.
     pending_unsubscribe: Option<(usize, mailrs_sync::Unsubscribe)>,
+    /// A message that promises a file it does not carry, waiting on
+    /// GTK's question: the draft and the sentence that made the promise.
+    pending_missing_file: Option<(crate::compose::Draft, String)>,
     /// The dragged widths of the mailbox and message columns, as the
     /// settings hold them, in points.
     sidebar_width: f32,
@@ -631,6 +634,7 @@ impl MailShell {
             toast_serial: 0,
             pending_erase: None,
             pending_unsubscribe: None,
+            pending_missing_file: None,
             sidebar_width: sidebar_width.unwrap_or(220.),
             list_width: list_width.unwrap_or(420.),
             dragging: None,
@@ -2722,6 +2726,39 @@ impl MailShell {
         let Some(draft) = self.composed_draft(cx) else {
             return self.compose.is_none();
         };
+        let now = mailrs_sync::now_millis();
+        match crate::compose::gate(
+            &draft,
+            crate::compose::SendWhen::Now,
+            now,
+            crate::compose::Asking {
+                secret: false,
+                attachments: true,
+            },
+        ) {
+            crate::compose::Gate::Send | crate::compose::Gate::ConfirmReadable => {
+                self.deliver_compose(draft, cx);
+                true
+            }
+            crate::compose::Gate::Refuse(problem) => {
+                if let Some(compose) = self.compose.as_mut() {
+                    compose.error = Some(problem);
+                }
+                cx.notify();
+                false
+            }
+            crate::compose::Gate::ConfirmNoFile(promise) => {
+                // The message promises a file it does not carry: ask, as
+                // GTK does, and keep the composer open behind the answer.
+                self.pending_missing_file = Some((draft, promise.sentence));
+                cx.notify();
+                false
+            }
+        }
+    }
+
+    /// Sends the draft that passed the gate and closes the composer.
+    fn deliver_compose(&mut self, draft: crate::compose::Draft, cx: &mut Context<Self>) {
         let title = self.compose.take().map(|compose| compose.title).unwrap_or_default();
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
@@ -2774,7 +2811,6 @@ impl MailShell {
             });
         })
         .detach();
-        true
     }
 
     /// Opens the delete question for `target`: one message, erased for
@@ -5107,6 +5143,55 @@ impl Render for MailShell {
                             .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.new_label_in = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if let Some((draft, sentence)) = self.pending_missing_file.clone() {
+            // A message that promises a file and carries none: GTK's
+            // question, with the sentence the writer wrote.
+            let send = cx.entity().downgrade();
+            let back = cx.entity().downgrade();
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(480.))
+                            .title(
+                                UiLabel::new(gettext("Attachment Missing?"))
+                                    .id("missing-file-heading"),
+                            )
+                            .description(
+                                UiLabel::new(fill(
+                                    &gettext(
+                                        "The message says “{sentence}” and carries no file.",
+                                    ),
+                                    &[("sentence", &sentence)],
+                                ))
+                                .id("missing-file-body"),
+                            )
+                            .ok_text(gettext("Send Anyway"))
+                            .cancel_text(gettext("Add Attachment"))
+                            .on_ok(move |_, _, cx| {
+                                let draft = draft.clone();
+                                let _ = send.update(cx, move |this, cx| {
+                                    this.pending_missing_file = None;
+                                    this.deliver_compose(draft, cx);
+                                });
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = back.update(cx, |this, cx| {
+                                    this.pending_missing_file = None;
                                     cx.notify();
                                 });
                                 true
