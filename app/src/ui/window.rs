@@ -74,7 +74,7 @@ mod outbox;
 mod pgp;
 mod pictures;
 mod press;
-pub(super) mod previews;
+pub(crate) mod previews;
 mod reach;
 mod reminders;
 mod reveal;

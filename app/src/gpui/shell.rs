@@ -1448,6 +1448,129 @@ impl MailShell {
         .detach();
     }
 
+    /// Opens one attachment: a picture in a window of its own, the way
+    /// GTK's Quick Look does, and anything else in the desktop's own
+    /// program. The bytes go to a private copy first.
+    fn quick_look(
+        &mut self,
+        target: mailrs_domain::Target,
+        attachment_id: String,
+        name: String,
+        mime_type: String,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(message_id) = target.message_id.clone() else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        self.toast = Some(fill(&gettext("Downloading {file}…"), &[("file", &name)]));
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let data = bridge
+                .attachment(target.account_id, &message_id, &attachment_id)
+                .await;
+            let data = match data {
+                Ok(Some(data)) => data,
+                Ok(None) => return,
+                Err(err) => {
+                    let reason = err.to_string();
+                    let _ = this.update(cx, |this, cx| {
+                        this.error = Some(fill(
+                            &gettext("Could not open {file}"),
+                            &[("file", &reason)],
+                        ));
+                        cx.notify();
+                    });
+                    return;
+                }
+            };
+            let (folder, shown) = (
+                crate::ui::window::previews::folder(),
+                crate::ui::window::attachment_name(&name),
+            );
+            let written = std::panic::catch_unwind(|| {
+                crate::ui::window::previews::write(&folder, &shown, &data)
+            });
+            let Ok(Ok(path)) = written else {
+                let _ = this.update(cx, |this, cx| {
+                    this.toast = Some(fill(&gettext("Could not open {file}"), &[("file", &name)]));
+                    cx.notify();
+                });
+                return;
+            };
+            let picture = mime_type.starts_with("image/");
+            let (weak, options, title) = (
+                this.clone(),
+                gpui_kit::WindowOptions {
+                    titlebar: Some(gpui_kit::TitlebarOptions {
+                        title: Some(name.clone().into()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+                name.clone(),
+            );
+            let _ = this.update(cx, move |this, cx| {
+                this.toast = None;
+                cx.notify();
+                if !picture {
+                    let shown = path.to_string_lossy().into_owned();
+                    open_external(&shown);
+                    return;
+                }
+                let (path, name, target, attachment_id) = (
+                    path.clone(),
+                    title.clone(),
+                    target.clone(),
+                    attachment_id.clone(),
+                );
+                let opened = gpui_kit::open_window(options, cx, move |_, cx| {
+                    cx.new(|_| PictureView {
+                        path: path.clone(),
+                        name: name.clone(),
+                        target: target.clone(),
+                        attachment_id: attachment_id.clone(),
+                        shell: weak.clone(),
+                    })
+                });
+                if let Err(err) = opened {
+                    tracing::error!(error = %err, "could not open the picture window");
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Asks for an `.eml` file and opens it as a message of its own, the
+    /// way GTK reads one from Files or the command line.
+    fn open_mail_file(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            let picked = rfd::AsyncFileDialog::new()
+                .add_filter(gettext("Mail file"), &["eml", "mail"])
+                .pick_file()
+                .await;
+            let Some(path) = picked.map(|file| file.path().to_path_buf()) else {
+                return;
+            };
+            let read = crate::ui::eml_file::read_message(&path);
+            let _ = this.update(cx, move |this, cx| match read {
+                Ok(bytes) => {
+                    let fallback = path
+                        .file_name()
+                        .map(|name| name.to_string_lossy().into_owned());
+                    if let Err(err) = open_loose_window(&bytes, fallback, cx) {
+                        tracing::error!(error = %err, "could not open the mail file");
+                    }
+                }
+                Err(why) => {
+                    this.error = Some(why);
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     /// Opens the open conversation in a window of its own, titled with
     /// its subject, the way Cmd+O does in GTK.
     fn open_detached_window(&mut self, cx: &mut Context<Self>) {
@@ -3456,13 +3579,23 @@ impl Render for MailShell {
             }
         }
         use gpui_kit::component::scroll::ScrollableElement as _;
+        // One `.eml` file opens as a message of its own; GTK takes them
+        // from Files and the command line, and the shell has no menus.
+        let open_file = Button::new("open-mail-file")
+            .ghost()
+            .compact()
+            .label(gettext("Open Mail File…"))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.open_mail_file(cx);
+            }));
         let mut mailbox_pane = div()
             .v_flex()
             .w(px(self.sidebar_width))
             .p_2()
             .gap_1()
             .overflow_y_scrollbar()
-            .child(UiLabel::new(gettext("Mailboxes")).id("mailboxes-heading"));
+            .child(UiLabel::new(gettext("Mailboxes")).id("mailboxes-heading"))
+            .child(open_file);
         for (position, entry) in self.sidebar_snapshot().into_iter().enumerate() {
             match entry {
                 SidebarRow::Heading(name) => {
@@ -4473,11 +4606,34 @@ impl Render for MailShell {
                             file.filename,
                             crate::format::human_size(file.size)
                         );
-                        let mut row = div().h_flex().items_center().gap_2().child(
-                            UiLabel::new(line)
-                                .id(format!("reader-file-{index}-{}", file.part_id))
-                                .text_size(rems(reader_zoom)),
-                        );
+                        let mut name_row = div()
+                            .id(format!("reader-file-{index}-{}", file.part_id))
+                            .child(
+                                UiLabel::new(line)
+                                    .id(format!("reader-file-name-{index}-{}", file.part_id))
+                                    .text_size(rems(reader_zoom)),
+                            );
+                        if let (Some(target), Some(attachment_id)) =
+                            (target.clone(), file.attachment_id.clone())
+                        {
+                            let (weak, name, mime_type) = (
+                                weak.clone(),
+                                file.filename.clone(),
+                                file.mime_type.clone(),
+                            );
+                            name_row = name_row.cursor_pointer().on_click(move |_, _, cx| {
+                                let (target, attachment_id, name, mime_type) = (
+                                    target.clone(),
+                                    attachment_id.clone(),
+                                    name.clone(),
+                                    mime_type.clone(),
+                                );
+                                let _ = weak.update(cx, move |this, cx| {
+                                    this.quick_look(target, attachment_id, name, mime_type, cx);
+                                });
+                            });
+                        }
+                        let mut row = div().h_flex().items_center().gap_2().child(name_row);
                         if let (Some(target), Some(attachment_id)) =
                             (target.clone(), file.attachment_id.clone())
                         {
@@ -4691,6 +4847,10 @@ impl Render for MailShell {
                     }
                     (true, "f") => {
                         let _ = weak.update(cx, |this, cx| this.open_find(window, cx));
+                        true
+                    }
+                    (true, "o") if event.keystroke.modifiers.shift => {
+                        let _ = weak.update(cx, |this, cx| this.open_mail_file(cx));
                         true
                     }
                     (true, "o") => {
@@ -5026,6 +5186,191 @@ impl Render for MailShell {
 /// as GTK's do.
 fn downloads_dir() -> Option<std::path::PathBuf> {
     std::env::var_os("HOME").map(|home| std::path::PathBuf::from(home).join("Downloads"))
+}
+
+/// Opens `bytes`, read from an `.eml` file, as a message of its own in a
+/// window titled with its subject, or with `fallback` when it has none.
+pub fn open_loose_window(
+    bytes: &[u8],
+    fallback: Option<String>,
+    cx: &mut gpui_kit::App,
+) -> anyhow::Result<()> {
+    let parsed = crate::open_thread::loose::parse(bytes);
+    let title = match parsed.summary.subject.trim().is_empty() {
+        true => fallback.unwrap_or_else(|| gettext("Message")),
+        false => parsed.summary.subject.clone(),
+    };
+    let options = gpui_kit::WindowOptions {
+        titlebar: Some(gpui_kit::TitlebarOptions {
+            title: Some(title.into()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    gpui_kit::open_window(options, cx, move |_, cx| {
+        cx.new(|_| LooseView {
+            summary: parsed.summary.clone(),
+            body: parsed.body.clone(),
+        })
+    })
+    .map(|_| ())
+}
+
+/// A message read from an `.eml` file: its headers and body, with the
+/// files it names, and no mailbox actions, since no store or server has
+/// it.
+struct LooseView {
+    summary: mailrs_mime::Summary,
+    body: mailrs_domain::MessageBody,
+}
+
+impl Render for LooseView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let colors = cx.theme().colors;
+        let from = self
+            .summary
+            .from
+            .as_ref()
+            .map(|address| match &address.name {
+                Some(name) if !name.trim().is_empty() => {
+                    format!("{name} <{}>", address.email)
+                }
+                _ => address.email.clone(),
+            })
+            .unwrap_or_default();
+        let to: Vec<String> = self
+            .summary
+            .to
+            .iter()
+            .map(|address| address.email.clone())
+            .collect();
+        let date = self
+            .summary
+            .date
+            .and_then(chrono::DateTime::from_timestamp_millis)
+            .map(|at| at.with_timezone(&chrono::Local).format("%c").to_string())
+            .unwrap_or_default();
+        let text = self
+            .body
+            .text
+            .clone()
+            .or_else(|| self.body.html.as_deref().map(crate::compose::html_to_text))
+            .unwrap_or_default();
+        let mut lines = div().v_flex().gap_1().id("loose-headers");
+        for (at, (name, value)) in [
+            (gettext("From"), from),
+            (gettext("To"), to.join(", ")),
+            (gettext("Subject"), self.summary.subject.clone()),
+            (gettext("Date"), date),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if !value.trim().is_empty() {
+                lines = lines.child(
+                    div()
+                        .h_flex()
+                        .gap_2()
+                        .child(UiLabel::new(name).id(format!("loose-name-{at}")))
+                        .child(UiLabel::new(value).id(format!("loose-value-{at}"))),
+                );
+            }
+        }
+        let mut page = div().v_flex().gap_2().id("loose-message").child(lines);
+        page = page.child(
+            UiLabel::new(text)
+                .id("loose-body")
+                .text_size(rems(1.02)),
+        );
+        for file in &self.body.attachments {
+            page = page.child(
+                UiLabel::new(format!(
+                    "{} · {}",
+                    file.filename,
+                    crate::format::human_size(file.size)
+                ))
+                .id(format!("loose-file-{}", file.part_id)),
+            );
+        }
+        div()
+            .v_flex()
+            .size_full()
+            .bg(colors.background)
+            .child(
+                div()
+                    .id("loose-scroll")
+                    .flex_1()
+                    .min_h(px(0.))
+                    .overflow_y_scroll()
+                    .p_4()
+                    .child(page),
+            )
+    }
+}
+
+/// One attachment's picture in a window of its own, with GTK Quick
+/// Look's two buttons.
+struct PictureView {
+    path: std::path::PathBuf,
+    name: String,
+    target: mailrs_domain::Target,
+    attachment_id: String,
+    shell: WeakEntity<MailShell>,
+}
+
+impl Render for PictureView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (weak, target, attachment_id, name) = (
+            self.shell.clone(),
+            self.target.clone(),
+            self.attachment_id.clone(),
+            self.name.clone(),
+        );
+        let save = Button::new("picture-save")
+            .label(gettext("Save As…"))
+            .on_click(move |_, _, cx| {
+                let (target, attachment_id, name) = (
+                    target.clone(),
+                    attachment_id.clone(),
+                    name.clone(),
+                );
+                let _ = weak.update(cx, move |this, cx| {
+                    this.save_attachment(target, attachment_id, name, cx);
+                });
+            });
+        let opened = self.path.to_string_lossy().into_owned();
+        let open = Button::new("picture-open")
+            .label(gettext("Open in Another Program"))
+            .on_click(move |_, _, _| open_external(&opened));
+        let colors = cx.theme().colors;
+        div()
+            .v_flex()
+            .size_full()
+            .bg(colors.background)
+            .child(
+                div()
+                    .h_flex()
+                    .gap_2()
+                    .items_center()
+                    .p_2()
+                    .child(UiLabel::new(self.name.clone()).id("picture-title"))
+                    .child(open)
+                    .child(save),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_h(px(0.))
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        img(self.path.clone())
+                            .object_fit(gpui_kit::ObjectFit::Contain)
+                            .max_w_full()
+                            .max_h_full(),
+                    ),
+            )
+    }
 }
 
 /// A message's bytes in a window of their own: monospace, scrolled, and

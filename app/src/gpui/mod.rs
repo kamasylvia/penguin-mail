@@ -27,7 +27,7 @@ use mailrs_domain::translate::gettext;
 ///
 /// Returns what [`bridge::Bridge::open`] refused: a held store lock, a store
 /// that cannot open or migrate, or a demo that cannot seed.
-pub fn run(demo: bool) -> Result<()> {
+pub fn run(demo: bool, mail_file: Option<std::path::PathBuf>) -> Result<()> {
     let bridge = Arc::new(bridge::Bridge::open(demo)?);
     // Without the kit's assets every icon draws blank, which leaves an
     // icon-only control (the reader's ⋯ menu) with nothing to hit.
@@ -54,6 +54,18 @@ pub fn run(demo: bool) -> Result<()> {
                 move |_, cx| cx.new(move |cx| shell::MailShell::new(bridge, cx)),
             ) {
                 tracing::error!("could not open the GPUI window: {err}");
+            }
+            // A mail file handed over by the desktop opens beside the
+            // window, the way GTK's reading window does.
+            if let Some(path) = &mail_file
+                && let Ok(bytes) = crate::ui::eml_file::read_message(path)
+            {
+                let fallback = path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned());
+                if let Err(err) = shell::open_loose_window(&bytes, fallback, cx) {
+                    tracing::error!(error = %err, "could not open the mail file");
+                }
             }
             #[cfg(all(target_os = "macos", debug_assertions))]
             drive::from_env(cx);

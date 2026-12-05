@@ -220,7 +220,11 @@ fn main() -> glib::ExitCode {
     let gpui = args.iter().any(|a| a == "--gpui");
     #[cfg(feature = "gpui")]
     if gpui {
-        return match gpui::run(demo) {
+        let mail_file = file
+            .as_ref()
+            .filter(|file| file.kind == FileKind::Mail)
+            .map(|file| file.path.clone());
+        return match gpui::run(demo, mail_file) {
             Ok(()) => glib::ExitCode::SUCCESS,
             Err(err) => {
                 eprintln!("penguin-mail: {err:#}");
