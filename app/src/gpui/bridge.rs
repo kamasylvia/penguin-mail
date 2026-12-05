@@ -570,6 +570,18 @@ impl Bridge {
             .collect())
     }
 
+    /// The saved replies, in the order GTK's templates menu lists them.
+    pub async fn templates(&self) -> Result<Vec<mailrs_store::templates::Template>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.read(mailrs_store::templates::list)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
     /// A blank message from the account the settings prefer, signed the
     /// way GTK's new composer is. `None` when no account sends mail.
     pub async fn new_draft(&self) -> Result<Option<crate::compose::Draft>> {
@@ -1458,6 +1470,31 @@ mod tests {
             futures::executor::block_on(bridge.wait_for_sent(row, 10, Duration::from_millis(20)))
                 .expect("polled");
         assert!(sent, "back online, the row goes out");
+    }
+
+    #[::core::prelude::v1::test]
+    fn saved_replies_come_back_in_name_order() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, _) = demo();
+        for name in ["Zebra thanks", "Apple welcome"] {
+            futures::executor::block_on(bridge.core.db.write(move |conn| {
+                mailrs_store::templates::add(
+                    conn,
+                    &mailrs_store::templates::Template {
+                        id: 0,
+                        name: name.to_string(),
+                        subject: "Welcome".to_string(),
+                        markdown: "Hi {{first_name}},".to_string(),
+                    },
+                )
+            }))
+            .expect("the template saves");
+        }
+        let listed = futures::executor::block_on(bridge.templates()).expect("the templates");
+        let names: Vec<&str> = listed.iter().map(|t| t.name.as_str()).collect();
+        assert_eq!(names, vec!["Apple welcome", "Zebra thanks"]);
     }
 
     #[::core::prelude::v1::test]

@@ -229,6 +229,9 @@ struct Compose {
     /// People whose address or name starts with the recipient being
     /// typed: GTK's completion list, shown as a row under To.
     to_suggestions: Vec<mailrs_domain::Address>,
+    /// The saved replies the Templates menu offers, read when the
+    /// composer opens.
+    templates: Vec<mailrs_store::templates::Template>,
     /// Why the last Send did not go, shown under the body.
     error: Option<String>,
 }
@@ -2570,6 +2573,18 @@ impl MailShell {
     /// Opens the composer on a draft made elsewhere, such as a reply to a
     /// message read from an `.eml` file.
     pub fn open_draft(&mut self, draft: crate::compose::Draft, title: String, cx: &mut Context<Self>) {
+        // The Templates menu reads the saved replies for this dialog.
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let found = bridge.templates().await.unwrap_or_default();
+            let _ = this.update(cx, |this, cx| {
+                if let Some(compose) = this.compose.as_mut() {
+                    compose.templates = found;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
         let (show_cc, show_bcc) = (!draft.cc.is_empty(), !draft.bcc.is_empty());
         self.compose = Some(Compose {
             title,
@@ -2582,6 +2597,7 @@ impl MailShell {
             show_cc,
             show_bcc,
             to_suggestions: Vec::new(),
+            templates: Vec::new(),
             error: None,
         });
         cx.notify();
@@ -2624,6 +2640,57 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// Drops a saved reply into the composer, its placeholders filled the
+    /// way GTK fills them, and takes the template's subject when the
+    /// message has none.
+    fn fill_template(
+        &mut self,
+        template: mailrs_store::templates::Template,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(compose) = self.compose.as_ref() else {
+            return;
+        };
+        let (Some(subject), Some(body)) = (compose.subject.clone(), compose.body.clone()) else {
+            return;
+        };
+        let recipient = compose.to.clone().and_then(|field| {
+            field
+                .read(cx)
+                .value()
+                .split([',', ';'])
+                .map(str::trim)
+                .find(|email| email.contains('@'))
+                .map(|email| mailrs_domain::Address {
+                    name: None,
+                    email: email.to_string(),
+                })
+        });
+        let current = subject.read(cx).value().trim().to_string();
+        let filling = crate::templates::Filling {
+            recipient,
+            subject: template.subject.clone(),
+            date: crate::templates::today(chrono::Local::now()),
+        };
+        let text = crate::templates::expand(&template.markdown, &filling);
+        let next_subject = match current.is_empty() && !template.subject.trim().is_empty() {
+            true => template.subject.clone(),
+            false => current,
+        };
+        subject.update(cx, |state, cx| {
+            state.set_value(next_subject.clone(), window, cx);
+        });
+        body.update(cx, |state, cx| {
+            state.set_value(text.clone(), window, cx);
+        });
+        if let Some(compose) = self.compose.as_mut() {
+            compose.draft.markdown = text;
+            compose.draft.subject = next_subject;
+        }
+        cx.notify();
     }
 
     /// Asks for files and adds them to the draft being written, as GTK's
@@ -2898,6 +2965,7 @@ impl MailShell {
                         show_cc,
                         show_bcc,
                         to_suggestions: Vec::new(),
+                        templates: Vec::new(),
                         error: Some(err.to_string()),
                     });
                     cx.notify();
@@ -5527,6 +5595,38 @@ impl Render for MailShell {
                         .label(gettext("Attach Files…"))
                         .on_click(move |_, _, cx| {
                             let _ = attach.update(cx, |this, cx| this.attach_files(cx));
+                        }),
+                ),
+            );
+            // The saved replies, as GTK's Templates menu offers them.
+            let templates = compose.templates.clone();
+            let picker = cx.entity().downgrade();
+            fields = fields.child(
+                div().h_flex().justify_end().child(
+                    Button::new("compose-templates")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Templates"))
+                        .dropdown_menu(move |mut menu, _window, _cx| {
+                            if templates.is_empty() {
+                                return menu.item(PopupMenuItem::new(gettext(
+                                    "No saved replies yet",
+                                )));
+                            }
+                            for template in &templates {
+                                let (weak, chosen) = (picker.clone(), template.clone());
+                                menu = menu.item(
+                                    PopupMenuItem::new(chosen.name.clone()).on_click(
+                                        move |_, window, cx| {
+                                            let chosen = chosen.clone();
+                                            let _ = weak.update(cx, move |this, cx| {
+                                                this.fill_template(chosen, window, cx);
+                                            });
+                                        },
+                                    ),
+                                );
+                            }
+                            menu
                         }),
                 ),
             );
