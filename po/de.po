@@ -1655,7 +1655,7 @@ msgstr "„{action}“ rückgängig gemacht"
 msgid "Find in the conversation"
 msgstr "In der Unterhaltung suchen"
 
-#: app/src/gpui/shell.rs:1900 app/src/gpui/shell.rs:4297
+#: app/src/gpui/shell.rs:1900 app/src/gpui/shell.rs:4335
 msgid "this list"
 msgstr "diese Liste"
 
@@ -1870,137 +1870,149 @@ msgstr "Mehr anzeigen"
 msgid "Reader"
 msgstr "Lesen"
 
-#: app/src/gpui/shell.rs:3348
+#: app/src/gpui/shell.rs:3359
+msgid "Reply"
+msgstr "Antworten"
+
+#: app/src/gpui/shell.rs:3362
+msgid "Reply All"
+msgstr "Allen antworten"
+
+#: app/src/gpui/shell.rs:3367
+msgid "Forward"
+msgstr "Weiterleiten"
+
+#: app/src/gpui/shell.rs:3388
 msgid "Archive"
 msgstr "Archivieren"
 
-#: app/src/gpui/shell.rs:3355
+#: app/src/gpui/shell.rs:3395
 msgid "Move to Trash"
 msgstr "In den Papierkorb verschieben"
 
-#: app/src/gpui/shell.rs:3365
+#: app/src/gpui/shell.rs:3405
 msgid "Not Junk"
 msgstr "Kein Spam"
 
-#: app/src/gpui/shell.rs:3366
+#: app/src/gpui/shell.rs:3406
 msgid "Junk"
 msgstr "Spam"
 
-#: app/src/gpui/shell.rs:3384
+#: app/src/gpui/shell.rs:3424
 msgid "Mark as Read"
 msgstr "Als gelesen markieren"
 
-#: app/src/gpui/shell.rs:3386
+#: app/src/gpui/shell.rs:3426
 msgid "Mark as Unread"
 msgstr "Als ungelesen markieren"
 
-#: app/src/gpui/shell.rs:3402
+#: app/src/gpui/shell.rs:3442
 msgid "Unflag"
 msgstr "Markierung entfernen"
 
-#: app/src/gpui/shell.rs:3404
+#: app/src/gpui/shell.rs:3444
 msgid "Flag"
 msgstr "Markieren"
 
-#: app/src/gpui/shell.rs:3485
+#: app/src/gpui/shell.rs:3525
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: app/src/gpui/shell.rs:3491
+#: app/src/gpui/shell.rs:3531
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3497
+#: app/src/gpui/shell.rs:3537
 msgid "Print…"
 msgstr "Drucken …"
 
-#: app/src/gpui/shell.rs:3506
+#: app/src/gpui/shell.rs:3546
 msgid "Text Size"
 msgstr "Textgröße"
 
-#: app/src/gpui/shell.rs:3550
+#: app/src/gpui/shell.rs:3588
 msgid "Previous Match"
 msgstr "Vorheriger Treffer"
 
-#: app/src/gpui/shell.rs:3555
+#: app/src/gpui/shell.rs:3593
 msgid "Next Match"
 msgstr "Nächster Treffer"
 
-#: app/src/gpui/shell.rs:3560
+#: app/src/gpui/shell.rs:3598
 msgid "Close"
 msgstr "Schließen"
 
-#: app/src/gpui/shell.rs:3590
+#: app/src/gpui/shell.rs:3628
 msgid "This message is from a mailing list"
 msgstr "Diese Nachricht stammt von einer Mailingliste"
 
-#: app/src/gpui/shell.rs:3595 app/src/gpui/shell.rs:4338
+#: app/src/gpui/shell.rs:3633 app/src/gpui/shell.rs:4376
 msgid "Unsubscribe"
 msgstr "Abbestellen"
 
-#: app/src/gpui/shell.rs:3597
+#: app/src/gpui/shell.rs:3635
 msgid "Unsubscribe…"
 msgstr "Abbestellen …"
 
-#: app/src/gpui/shell.rs:3615
+#: app/src/gpui/shell.rs:3653
 msgid "No Preview"
 msgstr "Keine Vorschau"
 
-#: app/src/gpui/shell.rs:3616
+#: app/src/gpui/shell.rs:3654
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Keine Unterhaltung ausgewählt"
 
-#: app/src/gpui/shell.rs:3620
+#: app/src/gpui/shell.rs:3658
 msgid "From"
 msgstr "Von"
 
-#: app/src/gpui/shell.rs:3621 app/src/gpui/shell.rs:4228
+#: app/src/gpui/shell.rs:3659 app/src/gpui/shell.rs:4266
 msgid "Subject"
 msgstr "Betreff"
 
-#: app/src/gpui/shell.rs:3669
+#: app/src/gpui/shell.rs:3707
 msgid "More Actions"
 msgstr "Weitere Aktionen"
 
-#: app/src/gpui/shell.rs:3714
+#: app/src/gpui/shell.rs:3752
 msgid "Clear Flag"
 msgstr "Markierung entfernen"
 
-#: app/src/gpui/shell.rs:3901
+#: app/src/gpui/shell.rs:3939
 msgid "Details"
 msgstr "Details"
 
-#: app/src/gpui/shell.rs:4167
+#: app/src/gpui/shell.rs:4205
 msgid "Name, or Parent/Name to nest it"
 msgstr "Name, oder Übergeordnet/Name zum Verschachteln"
 
-#: app/src/gpui/shell.rs:4190
+#: app/src/gpui/shell.rs:4228
 msgid "Create"
 msgstr "Erstellen"
 
-#: app/src/gpui/shell.rs:4220
+#: app/src/gpui/shell.rs:4258
 msgid "To"
 msgstr "An"
 
-#: app/src/gpui/shell.rs:4275
+#: app/src/gpui/shell.rs:4313
 msgid "Send"
 msgstr "Senden"
 
-#: app/src/gpui/shell.rs:4300
+#: app/src/gpui/shell.rs:4338
 msgid "ask the sender to take you off the list"
 msgstr "den Absender bitten, Sie von der Liste zu nehmen"
 
-#: app/src/gpui/shell.rs:4309
+#: app/src/gpui/shell.rs:4347
 msgid "send this request from {address}"
 msgstr "diese Anfrage von {address} senden"
 
-#: app/src/gpui/shell.rs:4331
+#: app/src/gpui/shell.rs:4369
 msgid "Unsubscribe from {sender}?"
 msgstr "{sender} abbestellen?"
 
-#: app/src/gpui/shell.rs:4377
+#: app/src/gpui/shell.rs:4415
 msgid "Open"
 msgstr "Öffnen"
 
@@ -2070,12 +2082,6 @@ msgstr "Problem melden"
 #: app/src/ui/window/organize.rs:217
 msgid "Delete"
 msgstr "Löschen"
-
-#: app/src/notify.rs:64 app/src/ui/conversation.rs:257
-#: app/src/ui/conversation.rs:574 app/src/ui/toolbar/customize.rs:16
-#: app/src/ui/window/message_menu.rs:143 app/src/ui/window/shortcuts.rs:475
-msgid "Reply"
-msgstr "Antworten"
 
 #: app/src/notify.rs:167
 msgid "{count} new message"
@@ -6905,17 +6911,6 @@ msgstr "{account} zu GNOME Online-Konten hinzufügen"
 #: app/src/ui/contacts_prefs.rs:493
 msgid "Not allowed when you signed in"
 msgstr "Bei der Anmeldung nicht erlaubt"
-
-#: app/src/ui/conversation.rs:258 app/src/ui/conversation.rs:575
-#: app/src/ui/toolbar/customize.rs:17 app/src/ui/window/message_menu.rs:144
-msgid "Reply All"
-msgstr "Allen antworten"
-
-#: app/src/ui/conversation.rs:259 app/src/ui/conversation.rs:576
-#: app/src/ui/toolbar/customize.rs:18 app/src/ui/window/message_menu.rs:145
-#: app/src/ui/window/shortcuts.rs:488
-msgid "Forward"
-msgstr "Weiterleiten"
 
 #: app/src/ui/conversation.rs:264 app/src/ui/conversation.rs:608
 #: app/src/ui/window/message_menu.rs:157

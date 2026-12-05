@@ -3344,6 +3344,46 @@ impl Render for MailShell {
         }
         let state = selection_state(&self.rows, &self.selected);
         let empty = self.selected.is_empty();
+        // The reply capsule GTK puts first answers the newest message of
+        // the open thread; a narrow window keeps only Reply.
+        let mut replies: Vec<Button> = Vec::new();
+        if let (Some((account_id, thread_id)), Some(body)) =
+            (self.open.clone(), self.bodies.last())
+        {
+            let target = mailrs_domain::Target {
+                account_id,
+                thread_id,
+                message_id: Some(body.id.clone()),
+            };
+            let wants = [
+                (crate::compose::ReplyKind::Reply, gettext("Reply"), "toolbar-reply"),
+                (
+                    crate::compose::ReplyKind::ReplyAll,
+                    gettext("Reply All"),
+                    "toolbar-reply-all",
+                ),
+                (
+                    crate::compose::ReplyKind::Forward,
+                    gettext("Forward"),
+                    "toolbar-forward",
+                ),
+            ];
+            for (index, (kind, label, id)) in wants.into_iter().enumerate() {
+                if index > 0 && reader_narrow {
+                    continue;
+                }
+                let title = label.clone();
+                let target = target.clone();
+                replies.push(
+                    Button::new(id).label(label).on_click(cx.listener(
+                        move |this, _, _, cx| {
+                            this.open_compose(target.clone(), kind, title.clone(), cx);
+                            cx.notify();
+                        },
+                    )),
+                );
+            }
+        }
         let archive = Button::new("toolbar-archive")
             .label(gettext("Archive"))
             .disabled(empty)
@@ -3526,13 +3566,11 @@ impl Render for MailShell {
         // A narrow window keeps the filing pair and drops the secondary
         // buttons, as GTK's phone-width header does; their actions stay
         // in each message's ⋯ menu.
-        let mut toolbar = div()
-            .h_flex()
-            .flex_wrap()
-            .gap_1()
-            .id("toolbar")
-            .child(archive)
-            .child(trash);
+        let mut toolbar = div().h_flex().flex_wrap().gap_1().id("toolbar");
+        for button in replies {
+            toolbar = toolbar.child(button);
+        }
+        toolbar = toolbar.child(archive).child(trash);
         if !reader_narrow {
             toolbar = toolbar
                 .child(junk)
