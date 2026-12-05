@@ -1294,6 +1294,53 @@ impl MailShell {
         }
     }
 
+    /// Shows the open thread's newest message as it arrived, in a window
+    /// of its own: GTK's source window, monospace and scrolled.
+    fn open_source_window(&mut self, cx: &mut Context<Self>) {
+        let Some((account_id, _thread)) = self.open.clone() else {
+            return;
+        };
+        let Some(body) = self.bodies.last() else {
+            return;
+        };
+        let (message_id, subject) = (body.id.clone(), body.subject.clone());
+        let bridge = Arc::clone(&self.bridge);
+        let title = match subject.trim().is_empty() {
+            true => gettext("Message Source"),
+            false => format!("{} — {}", gettext("Message Source"), subject),
+        };
+        cx.spawn(async move |this, cx| {
+            let raw = bridge.raw_message(account_id, &message_id).await;
+            let _ = this.update(cx, |this, cx| match raw {
+                Ok(Some(bytes)) => {
+                    let text = String::from_utf8_lossy(&bytes).replace("\r\n", "\n");
+                    let options = gpui_kit::WindowOptions {
+                        titlebar: Some(gpui_kit::TitlebarOptions {
+                            title: Some(title.clone().into()),
+                            ..Default::default()
+                        }),
+                        ..Default::default()
+                    };
+                    let opened = gpui_kit::open_window(options, cx, move |_, cx| {
+                        cx.new(|_| SourceView { text: text.into() })
+                    });
+                    if let Err(err) = opened {
+                        tracing::error!(error = %err, "could not open the source window");
+                    }
+                }
+                Ok(None) => {
+                    this.toast = Some(gettext("That account is not connected"));
+                    cx.notify();
+                }
+                Err(err) => {
+                    this.error = Some(err.to_string());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     fn open_thread(&mut self, key: (AccountId, String), cx: &mut Context<Self>) {
         self.open = Some(key.clone());
         // The bodies land under the key, not under where the row sits:
@@ -3632,6 +3679,12 @@ impl Render for MailShell {
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.open_find(window, cx);
             }));
+        let source = Button::new("toolbar-source")
+            .label(gettext("Message Source"))
+            .disabled(empty)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.open_source_window(cx);
+            }));
         let print = Button::new("toolbar-print")
             .label(gettext("Print…"))
             .disabled(empty)
@@ -3680,6 +3733,7 @@ impl Render for MailShell {
             toolbar = toolbar
                 .child(read)
                 .child(flag)
+                .child(source)
                 .child(print);
         }
         reader_pane =
@@ -4371,6 +4425,10 @@ impl Render for MailShell {
                         let _ = weak.update(cx, |this, cx| this.open_detached_window(cx));
                         true
                     }
+                    (true, "u") if event.keystroke.modifiers.alt => {
+                        let _ = weak.update(cx, |this, cx| this.open_source_window(cx));
+                        true
+                    }
                     // The conversation's own window closes on Cmd+W, the
                     // way GTK's does; the main window keeps the key.
                     (true, "w")
@@ -4689,6 +4747,27 @@ impl Render for MailShell {
                         }),
                 ),
         )
+    }
+}
+
+/// A message's bytes in a window of their own: monospace, scrolled, and
+/// read-only, the way GTK's source window shows them.
+struct SourceView {
+    text: gpui::SharedString,
+}
+
+impl Render for SourceView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let colors = cx.theme().colors;
+        div()
+            .id("message-source")
+            .size_full()
+            .p_3()
+            .overflow_y_scroll()
+            .font_family("monospace")
+            .text_size(rems(0.85))
+            .text_color(colors.foreground)
+            .child(self.text.clone())
     }
 }
 

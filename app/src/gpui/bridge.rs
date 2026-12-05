@@ -494,6 +494,26 @@ impl Bridge {
         Ok(fill(&pattern, &[("answer", &said)]))
     }
 
+    /// The message as it arrived: headers and body, the bytes the source
+    /// viewer shows. `None` when its account is not connected.
+    pub async fn raw_message(
+        &self,
+        account_id: AccountId,
+        message_id: &str,
+    ) -> Result<Option<Vec<u8>>> {
+        let core = Arc::clone(&self.core);
+        let Some(account) = core.account(account_id) else {
+            return Ok(None);
+        };
+        let message_id = message_id.to_string();
+        let raw = core
+            .call_for(account_id, async move {
+                account.raw_message(&message_id).await
+            })
+            .await?;
+        Ok(Some(raw.to_vec()))
+    }
+
     /// Erases the targets for good. `None` when Gmail wants the delete
     /// permission first, the way the GTK window asks for it then.
     pub async fn erase(&self, targets: &[Target]) -> Result<Option<Outcome>> {
