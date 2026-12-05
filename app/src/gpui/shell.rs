@@ -174,6 +174,10 @@ pub struct MailShell {
     /// A column being dragged: which one, where the pointer went down,
     /// and the width it had then.
     dragging: Option<(crate::settings::MailColumn, f32, f32)>,
+    /// The focus each divider takes: the arrows and Home and End resize
+    /// it from the keyboard, as GTK's dividers do.
+    mailboxes_divider: FocusHandle,
+    messages_divider: FocusHandle,
     /// The account's labels for the Labels picker, read when the picker
     /// opens: user labels under Labels filing, user and system labels
     /// without the Inbox under Folders filing.
@@ -618,6 +622,8 @@ impl MailShell {
             sidebar_width: sidebar_width.unwrap_or(220.),
             list_width: list_width.unwrap_or(420.),
             dragging: None,
+            mailboxes_divider: cx.focus_handle(),
+            messages_divider: cx.focus_handle(),
             label_rows: Vec::new(),
             tag_rows: Vec::new(),
             new_label_in: None,
@@ -2246,6 +2252,21 @@ impl MailShell {
                     }
                 }
             });
+        })
+        .detach();
+    }
+
+    /// Saves a column's dragged or keyed width, in the background: the
+    /// settings file is read and written off the drawing thread.
+    fn save_column_width(
+        &self,
+        column: crate::settings::MailColumn,
+        width: f32,
+        cx: &mut Context<Self>,
+    ) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |_, _| {
+            let _ = bridge.set_column_width(column, width);
         })
         .detach();
     }
@@ -4160,11 +4181,47 @@ impl Render for MailShell {
                 crate::settings::MailColumn::Mailboxes => "divider-mailboxes",
                 crate::settings::MailColumn::Messages => "divider-messages",
             };
+            let focus = match column {
+                crate::settings::MailColumn::Mailboxes => self.mailboxes_divider.clone(),
+                crate::settings::MailColumn::Messages => self.messages_divider.clone(),
+            };
             div()
                 .id(id)
+                .track_focus(&focus)
                 .w(px(6.))
                 .h_full()
                 .cursor_col_resize()
+                // The arrows step the width and Home and End reach the
+                // bounds, as GTK's dividers do once focused.
+                .on_key_down(cx.listener(
+                    move |this, event: &gpui_kit::KeyDownEvent, _, cx| {
+                        let modifiers = &event.keystroke.modifiers;
+                        if modifiers.shift || modifiers.control || modifiers.alt || modifiers.platform
+                        {
+                            return;
+                        }
+                        let (low, high) = column.limits();
+                        let width = match column {
+                            crate::settings::MailColumn::Mailboxes => this.sidebar_width,
+                            crate::settings::MailColumn::Messages => this.list_width,
+                        };
+                        let next = match event.keystroke.key.as_str() {
+                            "left" => Some(width - 12.),
+                            "right" => Some(width + 12.),
+                            "home" => Some(low as f32),
+                            "end" => Some(high as f32),
+                            _ => None,
+                        };
+                        let Some(next) = next else { return };
+                        let next = next.clamp(low as f32, high as f32);
+                        match column {
+                            crate::settings::MailColumn::Mailboxes => this.sidebar_width = next,
+                            crate::settings::MailColumn::Messages => this.list_width = next,
+                        }
+                        this.save_column_width(column, next, cx);
+                        cx.notify();
+                    },
+                ))
                 .on_mouse_down(
                     gpui_kit::MouseButton::Left,
                     cx.listener(move |this, event: &gpui_kit::MouseDownEvent, _, cx| {
@@ -4222,11 +4279,7 @@ impl Render for MailShell {
                         crate::settings::MailColumn::Mailboxes => this.sidebar_width,
                         crate::settings::MailColumn::Messages => this.list_width,
                     };
-                    let bridge = Arc::clone(&this.bridge);
-                    cx.spawn(async move |_, _| {
-                        let _ = bridge.set_column_width(column, width);
-                    })
-                    .detach();
+                    this.save_column_width(column, width, cx);
                     cx.notify();
                 },
             ))
