@@ -178,6 +178,9 @@ pub struct MailShell {
     /// it from the keyboard, as GTK's dividers do.
     mailboxes_divider: FocusHandle,
     messages_divider: FocusHandle,
+    /// Whether this window holds one conversation and no list, the way
+    /// GTK's detached window does.
+    detached: bool,
     /// The account's labels for the Labels picker, read when the picker
     /// opens: user labels under Labels filing, user and system labels
     /// without the Inbox under Folders filing.
@@ -624,6 +627,7 @@ impl MailShell {
             dragging: None,
             mailboxes_divider: cx.focus_handle(),
             messages_divider: cx.focus_handle(),
+            detached: false,
             label_rows: Vec::new(),
             tag_rows: Vec::new(),
             new_label_in: None,
@@ -661,6 +665,21 @@ impl MailShell {
         })
         .detach();
         shell.follow_feed(cx);
+        shell
+    }
+
+    /// One conversation in a window of its own, the way GTK's detached
+    /// window shows it: no list, no search, and the reader over the
+    /// thread it was opened on.
+    pub fn detached(
+        bridge: Arc<Bridge>,
+        key: (AccountId, String),
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let mut shell = Self::new(bridge, cx);
+        shell.detached = true;
+        shell.selected.insert(key.clone());
+        shell.open_thread(key, cx);
         shell
     }
 
@@ -774,6 +793,10 @@ impl MailShell {
     /// mailbox asks for no unread badge, or whose count is zero, show
     /// no badge: the same rule `set_counts` draws by.
     fn sidebar_snapshot(&self) -> Vec<SidebarRow> {
+        // A window of its own has no sidebar to draw.
+        if self.detached {
+            return Vec::new();
+        }
         self.sidebar
             .iter()
             .map(|entry| match entry {
@@ -1241,6 +1264,34 @@ impl MailShell {
     /// The thread whose bodies are on screen, if any.
     fn open_key(&self) -> Option<(AccountId, String)> {
         self.open.clone()
+    }
+
+    /// Opens the open conversation in a window of its own, titled with
+    /// its subject, the way Cmd+O does in GTK.
+    fn open_detached_window(&mut self, cx: &mut Context<Self>) {
+        let Some(key) = self.open_key() else {
+            return;
+        };
+        let subject = self
+            .bodies
+            .first()
+            .map(|body| body.subject.trim().to_string())
+            .filter(|subject| !subject.is_empty())
+            .unwrap_or_else(|| gettext("Conversation"));
+        let bridge = Arc::clone(&self.bridge);
+        let options = gpui_kit::WindowOptions {
+            titlebar: Some(gpui_kit::TitlebarOptions {
+                title: Some(subject.into()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let opened = gpui_kit::open_window(options, cx, move |_, cx| {
+            cx.new(move |cx| MailShell::detached(Arc::clone(&bridge), key.clone(), cx))
+        });
+        if let Err(err) = opened {
+            tracing::error!(error = %err, "could not open the conversation window");
+        }
     }
 
     fn open_thread(&mut self, key: (AccountId, String), cx: &mut Context<Self>) {
@@ -3605,9 +3656,13 @@ impl Render for MailShell {
         }
         toolbar = toolbar.child(archive).child(trash);
         if !reader_narrow {
+            toolbar = toolbar.child(junk);
+            // Labels work on the list's selection, which a window of its
+            // own does not have.
+            if !self.detached {
+                toolbar = toolbar.child(labels);
+            }
             toolbar = toolbar
-                .child(junk)
-                .child(labels)
                 .child(read)
                 .child(flag)
                 .child(print);
@@ -4236,6 +4291,8 @@ impl Render for MailShell {
         };
         let mut panes = div().h_flex().size_full().gap_2().p_2();
         panes = match (narrow, self.narrow_reader) {
+            // A window of its own shows the conversation and nothing else.
+            (_, _) if self.detached => panes.child(reader_pane),
             (true, true) => panes.child(reader_pane),
             // Very narrow: the mailbox list would leave the rows a strip,
             // so the list stands alone and the sidebar waits for Back.
@@ -4293,6 +4350,20 @@ impl Render for MailShell {
                     }
                     (true, "f") => {
                         let _ = weak.update(cx, |this, cx| this.open_find(window, cx));
+                        true
+                    }
+                    (true, "o") => {
+                        let _ = weak.update(cx, |this, cx| this.open_detached_window(cx));
+                        true
+                    }
+                    // The conversation's own window closes on Cmd+W, the
+                    // way GTK's does; the main window keeps the key.
+                    (true, "w")
+                        if weak
+                            .update(cx, |this, _| this.detached)
+                            .unwrap_or(false) =>
+                    {
+                        window.remove_window();
                         true
                     }
                     (false, "pageup") => weak
