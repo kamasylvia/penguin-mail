@@ -4405,7 +4405,7 @@ fn sender_is_vip(view: &ConversationView, settings: &Settings) -> bool {
 }
 
 /// An attachment name that stays within the chosen folder.
-fn attachment_name(name: &str) -> String {
+pub(crate) fn attachment_name(name: &str) -> String {
     let clean: String = name
         .chars()
         .map(|c| if c == '/' || c == '\0' { '_' } else { c })
@@ -4418,7 +4418,7 @@ fn attachment_name(name: &str) -> String {
 }
 
 /// `dir/name`, or `dir/name (2).ext` and so on when that exists.
-fn unique_path(dir: &std::path::Path, name: &str) -> PathBuf {
+pub(crate) fn unique_path(dir: &std::path::Path, name: &str) -> PathBuf {
     let clean = attachment_name(name);
     let candidate = dir.join(&clean);
     if !candidate.exists() {

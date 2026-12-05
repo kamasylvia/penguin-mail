@@ -71,6 +71,9 @@ url.workspace = true
 # GPUI shell behind the `gpui` feature; see docs/gpui-bridge.md. Optional so a plain build carries no GPUI.
 # 0.12 needs gpui-fast 0.1.20: 0.1.19 draws the first frames and never another on macOS 27.
 gpui-kit = { version = "0.12", optional = true, features = ["gpui-fast"] }
+# The GPUI shell's save and open dialogs, on both platforms; the GTK
+# window has its own.
+rfd = { version = "0.18", optional = true }
 # WebKitGTK draws the conversation on Linux. It does not exist on macOS,
 # where WKWebView draws it instead; see src/web.
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -121,4 +124,4 @@ packaging-nix = []
 packaging-flatpak = ["mailrs-gmail/packaging-flatpak", "mailrs-sync/packaging-flatpak"]
 packaging-snap = []
 # GPUI shell; see docs/gpui-bridge.md. Off by default until parity removes GTK.
-gpui = ["dep:gpui-kit", "dep:gpui-webview", "dep:wry"]
+gpui = ["dep:gpui-kit", "dep:gpui-webview", "dep:wry", "dep:rfd"]

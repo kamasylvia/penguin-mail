@@ -1266,6 +1266,188 @@ impl MailShell {
         self.open.clone()
     }
 
+    /// Writes one message through the desktop's save dialog as the
+    /// `.eml` file other mail programs read, saying where it went.
+    fn export_message(
+        &mut self,
+        target: mailrs_domain::Target,
+        name: String,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(message_id) = target.message_id.clone() else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let saved = rfd::AsyncFileDialog::new()
+                .set_file_name(&name)
+                .save_file()
+                .await;
+            let Some(path) = saved.map(|file| file.path().to_path_buf()) else {
+                return;
+            };
+            let written = bridge
+                .save_message(target.account_id, &message_id, path)
+                .await;
+            let _ = this.update(cx, |this, cx| match written {
+                Ok(()) => {
+                    this.toast = Some(fill(&gettext("Saved {file}"), &[("file", &name)]));
+                    cx.notify();
+                }
+                Err(err) => {
+                    this.error = Some(fill(
+                        &gettext("Could not export the mail: {reason}"),
+                        &[("reason", &err.to_string())],
+                    ));
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Fetches one attachment and asks where to save it: GTK's Save As…
+    /// with the desktop's own dialog.
+    fn save_attachment(
+        &mut self,
+        target: mailrs_domain::Target,
+        attachment_id: String,
+        name: String,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(message_id) = target.message_id.clone() else {
+            return;
+        };
+        let shown = crate::ui::window::attachment_name(&name);
+        self.toast = Some(fill(&gettext("Downloading {file}…"), &[("file", &name)]));
+        cx.notify();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let data = bridge
+                .attachment(target.account_id, &message_id, &attachment_id)
+                .await;
+            let data = match data {
+                Ok(Some(data)) => data,
+                Ok(None) => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.toast = Some(gettext("That account is not connected"));
+                        cx.notify();
+                    });
+                    return;
+                }
+                Err(err) => {
+                    let reason = err.to_string();
+                    let _ = this.update(cx, |this, cx| {
+                        this.error = Some(fill(
+                            &gettext("Could not save {file}: {reason}"),
+                            &[("file", &shown), ("reason", &reason)],
+                        ));
+                        cx.notify();
+                    });
+                    return;
+                }
+            };
+            let mut dialog = rfd::AsyncFileDialog::new().set_file_name(&shown);
+            if let Some(downloads) = downloads_dir() {
+                dialog = dialog.set_directory(downloads);
+            }
+            let Some(path) = dialog.save_file().await.map(|file| file.path().to_path_buf()) else {
+                return;
+            };
+            let saved = bridge.save_bytes(path, data).await;
+            let _ = this.update(cx, |this, cx| match saved {
+                Ok(()) => {
+                    this.toast = Some(fill(&gettext("Saved {file}"), &[("file", &shown)]));
+                    cx.notify();
+                }
+                Err(err) => {
+                    let reason = err.to_string();
+                    this.error = Some(fill(
+                        &gettext("Could not save {file}: {reason}"),
+                        &[("file", &shown), ("reason", &reason)],
+                    ));
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Fetches every attachment of one message under a folder the person
+    /// picks, naming clashes aside, the way GTK's Save All does.
+    fn save_all_attachments(
+        &mut self,
+        target: mailrs_domain::Target,
+        attachments: Vec<mailrs_domain::Attachment>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(message_id) = target.message_id.clone() else {
+            return;
+        };
+        let count = attachments.len();
+        self.toast = Some(fill_plural(
+            "Saving {count} attachment…",
+            "Saving {count} attachments…",
+            count,
+            &[("count", &count.to_string())],
+        ));
+        cx.notify();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let Some(folder) = rfd::AsyncFileDialog::new()
+                .pick_folder()
+                .await
+                .map(|folder| folder.path().to_path_buf())
+            else {
+                return;
+            };
+            let mut saved = 0usize;
+            let mut failed: Vec<String> = Vec::new();
+            for file in &attachments {
+                let Some(attachment_id) = file.attachment_id.clone() else {
+                    continue;
+                };
+                let data = bridge
+                    .attachment(target.account_id, &message_id, &attachment_id)
+                    .await;
+                let Ok(Some(data)) = data else {
+                    failed.push(file.filename.clone());
+                    continue;
+                };
+                let path = crate::ui::window::unique_path(&folder, &file.filename);
+                match bridge.save_bytes(path, data).await {
+                    Ok(()) => saved += 1,
+                    Err(_) => failed.push(file.filename.clone()),
+                }
+            }
+            let where_to = folder
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| folder.to_string_lossy().into_owned());
+            let _ = this.update(cx, |this, cx| {
+                if failed.is_empty() {
+                    this.toast = Some(fill_plural(
+                        "Saved {count} attachment to {folder}",
+                        "Saved {count} attachments to {folder}",
+                        saved,
+                        &[("count", &saved.to_string()), ("folder", &where_to)],
+                    ));
+                } else {
+                    this.error = Some(fill(
+                        &gettext("Saved {count} to {folder}. Could not save {files}"),
+                        &[
+                            ("count", &saved.to_string()),
+                            ("folder", &where_to),
+                            ("files", &failed.join(", ")),
+                        ],
+                    ));
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// Opens the open conversation in a window of its own, titled with
     /// its subject, the way Cmd+O does in GTK.
     fn open_detached_window(&mut self, cx: &mut Context<Self>) {
@@ -2412,6 +2594,12 @@ impl MailShell {
                                 target: target.clone(),
                             }));
                         }
+                        if item == Item::Export {
+                            return Some((item, MessageOp::Export {
+                                target: target.clone(),
+                                name: mailrs_sync::export::file_name(&body.subject, body.at, "eml"),
+                            }));
+                        }
                         if matches!(item, Item::Label | Item::MoveToFolder | Item::Tags) {
                             let rows = match item {
                                 Item::Tags => self.tag_rows.clone(),
@@ -3089,6 +3277,12 @@ enum MessageOp {
         text: String,
         toast: String,
     },
+    /// Writes this message as the `.eml` file other mail programs read,
+    /// through the desktop's save dialog.
+    Export {
+        target: mailrs_domain::Target,
+        name: String,
+    },
 }
 
 /// Whether the shell's ⋯ menu offers `item`: replies, filing, marks,
@@ -3113,6 +3307,7 @@ fn supported(item: Item) -> bool {
             | Item::Tags
             | Item::CopyAddress
             | Item::CopyMailId
+            | Item::Export
     )
 }
 
@@ -4055,6 +4250,22 @@ impl Render for MailShell {
                                                     },
                                                 )
                                             }
+                                            MessageOp::Export { target, name } => {
+                                                let (weak, target, name) = (
+                                                    weak.clone(),
+                                                    target.clone(),
+                                                    name.clone(),
+                                                );
+                                                PopupMenuItem::new(item.label()).on_click(
+                                                    move |_, _, cx| {
+                                                        let (target, name) =
+                                                            (target.clone(), name.clone());
+                                                        let _ = weak.update(cx, move |this, cx| {
+                                                            this.export_message(target, name, cx);
+                                                        });
+                                                    },
+                                                )
+                                            }
                                             MessageOp::Copy { text, toast } => {
                                                 let copied = {
                                                     let (weak, text, toast) = (
@@ -4242,19 +4453,80 @@ impl Render for MailShell {
                     }
                 }
                 // The files the message carries, named and sized the way
-                // GTK's attachment strip names them. Saving and Quick Look
-                // come with the download bridge.
-                for file in &body.attachments {
-                    let line = format!(
-                        "{} · {}",
-                        file.filename,
-                        crate::format::human_size(file.size)
-                    );
-                    reader_messages = reader_messages.child(
-                        UiLabel::new(line)
-                            .id(format!("reader-file-{index}-{}", file.part_id))
-                            .text_size(rems(reader_zoom)),
-                    );
+                // GTK's attachment strip names them, with Save As… on each
+                // and Save All when a message carries more than one.
+                if !body.attachments.is_empty() {
+                    let target = self.open.clone().map(|(account_id, thread_id)| {
+                        mailrs_domain::Target {
+                            account_id,
+                            thread_id,
+                            message_id: Some(body.id.clone()),
+                        }
+                    });
+                    let mut strip = div()
+                        .v_flex()
+                        .gap_1()
+                        .id(format!("reader-files-{index}"));
+                    for file in &body.attachments {
+                        let line = format!(
+                            "{} · {}",
+                            file.filename,
+                            crate::format::human_size(file.size)
+                        );
+                        let mut row = div().h_flex().items_center().gap_2().child(
+                            UiLabel::new(line)
+                                .id(format!("reader-file-{index}-{}", file.part_id))
+                                .text_size(rems(reader_zoom)),
+                        );
+                        if let (Some(target), Some(attachment_id)) =
+                            (target.clone(), file.attachment_id.clone())
+                        {
+                            let (weak, name) = (weak.clone(), file.filename.clone());
+                            row = row.child(
+                                Button::new(format!("save-file-{index}-{}", file.part_id))
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Save As…"))
+                                    .on_click(move |_, _, cx| {
+                                        let (target, attachment_id, name) = (
+                                            target.clone(),
+                                            attachment_id.clone(),
+                                            name.clone(),
+                                        );
+                                        let _ = weak.update(cx, move |this, cx| {
+                                            this.save_attachment(
+                                                target,
+                                                attachment_id,
+                                                name,
+                                                cx,
+                                            );
+                                        });
+                                    }),
+                            );
+                        }
+                        strip = strip.child(row);
+                    }
+                    if body.attachments.len() > 1
+                        && let Some(target) = target.clone()
+                    {
+                        let attachments = body.attachments.clone();
+                        let weak = weak.clone();
+                        strip = strip.child(
+                            Button::new(format!("save-all-{index}"))
+                                .ghost()
+                                .compact()
+                                .label(gettext("Save All…"))
+                                .on_click(move |_, _, cx| {
+                                    let (target, attachments) =
+                                        (target.clone(), attachments.clone());
+                                    let weak = weak.clone();
+                                    let _ = weak.update(cx, move |this, cx| {
+                                        this.save_all_attachments(target, attachments, cx);
+                                    });
+                                }),
+                        );
+                    }
+                    reader_messages = reader_messages.child(strip);
                 }
             }
         }
@@ -4750,6 +5022,12 @@ impl Render for MailShell {
     }
 }
 
+/// Where the desktop puts downloads: what the save dialogs start from,
+/// as GTK's do.
+fn downloads_dir() -> Option<std::path::PathBuf> {
+    std::env::var_os("HOME").map(|home| std::path::PathBuf::from(home).join("Downloads"))
+}
+
 /// A message's bytes in a window of their own: monospace, scrolled, and
 /// read-only, the way GTK's source window shows them.
 struct SourceView {
@@ -4881,6 +5159,7 @@ mod tests {
                 Item::Flag,
                 Item::FlagColor,
                 Item::Label,
+                Item::Export,
                 Item::CopyAddress,
                 Item::CopyMailId,
             ]

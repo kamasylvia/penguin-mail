@@ -514,6 +514,53 @@ impl Bridge {
         Ok(Some(raw.to_vec()))
     }
 
+    /// Writes one message to `path` as the `.eml` file other mail
+    /// programs read: the bytes Gmail holds, headers and all.
+    pub async fn save_message(
+        &self,
+        account_id: AccountId,
+        message_id: &str,
+        path: std::path::PathBuf,
+    ) -> Result<()> {
+        let raw = self.raw_message(account_id, message_id).await?;
+        let Some(raw) = raw else {
+            anyhow::bail!("the account is not connected");
+        };
+        self.save_bytes(path, raw).await
+    }
+
+    /// Writes `data` to `path` off the drawing thread, for the save
+    /// dialogs the shell runs.
+    pub async fn save_bytes(&self, path: std::path::PathBuf, data: Vec<u8>) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        core.call(async move {
+            tokio::task::spawn_blocking(move || std::fs::write(path, data)).await??;
+            Ok::<(), anyhow::Error>(())
+        })
+        .await
+    }
+
+    /// One attachment's bytes, the way GTK's Save As fetches them.
+    /// `None` when the account is not connected.
+    pub async fn attachment(
+        &self,
+        account_id: AccountId,
+        message_id: &str,
+        attachment_id: &str,
+    ) -> Result<Option<Vec<u8>>> {
+        let core = Arc::clone(&self.core);
+        let Some(account) = core.account(account_id) else {
+            return Ok(None);
+        };
+        let (message_id, attachment_id) = (message_id.to_string(), attachment_id.to_string());
+        let data = core
+            .call_for(account_id, async move {
+                account.attachment(&message_id, &attachment_id).await
+            })
+            .await?;
+        Ok(Some(data))
+    }
+
     /// Erases the targets for good. `None` when Gmail wants the delete
     /// permission first, the way the GTK window asks for it then.
     pub async fn erase(&self, targets: &[Target]) -> Result<Option<Outcome>> {
@@ -1260,6 +1307,30 @@ mod tests {
             futures::executor::block_on(bridge.wait_for_sent(row, 10, Duration::from_millis(20)))
                 .expect("polled");
         assert!(sent, "back online, the row goes out");
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_message_saves_as_the_eml_other_programs_read() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, account) = demo();
+        let bodies = futures::executor::block_on(bridge.thread_bodies(account, "t-hike"))
+            .expect("the demo's thread");
+        let newest = bodies.last().expect("a message");
+        let folder = std::env::temp_dir().join(format!("penguin-source-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("a folder");
+        let path = folder.join("saved.eml");
+        futures::executor::block_on(bridge.save_message(account, &newest.id, path.clone()))
+            .expect("the message saves");
+        let written = std::fs::read(&path).expect("the file");
+        let text = String::from_utf8_lossy(&written);
+        assert!(text.starts_with("Subject:"), "{}", &text[..40.min(text.len())]);
+        assert!(
+            text.contains("\r\n") || text.contains('\n'),
+            "the file keeps the message's own line endings"
+        );
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[::core::prelude::v1::test]

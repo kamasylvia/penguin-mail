@@ -1480,112 +1480,144 @@ msgstr ""
 msgid "Checking for mail"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1280
-msgid "Conversation"
+#: app/src/gpui/shell.rs:1294 app/src/gpui/shell.rs:1360
+msgid "Saved {file}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1309 app/src/gpui/shell.rs:1310
-#: app/src/gpui/shell.rs:3683
-msgid "Message Source"
+#: app/src/gpui/shell.rs:1299
+msgid "Could not export the mail: {reason}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1332
+#: app/src/gpui/shell.rs:1322
+msgid "Downloading {file}…"
+msgstr ""
+
+#: app/src/gpui/shell.rs:1333 app/src/gpui/shell.rs:1514
 msgid "That account is not connected"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1597
+#: app/src/gpui/shell.rs:1342 app/src/gpui/shell.rs:1366
+msgid "Could not save {file}: {reason}"
+msgstr ""
+
+#: app/src/gpui/shell.rs:1389
+msgid "Saving {count} attachment…"
+msgid_plural "Saving {count} attachments…"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/gpui/shell.rs:1430
+msgid "Saved {count} attachment to {folder}"
+msgid_plural "Saved {count} attachments to {folder}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/gpui/shell.rs:1437
+msgid "Saved {count} to {folder}. Could not save {files}"
+msgstr ""
+
+#: app/src/gpui/shell.rs:1462
+msgid "Conversation"
+msgstr ""
+
+#: app/src/gpui/shell.rs:1491 app/src/gpui/shell.rs:1492
+#: app/src/gpui/shell.rs:3878
+msgid "Message Source"
+msgstr ""
+
+#: app/src/gpui/shell.rs:1779
 msgid "Nothing to undo"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1606
+#: app/src/gpui/shell.rs:1788
 msgid "{action} undone"
 msgstr ""
 
-#: app/src/gpui/shell.rs:1782
+#: app/src/gpui/shell.rs:1964
 msgid "Find in the conversation"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2016 app/src/gpui/shell.rs:4612
+#: app/src/gpui/shell.rs:2198 app/src/gpui/shell.rs:4884
 msgid "this list"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2048 app/src/gpui/shell.rs:2069
+#: app/src/gpui/shell.rs:2230 app/src/gpui/shell.rs:2251
 msgid "Unsubscribed from {sender}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2076
+#: app/src/gpui/shell.rs:2258
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
 msgstr ""
 
-#: app/src/gpui/shell.rs:2084 app/src/gpui/shell.rs:2101
+#: app/src/gpui/shell.rs:2266 app/src/gpui/shell.rs:2283
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2098
+#: app/src/gpui/shell.rs:2280
 msgid "The page needs you to finish it"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2132
+#: app/src/gpui/shell.rs:2314
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2174
+#: app/src/gpui/shell.rs:2356
 msgid "Could not send your reply: {reason}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2343
+#: app/src/gpui/shell.rs:2525
 msgid "Gmail wants the delete permission before it answers"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2448
+#: app/src/gpui/shell.rs:2636
 msgid "Copied {address}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2457
+#: app/src/gpui/shell.rs:2645
 msgid "Copied {id}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2745
+#: app/src/gpui/shell.rs:2933
 msgid "Delete This Conversation Forever?"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2747
+#: app/src/gpui/shell.rs:2935
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/src/gpui/shell.rs:2752
+#: app/src/gpui/shell.rs:2940
 msgid "Delete This Message Forever?"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2754
+#: app/src/gpui/shell.rs:2942
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/src/gpui/shell.rs:2777
+#: app/src/gpui/shell.rs:2965
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:2781
+#: app/src/gpui/shell.rs:2969
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:2784
+#: app/src/gpui/shell.rs:2972
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:2786
+#: app/src/gpui/shell.rs:2974
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:2794
+#: app/src/gpui/shell.rs:2982
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -1595,251 +1627,259 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/src/gpui/shell.rs:2805
+#: app/src/gpui/shell.rs:2993
 msgid "Delete Forever"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2845
+#: app/src/gpui/shell.rs:3033
 msgid "from"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2846
+#: app/src/gpui/shell.rs:3034
 msgid "to"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2860
+#: app/src/gpui/shell.rs:3048
 msgid "delivered-to"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2861
+#: app/src/gpui/shell.rs:3049
 msgid "cc"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2862
+#: app/src/gpui/shell.rs:3050
 msgid "date"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2863
+#: app/src/gpui/shell.rs:3051
 msgid "subject"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2865
+#: app/src/gpui/shell.rs:3053
 msgid "mailed-by"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2868
+#: app/src/gpui/shell.rs:3056
 msgid "signed-by"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2872
+#: app/src/gpui/shell.rs:3060
 msgid "security"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2874
+#: app/src/gpui/shell.rs:3062
 msgid "Standard encryption (TLS)"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2875
+#: app/src/gpui/shell.rs:3063
 msgid "Not encrypted in transit"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2899
+#: app/src/gpui/shell.rs:3087
 msgid "The displayed address points to a different site."
 msgstr ""
 
-#: app/src/gpui/shell.rs:2902
+#: app/src/gpui/shell.rs:3090
 msgid "This address contains a username that can disguise the destination."
 msgstr ""
 
-#: app/src/gpui/shell.rs:2905
+#: app/src/gpui/shell.rs:3093
 msgid "This link contains hidden or direction-changing characters."
 msgstr ""
 
-#: app/src/gpui/shell.rs:2995
+#: app/src/gpui/shell.rs:3183
 msgid "Show trimmed content"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3025
+#: app/src/gpui/shell.rs:3213
 msgid "Checked"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3026
+#: app/src/gpui/shell.rs:3214
 msgid "Warning"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3027
+#: app/src/gpui/shell.rs:3215
 msgid "Not checked"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3270
+#: app/src/gpui/shell.rs:3465
 msgid "Mailboxes"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3348
+#: app/src/gpui/shell.rs:3543
 msgid "Messages"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3392
+#: app/src/gpui/shell.rs:3587
 msgid "Unread Only"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3399
+#: app/src/gpui/shell.rs:3594
 msgid "Flagged Only"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3406
+#: app/src/gpui/shell.rs:3601
 msgid "With Attachments"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3459
+#: app/src/gpui/shell.rs:3654
 msgid "Show more"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3489
+#: app/src/gpui/shell.rs:3684
 msgid "Reader"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3505
+#: app/src/gpui/shell.rs:3700
 msgid "Reply"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3508
+#: app/src/gpui/shell.rs:3703
 msgid "Reply All"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3513
+#: app/src/gpui/shell.rs:3708
 msgid "Forward"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3534
+#: app/src/gpui/shell.rs:3729
 msgid "Archive"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3541
+#: app/src/gpui/shell.rs:3736
 msgid "Move to Trash"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3551
+#: app/src/gpui/shell.rs:3746
 msgid "Not Junk"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3552
+#: app/src/gpui/shell.rs:3747
 msgid "Junk"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3570
+#: app/src/gpui/shell.rs:3765
 msgid "Mark as Read"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3572
+#: app/src/gpui/shell.rs:3767
 msgid "Mark as Unread"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3588
+#: app/src/gpui/shell.rs:3783
 msgid "Unflag"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3590
+#: app/src/gpui/shell.rs:3785
 msgid "Flag"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3671
+#: app/src/gpui/shell.rs:3866
 msgid "Undo"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3677
+#: app/src/gpui/shell.rs:3872
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3689
+#: app/src/gpui/shell.rs:3884
 msgid "Print…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3698
+#: app/src/gpui/shell.rs:3893
 msgid "Text Size"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3745
+#: app/src/gpui/shell.rs:3940
 msgid "Previous Match"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3750
+#: app/src/gpui/shell.rs:3945
 msgid "Next Match"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3755
+#: app/src/gpui/shell.rs:3950
 msgid "Close"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3785
+#: app/src/gpui/shell.rs:3980
 msgid "This message is from a mailing list"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3790 app/src/gpui/shell.rs:4653
+#: app/src/gpui/shell.rs:3985 app/src/gpui/shell.rs:4925
 msgid "Unsubscribe"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3792
+#: app/src/gpui/shell.rs:3987
 msgid "Unsubscribe…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3810
+#: app/src/gpui/shell.rs:4005
 msgid "No Preview"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3811
+#: app/src/gpui/shell.rs:4006
 msgid "No thread selected"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3815
+#: app/src/gpui/shell.rs:4010
 msgid "From"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3816 app/src/gpui/shell.rs:4543
+#: app/src/gpui/shell.rs:4011 app/src/gpui/shell.rs:4815
 msgid "Subject"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3864
+#: app/src/gpui/shell.rs:4059
 msgid "More Actions"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3909
+#: app/src/gpui/shell.rs:4104
 msgid "Clear Flag"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4096
+#: app/src/gpui/shell.rs:4307
 msgid "Details"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4482
+#: app/src/gpui/shell.rs:4489
+msgid "Save As…"
+msgstr ""
+
+#: app/src/gpui/shell.rs:4518
+msgid "Save All…"
+msgstr ""
+
+#: app/src/gpui/shell.rs:4754
 msgid "Name, or Parent/Name to nest it"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4505
+#: app/src/gpui/shell.rs:4777
 msgid "Create"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4535
+#: app/src/gpui/shell.rs:4807
 msgid "To"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4590
+#: app/src/gpui/shell.rs:4862
 msgid "Send"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4615
+#: app/src/gpui/shell.rs:4887
 msgid "ask the sender to take you off the list"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4624
+#: app/src/gpui/shell.rs:4896
 msgid "send this request from {address}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4646
+#: app/src/gpui/shell.rs:4918
 msgid "Unsubscribe from {sender}?"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4692
+#: app/src/gpui/shell.rs:4964
 msgid "Open"
 msgstr ""
 
@@ -3345,12 +3385,6 @@ msgstr[1] ""
 
 #: app/src/render.rs:632
 msgid "Quick Look"
-msgstr ""
-
-#: app/src/render.rs:633 app/src/ui/window/attachments.rs:284
-#: app/src/ui/window/attachments.rs:450 app/src/ui/window/attachments.rs:456
-#: app/src/ui/window/detached.rs:303
-msgid "Save As…"
 msgstr ""
 
 #: app/src/render.rs:635
@@ -9380,36 +9414,6 @@ msgstr ""
 msgid "Save Attachments"
 msgstr ""
 
-#: app/src/ui/window/attachments.rs:142
-msgid "Saving {count} attachment…"
-msgid_plural "Saving {count} attachments…"
-msgstr[0] ""
-msgstr[1] ""
-
-#: app/src/ui/window/attachments.rs:192
-msgid "Saved {count} attachment to {folder}"
-msgid_plural "Saved {count} attachments to {folder}"
-msgstr[0] ""
-msgstr[1] ""
-
-#: app/src/ui/window/attachments.rs:199
-msgid "Saved {count} to {folder}. Could not save {files}"
-msgstr ""
-
-#: app/src/ui/window/attachments.rs:245
-msgid "Downloading {file}…"
-msgstr ""
-
-#: app/src/ui/window/attachments.rs:269 app/src/ui/window/attachments.rs:298
-#: app/src/ui/window/attachments.rs:331
-msgid "Could not save {file}: {reason}"
-msgstr ""
-
-#: app/src/ui/window/attachments.rs:316 app/src/ui/window/export.rs:111
-#: app/src/ui/window/export.rs:153 app/src/ui/window/export.rs:270
-msgid "Saved {file}"
-msgstr ""
-
 #: app/src/ui/window/attachments.rs:454 app/src/ui/window/attachments.rs:457
 msgid "Open in Another Program"
 msgstr ""
@@ -9504,11 +9508,6 @@ msgstr ""
 
 #: app/src/ui/window/export.rs:100 app/src/ui/window/export.rs:261
 msgid "Exporting…"
-msgstr ""
-
-#: app/src/ui/window/export.rs:112 app/src/ui/window/export.rs:154
-#: app/src/ui/window/export.rs:156 app/src/ui/window/export.rs:271
-msgid "Could not export the mail: {reason}"
 msgstr ""
 
 #: app/src/ui/window/export.rs:157
