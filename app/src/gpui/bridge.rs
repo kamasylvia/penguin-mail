@@ -540,6 +540,65 @@ impl Bridge {
         .await
     }
 
+    /// What a reply to or a forward of a loose message starts from: the
+    /// message is answered as the account the settings prefer, since no
+    /// store holds the thread it came in.
+    pub async fn loose_reply_draft(
+        &self,
+        raw: Vec<u8>,
+        path: std::path::PathBuf,
+        kind: crate::compose::ReplyKind,
+    ) -> Result<Option<crate::compose::Draft>> {
+        use crate::open_thread::OpenThread;
+        use crate::open_thread::loose::{Loose, Origin};
+        let settings = self.settings();
+        let accounts = self.accounts().await?;
+        let preferred = settings.default_account.clone();
+        let account = accounts
+            .iter()
+            .filter(|account| mailrs_domain::mail_accounts(std::slice::from_ref(account)).len() == 1)
+            .find(|account| {
+                preferred
+                    .as_deref()
+                    .is_some_and(|email| email.eq_ignore_ascii_case(&account.email))
+            })
+            .or_else(|| {
+                accounts
+                    .iter()
+                    .find(|account| mailrs_domain::mail_accounts(std::slice::from_ref(account)).len() == 1)
+            });
+        let Some(account) = account.cloned() else {
+            return Ok(None);
+        };
+        let parsed = crate::open_thread::loose::parse(&raw);
+        let loose = Loose {
+            raw: std::sync::Arc::new(raw),
+            account_id: account.id,
+            has_account: true,
+            origin: Origin::File(path),
+        };
+        let thread = OpenThread::loose(&loose, parsed, vec![account.email.clone()]);
+        let Some(answering) = thread.answering(None, kind == crate::compose::ReplyKind::Forward)
+        else {
+            return Ok(None);
+        };
+        let mine = vec![mailrs_domain::Address {
+            name: None,
+            email: account.email.clone(),
+        }];
+        let mut draft = crate::compose::respond(
+            kind,
+            account.id,
+            &mine,
+            &answering.target,
+            &answering.text,
+            answering.html.as_deref(),
+            &answering.thread,
+        );
+        draft.encrypt |= answering.secret;
+        Ok(Some(draft))
+    }
+
     /// One attachment's bytes, the way GTK's Save As fetches them.
     /// `None` when the account is not connected.
     pub async fn attachment(

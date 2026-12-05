@@ -1544,6 +1544,8 @@ impl MailShell {
     /// Asks for an `.eml` file and opens it as a message of its own, the
     /// way GTK reads one from Files or the command line.
     fn open_mail_file(&mut self, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        let weak = cx.entity().downgrade();
         cx.spawn(async move |this, cx| {
             let picked = rfd::AsyncFileDialog::new()
                 .add_filter(gettext("Mail file"), &["eml", "mail"])
@@ -1558,7 +1560,9 @@ impl MailShell {
                     let fallback = path
                         .file_name()
                         .map(|name| name.to_string_lossy().into_owned());
-                    if let Err(err) = open_loose_window(&bytes, fallback, cx) {
+                    if let Err(err) =
+                        open_loose_window(&bytes, fallback, bridge, Some(weak), path.clone(), cx)
+                    {
                         tracing::error!(error = %err, "could not open the mail file");
                     }
                 }
@@ -2508,14 +2512,7 @@ impl MailShell {
                 .await;
             let _ = this.update(cx, |this, cx| match draft {
                 Ok(draft) => {
-                    this.compose = Some(Compose {
-                        title,
-                        draft,
-                        to: None,
-                        subject: None,
-                        body: None,
-                        error: None,
-                    });
+                    this.open_draft(draft, title, cx);
                     cx.notify();
                 }
                 Err(err) => {
@@ -2525,6 +2522,20 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// Opens the composer on a draft made elsewhere, such as a reply to a
+    /// message read from an `.eml` file.
+    pub fn open_draft(&mut self, draft: crate::compose::Draft, title: String, cx: &mut Context<Self>) {
+        self.compose = Some(Compose {
+            title,
+            draft,
+            to: None,
+            subject: None,
+            body: None,
+            error: None,
+        });
+        cx.notify();
     }
 
     /// Sends the reply dialog: validates from the fields in GTK's words,
@@ -5193,6 +5204,9 @@ fn downloads_dir() -> Option<std::path::PathBuf> {
 pub fn open_loose_window(
     bytes: &[u8],
     fallback: Option<String>,
+    bridge: Arc<Bridge>,
+    shell: Option<WeakEntity<MailShell>>,
+    path: std::path::PathBuf,
     cx: &mut gpui_kit::App,
 ) -> anyhow::Result<()> {
     let parsed = crate::open_thread::loose::parse(bytes);
@@ -5207,12 +5221,17 @@ pub fn open_loose_window(
         }),
         ..Default::default()
     };
+    let raw = Arc::new(bytes.to_vec());
     gpui_kit::open_window(options, cx, move |_, cx| {
         cx.new(|_| LooseView {
             summary: parsed.summary.clone(),
             body: parsed.body.clone(),
             files: parsed.files.clone(),
             toast: None,
+            raw: Arc::clone(&raw),
+            bridge: Arc::clone(&bridge),
+            shell: shell.clone(),
+            path: path.clone(),
         })
     })
     .map(|_| ())
@@ -5228,6 +5247,14 @@ struct LooseView {
     /// nothing serves them later, so the file's own content is kept.
     files: Vec<Vec<u8>>,
     toast: Option<String>,
+    /// The file's bytes, for a reply that quotes it and a forward that
+    /// carries its files.
+    raw: Arc<Vec<u8>>,
+    bridge: Arc<Bridge>,
+    /// The main window, where a reply's composer opens; nothing when the
+    /// shell has no window to put it in.
+    shell: Option<WeakEntity<MailShell>>,
+    path: std::path::PathBuf,
 }
 
 impl Render for LooseView {
@@ -5282,7 +5309,80 @@ impl Render for LooseView {
                 );
             }
         }
-        let mut page = div().v_flex().gap_2().id("loose-message").child(lines);
+        // A reply opens the main window's composer: a message from a
+        // file has nowhere else to be answered.
+        let weak = cx.entity().downgrade();
+        let mut actions = div().h_flex().gap_2().id("loose-actions");
+        for (kind, label, id) in [
+            (crate::compose::ReplyKind::Reply, gettext("Reply"), "loose-reply"),
+            (
+                crate::compose::ReplyKind::ReplyAll,
+                gettext("Reply All"),
+                "loose-reply-all",
+            ),
+            (
+                crate::compose::ReplyKind::Forward,
+                gettext("Forward"),
+                "loose-forward",
+            ),
+        ] {
+            let (weak, bridge, raw, path, shell) = (
+                weak.clone(),
+                Arc::clone(&self.bridge),
+                Arc::clone(&self.raw),
+                self.path.clone(),
+                self.shell.clone(),
+            );
+            actions = actions.child(Button::new(id).label(label).on_click(
+                move |_, _, cx| {
+                    let (weak, bridge, raw, path, shell) = (
+                        weak.clone(),
+                        Arc::clone(&bridge),
+                        Arc::clone(&raw),
+                        path.clone(),
+                        shell.clone(),
+                    );
+                    let _ = weak.update(cx, move |_this, cx| {
+                        cx.spawn(async move |this, cx| {
+                            let draft = bridge
+                                .loose_reply_draft(raw.as_ref().clone(), path, kind)
+                                .await;
+                            let _ = this.update(cx, move |this, cx| {
+                                match draft {
+                                    Ok(Some(draft)) => match shell.clone() {
+                                        Some(shell) => {
+                                            let title = draft.subject.clone();
+                                            let _ = shell.update(cx, move |shell, cx| {
+                                                shell.open_draft(draft, title, cx);
+                                            });
+                                        }
+                                        None => {
+                                            this.toast = Some(gettext(
+                                                "Add an account to reply or forward",
+                                            ));
+                                        }
+                                    },
+                                    Ok(None) => {
+                                        this.toast = Some(gettext(
+                                            "Add an account to reply or forward",
+                                        ));
+                                    }
+                                    Err(err) => this.toast = Some(err.to_string()),
+                                }
+                                cx.notify();
+                            });
+                        })
+                        .detach();
+                    });
+                },
+            ));
+        }
+        let mut page = div()
+            .v_flex()
+            .gap_2()
+            .id("loose-message")
+            .child(actions)
+            .child(lines);
         page = page.child(
             UiLabel::new(text)
                 .id("loose-body")

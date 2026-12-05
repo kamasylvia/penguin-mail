@@ -48,22 +48,37 @@ pub fn run(demo: bool, mail_file: Option<std::path::PathBuf>) -> Result<()> {
                 }),
                 ..Default::default()
             };
-            if let Err(err) = gpui_kit::open_window(
+            let opened = gpui_kit::open_window(
                 options,
                 cx,
-                move |_, cx| cx.new(move |cx| shell::MailShell::new(bridge, cx)),
-            ) {
-                tracing::error!("could not open the GPUI window: {err}");
-            }
+                {
+                    let bridge = Arc::clone(&bridge);
+                    move |_, cx| cx.new(move |cx| shell::MailShell::new(bridge, cx))
+                },
+            );
+            let shell_window = match opened {
+                Ok((_, window)) => Some(window),
+                Err(err) => {
+                    tracing::error!("could not open the GPUI window: {err}");
+                    None
+                }
+            };
             // A mail file handed over by the desktop opens beside the
             // window, the way GTK's reading window does.
-            if let Some(path) = &mail_file
+            if let (Some(path), Some(window)) = (&mail_file, &shell_window)
                 && let Ok(bytes) = crate::ui::eml_file::read_message(path)
             {
                 let fallback = path
                     .file_name()
                     .map(|name| name.to_string_lossy().into_owned());
-                if let Err(err) = shell::open_loose_window(&bytes, fallback, cx) {
+                if let Err(err) = shell::open_loose_window(
+                    &bytes,
+                    fallback,
+                    Arc::clone(&bridge),
+                    Some(window.downgrade()),
+                    path.clone(),
+                    cx,
+                ) {
                     tracing::error!(error = %err, "could not open the mail file");
                 }
             }
