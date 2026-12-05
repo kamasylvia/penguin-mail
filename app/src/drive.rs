@@ -18,6 +18,7 @@
 //! resize 900 600        the window's size, in points
 //! click 528 350         also rclick, for the right button
 //! drag 220 300 320 300  the left button held from one point to another
+//! dclick 528 350        two left clicks in one pair, as AppKit counts them
 //! scroll 700 400 -300   pixels, negative to go down
 //! touch-scroll 700 400 20 begin  also change or end, for a touchpad gesture
 //! key f cmd             a key by name, with cmd, ctrl, alt or shift
@@ -67,6 +68,12 @@ pub(crate) enum Step {
     Drag {
         from: (f64, f64),
         to: (f64, f64),
+    },
+    /// Two left clicks in one event pair, the way AppKit counts a double
+    /// click.
+    DoubleClick {
+        x: f64,
+        y: f64,
     },
     Scroll {
         x: f64,
@@ -125,6 +132,10 @@ pub(crate) fn parse(script: &str) -> Result<Vec<Step>, String> {
                         right: word == "rclick",
                     },
                     _ => return Err(format!("line {}: {word} takes x and y", number + 1)),
+                },
+                "dclick" => match numbers()?[..] {
+                    [x, y] => Step::DoubleClick { x, y },
+                    _ => return Err(format!("line {}: dclick takes x and y", number + 1)),
                 },
                 "drag" => match numbers()?[..] {
                     [x1, y1, x2, y2] => Step::Drag {
@@ -475,6 +486,17 @@ impl Driver {
                 self.mouse(up, x, y);
                 sleep(pause).await;
             }
+            Step::DoubleClick { x, y } => {
+                self.mouse(NSEventType::MouseMoved, x, y);
+                sleep(Duration::from_millis(40)).await;
+                for count in 1..=2 {
+                    self.mouse_clicked(NSEventType::LeftMouseDown, x, y, count);
+                    sleep(Duration::from_millis(20)).await;
+                    self.mouse_clicked(NSEventType::LeftMouseUp, x, y, count);
+                    sleep(Duration::from_millis(20)).await;
+                }
+                sleep(pause).await;
+            }
             Step::Drag { from, to } => {
                 self.mouse(NSEventType::MouseMoved, from.0, from.1);
                 sleep(Duration::from_millis(40)).await;
@@ -557,6 +579,10 @@ impl Driver {
     }
 
     fn mouse(&mut self, kind: NSEventType, x: f64, y: f64) {
+        self.mouse_clicked(kind, x, y, 1);
+    }
+
+    fn mouse_clicked(&mut self, kind: NSEventType, x: f64, y: f64, click_count: isize) {
         let Some(window) = self.target() else { return };
         let event = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
             kind,
@@ -566,7 +592,11 @@ impl Driver {
             window.windowNumber(),
             None,
             0,
-            1,
+            if kind == NSEventType::MouseMoved {
+                0
+            } else {
+                click_count
+            },
             if kind == NSEventType::MouseMoved { 0.0 } else { 1.0 },
         );
         post(event);

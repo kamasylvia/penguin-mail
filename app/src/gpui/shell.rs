@@ -2580,6 +2580,21 @@ impl ListDelegate for ThreadRows {
             .child(snippet);
         let index = ix.row;
         let shell = self.shell.clone();
+        // A double click opens the row in a window of its own, as GTK's
+        // row does; the click that comes with it still selects.
+        let opening = self.shell.clone();
+        let line = line.on_mouse_down(
+            gpui_kit::MouseButton::Left,
+            move |event: &gpui_kit::MouseDownEvent, _, cx| {
+                if event.click_count < 2 {
+                    return;
+                }
+                let _ = opening.update(cx, |shell, cx| {
+                    shell.select_thread(index, true, cx);
+                    shell.open_detached_window(cx);
+                });
+            },
+        );
         let line = line.on_click(move |event: &ClickEvent, _, cx: &mut App| {
             let modifiers = event.modifiers();
             let replace = !modifiers.secondary(cx) && !modifiers.shift;
