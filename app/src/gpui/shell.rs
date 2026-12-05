@@ -5211,6 +5211,8 @@ pub fn open_loose_window(
         cx.new(|_| LooseView {
             summary: parsed.summary.clone(),
             body: parsed.body.clone(),
+            files: parsed.files.clone(),
+            toast: None,
         })
     })
     .map(|_| ())
@@ -5222,6 +5224,10 @@ pub fn open_loose_window(
 struct LooseView {
     summary: mailrs_mime::Summary,
     body: mailrs_domain::MessageBody,
+    /// The bytes of the files the body names, in the attachments' order:
+    /// nothing serves them later, so the file's own content is kept.
+    files: Vec<Vec<u8>>,
+    toast: Option<String>,
 }
 
 impl Render for LooseView {
@@ -5282,8 +5288,9 @@ impl Render for LooseView {
                 .id("loose-body")
                 .text_size(rems(1.02)),
         );
-        for file in &self.body.attachments {
-            page = page.child(
+        let weak = cx.entity().downgrade();
+        for (at, file) in self.body.attachments.iter().enumerate() {
+            let mut row = div().h_flex().items_center().gap_2().child(
                 UiLabel::new(format!(
                     "{} · {}",
                     file.filename,
@@ -5291,12 +5298,61 @@ impl Render for LooseView {
                 ))
                 .id(format!("loose-file-{}", file.part_id)),
             );
+            if let Some(data) = self.files.get(at).cloned() {
+                let (weak, name) = (weak.clone(), file.filename.clone());
+                row = row.child(
+                    Button::new(format!("loose-save-{at}"))
+                        .ghost()
+                        .compact()
+                        .label(gettext("Save As…"))
+                        .on_click(move |_, _, cx| {
+                            let (weak, name, data) =
+                                (weak.clone(), name.clone(), data.clone());
+                            let _ = weak.update(cx, move |_this, cx| {
+                                cx.spawn(async move |this, cx| {
+                                    let shown =
+                                        crate::ui::window::attachment_name(&name);
+                                    let mut dialog =
+                                        rfd::AsyncFileDialog::new().set_file_name(&shown);
+                                    if let Some(downloads) = downloads_dir() {
+                                        dialog = dialog.set_directory(downloads);
+                                    }
+                                    let Some(path) = dialog
+                                        .save_file()
+                                        .await
+                                        .map(|file| file.path().to_path_buf())
+                                    else {
+                                        return;
+                                    };
+                                    let written = std::fs::write(path, data);
+                                    let _ = this.update(cx, |this, cx| {
+                                        this.toast = Some(match written {
+                                            Ok(()) => fill(
+                                                &gettext("Saved {file}"),
+                                                &[("file", &shown)],
+                                            ),
+                                            Err(err) => fill(
+                                                &gettext("Could not save {file}: {reason}"),
+                                                &[("file", &shown), ("reason", &err.to_string())],
+                                            ),
+                                        });
+                                        cx.notify();
+                                    });
+                                })
+                                .detach();
+                            });
+                        }),
+                );
+            }
+            page = page.child(row);
         }
-        div()
-            .v_flex()
-            .size_full()
-            .bg(colors.background)
-            .child(
+        let mut page_with_toast = div().v_flex().size_full().bg(colors.background);
+        if let Some(toast) = &self.toast {
+            page_with_toast = page_with_toast.child(
+                div().p_2().child(UiLabel::new(toast.clone()).id("loose-toast")),
+            );
+        }
+        page_with_toast.child(
                 div()
                     .id("loose-scroll")
                     .flex_1()
