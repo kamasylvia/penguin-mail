@@ -90,7 +90,7 @@ mod storage;
 mod thread;
 mod trash;
 mod triage;
-mod undo_send;
+pub(crate) mod undo_send;
 
 pub use notice::Notice;
 

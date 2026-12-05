@@ -170,6 +170,11 @@ pub struct MailShell {
     /// A message that promises a file it does not carry, waiting on
     /// GTK's question: the draft and the sentence that made the promise.
     pending_missing_file: Option<(crate::compose::Draft, String)>,
+    /// A message waiting out the Undo Send delay: its draft, the
+    /// composer's title, and when it goes. Bumped away by a newer send or
+    /// an undo.
+    pending_send: Option<(crate::compose::Draft, String, i64)>,
+    send_serial: u64,
     /// The dragged widths of the mailbox and message columns, as the
     /// settings hold them, in points.
     sidebar_width: f32,
@@ -635,6 +640,8 @@ impl MailShell {
             pending_erase: None,
             pending_unsubscribe: None,
             pending_missing_file: None,
+            pending_send: None,
+            send_serial: 0,
             sidebar_width: sidebar_width.unwrap_or(220.),
             list_width: list_width.unwrap_or(420.),
             dragging: None,
@@ -2757,9 +2764,73 @@ impl MailShell {
         }
     }
 
-    /// Sends the draft that passed the gate and closes the composer.
+    /// Sends the draft that passed the gate, or holds it for the Undo
+    /// Send delay first, the way GTK does: nothing reaches the outbox
+    /// until the delay runs out, and Undo opens the composer again with
+    /// the draft as written.
     fn deliver_compose(&mut self, draft: crate::compose::Draft, cx: &mut Context<Self>) {
         let title = self.compose.take().map(|compose| compose.title).unwrap_or_default();
+        let delay = self.bridge.settings().undo_send.seconds() as u64;
+        if delay == 0 {
+            self.send_now(draft, title, cx);
+            return;
+        }
+        self.send_serial += 1;
+        let serial = self.send_serial;
+        let at = mailrs_sync::now_millis() + (delay as i64) * 1_000;
+        self.pending_send = Some((draft, title, at));
+        cx.notify();
+        self.tick_pending_send(serial, cx);
+    }
+
+    /// Redraws the countdown once a second until the delay is up, then
+    /// sends; a newer send or an undo ends the loop.
+    fn tick_pending_send(&self, serial: u64, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| loop {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(1))
+                .await;
+            let keep = this
+                .update(cx, |this, cx| {
+                    if this.send_serial != serial {
+                        return false;
+                    }
+                    let Some((draft, title, at)) = this.pending_send.take() else {
+                        return false;
+                    };
+                    if at <= mailrs_sync::now_millis() {
+                        this.send_now(draft, title, cx);
+                        return false;
+                    }
+                    this.pending_send = Some((draft, title, at));
+                    cx.notify();
+                    true
+                })
+                .unwrap_or(false);
+            if !keep {
+                break;
+            }
+        })
+        .detach();
+    }
+
+    /// Calls a waiting send back: the composer opens again with the draft
+    /// as written, as GTK's Undo Send does.
+    fn undo_send(&mut self, cx: &mut Context<Self>) {
+        self.send_serial += 1;
+        if let Some((draft, title, _)) = self.pending_send.take() {
+            self.open_draft(draft, title, cx);
+        }
+        cx.notify();
+    }
+
+    /// Sends the draft now, with GTK's words for each outcome.
+    fn send_now(
+        &mut self,
+        draft: crate::compose::Draft,
+        title: String,
+        cx: &mut Context<Self>,
+    ) {
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let kept = draft.clone();
@@ -4304,6 +4375,31 @@ impl Render for MailShell {
         if let Some(error) = &self.error {
             reader_pane =
                 reader_pane.child(UiLabel::new(error.as_str()).id("reader-error"));
+        }
+        if let Some((_, _, at)) = &self.pending_send {
+            // The Undo Send pill: the time left, rounded up to the second,
+            // and the way to call the message back.
+            let left = (*at - mailrs_sync::now_millis()).max(0);
+            let undo = cx.entity().downgrade();
+            reader_pane = reader_pane.child(
+                div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .id("undo-send-pill")
+                    .child(
+                        UiLabel::new(crate::ui::window::undo_send::countdown(left))
+                            .id("undo-send-count"),
+                    )
+                    .child(
+                        Button::new("undo-send")
+                            .compact()
+                            .label(gettext("Undo Send"))
+                            .on_click(move |_, _, cx| {
+                                let _ = undo.update(cx, |this, cx| this.undo_send(cx));
+                            }),
+                    ),
+            );
         }
         if let Some((index, way)) = self.unsubscribe_way() {
             let strip = div()
