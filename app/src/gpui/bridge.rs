@@ -585,6 +585,33 @@ impl Bridge {
         Ok(())
     }
 
+    /// The width the person dragged a column to, or nothing when it has
+    /// never been dragged and the shell's own default stands.
+    pub fn column_width(&self, column: crate::settings::MailColumn) -> Option<f32> {
+        let settings = self.settings();
+        let held = match column {
+            crate::settings::MailColumn::Mailboxes => settings.mailbox_width,
+            crate::settings::MailColumn::Messages => settings.message_list_width,
+        };
+        held.map(|width| width as f32)
+    }
+
+    /// Saves a dragged column's width, inside the bounds `MailColumn`
+    /// keeps, so the next open and the GTK window read it too.
+    pub fn set_column_width(&self, column: crate::settings::MailColumn, width: f32) -> Result<()> {
+        let (low, high) = column.limits();
+        let width = width.round() as i32;
+        let path = self.settings_path();
+        let mut settings = crate::settings::Settings::open(&path).settings;
+        let width = Some(width.clamp(low, high));
+        match column {
+            crate::settings::MailColumn::Mailboxes => settings.mailbox_width = width,
+            crate::settings::MailColumn::Messages => settings.message_list_width = width,
+        }
+        settings.save(&path)?;
+        Ok(())
+    }
+
     /// Where the preferences live: the demo's throwaway folder, or the
     /// person's own file.
     fn settings_path(&self) -> std::path::PathBuf {
@@ -1213,6 +1240,32 @@ mod tests {
             futures::executor::block_on(bridge.wait_for_sent(row, 10, Duration::from_millis(20)))
                 .expect("polled");
         assert!(sent, "back online, the row goes out");
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_dragged_column_width_is_kept_and_bounded() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        use crate::settings::MailColumn;
+        let (bridge, _) = demo();
+        assert_eq!(bridge.column_width(MailColumn::Mailboxes), None);
+        bridge
+            .set_column_width(MailColumn::Mailboxes, 20_000.0)
+            .expect("the width saves");
+        assert_eq!(
+            bridge.column_width(MailColumn::Mailboxes),
+            Some(480.),
+            "a width past the right bound lands on it"
+        );
+        bridge
+            .set_column_width(MailColumn::Messages, 310.5)
+            .expect("the width saves");
+        assert_eq!(
+            bridge.column_width(MailColumn::Messages),
+            Some(311.),
+            "the width rounds to the points the settings hold"
+        );
     }
 
     #[::core::prelude::v1::test]

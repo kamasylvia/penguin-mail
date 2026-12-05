@@ -167,6 +167,13 @@ pub struct MailShell {
     /// The unsubscribe the question is asking about: the message's index
     /// and the way out, or nothing when no question is open.
     pending_unsubscribe: Option<(usize, mailrs_sync::Unsubscribe)>,
+    /// The dragged widths of the mailbox and message columns, as the
+    /// settings hold them, in points.
+    sidebar_width: f32,
+    list_width: f32,
+    /// A column being dragged: which one, where the pointer went down,
+    /// and the width it had then.
+    dragging: Option<(crate::settings::MailColumn, f32, f32)>,
     /// The account's labels for the Labels picker, read when the picker
     /// opens: user labels under Labels filing, user and system labels
     /// without the Inbox under Folders filing.
@@ -550,6 +557,8 @@ impl MailShell {
     pub fn new(bridge: Arc<Bridge>, cx: &mut Context<Self>) -> Self {
         // Read before the bridge moves into the shell.
         let text_size = bridge.text_size();
+        let sidebar_width = bridge.column_width(crate::settings::MailColumn::Mailboxes);
+        let list_width = bridge.column_width(crate::settings::MailColumn::Messages);
         #[cfg(target_os = "macos")]
         let inline = Arc::new(super::inline::Inline::new(Arc::clone(&bridge)));
         #[cfg(target_os = "macos")]
@@ -606,6 +615,9 @@ impl MailShell {
             toast_serial: 0,
             pending_erase: None,
             pending_unsubscribe: None,
+            sidebar_width: sidebar_width.unwrap_or(220.),
+            list_width: list_width.unwrap_or(420.),
+            dragging: None,
             label_rows: Vec::new(),
             tag_rows: Vec::new(),
             new_label_in: None,
@@ -1531,7 +1543,6 @@ impl MailShell {
                     Ok((labels, _)) => {
                         let mut rows: Vec<Label> = labels
                             .iter()
-                            .cloned()
                             .filter(|l| match filing {
                                 crate::offered::Filing::Labels => {
                                     l.kind == mailrs_domain::LabelKind::User
@@ -1544,6 +1555,7 @@ impl MailShell {
                                     ) && l.role != Some(mailrs_domain::Role::Inbox)
                                 }
                             })
+                            .cloned()
                             .collect();
                         rows.sort_by_key(|l| l.name.to_lowercase());
                         this.label_rows = rows.clone();
@@ -3117,7 +3129,7 @@ impl Render for MailShell {
         use gpui_kit::component::scroll::ScrollableElement as _;
         let mut mailbox_pane = div()
             .v_flex()
-            .w(px(220.))
+            .w(px(self.sidebar_width))
             .p_2()
             .gap_1()
             .overflow_y_scrollbar()
@@ -3204,7 +3216,7 @@ impl Render for MailShell {
         };
         let mut message_pane = div()
             .v_flex()
-            .w(px(420.))
+            .w(px(self.list_width))
             .h_full()
             .p_2()
             .gap_1()
@@ -4140,16 +4152,84 @@ impl Render for MailShell {
         // the list first, the reader after a row opens it.
         let width = f32::from(window.viewport_size().width);
         let narrow = width < 900.0;
+        // The dividers between the columns: dragging one widens the
+        // column before it, inside the bounds MailColumn keeps, and the
+        // width is saved when the button comes up.
+        let divider = |column: crate::settings::MailColumn| {
+            let id = match column {
+                crate::settings::MailColumn::Mailboxes => "divider-mailboxes",
+                crate::settings::MailColumn::Messages => "divider-messages",
+            };
+            div()
+                .id(id)
+                .w(px(6.))
+                .h_full()
+                .cursor_col_resize()
+                .on_mouse_down(
+                    gpui_kit::MouseButton::Left,
+                    cx.listener(move |this, event: &gpui_kit::MouseDownEvent, _, cx| {
+                        let width = match column {
+                            crate::settings::MailColumn::Mailboxes => this.sidebar_width,
+                            crate::settings::MailColumn::Messages => this.list_width,
+                        };
+                        this.dragging = Some((column, f32::from(event.position.x), width));
+                        cx.notify();
+                    }),
+                )
+        };
         let mut panes = div().h_flex().size_full().gap_2().p_2();
         panes = match (narrow, self.narrow_reader) {
             (true, true) => panes.child(reader_pane),
             // Very narrow: the mailbox list would leave the rows a strip,
             // so the list stands alone and the sidebar waits for Back.
             (true, false) if width < 640.0 => panes.child(message_pane),
-            (true, false) => panes.child(mailbox_pane).child(message_pane),
-            (false, _) => panes.child(mailbox_pane).child(message_pane).child(reader_pane),
+            (true, false) => panes
+                .child(mailbox_pane)
+                .child(divider(crate::settings::MailColumn::Mailboxes))
+                .child(message_pane),
+            (false, _) => panes
+                .child(mailbox_pane)
+                .child(divider(crate::settings::MailColumn::Mailboxes))
+                .child(message_pane)
+                .child(divider(crate::settings::MailColumn::Messages))
+                .child(reader_pane),
         };
         let panes = panes
+            .on_mouse_move(cx.listener(
+                |this, event: &gpui_kit::MouseMoveEvent, _, cx| {
+                    let Some((column, from, start)) = this.dragging else {
+                        return;
+                    };
+                    if event.pressed_button != Some(gpui_kit::MouseButton::Left) {
+                        return;
+                    }
+                    let (low, high) = column.limits();
+                    let width =
+                        (start + (f32::from(event.position.x) - from)).clamp(low as f32, high as f32);
+                    match column {
+                        crate::settings::MailColumn::Mailboxes => this.sidebar_width = width,
+                        crate::settings::MailColumn::Messages => this.list_width = width,
+                    }
+                    cx.notify();
+                },
+            ))
+            .on_mouse_up(gpui_kit::MouseButton::Left, cx.listener(
+                |this, _event: &gpui_kit::MouseUpEvent, _, cx| {
+                    let Some((column, _, _)) = this.dragging.take() else {
+                        return;
+                    };
+                    let width = match column {
+                        crate::settings::MailColumn::Mailboxes => this.sidebar_width,
+                        crate::settings::MailColumn::Messages => this.list_width,
+                    };
+                    let bridge = Arc::clone(&this.bridge);
+                    cx.spawn(async move |_, _| {
+                        let _ = bridge.set_column_width(column, width);
+                    })
+                    .detach();
+                    cx.notify();
+                },
+            ))
             .track_focus(&self.focus)
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let secondary = event.keystroke.modifiers.secondary(cx);

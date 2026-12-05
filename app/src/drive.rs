@@ -17,6 +17,7 @@
 //! window Penguin Mail   the window whose title holds these words
 //! resize 900 600        the window's size, in points
 //! click 528 350         also rclick, for the right button
+//! drag 220 300 320 300  the left button held from one point to another
 //! scroll 700 400 -300   pixels, negative to go down
 //! touch-scroll 700 400 20 begin  also change or end, for a touchpad gesture
 //! key f cmd             a key by name, with cmd, ctrl, alt or shift
@@ -60,6 +61,12 @@ pub(crate) enum Step {
         x: f64,
         y: f64,
         right: bool,
+    },
+    /// A left button held from one point to another, for the dividers
+    /// between the columns.
+    Drag {
+        from: (f64, f64),
+        to: (f64, f64),
     },
     Scroll {
         x: f64,
@@ -118,6 +125,18 @@ pub(crate) fn parse(script: &str) -> Result<Vec<Step>, String> {
                         right: word == "rclick",
                     },
                     _ => return Err(format!("line {}: {word} takes x and y", number + 1)),
+                },
+                "drag" => match numbers()?[..] {
+                    [x1, y1, x2, y2] => Step::Drag {
+                        from: (x1, y1),
+                        to: (x2, y2),
+                    },
+                    _ => {
+                        return Err(format!(
+                            "line {}: drag takes x1, y1, x2 and y2",
+                            number + 1
+                        ));
+                    }
                 },
                 "scroll" => match numbers()?[..] {
                     [x, y, dy] => Step::Scroll {
@@ -454,6 +473,22 @@ impl Driver {
                 self.mouse(down, x, y);
                 sleep(Duration::from_millis(40)).await;
                 self.mouse(up, x, y);
+                sleep(pause).await;
+            }
+            Step::Drag { from, to } => {
+                self.mouse(NSEventType::MouseMoved, from.0, from.1);
+                sleep(Duration::from_millis(40)).await;
+                self.mouse(NSEventType::LeftMouseDown, from.0, from.1);
+                sleep(Duration::from_millis(40)).await;
+                // Ten steps, as a slow hand moves.
+                for step in 1..=10 {
+                    let at = step as f64 / 10.0;
+                    let x = from.0 + (to.0 - from.0) * at;
+                    let y = from.1 + (to.1 - from.1) * at;
+                    self.mouse(NSEventType::LeftMouseDragged, x, y);
+                    sleep(Duration::from_millis(16)).await;
+                }
+                self.mouse(NSEventType::LeftMouseUp, to.0, to.1);
                 sleep(pause).await;
             }
             Step::Scroll { x, y, dy, phase } => {
