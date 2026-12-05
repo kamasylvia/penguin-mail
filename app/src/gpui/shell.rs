@@ -218,6 +218,9 @@ struct Compose {
     /// two buttons under To.
     show_cc: bool,
     show_bcc: bool,
+    /// People whose address or name starts with the recipient being
+    /// typed: GTK's completion list, shown as a row under To.
+    to_suggestions: Vec<mailrs_domain::Address>,
     /// Why the last Send did not go, shown under the body.
     error: Option<String>,
 }
@@ -2544,6 +2547,7 @@ impl MailShell {
             body: None,
             show_cc,
             show_bcc,
+            to_suggestions: Vec::new(),
             error: None,
         });
         cx.notify();
@@ -2553,6 +2557,41 @@ impl MailShell {
     /// closes at once, and says what happened in a toast. A failure
     /// reopens the dialog with the draft intact, the way GTK's composer
     /// reopens. `true` closes the dialog.
+    /// Asks the address book for the people the recipient being typed
+    /// could mean, the way GTK's completion does: the token after the
+    /// last comma, leaving out the addresses already written.
+    fn query_to_suggestions(&mut self, text: &str, cx: &mut Context<Self>) {
+        let (_, token) = crate::contacts::current_token(text);
+        let query = token.trim().to_string();
+        if query.is_empty() {
+            if let Some(compose) = self.compose.as_mut() {
+                compose.to_suggestions.clear();
+            }
+            cx.notify();
+            return;
+        }
+        let entered: Vec<String> = text
+            .split([',', ';'])
+            .map(|part| part.trim().to_string())
+            .filter(|part| part.contains('@'))
+            .collect();
+        let from = self.compose.as_ref().map(|compose| compose.draft.account_id);
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let found = bridge
+                .contact_suggestions(&query, entered, from, 5)
+                .await
+                .unwrap_or_default();
+            let _ = this.update(cx, |this, cx| {
+                if let Some(compose) = this.compose.as_mut() {
+                    compose.to_suggestions = found;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// The draft the composer's fields hold, or nothing with the fields
     /// missing or the draft failing GTK's checks, which it says in the
     /// dialog.
@@ -2689,6 +2728,7 @@ impl MailShell {
                         body: None,
                         show_cc,
                         show_bcc,
+                        to_suggestions: Vec::new(),
                         error: Some(err.to_string()),
                     });
                     cx.notify();
@@ -5049,11 +5089,20 @@ impl Render for MailShell {
                         .map(|address| address.email.clone())
                         .collect::<Vec<_>>()
                         .join(", ");
-                    compose.to = Some(cx.new(|cx| {
+                    let input = cx.new(|cx| {
                         InputState::new(window, cx)
                             .placeholder(gettext("To"))
                             .default_value(initial)
-                    }));
+                    });
+                    cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+                        if !matches!(event, InputEvent::Change) {
+                            return;
+                        }
+                        let text = state.read(cx).value().to_string();
+                        this.query_to_suggestions(&text, cx);
+                    })
+                    .detach();
+                    compose.to = Some(input);
                 }
                 if compose.show_cc && compose.cc.is_none() {
                     let initial = compose
@@ -5118,8 +5167,45 @@ impl Render for MailShell {
             let mut fields = div()
                 .v_flex()
                 .gap_2()
-                .child(Input::new(&to).id("compose-to"))
-                .child({
+                .child(Input::new(&to).id("compose-to"));
+            if !compose.to_suggestions.is_empty() {
+                let mut row = div().h_flex().flex_wrap().gap_1().id("compose-suggestions");
+                for address in &compose.to_suggestions {
+                    let label = match &address.name {
+                        Some(name) if !name.trim().is_empty() => {
+                            format!("{name} <{}>", address.email)
+                        }
+                        _ => address.email.clone(),
+                    };
+                    let email = address.email.clone();
+                    let field = to.clone();
+                    let clear = cx.entity().downgrade();
+                    row = row.child(
+                        Button::new(format!("compose-suggest-{email}"))
+                            .ghost()
+                            .compact()
+                            .label(label)
+                            .on_click(move |_, window, cx| {
+                                let text = field.read(cx).value().to_string();
+                                let (start, _) = crate::contacts::current_token(&text);
+                                let next = format!("{}{}, ", &text[..start], email);
+                                field.update(cx, |state, cx| {
+                                    state.set_value(next.clone(), window, cx);
+                                });
+                                // The list has said its piece; the field
+                                // is empty again for the next address.
+                                let _ = clear.update(cx, |this, cx| {
+                                    if let Some(compose) = this.compose.as_mut() {
+                                        compose.to_suggestions.clear();
+                                    }
+                                    cx.notify();
+                                });
+                            }),
+                    );
+                }
+                fields = fields.child(row);
+            }
+            fields = fields.child({
                     let mut toggles = div().h_flex().gap_2();
                     if !show_cc {
                         toggles = toggles.child(

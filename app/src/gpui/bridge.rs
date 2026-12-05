@@ -540,6 +540,36 @@ impl Bridge {
         .await
     }
 
+    /// The people whose address or name starts with `query`, for the
+    /// composer's recipient field: those of the sending account first.
+    pub async fn contact_suggestions(
+        &self,
+        query: &str,
+        entered: Vec<String>,
+        from: Option<AccountId>,
+        limit: usize,
+    ) -> Result<Vec<mailrs_domain::Address>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        let query = query.to_string();
+        // The store's reads need the core's runtime, not the drawing one.
+        let found = core
+            .call(async move {
+                db.read(mailrs_store::contacts::suggestions)
+                    .await
+                    .map_err(|err| anyhow::anyhow!(err))
+            })
+            .await?;
+        let chosen = crate::contacts::suggest(&found, &query, &entered, limit, from);
+        Ok(chosen
+            .into_iter()
+            .map(|contact| mailrs_domain::Address {
+                name: contact.name.clone(),
+                email: contact.email.clone(),
+            })
+            .collect())
+    }
+
     /// Saves the draft to its account's Drafts folder, replacing the one
     /// it was opened from, the way GTK's Save Draft does.
     pub async fn save_draft(
