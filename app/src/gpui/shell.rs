@@ -210,8 +210,14 @@ struct Compose {
     title: String,
     draft: crate::compose::Draft,
     to: Option<Entity<InputState>>,
+    cc: Option<Entity<InputState>>,
+    bcc: Option<Entity<InputState>>,
     subject: Option<Entity<InputState>>,
     body: Option<Entity<TextareaState>>,
+    /// Whether the Cc and Bcc fields show, as GTK reveals them from the
+    /// two buttons under To.
+    show_cc: bool,
+    show_bcc: bool,
     /// Why the last Send did not go, shown under the body.
     error: Option<String>,
 }
@@ -2527,12 +2533,17 @@ impl MailShell {
     /// Opens the composer on a draft made elsewhere, such as a reply to a
     /// message read from an `.eml` file.
     pub fn open_draft(&mut self, draft: crate::compose::Draft, title: String, cx: &mut Context<Self>) {
+        let (show_cc, show_bcc) = (!draft.cc.is_empty(), !draft.bcc.is_empty());
         self.compose = Some(Compose {
             title,
             draft,
             to: None,
+            cc: None,
+            bcc: None,
             subject: None,
             body: None,
+            show_cc,
+            show_bcc,
             error: None,
         });
         cx.notify();
@@ -2564,6 +2575,32 @@ impl MailShell {
                 email: email.to_string(),
             })
             .collect();
+        if let Some(cc) = compose.cc.clone() {
+            draft.cc = cc
+                .read(cx)
+                .value()
+                .split([',', ';'])
+                .map(str::trim)
+                .filter(|email| !email.is_empty())
+                .map(|email| mailrs_domain::Address {
+                    name: None,
+                    email: email.to_string(),
+                })
+                .collect();
+        }
+        if let Some(bcc) = compose.bcc.clone() {
+            draft.bcc = bcc
+                .read(cx)
+                .value()
+                .split([',', ';'])
+                .map(str::trim)
+                .filter(|email| !email.is_empty())
+                .map(|email| mailrs_domain::Address {
+                    name: None,
+                    email: email.to_string(),
+                })
+                .collect();
+        }
         draft.subject = subject.read(cx).value().trim().to_string();
         // The quote went into the body text, where the writer may have
         // changed it; it sends as written rather than folded.
@@ -2640,12 +2677,18 @@ impl MailShell {
                     cx.notify();
                 }
                 Err(err) => {
+                    let (show_cc, show_bcc) =
+                        (!kept.cc.is_empty(), !kept.bcc.is_empty());
                     this.compose = Some(Compose {
                         title,
                         draft: kept,
                         to: None,
+                        cc: None,
+                        bcc: None,
                         subject: None,
                         body: None,
+                        show_cc,
+                        show_bcc,
                         error: Some(err.to_string()),
                     });
                     cx.notify();
@@ -5012,6 +5055,34 @@ impl Render for MailShell {
                             .default_value(initial)
                     }));
                 }
+                if compose.show_cc && compose.cc.is_none() {
+                    let initial = compose
+                        .draft
+                        .cc
+                        .iter()
+                        .map(|address| address.email.clone())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    compose.cc = Some(cx.new(|cx| {
+                        InputState::new(window, cx)
+                            .placeholder(gettext("Cc"))
+                            .default_value(initial)
+                    }));
+                }
+                if compose.show_bcc && compose.bcc.is_none() {
+                    let initial = compose
+                        .draft
+                        .bcc
+                        .iter()
+                        .map(|address| address.email.clone())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    compose.bcc = Some(cx.new(|cx| {
+                        InputState::new(window, cx)
+                            .placeholder(gettext("Bcc"))
+                            .default_value(initial)
+                    }));
+                }
                 if compose.subject.is_none() {
                     let initial = compose.draft.subject.clone();
                     compose.subject = Some(cx.new(|cx| {
@@ -5041,10 +5112,62 @@ impl Render for MailShell {
             let weak = cx.entity().downgrade();
             let close = weak.clone();
             let send = weak.clone();
+            // Cc and Bcc wait behind GTK's two buttons under To.
+            let (show_cc, show_bcc) = (compose.show_cc, compose.show_bcc);
+            let reveal = weak.clone();
             let mut fields = div()
                 .v_flex()
                 .gap_2()
                 .child(Input::new(&to).id("compose-to"))
+                .child({
+                    let mut toggles = div().h_flex().gap_2();
+                    if !show_cc {
+                        toggles = toggles.child(
+                            Button::new("compose-cc")
+                                .ghost()
+                                .compact()
+                                .label(gettext("Cc"))
+                                .on_click({
+                                    let reveal = reveal.clone();
+                                    move |_, _, cx| {
+                                        let _ = reveal.update(cx, |this, cx| {
+                                            if let Some(compose) = this.compose.as_mut() {
+                                                compose.show_cc = true;
+                                            }
+                                            cx.notify();
+                                        });
+                                    }
+                                }),
+                        );
+                    }
+                    if !show_bcc {
+                        toggles = toggles.child(
+                            Button::new("compose-bcc")
+                                .ghost()
+                                .compact()
+                                .label(gettext("Bcc"))
+                                .on_click({
+                                    let reveal = cx.entity().downgrade();
+                                    move |_, _, cx| {
+                                        let _ = reveal.update(cx, |this, cx| {
+                                            if let Some(compose) = this.compose.as_mut() {
+                                                compose.show_bcc = true;
+                                            }
+                                            cx.notify();
+                                        });
+                                    }
+                                }),
+                        );
+                    }
+                    toggles
+                });
+            if show_cc && let Some(cc) = compose.cc.clone() {
+                fields = fields.child(Input::new(&cc).id("compose-cc-field"));
+            }
+            if show_bcc && let Some(bcc) = compose.bcc.clone() {
+                fields = fields.child(Input::new(&bcc).id("compose-bcc-field"));
+            }
+            fields = fields
                 .child(Input::new(&subject).id("compose-subject"))
                 .child(Textarea::new(&body).h(px(240.)));
             if let Some(error) = compose.error.as_deref() {
