@@ -2542,14 +2542,15 @@ impl MailShell {
     /// closes at once, and says what happened in a toast. A failure
     /// reopens the dialog with the draft intact, the way GTK's composer
     /// reopens. `true` closes the dialog.
-    fn send_compose(&mut self, cx: &mut Context<Self>) -> bool {
-        let Some(compose) = self.compose.as_ref() else {
-            return true;
-        };
+    /// The draft the composer's fields hold, or nothing with the fields
+    /// missing or the draft failing GTK's checks, which it says in the
+    /// dialog.
+    fn composed_draft(&mut self, cx: &mut Context<Self>) -> Option<crate::compose::Draft> {
+        let compose = self.compose.as_ref()?;
         let (Some(to), Some(subject), Some(body)) =
             (compose.to.clone(), compose.subject.clone(), compose.body.clone())
         else {
-            return false;
+            return None;
         };
         let mut draft = compose.draft.clone();
         draft.to = to
@@ -2573,8 +2574,40 @@ impl MailShell {
                 compose.error = Some(problem);
             }
             cx.notify();
-            return false;
+            return None;
         }
+        Some(draft)
+    }
+
+    /// Saves the composer's draft to its account's Drafts folder and
+    /// closes the dialog, the way GTK's Save Draft does.
+    fn save_compose(&mut self, cx: &mut Context<Self>) {
+        let Some(draft) = self.composed_draft(cx) else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        self.compose = None;
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let saved = bridge.save_draft(draft).await;
+            let _ = this.update(cx, |this, cx| match saved {
+                Ok(_) => {
+                    this.toast = Some(gettext("Draft saved"));
+                    cx.notify();
+                }
+                Err(err) => {
+                    this.error = Some(err.to_string());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn send_compose(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(draft) = self.composed_draft(cx) else {
+            return self.compose.is_none();
+        };
         let title = self.compose.take().map(|compose| compose.title).unwrap_or_default();
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
@@ -5017,6 +5050,18 @@ impl Render for MailShell {
             if let Some(error) = compose.error.as_deref() {
                 fields = fields.child(UiLabel::new(error.to_string()).id("compose-error"));
             }
+            let save = cx.entity().downgrade();
+            fields = fields.child(
+                div().h_flex().justify_end().child(
+                    Button::new("compose-save")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Save Draft"))
+                        .on_click(move |_, _, cx| {
+                            let _ = save.update(cx, |this, cx| this.save_compose(cx));
+                        }),
+                ),
+            );
             return panes.child(
                 div()
                     .absolute()

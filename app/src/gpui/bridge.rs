@@ -540,6 +540,23 @@ impl Bridge {
         .await
     }
 
+    /// Saves the draft to its account's Drafts folder, replacing the one
+    /// it was opened from, the way GTK's Save Draft does.
+    pub async fn save_draft(
+        &self,
+        draft: crate::compose::Draft,
+    ) -> Result<mailrs_sync::SavedDraft> {
+        let core = Arc::clone(&self.core);
+        let inside = Arc::clone(&core);
+        let standard = crate::protection::Standard::default();
+        core.call(async move {
+            crate::protection::draft::save(&inside, &draft, false, standard)
+                .await
+                .map_err(|why| anyhow::anyhow!(why))
+        })
+        .await
+    }
+
     /// What a reply to or a forward of a loose message starts from: the
     /// message is answered as the account the settings prefer, since no
     /// store holds the thread it came in.
