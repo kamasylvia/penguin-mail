@@ -171,6 +171,9 @@ pub struct MailShell {
     /// opens: user labels under Labels filing, user and system labels
     /// without the Inbox under Folders filing.
     label_rows: Vec<Label>,
+    /// The account's tags, read with the labels: what the message menu's
+    /// Tags submenu offers where the account keeps tags.
+    tag_rows: Vec<Label>,
     /// New Label dialog state: the account it creates in, or nothing when
     /// closed. The entry lives in the dialog's own input.
     new_label_in: Option<AccountId>,
@@ -604,6 +607,7 @@ impl MailShell {
             pending_erase: None,
             pending_unsubscribe: None,
             label_rows: Vec::new(),
+            tag_rows: Vec::new(),
             new_label_in: None,
             applied_labels: std::collections::HashSet::new(),
             new_label_entry: None,
@@ -1511,6 +1515,7 @@ impl MailShell {
         let reached = self.reached_accounts();
         let [account_id] = reached.as_slice() else {
             self.label_rows.clear();
+            self.tag_rows.clear();
             self.applied_labels.clear();
             return;
         };
@@ -1525,7 +1530,8 @@ impl MailShell {
                 match labels {
                     Ok((labels, _)) => {
                         let mut rows: Vec<Label> = labels
-                            .into_iter()
+                            .iter()
+                            .cloned()
                             .filter(|l| match filing {
                                 crate::offered::Filing::Labels => {
                                     l.kind == mailrs_domain::LabelKind::User
@@ -1540,7 +1546,13 @@ impl MailShell {
                             })
                             .collect();
                         rows.sort_by_key(|l| l.name.to_lowercase());
-                        this.label_rows = rows;
+                        this.label_rows = rows.clone();
+                        let mut tags: Vec<Label> = labels
+                            .into_iter()
+                            .filter(|l| l.kind == mailrs_domain::LabelKind::Tag)
+                            .collect();
+                        tags.sort_by_key(|l| l.name.to_lowercase());
+                        this.tag_rows = tags;
                         this.applied_labels = match filing {
                             crate::offered::Filing::Labels => {
                                 memberships.into_values().flatten().collect()
@@ -2269,10 +2281,14 @@ impl MailShell {
                                 target: target.clone(),
                             }));
                         }
-                        if matches!(item, Item::Label | Item::MoveToFolder) {
-                            return Some((item, MessageOp::Label {
+                        if matches!(item, Item::Label | Item::MoveToFolder | Item::Tags) {
+                            let rows = match item {
+                                Item::Tags => self.tag_rows.clone(),
+                                _ => self.label_rows.clone(),
+                            };
+                            return Some((item, MessageOp::File {
                                 target: target.clone(),
-                                rows: self.label_rows.clone(),
+                                rows,
                                 applied: self.applied_labels.clone(),
                             }));
                         }
@@ -2912,9 +2928,9 @@ enum MessageOp {
     FlagColor {
         target: mailrs_domain::Target,
     },
-    /// Opens the account's labels, ticked where the thread carries them,
-    /// as a submenu that files this one message.
-    Label {
+    /// Opens the account's labels or tags, ticked where the thread
+    /// carries them, as a submenu that files this one message.
+    File {
         target: mailrs_domain::Target,
         rows: Vec<Label>,
         applied: std::collections::HashSet<String>,
@@ -2948,6 +2964,7 @@ fn supported(item: Item) -> bool {
             | Item::FlagColor
             | Item::Label
             | Item::MoveToFolder
+            | Item::Tags
             | Item::CopyAddress
             | Item::CopyMailId
     )
@@ -3714,7 +3731,7 @@ impl Render for MailShell {
                                             menu = colors;
                                             continue;
                                         }
-                                        if let MessageOp::Label {
+                                        if let MessageOp::File {
                                             target,
                                             rows,
                                             applied,
@@ -3798,7 +3815,7 @@ impl Render for MailShell {
                                                 )
                                             }
                                             MessageOp::FlagColor { .. } => continue,
-                                            MessageOp::Label { .. } => continue,
+                                            MessageOp::File { .. } => continue,
                                             MessageOp::Compose { target, kind } => {
                                                 let (weak, target, title) = (
                                                     weak.clone(),
