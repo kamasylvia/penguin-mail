@@ -2592,6 +2592,44 @@ impl MailShell {
         .detach();
     }
 
+    /// Asks for files and adds them to the draft being written, as GTK's
+    /// Attach button does. Their bytes ride in the draft through Send,
+    /// Save Draft and the outbox.
+    fn attach_files(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            let picked = rfd::AsyncFileDialog::new().pick_files().await;
+            let Some(files) = picked else {
+                return;
+            };
+            let mut read = Vec::new();
+            for handle in files {
+                let path = handle.path().to_path_buf();
+                let Ok(data) = std::fs::read(&path) else {
+                    continue;
+                };
+                let filename = path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| gettext("attachment"));
+                read.push((filename, data, mime_for(&path)));
+            }
+            let _ = this.update(cx, |this, cx| {
+                if let Some(compose) = this.compose.as_mut() {
+                    for (filename, data, mime_type) in read {
+                        compose.draft.attachments.push(crate::compose::OutgoingAttachment {
+                            filename,
+                            mime_type,
+                            data: data.into(),
+                            content_id: None,
+                        });
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// The draft the composer's fields hold, or nothing with the fields
     /// missing or the draft failing GTK's checks, which it says in the
     /// dialog.
@@ -5256,6 +5294,53 @@ impl Render for MailShell {
             fields = fields
                 .child(Input::new(&subject).id("compose-subject"))
                 .child(Textarea::new(&body).h(px(240.)));
+            // The files that go with the message, and the way to add
+            // more: GTK's attachment strip above its buttons.
+            let attach = cx.entity().downgrade();
+            fields = fields.child(
+                div().h_flex().justify_end().child(
+                    Button::new("compose-attach")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Attach Files…"))
+                        .on_click(move |_, _, cx| {
+                            let _ = attach.update(cx, |this, cx| this.attach_files(cx));
+                        }),
+                ),
+            );
+            let mut files = div().v_flex().gap_1().id("compose-files");
+            for (index, file) in compose.draft.attachments.iter().enumerate() {
+                let remove = cx.entity().downgrade();
+                files = files.child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            UiLabel::new(format!(
+                                "{} · {}",
+                                file.filename,
+                                crate::format::human_size(file.data.len() as i64)
+                            ))
+                            .id(format!("compose-file-{index}")),
+                        )
+                        .child(
+                            Button::new(format!("compose-file-remove-{index}"))
+                                .ghost()
+                                .compact()
+                                .label("✕")
+                                .on_click(move |_, _, cx| {
+                                    let _ = remove.update(cx, |this, cx| {
+                                        if let Some(compose) = this.compose.as_mut() {
+                                            compose.draft.attachments.remove(index);
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        ),
+                );
+            }
+            fields = fields.child(files);
             if let Some(error) = compose.error.as_deref() {
                 fields = fields.child(UiLabel::new(error.to_string()).id("compose-error"));
             }
@@ -5445,6 +5530,40 @@ impl Render for MailShell {
                 ),
         )
     }
+}
+
+/// What a file picked for an attachment says it is, by its extension:
+/// the common kinds, and the octet stream for the rest. GTK asks gio;
+/// this map is the shell's stand-in.
+fn mime_for(path: &std::path::Path) -> String {
+    let extension = path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(|extension| extension.to_ascii_lowercase())
+        .unwrap_or_default();
+    match extension.as_str() {
+        "pdf" => "application/pdf",
+        "txt" | "md" => "text/plain",
+        "csv" => "text/csv",
+        "html" | "htm" => "text/html",
+        "ics" => "text/calendar",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "zip" => "application/zip",
+        "gz" => "application/gzip",
+        "json" => "application/json",
+        "doc" => "application/msword",
+        "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "xls" => "application/vnd.ms-excel",
+        "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "ppt" => "application/vnd.ms-powerpoint",
+        "pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        _ => "application/octet-stream",
+    }
+    .to_string()
 }
 
 /// Where the desktop puts downloads: what the save dialogs start from,
