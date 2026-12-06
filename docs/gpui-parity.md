@@ -52,7 +52,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 | Contacts | `app/src/contacts.rs`, `app/src/ui/contact_card.rs`, `app/src/ui/contacts_prefs.rs` | in progress | Contacts opens the accounts' address books with a search over names and addresses, and a person's card shows every address with the organisation and phone the store holds. Saving a sender to the address book, editing people and the account-level preferences follow. |
 | Manage folders | `app/src/ui/manage_folders.rs` | missing | IMAP subscriptions. |
 | Rules | `app/src/ui/rules.rs` | missing | Server and local rules. |
-| Automatic reply | `app/src/ui/vacation.rs` | missing | First and last day. |
+| Automatic reply | `app/src/ui/vacation.rs` | in progress | Auto Reply… reads the account's automatic reply from its settings service and writes it back: on or off, a subject and message, the first and last day, and answering only people in the contacts. Reading the server's dates back and the Workspace-only choice follow. |
 | Hide My Email | `app/src/ui/hide_my_email.rs`, `app/src/ui/window/hide_my_email.rs` | missing | Plus addresses and their rules. |
 | Blocked senders | `app/src/ui/window/triage.rs` | in progress | Block Sender… in the reader asks first, then writes GTK's rule through the account's settings service, so the sender's mail goes to the Trash from now on. Categorizing a sender follows. |
 

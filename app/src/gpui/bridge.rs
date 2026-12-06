@@ -571,6 +571,45 @@ impl Bridge {
     }
 
     /// The saved replies, in the order GTK's templates menu lists them.
+    /// The account's automatic reply, as the server holds it.
+    pub async fn automatic_reply(
+        &self,
+        account_id: AccountId,
+    ) -> Result<mailrs_sync::AutomaticReply> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move {
+            match settings.automatic_reply(account_id).await {
+                Ok(mailrs_sync::Permitted::Done(reply)) => Ok(reply),
+                Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to read its settings")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
+    /// Stores the account's automatic reply.
+    pub async fn set_automatic_reply(
+        &self,
+        account_id: AccountId,
+        reply: mailrs_sync::AutomaticReply,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move {
+            match settings.set_automatic_reply(account_id, &reply).await {
+                Ok(mailrs_sync::Permitted::Done(())) => Ok(()),
+                Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to change its settings")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
     /// Sends mail from `email` straight to the Trash from now on, the
     /// rule GTK's Block Sender writes.
     pub async fn block_sender(&self, account_id: AccountId, email: String) -> Result<()> {

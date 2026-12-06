@@ -77,6 +77,11 @@ pub struct MailShell {
     contact_open: Option<mailrs_store::address_book::Contact>,
     /// The sender a Block Sender click is about, and their account.
     block_question: Option<(mailrs_domain::AccountId, String)>,
+    /// The automatic reply editor, while it is open.
+    vacation: Option<VacationForm>,
+    /// The reply the server gave, waiting for a frame with the window to
+    /// fill the editor's fields.
+    pending_vacation: Option<mailrs_sync::AutomaticReply>,
     /// An edit of one occurrence of a series, waiting for which
     /// occurrences it covers.
     scope_question: Option<(
@@ -245,6 +250,17 @@ enum CalendarStep {
     Next,
     Previous,
     Today,
+}
+
+/// The automatic reply's fields, made when the dialog opens.
+struct VacationForm {
+    account_id: mailrs_domain::AccountId,
+    enabled: bool,
+    contacts_only: bool,
+    subject: Entity<InputState>,
+    body: Entity<InputState>,
+    first: Entity<InputState>,
+    last: Entity<InputState>,
 }
 
 /// The contacts page: its search field and the people it lists.
@@ -695,6 +711,8 @@ impl MailShell {
             contacts_view: None,
             contact_open: None,
             block_question: None,
+            vacation: None,
+            pending_vacation: None,
             scope_question: None,
             counts: Counts::default(),
             accounts: Vec::new(),
@@ -3151,6 +3169,88 @@ impl MailShell {
         cx.notify();
     }
 
+    /// Opens the automatic reply editor on the account the reader is
+    /// showing; the server's answer fills its fields on the next frame.
+    fn open_vacation(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let account_id = self
+            .showing()
+            .and_then(|mailbox| mailbox.account())
+            .or_else(|| self.accounts.first().map(|account| account.id));
+        let Some(account_id) = account_id else {
+            return;
+        };
+        let mut field = |placeholder: &str, cx: &mut Context<Self>| {
+            cx.new(|cx| {
+                InputState::new(window, cx).placeholder(placeholder.to_string())
+            })
+        };
+        let subject_input = field(&gettext("Away"), cx);
+        let body_input = field(&gettext("I am away until…"), cx);
+        let first_input = field("YYYY-MM-DD", cx);
+        let last_input = field("YYYY-MM-DD", cx);
+        self.vacation = Some(VacationForm {
+            account_id,
+            enabled: false,
+            contacts_only: false,
+            subject: subject_input,
+            body: body_input,
+            first: first_input,
+            last: last_input,
+        });
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let reply = bridge.automatic_reply(account_id).await.ok();
+            let _ = this.update(cx, |this, cx| {
+                this.pending_vacation = reply;
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Stores the automatic reply the dialog holds.
+    fn save_vacation(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.vacation.take() else {
+            return;
+        };
+        let midnight = |words: &str| {
+            chrono::NaiveDate::parse_from_str(words.trim(), "%Y-%m-%d")
+                .ok()
+                .and_then(|day| {
+                    chrono::TimeZone::from_local_datetime(
+                        &chrono::Local,
+                        &day.and_hms_opt(0, 0, 0)?,
+                    )
+                    .earliest()
+                })
+                .map(|at| at.timestamp_millis())
+        };
+        let reply = mailrs_sync::AutomaticReply {
+            enabled: form.enabled,
+            subject: form.subject.read(cx).value().to_string(),
+            body: form.body.read(cx).value().to_string(),
+            contacts_only: form.contacts_only,
+            domain_only: false,
+            first_day: midnight(&form.first.read(cx).value()),
+            last_day: midnight(&form.last.read(cx).value()),
+        };
+        let bridge = Arc::clone(&self.bridge);
+        let account_id = form.account_id;
+        cx.spawn(async move |this, cx| {
+            let written = bridge.set_automatic_reply(account_id, reply).await;
+            let _ = this.update(cx, |this, cx| {
+                match written {
+                    Ok(()) => this.toast = Some(gettext("The automatic reply was saved.")),
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
     /// Writes the block the question was about: mail from the sender goes
     /// to the Trash from now on, and the reader says so.
     fn block_sender_now(&mut self, cx: &mut Context<Self>) {
@@ -5393,7 +5493,16 @@ impl Render for MailShell {
                                 people.on_click(cx.listener(move |this, _, window, cx| {
                                     this.toggle_contacts(window, cx);
                                 }))
-                            }),
+                            })
+                            .child(
+                                Button::new("show-vacation")
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Auto Reply…"))
+                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                        this.open_vacation(window, cx);
+                                    })),
+                            ),
                     ),
             );
         if !self.subtitle.is_empty() {
@@ -6717,6 +6826,129 @@ impl Render for MailShell {
                             }),
                     ),
             );
+        }
+        if self.vacation.is_some() {
+            let cancel = cx.entity().downgrade();
+            let save = cx.entity().downgrade();
+            let pending = self.pending_vacation.take();
+            let form = self.vacation.as_ref();
+            if let (Some(form), Some(reply)) = (form, pending) {
+                let day = |at: Option<mailrs_domain::EpochMillis>| {
+                    at.map(|at| {
+                        chrono::TimeZone::timestamp_millis(&chrono::Local, at)
+                            .format("%Y-%m-%d")
+                            .to_string()
+                    })
+                    .unwrap_or_default()
+                };
+                form.subject
+                    .update(cx, |state, cx| state.set_value(reply.subject.clone(), window, cx));
+                form.body
+                    .update(cx, |state, cx| state.set_value(reply.body.clone(), window, cx));
+                form.first
+                    .update(cx, |state, cx| state.set_value(day(reply.first_day), window, cx));
+                form.last
+                    .update(cx, |state, cx| state.set_value(day(reply.last_day), window, cx));
+            }
+            if let Some(form) = self.vacation.as_ref() {
+                let enabled = form.enabled;
+                let contacts_only = form.contacts_only;
+                let row = |label: String, input: &Entity<InputState>, id: &str| {
+                    let id = id.to_string();
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(UiLabel::new(label).id(format!("{id}-label")))
+                        .child(Input::new(input).id(gpui_kit::SharedString::from(id.clone())))
+                };
+                let mut fields = div()
+                    .v_flex()
+                    .gap_2()
+                    .child(
+                        div()
+                            .h_flex()
+                            .gap_2()
+                            .child({
+                                let mut toggle = Button::new("vacation-enabled")
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Answer while away"));
+                                if enabled {
+                                    toggle = toggle.primary();
+                                }
+                                toggle.on_click(cx.listener(|this, _, _, cx| {
+                                    if let Some(form) = this.vacation.as_mut() {
+                                        form.enabled = !form.enabled;
+                                    }
+                                    cx.notify();
+                                }))
+                            })
+                            .child({
+                                let mut toggle = Button::new("vacation-contacts")
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Only contacts"));
+                                if contacts_only {
+                                    toggle = toggle.primary();
+                                }
+                                toggle.on_click(cx.listener(|this, _, _, cx| {
+                                    if let Some(form) = this.vacation.as_mut() {
+                                        form.contacts_only = !form.contacts_only;
+                                    }
+                                    cx.notify();
+                                }))
+                            }),
+                    )
+                    .child(row(gettext("Subject"), &form.subject, "vacation-subject"))
+                    .child(row(gettext("Message"), &form.body, "vacation-body"))
+                    .child(
+                        div()
+                            .h_flex()
+                            .gap_2()
+                            .child(div().flex_1().child(row(
+                                gettext("First day"),
+                                &form.first,
+                                "vacation-first",
+                            )))
+                            .child(div().flex_1().child(row(
+                                gettext("Last day"),
+                                &form.last,
+                                "vacation-last",
+                            ))),
+                    );
+                let _ = &mut fields;
+                return panes.child(
+                    div()
+                        .absolute()
+                        .size_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(
+                            AlertDialog::new(cx)
+                                .confirm()
+                                .width(px(480.))
+                                .title(
+                                    UiLabel::new(gettext("Automatic Reply"))
+                                        .id("vacation-heading"),
+                                )
+                                .description(fields)
+                                .ok_text(gettext("Save"))
+                                .cancel_text(gettext("Cancel"))
+                                .on_ok(move |_, _, cx| {
+                                    let _ = save.update(cx, |this, cx| this.save_vacation(cx));
+                                    true
+                                })
+                                .on_cancel(move |_, _, cx| {
+                                    let _ = cancel.update(cx, |this, cx| {
+                                        this.vacation = None;
+                                        cx.notify();
+                                    });
+                                    true
+                                }),
+                        ),
+                );
+            }
         }
         if let Some((_, email)) = self.block_question.clone() {
             let cancel = cx.entity().downgrade();
