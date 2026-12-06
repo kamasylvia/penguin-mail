@@ -571,6 +571,32 @@ impl Bridge {
     }
 
     /// The saved replies, in the order GTK's templates menu lists them.
+    /// Every occurrence the accounts' shown calendars hold from `from` to
+    /// `to`, series expanded the way the store expands them for GTK.
+    pub async fn calendar_occurrences(
+        &self,
+        accounts: Vec<AccountId>,
+        from: mailrs_domain::EpochMillis,
+        to: mailrs_domain::EpochMillis,
+    ) -> Result<Vec<mailrs_domain::calendar::Occurrence>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.read(move |conn| {
+                mailrs_store::calendar::occurrences(
+                    conn,
+                    &accounts,
+                    from,
+                    to,
+                    mailrs_store::calendar::CalendarScope::Shown,
+                )
+            })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
     pub async fn templates(&self) -> Result<Vec<mailrs_store::templates::Template>> {
         let core = Arc::clone(&self.core);
         let db = core.db.clone();

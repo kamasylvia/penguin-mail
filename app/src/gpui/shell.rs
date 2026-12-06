@@ -58,6 +58,9 @@ pub struct MailShell {
     /// from accounts, labels, settings and counts, the way the GTK
     /// sidebar builds its rows from the same answers.
     sidebar: Vec<SidebarEntry>,
+    /// The calendar page on screen: its month and the occurrences read
+    /// for it, or `None` while the person looks at mail.
+    calendar: Option<CalendarPage>,
     /// Unread counts by mailbox, read with each sidebar build.
     counts: Counts,
     accounts: Vec<Account>,
@@ -213,6 +216,21 @@ pub struct MailShell {
 /// The reply dialog's draft and fields. To, Subject and body are the
 /// whole first version: a Reply All's Cc rides along unseen, and a
 /// forward's carried files send without a preview.
+/// Which way a calendar page steps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CalendarStep {
+    Next,
+    Previous,
+    Today,
+}
+
+/// The calendar page's month, the occurrences read for its range, and
+/// whether a read is under way.
+struct CalendarPage {
+    range: crate::ui::calendar::range::Range,
+    occurrences: Vec<mailrs_domain::calendar::Occurrence>,
+}
+
 struct Compose {
     /// Reply, Reply All or Forward, in GTK's words.
     title: String,
@@ -232,6 +250,9 @@ struct Compose {
     /// The saved replies the Templates menu offers, read when the
     /// composer opens.
     templates: Vec<mailrs_store::templates::Template>,
+    /// Markdown a picture left for the body, inserted on the next frame
+    /// where the window is at hand.
+    pending_insert: Option<String>,
     /// Why the last Send did not go, shown under the body.
     error: Option<String>,
 }
@@ -595,6 +616,7 @@ impl MailShell {
         let mut shell = MailShell {
             bridge,
             sidebar: Vec::new(),
+            calendar: None,
             counts: Counts::default(),
             accounts: Vec::new(),
             scope: Scope::default(),
@@ -2598,6 +2620,7 @@ impl MailShell {
             show_bcc,
             to_suggestions: Vec::new(),
             templates: Vec::new(),
+            pending_insert: None,
             error: None,
         });
         cx.notify();
@@ -2667,6 +2690,280 @@ impl MailShell {
             state.replace_all(next, window, cx);
         });
         cx.notify();
+    }
+
+    /// Opens the calendar page on the month today sits in, or closes it
+    /// and goes back to mail.
+    fn toggle_calendar(&mut self, cx: &mut Context<Self>) {
+        // The reader's pages are drawn by the system's web views, which
+        // sit above everything the shell paints; leaving them up would
+        // float a conversation over the calendar.
+        #[cfg(target_os = "macos")]
+        self.views.clear();
+        if self.calendar.take().is_none() {
+            self.calendar = Some(CalendarPage {
+                range: crate::ui::calendar::range::Range::around(
+                    crate::ui::calendar::range::ViewKind::Month,
+                    chrono::Local::now().date_naive(),
+                ),
+                occurrences: Vec::new(),
+            });
+            self.load_calendar(cx);
+        }
+        cx.notify();
+    }
+
+    /// Steps the calendar a month either way, or back to today, and reads
+    /// the range it lands on.
+    fn step_calendar(&mut self, step: CalendarStep, cx: &mut Context<Self>) {
+        let Some(page) = self.calendar.as_mut() else {
+            return;
+        };
+        page.range = match step {
+            CalendarStep::Next => page.range.next(),
+            CalendarStep::Previous => page.range.previous(),
+            CalendarStep::Today => crate::ui::calendar::range::Range::around(
+                crate::ui::calendar::range::ViewKind::Month,
+                chrono::Local::now().date_naive(),
+            ),
+        };
+        self.load_calendar(cx);
+        cx.notify();
+    }
+
+    /// The page's month as a grid of six weeks, each day naming what it
+    /// holds and, past three events, how many more.
+    fn calendar_view(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        let Some(page) = self.calendar.as_ref() else {
+            return div().into_any_element();
+        };
+        use chrono::Datelike as _;
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        let (bold, dim, _) = page.range.title();
+        let heading = format!("{bold} {dim}");
+        let mut header = div()
+            .h_flex()
+            .items_center()
+            .justify_between()
+            .child(UiLabel::new(heading).id("calendar-title"))
+            .child(
+                div()
+                    .h_flex()
+                    .gap_1()
+                    .child(
+                        Button::new("calendar-previous")
+                            .ghost()
+                            .compact()
+                            .label("‹")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.step_calendar(CalendarStep::Previous, cx);
+                            })),
+                    )
+                    .child(
+                        Button::new("calendar-today")
+                            .ghost()
+                            .compact()
+                            .label(gettext("Today"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.step_calendar(CalendarStep::Today, cx);
+                            })),
+                    )
+                    .child(
+                        Button::new("calendar-next")
+                            .ghost()
+                            .compact()
+                            .label("›")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.step_calendar(CalendarStep::Next, cx);
+                            })),
+                    ),
+            );
+        let this_zone = chrono::Local;
+        let today = chrono::Local::now().date_naive();
+        // Each day's events, in the order the store sorted them.
+        let mut days: Vec<Vec<(String, bool)>> = vec![Vec::new(); page.range.days as usize];
+        for occurrence in &page.occurrences {
+            let start = chrono::TimeZone::timestamp_millis(&this_zone, occurrence.start).date_naive();
+            let end = chrono::TimeZone::timestamp_millis(&this_zone, occurrence.end).date_naive();
+            let all_day = occurrence.event.all_day;
+            let label = match all_day {
+                true => occurrence.event.title.clone(),
+                false => format!(
+                    "{} {}",
+                    chrono::TimeZone::timestamp_millis(&this_zone, occurrence.start)
+                        .format("%H:%M"),
+                    occurrence.event.title
+                ),
+            };
+            let mut day = start;
+            while day <= end {
+                if day >= page.range.first
+                    && (day - page.range.first).num_days() < i64::from(page.range.days)
+                {
+                    let at = (day - page.range.first).num_days() as usize;
+                    days[at].push((label.clone(), all_day));
+                }
+                match day.checked_add_days(chrono::Days::new(1)) {
+                    Some(next) => day = next,
+                    None => break,
+                }
+            }
+        }
+        let mut weekdays = div().h_flex().gap_1().w_full().min_w_0().id("calendar-weekdays");
+        for at in 0..7 {
+            let day = page.range.first + chrono::Days::new(at);
+            weekdays = weekdays.child(div().flex_1().child(
+                UiLabel::new(
+                    day.format_localized("%a", mailrs_domain::translate::date_locale())
+                        .to_string(),
+                )
+                .id(format!("calendar-weekday-{at}")),
+            ));
+        }
+        let mut grid = div()
+            .grid()
+            .grid_cols(7)
+            .gap_1()
+            .flex_1()
+            .w_full()
+            .min_w_0()
+            .id("calendar-grid");
+        for week in 0..6 {
+            for weekday in 0..7 {
+                let at = (week * 7 + weekday) as usize;
+                let date = page.range.first + chrono::Days::new(at as u64);
+                let inside = date.month() == page.range.month().month();
+                let mut cell = div()
+                    .v_flex()
+                    .min_w_0()
+                    .h(px(108.))
+                    .overflow_hidden()
+                    .p_1()
+                    .gap_0p5()
+                    .border_1()
+                    .rounded(gpui_kit::px(4.));
+                if date == today {
+                    cell = cell.border_2();
+                }
+                let mut number = date.day().to_string();
+                if !inside {
+                    number = format!("{number}·");
+                }
+                let mut column = div()
+                    .v_flex()
+                    .gap_0p5()
+                    .child(UiLabel::new(number).id(format!("cal-number-{at}")));
+                for (slot, (text, _all_day)) in days[at].iter().take(3).enumerate() {
+                    column = column.child(
+                        div()
+                            .min_w_0()
+                            .whitespace_nowrap()
+                            .overflow_hidden()
+                            .child(UiLabel::new(text.clone()).id(format!("cal-day-{at}-{slot}"))),
+                    );
+                }
+                if days[at].len() > 3 {
+                    column = column.child(
+                        UiLabel::new(format!("+{}", days[at].len() - 3))
+                            .id(format!("cal-more-{at}")),
+                    );
+                }
+                grid = grid.child(cell.child(column));
+            }
+        }
+        div()
+            .v_flex()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .gap_2()
+            .child(header)
+            .child(weekdays)
+            .child(
+                div()
+                    .v_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .min_w_0()
+                    .overflow_y_scrollbar()
+                    .child(grid),
+            )
+            .into_any_element()
+    }
+
+    /// Reads the occurrences the shown calendars hold for the page's
+    /// range, and puts them on screen when the answer still fits the range
+    /// the person is looking at.
+    fn load_calendar(&mut self, cx: &mut Context<Self>) {
+        let Some(page) = self.calendar.as_ref() else {
+            return;
+        };
+        let (from, to) = page.range.span(&chrono::Local);
+        let wanted = page.range;
+        let accounts: Vec<mailrs_domain::AccountId> =
+            self.accounts.iter().map(|account| account.id).collect();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let found = bridge.calendar_occurrences(accounts, from, to).await;
+            let _ = this.update(cx, |this, cx| {
+                let Some(page) = this.calendar.as_mut() else {
+                    return;
+                };
+                if page.range != wanted {
+                    return;
+                }
+                page.occurrences = found.unwrap_or_default();
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Asks for pictures and puts each in the body as a Markdown image
+    /// over a `cid:`, with its bytes in the draft: what GTK's inline
+    /// pictures go out as.
+    fn insert_pictures(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            let picked = rfd::AsyncFileDialog::new()
+                .add_filter(gettext("Pictures"), &["png", "jpg", "jpeg", "gif", "webp"])
+                .pick_files()
+                .await;
+            let Some(files) = picked else {
+                return;
+            };
+            let mut found = Vec::new();
+            for (at, handle) in files.into_iter().enumerate() {
+                let path = handle.path().to_path_buf();
+                let Ok(data) = std::fs::read(&path) else {
+                    continue;
+                };
+                let filename = path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| gettext("picture"));
+                let cid = format!("pic-{}-{at}@penguin", mailrs_sync::now_millis());
+                let alt = crate::ui::composer::pictures::alt_from_file_name(&filename);
+                found.push((filename, data, mime_for(&path), cid, alt));
+            }
+            let _ = this.update(cx, |this, cx| {
+                if let Some(compose) = this.compose.as_mut() {
+                    let mut words = String::new();
+                    for (filename, data, mime_type, cid, alt) in found {
+                        compose.draft.attachments.push(crate::compose::OutgoingAttachment {
+                            filename,
+                            mime_type,
+                            data: data.into(),
+                            content_id: Some(cid.clone()),
+                        });
+                        words.push_str(&format!("![{alt}](cid:{cid})\n"));
+                    }
+                    compose.pending_insert = Some(words);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Drops a saved reply into the composer, its placeholders filled the
@@ -2993,6 +3290,7 @@ impl MailShell {
                         show_bcc,
                         to_suggestions: Vec::new(),
                         templates: Vec::new(),
+                        pending_insert: None,
                         error: Some(err.to_string()),
                     });
                     cx.notify();
@@ -3986,6 +4284,7 @@ impl Render for MailShell {
             .overflow_y_scrollbar()
             .child(UiLabel::new(gettext("Mailboxes")).id("mailboxes-heading"))
             .child(open_file);
+
         for (position, entry) in self.sidebar_snapshot().into_iter().enumerate() {
             match entry {
                 SidebarRow::Heading(name) => {
@@ -4079,12 +4378,27 @@ impl Render for MailShell {
                     .justify_between()
                     .child(UiLabel::new(heading).id("messages-heading"))
                     .child(
-                        Button::new("new-message")
-                            .compact()
-                            .label(gettext("New Message"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.new_message(cx);
-                            })),
+                        div()
+                            .h_flex()
+                            .gap_1()
+                            .child(
+                                Button::new("new-message")
+                                    .compact()
+                                    .label(gettext("New Message"))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.new_message(cx);
+                                    })),
+                            )
+                            .child({
+                                let mut calendar =
+                                    Button::new("show-calendar").ghost().compact().label(gettext("Calendar"));
+                                if self.calendar.is_some() {
+                                    calendar = calendar.primary();
+                                }
+                                calendar.on_click(cx.listener(move |this, _, _, cx| {
+                                    this.toggle_calendar(cx);
+                                }))
+                            }),
                     ),
             );
         if !self.subtitle.is_empty() {
@@ -5217,6 +5531,11 @@ impl Render for MailShell {
         };
         let mut panes = div().h_flex().size_full().gap_2().p_2();
         panes = match (narrow, self.narrow_reader) {
+            // The calendar page takes the room the list and reader had;
+            // the sidebar stays where it is.
+            (_, false) if self.calendar.is_some() && !self.detached => {
+                panes.child(mailbox_pane).child(divider(crate::settings::MailColumn::Mailboxes)).child(self.calendar_view(cx))
+            }
             // A window of its own shows the conversation and nothing else.
             (_, _) if self.detached => panes.child(reader_pane),
             (true, true) => panes.child(reader_pane),
@@ -5500,9 +5819,24 @@ impl Render for MailShell {
                     if let Some(quoted) = compose.draft.quoted.as_deref() {
                         initial.push_str(quoted);
                     }
+                    let settings = self.bridge.settings();
+                    let email = self
+                        .accounts
+                        .iter()
+                        .find(|account| account.id == compose.draft.account_id)
+                        .map(|account| account.email.clone())
+                        .unwrap_or_default();
+                    let spelling = ComposerSpelling(dictionaries_for(&email, &settings));
                     compose.body = Some(cx.new(|cx| {
-                        TextareaState::new(window, cx).default_value(initial)
+                        TextareaState::new(window, cx)
+                            .default_value(initial)
+                            .spell_checker(spelling)
                     }));
+                }
+                if let Some(words) = compose.pending_insert.take()
+                    && let Some(body) = compose.body.clone()
+                {
+                    body.update(cx, |state, cx| state.insert(words, window, cx));
                 }
             }
             let Some(compose) = self.compose.as_ref() else {
@@ -5640,16 +5974,30 @@ impl Render for MailShell {
             // The files that go with the message, and the way to add
             // more: GTK's attachment strip above its buttons.
             let attach = cx.entity().downgrade();
+            let picture = cx.entity().downgrade();
             fields = fields.child(
-                div().h_flex().justify_end().child(
-                    Button::new("compose-attach")
-                        .ghost()
-                        .compact()
-                        .label(gettext("Attach Files…"))
-                        .on_click(move |_, _, cx| {
-                            let _ = attach.update(cx, |this, cx| this.attach_files(cx));
-                        }),
-                ),
+                div()
+                    .h_flex()
+                    .justify_end()
+                    .gap_2()
+                    .child(
+                        Button::new("compose-attach")
+                            .ghost()
+                            .compact()
+                            .label(gettext("Attach Files…"))
+                            .on_click(move |_, _, cx| {
+                                let _ = attach.update(cx, |this, cx| this.attach_files(cx));
+                            }),
+                    )
+                    .child(
+                        Button::new("compose-picture")
+                            .ghost()
+                            .compact()
+                            .label(gettext("Insert Picture…"))
+                            .on_click(move |_, _, cx| {
+                                let _ = picture.update(cx, |this, cx| this.insert_pictures(cx));
+                            }),
+                    ),
             );
             // The saved replies, as GTK's Templates menu offers them.
             let templates = compose.templates.clone();
@@ -5904,6 +6252,91 @@ impl Render for MailShell {
                         }),
                 ),
         )
+    }
+}
+
+/// The composer's dictionaries, read once per process: a Hunspell file
+/// costs long enough that reading it twice would show.
+thread_local! {
+    static DICTIONARIES: std::cell::RefCell<
+        Option<(
+            Vec<String>,
+            Vec<String>,
+            std::rc::Rc<crate::ui::composer::spell::Dictionaries>,
+        )>,
+    > = const { std::cell::RefCell::new(None) };
+    static INSTALLED_DICTIONARIES: std::cell::RefCell<Option<Vec<String>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// The dictionaries for `account_email`'s languages, as GTK's composer
+/// asks for them. The first call reads the files; the window may wait a
+/// moment for it.
+fn dictionaries_for(
+    account_email: &str,
+    settings: &crate::settings::Settings,
+) -> std::rc::Rc<crate::ui::composer::spell::Dictionaries> {
+    let wanted = settings
+        .spell_languages
+        .get(&account_email.to_lowercase())
+        .cloned()
+        .unwrap_or_default();
+    let installed = INSTALLED_DICTIONARIES.with(|cache| {
+        cache
+            .borrow_mut()
+            .get_or_insert_with(crate::ui::composer::spell::installed_languages)
+            .clone()
+    });
+    let languages = crate::ui::composer::spell::languages_to_load(
+        &wanted,
+        &crate::ui::composer::spell::locale_language(),
+        &installed,
+    );
+    let words = settings.spell_words.clone();
+    DICTIONARIES.with(|cache| {
+        let mut held = cache.borrow_mut();
+        if let Some((kept, kept_words, loaded)) = held.as_ref()
+            && kept == &languages
+            && kept_words == &words
+        {
+            return std::rc::Rc::clone(loaded);
+        }
+        let loaded = std::rc::Rc::new(crate::ui::composer::spell::Dictionaries::load(
+            &languages, &words,
+        ));
+        *held = Some((languages.clone(), words.clone(), std::rc::Rc::clone(&loaded)));
+        loaded
+    })
+}
+
+/// The editor's spell checker, over the dictionaries GTK's composer reads
+/// its words from: the same words, the same squiggles.
+struct ComposerSpelling(std::rc::Rc<crate::ui::composer::spell::Dictionaries>);
+
+impl gpui_kit::base::input::SpellChecker for ComposerSpelling {
+    fn misspelled_words(
+        &self,
+        text: &str,
+        _cx: &gpui_kit::App,
+    ) -> Vec<std::ops::Range<usize>> {
+        crate::ui::composer::spell::words_in(text)
+            .into_iter()
+            .filter(|(_, word)| !self.0.accepts(word))
+            .map(|(range, _)| range)
+            .collect()
+    }
+
+    fn guesses(&self, word: &str, _cx: &gpui_kit::App) -> Vec<gpui_kit::SharedString> {
+        self.0
+            .suggest(word)
+            .into_iter()
+            .take(6)
+            .map(gpui_kit::SharedString::from)
+            .collect()
+    }
+
+    fn learn(&self, word: &str, _cx: &mut gpui_kit::App) {
+        self.0.remember(word);
     }
 }
 

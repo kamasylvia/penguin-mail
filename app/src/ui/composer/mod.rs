@@ -11,7 +11,7 @@ mod body_view;
 mod clipboard;
 mod editor;
 mod files;
-mod pictures;
+pub(crate) mod pictures;
 mod recipients;
 mod removals;
 mod richbuffer;
