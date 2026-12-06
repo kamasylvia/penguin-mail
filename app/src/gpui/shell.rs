@@ -3850,16 +3850,21 @@ impl MailShell {
                 .collect();
             let mut headings = div().h_flex().w_full().min_w_0();
             headings = headings.child(div().w(px(52.)));
+            let today = chrono::Local::now().date_naive();
             for day in 0..days {
                 let date = page.range.first + chrono::Days::new(day as u64);
-                headings = headings.child(div().flex_1().min_w_0().child(
-                    UiLabel::new(format!(
-                        "{} {}",
-                        date.format_localized("%a", mailrs_domain::translate::date_locale()),
-                        date.day()
-                    ))
-                    .id(format!("time-day-{day}")),
-                ));
+                // Today's column is marked, as GTK's grids mark it.
+                let mark = match date == today {
+                    true => "● ",
+                    false => "",
+                };
+                let heading = UiLabel::new(format!(
+                    "{mark}{} {}",
+                    date.format_localized("%a", mailrs_domain::translate::date_locale()),
+                    date.day()
+                ))
+                .id(format!("time-day-{day}"));
+                headings = headings.child(div().flex_1().min_w_0().child(heading));
             }
             // All-day entries ride above the hours, as GTK draws them.
             let mut all_day = div().h_flex().w_full().min_w_0();
