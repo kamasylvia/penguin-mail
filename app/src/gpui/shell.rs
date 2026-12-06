@@ -64,6 +64,8 @@ pub struct MailShell {
     /// The calendars the sidebar lists in calendar mode, with their
     /// accounts.
     calendar_list: Vec<(mailrs_domain::AccountId, mailrs_domain::calendar::Calendar)>,
+    /// The event whose details a click opened, if any.
+    open_event: Option<OpenedEvent>,
     /// Unread counts by mailbox, read with each sidebar build.
     counts: Counts,
     accounts: Vec<Account>,
@@ -243,6 +245,17 @@ struct CalendarPage {
     kind: CalendarKind,
     range: crate::ui::calendar::range::Range,
     occurrences: Vec<mailrs_domain::calendar::Occurrence>,
+}
+
+/// An event opened from a grid, shown as GTK's details card until the
+/// editor arrives.
+#[derive(Clone)]
+struct OpenedEvent {
+    title: String,
+    when: String,
+    place: String,
+    description: String,
+    calendar: String,
 }
 
 struct Compose {
@@ -632,6 +645,7 @@ impl MailShell {
             sidebar: Vec::new(),
             calendar: None,
             calendar_list: Vec::new(),
+            open_event: None,
             counts: Counts::default(),
             accounts: Vec::new(),
             scope: Scope::default(),
@@ -2778,6 +2792,35 @@ impl MailShell {
         cx.notify();
     }
 
+    /// Opens one occurrence's details, named with its calendar, the way
+    /// GTK's card shows them.
+    fn open_calendar_event(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(page) = self.calendar.as_ref() else {
+            return;
+        };
+        let Some(occurrence) = page.occurrences.get(index) else {
+            return;
+        };
+        let zone = chrono::Local;
+        let when = crate::ui::calendar::words::when_words(occurrence, &zone);
+        let calendar = self
+            .calendar_list
+            .iter()
+            .find(|(account, entry)| {
+                *account == occurrence.account_id && entry.id == occurrence.event.calendar
+            })
+            .map(|(_, entry)| entry.name.clone())
+            .unwrap_or_else(|| occurrence.event.calendar.clone());
+        self.open_event = Some(OpenedEvent {
+            title: occurrence.event.title.clone(),
+            when,
+            place: occurrence.event.place.clone(),
+            description: mailrs_mime::notes::text(&occurrence.event.description),
+            calendar,
+        });
+        cx.notify();
+    }
+
     /// The sidebar in calendar mode: each account's calendars, a colour
     /// dot each, and a tick that shows or hides one.
     fn calendar_sidebar(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
@@ -2953,8 +2996,8 @@ impl MailShell {
         let this_zone = chrono::Local;
         let today = chrono::Local::now().date_naive();
         // Each day's events, in the order the store sorted them.
-        let mut days: Vec<Vec<(String, bool)>> = vec![Vec::new(); page.range.days as usize];
-        for occurrence in &page.occurrences {
+        let mut days: Vec<Vec<(usize, String)>> = vec![Vec::new(); page.range.days as usize];
+        for (index, occurrence) in page.occurrences.iter().enumerate() {
             let start = chrono::TimeZone::timestamp_millis(&this_zone, occurrence.start).date_naive();
             let end = chrono::TimeZone::timestamp_millis(&this_zone, occurrence.end).date_naive();
             let all_day = occurrence.event.all_day;
@@ -2973,7 +3016,7 @@ impl MailShell {
                     && (day - page.range.first).num_days() < i64::from(page.range.days)
                 {
                     let at = (day - page.range.first).num_days() as usize;
-                    days[at].push((label.clone(), all_day));
+                    days[at].push((index, label.clone()));
                 }
                 match day.checked_add_days(chrono::Days::new(1)) {
                     Some(next) => day = next,
@@ -3074,20 +3117,23 @@ impl MailShell {
                     .map(|_| div().relative().flex_1().min_w_0().h(px(24.0 * HOUR)))
                     .collect();
                 for position in &placed {
-                    let Some((at, start, end)) = pieces.get(position.index) else {
+                    let Some(&(at, start, end)) = pieces.get(position.index) else {
                         continue;
                     };
-                    let top = layout::wall_offset(*start, midnight_naive, &this_zone) as f32 * HOUR;
-                    let bottom =
-                        layout::wall_offset(*end, midnight_naive, &this_zone) as f32 * HOUR;
+                    let top = layout::wall_offset(start, midnight_naive, &this_zone) as f32 * HOUR;
+                    let bottom = layout::wall_offset(end, midnight_naive, &this_zone) as f32 * HOUR;
                     let height = (bottom - top).max(18.0);
-                    let Some(occurrence) = page.occurrences.get(*at) else {
+                    let Some(occurrence) = page.occurrences.get(at) else {
                         continue;
                     };
                     let card = div()
                         .absolute()
                         .left(px(1.))
                         .top(px(top))
+                        .id(format!("time-hit-{day}-{at}"))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.open_calendar_event(at, cx);
+                        }))
                         .w_full()
                         .h(px(height))
                         .min_w_0()
@@ -3153,6 +3199,10 @@ impl MailShell {
                     .p_1()
                     .border_1()
                     .rounded(gpui_kit::px(4.))
+                    .id(format!("agenda-hit-{at}"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.open_calendar_event(at, cx);
+                    }))
                     .child(UiLabel::new(occurrence.event.title.clone()).id(format!("agenda-title-{at}")))
                     .child(UiLabel::new(span).id(format!("agenda-span-{at}")));
                 if !occurrence.event.place.is_empty() {
@@ -3229,12 +3279,17 @@ impl MailShell {
                     .v_flex()
                     .gap_0p5()
                     .child(UiLabel::new(number).id(format!("cal-number-{at}")));
-                for (slot, (text, _all_day)) in days[at].iter().take(3).enumerate() {
+                for (slot, (index, text)) in days[at].iter().take(3).enumerate() {
+                    let opened = *index;
                     column = column.child(
                         div()
                             .min_w_0()
                             .whitespace_nowrap()
                             .overflow_hidden()
+                            .id(format!("cal-hit-{at}-{slot}"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.open_calendar_event(opened, cx);
+                            }))
                             .child(UiLabel::new(text.clone()).id(format!("cal-day-{at}-{slot}"))),
                     );
                 }
@@ -6093,6 +6148,47 @@ impl Render for MailShell {
                             .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.new_label_in = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if let Some(opened) = self.open_event.clone() {
+            let close = cx.entity().downgrade();
+            let mut lines = div().v_flex().gap_1().child(
+                UiLabel::new(opened.when.clone()).id("event-details-when"),
+            );
+            let where_line = match opened.place.trim().is_empty() {
+                true => opened.calendar.clone(),
+                false => format!("{} · {}", opened.calendar, opened.place),
+            };
+            lines = lines
+                .child(UiLabel::new(where_line).id("event-details-where"));
+            if !opened.description.trim().is_empty() {
+                lines = lines.child(
+                    UiLabel::new(opened.description.clone()).id("event-details-notes"),
+                );
+            }
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .show_cancel(false)
+                            .width(px(460.))
+                            .title(UiLabel::new(opened.title.clone()).id("event-details-title"))
+                            .description(lines)
+                            .ok_text(gettext("Close"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = close.update(cx, |this, cx| {
+                                    this.open_event = None;
                                     cx.notify();
                                 });
                                 true
