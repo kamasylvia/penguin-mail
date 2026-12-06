@@ -571,6 +571,23 @@ impl Bridge {
     }
 
     /// The saved replies, in the order GTK's templates menu lists them.
+    /// Sends mail from `email` straight to the Trash from now on, the
+    /// rule GTK's Block Sender writes.
+    pub async fn block_sender(&self, account_id: AccountId, email: String) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move {
+            match settings.block_sender(account_id, &email).await {
+                Ok(mailrs_sync::Permitted::Done(_)) => Ok(()),
+                Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to change its settings")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
     /// Every contact in the accounts' address books, by name.
     pub async fn address_book(&self) -> Result<Vec<mailrs_store::address_book::Contact>> {
         let core = Arc::clone(&self.core);

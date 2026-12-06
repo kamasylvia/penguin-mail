@@ -54,7 +54,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 | Rules | `app/src/ui/rules.rs` | missing | Server and local rules. |
 | Automatic reply | `app/src/ui/vacation.rs` | missing | First and last day. |
 | Hide My Email | `app/src/ui/hide_my_email.rs`, `app/src/ui/window/hide_my_email.rs` | missing | Plus addresses and their rules. |
-| Blocked senders | `app/src/ui/window/triage.rs` | missing | Block and categorize sender. |
+| Blocked senders | `app/src/ui/window/triage.rs` | in progress | Block Sender… in the reader asks first, then writes GTK's rule through the account's settings service, so the sender's mail goes to the Trash from now on. Categorizing a sender follows. |
 
 ## Preferences and setup
 

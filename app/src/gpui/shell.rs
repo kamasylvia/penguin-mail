@@ -75,6 +75,8 @@ pub struct MailShell {
     contacts_view: Option<ContactsPage>,
     /// The contact whose card a click opened.
     contact_open: Option<mailrs_store::address_book::Contact>,
+    /// The sender a Block Sender click is about, and their account.
+    block_question: Option<(mailrs_domain::AccountId, String)>,
     /// An edit of one occurrence of a series, waiting for which
     /// occurrences it covers.
     scope_question: Option<(
@@ -692,6 +694,7 @@ impl MailShell {
             ics_preview: None,
             contacts_view: None,
             contact_open: None,
+            block_question: None,
             scope_question: None,
             counts: Counts::default(),
             accounts: Vec::new(),
@@ -3145,6 +3148,32 @@ impl MailShell {
             description: mailrs_mime::notes::text(&occurrence.event.description),
             calendar,
         });
+        cx.notify();
+    }
+
+    /// Writes the block the question was about: mail from the sender goes
+    /// to the Trash from now on, and the reader says so.
+    fn block_sender_now(&mut self, cx: &mut Context<Self>) {
+        let Some((account_id, email)) = self.block_question.take() else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let blocked = bridge.block_sender(account_id, email.clone()).await;
+            let _ = this.update(cx, |this, cx| {
+                match blocked {
+                    Ok(()) => {
+                        this.toast = Some(fill(
+                            &gettext("Blocked {sender}"),
+                            &[("sender", &email)],
+                        ));
+                    }
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
         cx.notify();
     }
 
@@ -5730,6 +5759,14 @@ impl Render for MailShell {
         // A narrow window keeps the filing pair and drops the secondary
         // buttons, as GTK's phone-width header does; their actions stay
         // in each message's ⋯ menu.
+        let blockable = self.open.as_ref().map(|(account_id, _)| *account_id).and_then(
+            |account_id| {
+                self.bodies
+                    .first()
+                    .and_then(|body| body.sender.clone())
+                    .map(|sender| (account_id, sender))
+            },
+        );
         let mut toolbar = div().h_flex().flex_wrap().gap_1().id("toolbar");
         for button in replies {
             toolbar = toolbar.child(button);
@@ -5737,6 +5774,15 @@ impl Render for MailShell {
         toolbar = toolbar.child(archive).child(trash);
         if !reader_narrow {
             toolbar = toolbar.child(junk);
+            if let Some((account_id, sender)) = blockable.clone() {
+                let block = Button::new("toolbar-block")
+                    .label(gettext("Block Sender…"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.block_question = Some((account_id, sender.clone()));
+                        cx.notify();
+                    }));
+                toolbar = toolbar.child(block);
+            }
             // Labels work on the list's selection, which a window of its
             // own does not have.
             if !self.detached {
@@ -6665,6 +6711,44 @@ impl Render for MailShell {
                             .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.new_label_in = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if let Some((_, email)) = self.block_question.clone() {
+            let cancel = cx.entity().downgrade();
+            let block = cx.entity().downgrade();
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(440.))
+                            .title(UiLabel::new(gettext("Block Sender?")).id("block-heading"))
+                            .description(
+                                UiLabel::new(fill(
+                                    &gettext("Mail from {email} goes to the Trash from now on."),
+                                    &[("email", &email)],
+                                ))
+                                .id("block-body"),
+                            )
+                            .ok_text(gettext("Block"))
+                            .cancel_text(gettext("Cancel"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = block.update(cx, |this, cx| this.block_sender_now(cx));
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = cancel.update(cx, |this, cx| {
+                                    this.block_question = None;
                                     cx.notify();
                                 });
                                 true
