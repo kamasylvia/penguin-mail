@@ -2863,16 +2863,17 @@ impl MailShell {
     /// Opens the editor's four fields: on today, nine to ten for a new
     /// event, or on the occurrence `editing` names.
     fn open_new_event(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_event_form(None, window, cx);
+        self.open_event_form(None, None, window, cx);
     }
 
     fn open_event_form(
         &mut self,
         editing: Option<usize>,
+        on_day: Option<chrono::NaiveDate>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let today = chrono::Local::now().date_naive();
+        let today = on_day.unwrap_or_else(|| chrono::Local::now().date_naive());
         let mut day = today.format("%Y-%m-%d").to_string();
         let mut start_words = "09:00".to_string();
         let mut end_words = "10:00".to_string();
@@ -3680,10 +3681,19 @@ impl MailShell {
                 if !inside {
                     number = format!("{number}·");
                 }
+                // A click on the day's number starts an event there, the
+                // way GTK's day double-click does.
                 let mut column = div()
                     .v_flex()
                     .gap_0p5()
-                    .child(UiLabel::new(number).id(format!("cal-number-{at}")));
+                    .child(
+                        div()
+                            .id(format!("cal-number-{at}"))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.open_event_form(None, Some(date), window, cx);
+                            }))
+                            .child(UiLabel::new(number)),
+                    );
                 for (slot, index) in rows[at].iter().take(3).enumerate() {
                     let opened = *index;
                     column = column.child(
@@ -7054,7 +7064,7 @@ impl Render for MailShell {
                             .on_ok(move |_, window, cx| {
                                 let _ = edit.update(cx, |this, cx| {
                                     this.open_event = None;
-                                    this.open_event_form(Some(editing), window, cx);
+                                    this.open_event_form(Some(editing), None, window, cx);
                                 });
                                 true
                             })
