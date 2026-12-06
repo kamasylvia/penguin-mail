@@ -223,7 +223,7 @@ fn week_tag(date: NaiveDate) -> String {
 /// Local midnight at the start of `date`, or the first hour of it that
 /// exists: a clock change can push local midnight into a gap that never
 /// happens.
-fn local_midnight<Z: TimeZone>(date: NaiveDate, tz: &Z) -> EpochMillis {
+pub fn local_midnight<Z: TimeZone>(date: NaiveDate, tz: &Z) -> EpochMillis {
     (0..24)
         .find_map(|hour| {
             date.and_hms_opt(hour, 0, 0)

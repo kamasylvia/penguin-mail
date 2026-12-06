@@ -46,7 +46,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 
 | Screen | GTK source | Status | Notes |
 | --- | --- | --- | --- |
-| Calendar views | `app/src/ui/calendar/` | in progress | The month grid reads the shown calendars over store occurrences, with previous, next and Today; agenda, time grid, sidebar content and popovers follow. |
+| Calendar views | `app/src/ui/calendar/` | in progress | The month grid and the agenda read the shown calendars over store occurrences, with previous, next and Today; the agenda names each day, its events' hours and places for the sixty days ahead, and the two grids switch in the header. Week and day grids, the calendar sidebar and popovers follow. |
 | Event editor | `app/src/ui/calendar/editor.rs`, `app/src/ui/calendar/draft.rs` | missing | Create and edit with guests and reminders. |
 | Calendar files | `app/src/ui/ics_file.rs` | missing | Open `.ics` to add events. |
 | Contacts | `app/src/contacts.rs`, `app/src/ui/contact_card.rs`, `app/src/ui/contacts_prefs.rs` | missing | Cards, address books, save from mail. |
