@@ -571,6 +571,39 @@ impl Bridge {
     }
 
     /// The saved replies, in the order GTK's templates menu lists them.
+    /// The account's mail rules, where they run, and the server's word
+    /// when it is not answering.
+    pub async fn rule_list(&self, account_id: AccountId) -> Result<mailrs_sync::RuleList> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move {
+            match settings.rule_list(account_id).await {
+                Ok(mailrs_sync::Permitted::Done(list)) => Ok(list),
+                Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to read its rules")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
+    /// Deletes one of the account's rules.
+    pub async fn delete_rule(&self, account_id: AccountId, id: String) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move {
+            match settings.delete_rule(account_id, &id).await {
+                Ok(mailrs_sync::Permitted::Done(())) => Ok(()),
+                Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to change its rules")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
     /// Every folder on the account's server with whether the person
     /// subscribes to it. Only an IMAP account keeps subscriptions.
     pub async fn folder_subscriptions(

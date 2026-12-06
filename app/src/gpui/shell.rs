@@ -92,6 +92,8 @@ pub struct MailShell {
     pending_write: Option<PendingWrite>,
     /// The folder subscriptions dialog, while it is open.
     folders: Option<FoldersPage>,
+    /// The rules dialog, while it is open.
+    rules_page: Option<RulesPage>,
     /// An edit of one occurrence of a series, waiting for which
     /// occurrences it covers.
     scope_question: Option<(
@@ -288,6 +290,12 @@ impl PendingWrite {
         };
         edited.guests.iter().any(|guest| !guest.me)
     }
+}
+
+/// The rules dialog: the account and its rules.
+struct RulesPage {
+    account_id: mailrs_domain::AccountId,
+    list: Option<mailrs_sync::RuleList>,
 }
 
 /// The folder subscriptions dialog: the account and what its server
@@ -762,6 +770,7 @@ impl MailShell {
             pending_vacation: None,
             pending_write: None,
             folders: None,
+            rules_page: None,
             scope_question: None,
             counts: Counts::default(),
             accounts: Vec::new(),
@@ -3483,6 +3492,62 @@ impl MailShell {
             .into_any_element()
     }
 
+    /// Opens the account's rules, read from where they run.
+    fn open_rules(&mut self, cx: &mut Context<Self>) {
+        let Some(account_id) = self
+            .showing()
+            .and_then(|mailbox| mailbox.account())
+            .or_else(|| self.accounts.first().map(|account| account.id))
+        else {
+            return;
+        };
+        self.rules_page = Some(RulesPage {
+            account_id,
+            list: None,
+        });
+        self.load_rules(account_id, cx);
+        cx.notify();
+    }
+
+    /// Reads the account's rules into the dialog.
+    fn load_rules(&mut self, account_id: mailrs_domain::AccountId, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let read = bridge.rule_list(account_id).await;
+            let _ = this.update(cx, |this, cx| {
+                match read {
+                    Ok(list) => {
+                        if let Some(page) = this.rules_page.as_mut() {
+                            page.list = Some(list);
+                        }
+                    }
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Deletes one rule, then reads the list again.
+    fn delete_rule(&mut self, id: String, cx: &mut Context<Self>) {
+        let Some(account_id) = self.rules_page.as_ref().map(|page| page.account_id) else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let deleted = bridge.delete_rule(account_id, id).await;
+            let _ = this.update(cx, |this, cx| {
+                match deleted {
+                    Ok(()) => this.load_rules(account_id, cx),
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// Opens the folder subscriptions of the account the reader shows.
     fn open_folders(&mut self, cx: &mut Context<Self>) {
         let Some(account_id) = self
@@ -5773,24 +5838,47 @@ impl Render for MailShell {
                                     this.toggle_contacts(window, cx);
                                 }))
                             })
-                            .child(
-                                Button::new("show-folders")
+                            .child({
+                                // The account's dialogs share one menu, so
+                                // the header keeps room for the views.
+                                let weak = cx.entity().downgrade();
+                                Button::new("show-settings")
                                     .ghost()
                                     .compact()
-                                    .label(gettext("Folders…"))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.open_folders(cx);
-                                    })),
-                            )
-                            .child(
-                                Button::new("show-vacation")
-                                    .ghost()
-                                    .compact()
-                                    .label(gettext("Auto Reply…"))
-                                    .on_click(cx.listener(move |this, _, window, cx| {
-                                        this.open_vacation(window, cx);
-                                    })),
-                            ),
+                                    .label(gettext("More…"))
+                                    .dropdown_menu(move |menu, _, _| {
+                                        let rules = weak.clone();
+                                        let folders = weak.clone();
+                                        let vacation = weak.clone();
+                                        menu.item(
+                                            PopupMenuItem::new(gettext("Rules…")).on_click(
+                                                move |_, _, cx| {
+                                                    let _ = rules.update(cx, |this, cx| {
+                                                        this.open_rules(cx);
+                                                    });
+                                                },
+                                            ),
+                                        )
+                                        .item(
+                                            PopupMenuItem::new(gettext("Folders…")).on_click(
+                                                move |_, _, cx| {
+                                                    let _ = folders.update(cx, |this, cx| {
+                                                        this.open_folders(cx);
+                                                    });
+                                                },
+                                            ),
+                                        )
+                                        .item(
+                                            PopupMenuItem::new(gettext("Auto Reply…")).on_click(
+                                                move |_, window, cx| {
+                                                    let _ = vacation.update(cx, |this, cx| {
+                                                        this.open_vacation(window, cx);
+                                                    });
+                                                },
+                                            ),
+                                        )
+                                    })
+                            }),
                     ),
             );
         if !self.subtitle.is_empty() {
@@ -7108,6 +7196,87 @@ impl Render for MailShell {
                             .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.new_label_in = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if let Some(page) = self.rules_page.as_ref() {
+            let close = cx.entity().downgrade();
+            let mut list = div().v_flex().gap_1().max_h(px(360.)).overflow_y_scrollbar();
+            match page.list.as_ref() {
+                None => {
+                    list = list.child(UiLabel::new(gettext("Reading the rules…")).id("rules-reading"));
+                }
+                Some(read) => {
+                    if read.rules.is_empty() && read.elsewhere.is_empty() {
+                        list = list.child(
+                            UiLabel::new(gettext("This account has no rules.")).id("rules-empty"),
+                        );
+                    }
+                    for (at, rule) in read.rules.iter().enumerate() {
+                        let criteria = crate::rules::describe_criteria(&rule.criteria);
+                        let names: Vec<Label> = self.label_rows.clone();
+                        let action = crate::rules::describe_action(&rule.action, |id| {
+                            names
+                                .iter()
+                                .find(|label| label.id == id)
+                                .map(|label| shown_label_name(&label.name))
+                        });
+                        let mut row = div()
+                            .v_flex()
+                            .min_w_0()
+                            .p_1()
+                            .gap_0p5()
+                            .child(UiLabel::new(criteria).id(format!("rule-when-{at}")))
+                            .child(UiLabel::new(action).id(format!("rule-then-{at}")));
+                        if rule.read_only {
+                            row = row.child(
+                                UiLabel::new(gettext(
+                                    "Made elsewhere. Change it where you made it.",
+                                ))
+                                .id(format!("rule-elsewhere-{at}")),
+                            );
+                        } else if let Some(id) = rule.id.clone() {
+                            row = row.child(
+                                Button::new(format!("rule-delete-{at}"))
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Delete"))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.delete_rule(id.clone(), cx);
+                                    })),
+                            );
+                        }
+                        list = list.child(row);
+                    }
+                    for (at, held) in read.elsewhere.iter().enumerate() {
+                        list = list.child(
+                            UiLabel::new(held.clone()).id(format!("rule-held-{at}")),
+                        );
+                    }
+                }
+            }
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .show_cancel(false)
+                            .width(px(560.))
+                            .title(UiLabel::new(gettext("Rules")).id("rules-heading"))
+                            .description(list)
+                            .ok_text(gettext("Close"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = close.update(cx, |this, cx| {
+                                    this.rules_page = None;
                                     cx.notify();
                                 });
                                 true
