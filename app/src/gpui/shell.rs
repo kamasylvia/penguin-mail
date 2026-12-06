@@ -276,6 +276,10 @@ struct EventForm {
     day: Entity<InputState>,
     start: Entity<InputState>,
     end: Entity<InputState>,
+    /// The guests, comma separated, and the reminder in minutes before
+    /// the start.
+    guests: Entity<InputState>,
+    remind: Entity<InputState>,
     /// The occurrence being edited, by its place in the page's list.
     editing: Option<usize>,
     /// The event takes whole days: Day is its first, Ends its last, and
@@ -2852,6 +2856,8 @@ impl MailShell {
         let mut start_words = "09:00".to_string();
         let mut end_words = "10:00".to_string();
         let mut title = String::new();
+        let mut guests_words = String::new();
+        let mut remind_words = String::new();
         if let Some(index) = editing {
             let Some(page) = self.calendar.as_ref() else {
                 return;
@@ -2866,6 +2872,21 @@ impl MailShell {
             start_words = from.format("%H:%M").to_string();
             end_words = to.format("%H:%M").to_string();
             title = occurrence.event.title.clone();
+            guests_words = occurrence
+                .event
+                .guests
+                .iter()
+                .filter(|guest| !guest.me)
+                .map(|guest| guest.email.clone())
+                .collect::<Vec<_>>()
+                .join(", ");
+            remind_words = occurrence
+                .event
+                .reminders
+                .as_ref()
+                .and_then(|list| list.first())
+                .map(|reminder| reminder.minutes.to_string())
+                .unwrap_or_default();
             if occurrence.event.all_day {
                 // The store keeps an all-day span as midnights, its end
                 // exclusive, so the last day is the day before it.
@@ -2885,6 +2906,8 @@ impl MailShell {
         let day_input = field(&day, "YYYY-MM-DD", cx);
         let start_input = field(&start_words, "HH:MM", cx);
         let end_input = field(&end_words, "HH:MM", cx);
+        let guests_input = field(&guests_words, "name@example.com, …", cx);
+        let remind_input = field(&remind_words, "10", cx);
         let all_day = editing.is_some_and(|index| {
             self.calendar
                 .as_ref()
@@ -2897,6 +2920,8 @@ impl MailShell {
             day: day_input,
             start: start_input,
             end: end_input,
+            guests: guests_input,
+            remind: remind_input,
             editing,
             all_day,
         });
@@ -2914,6 +2939,30 @@ impl MailShell {
         let day = form.day.read(cx).value().trim().to_string();
         let start = form.start.read(cx).value().trim().to_string();
         let end = form.end.read(cx).value().trim().to_string();
+        let guests_words = form.guests.read(cx).value().to_string();
+        let remind_words = form.remind.read(cx).value().trim().to_string();
+        let guests: Vec<mailrs_domain::calendar::Guest> = guests_words
+            .split([',', ';'])
+            .map(str::trim)
+            .filter(|email| email.contains('@'))
+            .map(|email| mailrs_domain::calendar::Guest {
+                email: email.to_string(),
+                name: None,
+                answer: None,
+                organizer: false,
+                me: false,
+            })
+            .collect();
+        let reminders: Vec<mailrs_domain::calendar::Reminder> = remind_words
+            .parse::<u32>()
+            .ok()
+            .map(|minutes| {
+                vec![mailrs_domain::calendar::Reminder {
+                    minutes,
+                    method: mailrs_domain::calendar::ReminderMethod::Notification,
+                }]
+            })
+            .unwrap_or_default();
         let all_day = form.all_day;
         let parsed = (|| {
             let day = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").ok()?;
@@ -2961,6 +3010,8 @@ impl MailShell {
                 edited.start = from;
                 edited.end = to;
                 edited.all_day = all_day;
+                edited.guests = guests;
+                edited.reminders = Some(reminders);
                 edited.zone = match all_day {
                     true => "UTC".to_string(),
                     false => zone,
@@ -2970,7 +3021,8 @@ impl MailShell {
                         || edited.end != occurrence.event.end,
                     seen: edited.title != occurrence.event.title
                         || edited.start != occurrence.event.start
-                        || edited.end != occurrence.event.end,
+                        || edited.end != occurrence.event.end
+                        || edited.guests != occurrence.event.guests,
                     ..Default::default()
                 };
                 if !occurrence.event.rules.is_empty() {
@@ -3017,6 +3069,8 @@ impl MailShell {
                     },
                     all_day,
                     title,
+                    guests,
+                    reminders: Some(reminders),
                     busy: true,
                     ..mailrs_domain::calendar::Event::default()
                 };
@@ -6833,6 +6887,13 @@ impl Render for MailShell {
                         .child(div().flex_1().child(row(gettext("Ends"), &form.end, "new-event-end"))),
                 ),
             };
+            fields = fields
+                .child(row(gettext("Guests"), &form.guests, "new-event-guests"))
+                .child(row(
+                    gettext("Remind (minutes before)"),
+                    &form.remind,
+                    "new-event-remind",
+                ));
             return panes.child(
                 div()
                     .absolute()
