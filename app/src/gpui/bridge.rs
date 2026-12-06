@@ -669,20 +669,16 @@ impl Bridge {
         &self,
         account_id: AccountId,
         event: mailrs_domain::calendar::Event,
+        notify: mailrs_domain::calendar::Notify,
     ) -> Result<()> {
-        use mailrs_sync::calendar_copy::event_change::{Ask, EventChange, Undo};
+        use mailrs_sync::calendar_copy::event_change::{Choice, EventChange, Undo};
         let core = Arc::clone(&self.core);
         let copy = core.calendar_copy();
         core.call(async move {
             let change = EventChange::New(event);
-            let choice = match copy
-                .ask_before(account_id, &change)
-                .map_err(|err| anyhow::anyhow!(err))?
-            {
-                Ask::Settled(choice) => choice,
-                Ask::Question(_) => {
-                    anyhow::bail!("the calendar wants an answer this window cannot give yet")
-                }
+            let choice = Choice {
+                scope: None,
+                notify,
             };
             match copy.change(account_id, change, choice, Undo::Skip).await {
                 Ok(mailrs_sync::Permitted::Done(_)) => Ok(()),
@@ -704,8 +700,9 @@ impl Bridge {
         edited: mailrs_domain::calendar::Event,
         how: mailrs_sync::calendar_copy::event_change::Edit,
         scope: Option<mailrs_domain::calendar::series::RepeatScope>,
+        notify: mailrs_domain::calendar::Notify,
     ) -> Result<()> {
-        use mailrs_sync::calendar_copy::event_change::{Ask, EventChange, Undo};
+        use mailrs_sync::calendar_copy::event_change::{Choice, EventChange, Undo};
         let core = Arc::clone(&self.core);
         let copy = core.calendar_copy();
         core.call(async move {
@@ -714,24 +711,9 @@ impl Bridge {
                 edited,
                 how,
             };
-            // A series edit already carries the person's answer about
-            // which occurrences it covers, so it is written with that
-            // choice rather than the question the copy would ask.
-            let choice = match scope {
-                Some(scope) => mailrs_sync::calendar_copy::event_change::Choice {
-                    scope: Some(scope),
-                    notify: mailrs_domain::calendar::Notify::Nobody,
-                },
-                None => match copy
-                    .ask_before(account_id, &change)
-                    .map_err(|err| anyhow::anyhow!(err))?
-                {
-                    Ask::Settled(choice) => choice,
-                    Ask::Question(_) => {
-                        anyhow::bail!("the calendar wants an answer this window cannot give yet")
-                    }
-                },
-            };
+            // The window already asked what the copy would: which
+            // occurrences, and whether the guests hear of it.
+            let choice = Choice { scope, notify };
             match copy.change(account_id, change, choice, Undo::Skip).await {
                 Ok(mailrs_sync::Permitted::Done(_)) => Ok(()),
                 Ok(mailrs_sync::Permitted::NeedsPermission) => {

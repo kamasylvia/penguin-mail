@@ -82,6 +82,8 @@ pub struct MailShell {
     /// The reply the server gave, waiting for a frame with the window to
     /// fill the editor's fields.
     pending_vacation: Option<mailrs_sync::AutomaticReply>,
+    /// A calendar write waiting on whether the guests hear of it.
+    pending_write: Option<PendingWrite>,
     /// An edit of one occurrence of a series, waiting for which
     /// occurrences it covers.
     scope_question: Option<(
@@ -250,6 +252,34 @@ enum CalendarStep {
     Next,
     Previous,
     Today,
+}
+
+/// A calendar write waiting for the person to say whether the guests
+/// hear of it.
+#[derive(Clone)]
+enum PendingWrite {
+    New {
+        account_id: mailrs_domain::AccountId,
+        event: mailrs_domain::calendar::Event,
+    },
+    Edit {
+        account_id: mailrs_domain::AccountId,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        edited: mailrs_domain::calendar::Event,
+        how: mailrs_sync::calendar_copy::event_change::Edit,
+        scope: Option<mailrs_domain::calendar::series::RepeatScope>,
+    },
+}
+
+impl PendingWrite {
+    /// Whether anyone but the account hears of it.
+    fn guests(&self) -> bool {
+        let edited = match self {
+            PendingWrite::New { event, .. } => event,
+            PendingWrite::Edit { edited, .. } => edited,
+        };
+        edited.guests.iter().any(|guest| !guest.me)
+    }
 }
 
 /// The automatic reply's fields, made when the dialog opens.
@@ -713,6 +743,7 @@ impl MailShell {
             block_question: None,
             vacation: None,
             pending_vacation: None,
+            pending_write: None,
             scope_question: None,
             counts: Counts::default(),
             accounts: Vec::new(),
@@ -3033,7 +3064,6 @@ impl MailShell {
             return;
         }
         let zone = iana_time_zone::get_timezone().unwrap_or_else(|_| "UTC".to_string());
-        let bridge = Arc::clone(&self.bridge);
         match form.editing {
             Some(index) => {
                 let Some(page) = self.calendar.as_ref() else {
@@ -3069,20 +3099,16 @@ impl MailShell {
                     cx.notify();
                     return;
                 }
-                let account_id = occurrence.account_id;
-                cx.spawn(async move |this, cx| {
-                    let written = bridge
-                        .edit_event(account_id, occurrence, edited, how, None)
-                        .await;
-                    let _ = this.update(cx, |this, cx| match written {
-                        Ok(()) => {
-                            this.toast = Some(gettext("The event changed."));
-                            this.load_calendar(cx);
-                        }
-                        Err(err) => this.error = Some(err.to_string()),
-                    });
-                })
-                .detach();
+                self.start_write(
+                    PendingWrite::Edit {
+                        account_id: occurrence.account_id,
+                        occurrence,
+                        edited,
+                        how,
+                        scope: None,
+                    },
+                    cx,
+                );
             }
             None => {
                 let Some(target) = self
@@ -3111,19 +3137,66 @@ impl MailShell {
                     busy: true,
                     ..mailrs_domain::calendar::Event::default()
                 };
-                cx.spawn(async move |this, cx| {
-                    let written = bridge.create_event(target.0, event).await;
-                    let _ = this.update(cx, |this, cx| match written {
-                        Ok(()) => {
-                            this.toast = Some(gettext("The event went to the calendar."));
-                            this.load_calendar(cx);
-                        }
-                        Err(err) => this.error = Some(err.to_string()),
-                    });
-                })
-                .detach();
+                self.start_write(
+                    PendingWrite::New {
+                        account_id: target.0,
+                        event,
+                    },
+                    cx,
+                );
             }
         }
+        cx.notify();
+    }
+
+    /// Sends a calendar write on its way: straight through when nobody
+    /// but the account hears of it, through a question when guests do.
+    fn start_write(&mut self, write: PendingWrite, cx: &mut Context<Self>) {
+        if write.guests() {
+            self.pending_write = Some(write);
+            cx.notify();
+            return;
+        }
+        self.write_pending(write, mailrs_domain::calendar::Notify::Nobody, cx);
+    }
+
+    /// Writes `write` with the notify the person chose.
+    fn write_pending(
+        &mut self,
+        write: PendingWrite,
+        notify: mailrs_domain::calendar::Notify,
+        cx: &mut Context<Self>,
+    ) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let written = match write {
+                PendingWrite::New { account_id, event } => {
+                    bridge.create_event(account_id, event, notify).await
+                }
+                PendingWrite::Edit {
+                    account_id,
+                    occurrence,
+                    edited,
+                    how,
+                    scope,
+                } => {
+                    bridge
+                        .edit_event(account_id, occurrence, edited, how, scope, notify)
+                        .await
+                }
+            };
+            let _ = this.update(cx, |this, cx| {
+                match written {
+                    Ok(()) => {
+                        this.toast = Some(gettext("The event was saved."));
+                        this.load_calendar(cx);
+                    }
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
         cx.notify();
     }
 
@@ -3137,22 +3210,16 @@ impl MailShell {
         let Some((occurrence, edited, how)) = self.scope_question.take() else {
             return;
         };
-        let account_id = occurrence.account_id;
-        let bridge = Arc::clone(&self.bridge);
-        cx.spawn(async move |this, cx| {
-            let written = bridge
-                .edit_event(account_id, occurrence, edited, how, Some(scope))
-                .await;
-            let _ = this.update(cx, |this, cx| match written {
-                Ok(()) => {
-                    this.toast = Some(gettext("The event changed."));
-                    this.load_calendar(cx);
-                }
-                Err(err) => this.error = Some(err.to_string()),
-            });
-        })
-        .detach();
-        cx.notify();
+        self.start_write(
+            PendingWrite::Edit {
+                account_id: occurrence.account_id,
+                occurrence,
+                edited,
+                how,
+                scope: Some(scope),
+            },
+            cx,
+        );
     }
 
     /// Opens one occurrence's details, named with its calendar, the way
@@ -7052,6 +7119,60 @@ impl Render for MailShell {
                                 let _ = close.update(cx, |this, cx| {
                                     this.contact_open = None;
                                     cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if let Some(write) = self.pending_write.as_ref() {
+            let send = cx.entity().downgrade();
+            let quiet = cx.entity().downgrade();
+            let write = write.clone();
+            let telling = write.clone();
+            let keeping = write.clone();
+            let message = match write.guests() {
+                true => gettext("Tell the guests about this change?"),
+                false => String::new(),
+            };
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(460.))
+                            .title(UiLabel::new(gettext("Guests")).id("notify-heading"))
+                            .description(
+                                UiLabel::new(message).id("notify-body"),
+                            )
+                            .ok_text(gettext("Tell Guests"))
+                            .cancel_text(gettext("Keep Quiet"))
+                            .on_ok(move |_, _, cx| {
+                                let write = telling.clone();
+                                let _ = send.update(cx, move |this, cx| {
+                                    this.pending_write = None;
+                                    this.write_pending(
+                                        write,
+                                        mailrs_domain::calendar::Notify::Guests,
+                                        cx,
+                                    );
+                                });
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let write = keeping.clone();
+                                let _ = quiet.update(cx, move |this, cx| {
+                                    this.pending_write = None;
+                                    this.write_pending(
+                                        write,
+                                        mailrs_domain::calendar::Notify::Nobody,
+                                        cx,
+                                    );
                                 });
                                 true
                             }),
