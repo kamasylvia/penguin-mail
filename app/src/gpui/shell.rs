@@ -2642,6 +2642,33 @@ impl MailShell {
         .detach();
     }
 
+    /// Applies a Markdown prefix or wrapper to the body where the cursor
+    /// is, the way GTK's style buttons change the text under it.
+    fn format_body(&mut self, format: BodyFormat, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(compose) = self.compose.as_ref() else {
+            return;
+        };
+        let Some(body) = compose.body.clone() else {
+            return;
+        };
+        body.update(cx, |state, cx| {
+            let text = state.value().to_string();
+            let range = state.selected_range();
+            let next = match format {
+                BodyFormat::Bold => wrap_selection(&text, range, "**", "**"),
+                BodyFormat::Italic => wrap_selection(&text, range, "*", "*"),
+                BodyFormat::Monospace => wrap_selection(&text, range, "`", "`"),
+                BodyFormat::Bullet => prefix_lines(&text, range, crate::compose::LinePrefix::Bullet),
+                BodyFormat::Numbered => {
+                    prefix_lines(&text, range, crate::compose::LinePrefix::Numbered)
+                }
+                BodyFormat::Quote => prefix_lines(&text, range, crate::compose::LinePrefix::Quote),
+            };
+            state.replace_all(next, window, cx);
+        });
+        cx.notify();
+    }
+
     /// Drops a saved reply into the composer, its placeholders filled the
     /// way GTK fills them, and takes the template's subject when the
     /// message has none.
@@ -5581,8 +5608,34 @@ impl Render for MailShell {
             if show_bcc && let Some(bcc) = compose.bcc.clone() {
                 fields = fields.child(Input::new(&bcc).id("compose-bcc-field"));
             }
+            // GTK's style buttons, as Markdown on a plain body.
+            let format_weak = cx.entity().downgrade();
+            let mut styles = div().h_flex().gap_1().id("compose-styles");
+            for (format, letter, id, name) in [
+                (BodyFormat::Bold, "B", "bold", gettext("Bold")),
+                (BodyFormat::Italic, "I", "italic", gettext("Italic")),
+                (BodyFormat::Monospace, "</>", "code", gettext("Code")),
+                (BodyFormat::Bullet, "•", "bullet", gettext("Bulleted List")),
+                (BodyFormat::Numbered, "1.", "numbered", gettext("Numbered List")),
+                (BodyFormat::Quote, ">", "quote", gettext("Quote")),
+            ] {
+                let weak = format_weak.clone();
+                styles = styles.child(
+                    Button::new(format!("compose-style-{id}"))
+                        .ghost()
+                        .compact()
+                        .label(letter)
+                        .accessibility_label(name)
+                        .on_click(move |_, window, cx| {
+                            let _ = weak.update(cx, |this, cx| {
+                                this.format_body(format, window, cx);
+                            });
+                        }),
+                );
+            }
             fields = fields
                 .child(Input::new(&subject).id("compose-subject"))
+                .child(styles)
                 .child(Textarea::new(&body).h(px(240.)));
             // The files that go with the message, and the way to add
             // more: GTK's attachment strip above its buttons.
@@ -5886,6 +5939,51 @@ fn mime_for(path: &std::path::Path) -> String {
         _ => "application/octet-stream",
     }
     .to_string()
+}
+
+/// What a body button does to the text: wrap the selection in markers,
+/// or add a Markdown prefix to its lines. GTK's composer styles the text
+/// itself; a plain body carries the Markdown that becomes those styles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BodyFormat {
+    Bold,
+    Italic,
+    Monospace,
+    Bullet,
+    Numbered,
+    Quote,
+}
+
+/// `text` with `open` and `close` around the selected bytes, or the empty
+/// pair at the cursor when nothing is selected.
+fn wrap_selection(text: &str, range: std::ops::Range<usize>, open: &str, close: &str) -> String {
+    let start = range.start.min(text.len());
+    let end = range.end.min(text.len());
+    format!(
+        "{}{}{}{}{}",
+        &text[..start],
+        open,
+        &text[start..end],
+        close,
+        &text[end..]
+    )
+}
+
+/// `text` with the Markdown prefix toggled on the lines the selection
+/// touches, as GTK changes the blocks under the cursor.
+fn prefix_lines(text: &str, range: std::ops::Range<usize>, prefix: crate::compose::LinePrefix) -> String {
+    let start = text[..range.start.min(text.len())]
+        .rfind('\n')
+        .map_or(0, |at| at + 1);
+    let end = text[range.end.min(text.len())..]
+        .find('\n')
+        .map_or(text.len(), |at| range.end.min(text.len()) + at);
+    format!(
+        "{}{}{}",
+        &text[..start],
+        crate::compose::toggle_prefix(&text[start..end], prefix),
+        &text[end..]
+    )
 }
 
 /// Where the desktop puts downloads: what the save dialogs start from,
