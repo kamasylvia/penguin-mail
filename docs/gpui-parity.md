@@ -46,7 +46,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 
 | Screen | GTK source | Status | Notes |
 | --- | --- | --- | --- |
-| Calendar views | `app/src/ui/calendar/` | in progress | Month, week, day and agenda read the shown calendars over store occurrences, with previous, next and Today. The week and day views draw the hours as GTK's clock does, place timed events by wall clock (using the screen reader's lanes for overlaps), park all-day entries above them, and the agenda names each day of the sixty ahead with its events' hours and places. The calendar sidebar, popovers and drag-to-move follow. |
+| Calendar views | `app/src/ui/calendar/` | in progress | Month, week, day and agenda read the shown calendars over store occurrences, with previous, next and Today. The week and day views draw the hours as GTK's clock does, place timed events by wall clock (using the screen reader's lanes for overlaps), park all-day entries above them, and the agenda names each day of the sixty ahead with its events' hours and places. The sidebar in calendar mode lists each account's calendars with their colour, hides and shows one on a click, and offers Mailboxes to go back; popovers and drag-to-move follow. |
 | Event editor | `app/src/ui/calendar/editor.rs`, `app/src/ui/calendar/draft.rs` | missing | Create and edit with guests and reminders. |
 | Calendar files | `app/src/ui/ics_file.rs` | missing | Open `.ics` to add events. |
 | Contacts | `app/src/contacts.rs`, `app/src/ui/contact_card.rs`, `app/src/ui/contacts_prefs.rs` | missing | Cards, address books, save from mail. |

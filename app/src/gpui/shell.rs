@@ -61,6 +61,9 @@ pub struct MailShell {
     /// The calendar page on screen: its month and the occurrences read
     /// for it, or `None` while the person looks at mail.
     calendar: Option<CalendarPage>,
+    /// The calendars the sidebar lists in calendar mode, with their
+    /// accounts.
+    calendar_list: Vec<(mailrs_domain::AccountId, mailrs_domain::calendar::Calendar)>,
     /// Unread counts by mailbox, read with each sidebar build.
     counts: Counts,
     accounts: Vec<Account>,
@@ -628,6 +631,7 @@ impl MailShell {
             bridge,
             sidebar: Vec::new(),
             calendar: None,
+            calendar_list: Vec::new(),
             counts: Counts::default(),
             accounts: Vec::new(),
             scope: Scope::default(),
@@ -2774,6 +2778,95 @@ impl MailShell {
         cx.notify();
     }
 
+    /// The sidebar in calendar mode: each account's calendars, a colour
+    /// dot each, and a tick that shows or hides one.
+    fn calendar_sidebar(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        let mut pane = div()
+            .v_flex()
+            .w(px(self.sidebar_width))
+            .p_2()
+            .gap_1()
+            .overflow_y_scrollbar()
+            .child(UiLabel::new(gettext("Calendars")).id("calendars-heading"));
+        let mut heading: Option<mailrs_domain::AccountId> = None;
+        for (position, (account_id, calendar)) in self.calendar_list.iter().enumerate() {
+            if heading != Some(*account_id) {
+                heading = Some(*account_id);
+                let email = self
+                    .accounts
+                    .iter()
+                    .find(|account| account.id == *account_id)
+                    .map(|account| account.email.clone())
+                    .unwrap_or_default();
+                pane = pane.child(
+                    UiLabel::new(email).id(format!("calendar-account-{position}")),
+                );
+            }
+            let color = parse_hex_color(&calendar.color);
+            let dot = div()
+                .size(px(10.))
+                .rounded_full()
+                .bg(gpui_kit::rgb(color));
+            let mut row = div().h_flex().items_center().gap_2().child(dot);
+            let account = *account_id;
+            let id = calendar.id.clone();
+            let shown = calendar.shown;
+            let mut button = Button::new(format!("calendar-row-{position}")).label(
+                match shown {
+                    true => calendar.name.clone(),
+                    false => format!("{} ({})", calendar.name, gettext("hidden")),
+                },
+            );
+            if !shown {
+                button = button.ghost();
+            }
+            row = row.child(button.on_click(cx.listener(move |this, _, _, cx| {
+                this.toggle_calendar_shown(account, id.clone(), !shown, cx);
+            })));
+            pane = pane.child(row);
+        }
+        pane.child(
+            Button::new("calendar-back-to-mail")
+                .ghost()
+                .compact()
+                .label(gettext("Mailboxes"))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.toggle_calendar(cx);
+                })),
+        )
+        .into_any_element()
+    }
+
+    /// Shows or hides one calendar: the store's flag first, then the
+    /// grids read again over what it now says.
+    fn toggle_calendar_shown(
+        &mut self,
+        account_id: mailrs_domain::AccountId,
+        calendar: String,
+        shown: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some((_, entry)) = self
+            .calendar_list
+            .iter_mut()
+            .find(|(id, entry)| *id == account_id && entry.id == calendar)
+        {
+            entry.shown = shown;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        let name = calendar;
+        cx.spawn(async move |this, cx| {
+            let _ = bridge.set_calendar_shown(account_id, name, shown).await;
+            let _ = this.update(cx, |this, cx| {
+                this.load_calendar(cx);
+            });
+        })
+        .detach();
+        self.load_calendar(cx);
+        cx.notify();
+    }
+
     /// The page's month as a grid of six weeks, each day naming what it
     /// holds and, past three events, how many more.
     fn calendar_view(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
@@ -3203,6 +3296,7 @@ impl MailShell {
             self.accounts.iter().map(|account| account.id).collect();
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
+            let listed = bridge.calendars(accounts.clone()).await;
             let found = bridge.calendar_occurrences(accounts, from, to).await;
             let _ = this.update(cx, |this, cx| {
                 let Some(page) = this.calendar.as_mut() else {
@@ -3212,6 +3306,9 @@ impl MailShell {
                     return;
                 }
                 page.occurrences = found.unwrap_or_default();
+                if let Ok(listed) = listed {
+                    this.calendar_list = listed;
+                }
                 cx.notify();
             });
         })
@@ -4655,6 +4752,10 @@ impl Render for MailShell {
             }
         }
 
+        let mailbox_pane = match self.calendar.is_some() {
+            true => self.calendar_sidebar(cx),
+            false => mailbox_pane.into_any_element(),
+        };
         let search = self.search_field(window, cx);
         // The mailbox's own title and unread line, the words the store
         // writes for the GTK header. The spike's static "Messages" stands
@@ -6636,6 +6737,12 @@ impl gpui_kit::base::input::SpellChecker for ComposerSpelling {
     fn learn(&self, word: &str, _cx: &mut gpui_kit::App) {
         self.0.remember(word);
     }
+}
+
+/// The colour a calendar's `#rrggbb` names, or grey when it names none.
+fn parse_hex_color(color: &str) -> u32 {
+    let hex = color.trim().trim_start_matches('#');
+    u32::from_str_radix(hex, 16).unwrap_or(0x808080)
 }
 
 /// What a file picked for an attachment says it is, by its extension:

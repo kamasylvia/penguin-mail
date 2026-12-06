@@ -571,6 +571,49 @@ impl Bridge {
     }
 
     /// The saved replies, in the order GTK's templates menu lists them.
+    /// The calendars the accounts list, in the order the sidebar shows
+    /// them, each with its account.
+    pub async fn calendars(
+        &self,
+        accounts: Vec<AccountId>,
+    ) -> Result<Vec<(AccountId, mailrs_domain::calendar::Calendar)>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.read(move |conn| {
+                let mut found = Vec::new();
+                for account_id in accounts {
+                    for calendar in mailrs_store::calendar::calendars(conn, account_id)? {
+                        found.push((account_id, calendar));
+                    }
+                }
+                Ok(found)
+            })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Shows or hides a calendar on the grids, as the sidebar's tick does.
+    pub async fn set_calendar_shown(
+        &self,
+        account_id: AccountId,
+        calendar: String,
+        shown: bool,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.write(move |conn| {
+                mailrs_store::calendar::set_shown(conn, account_id, &calendar, shown)
+            })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
     /// Every occurrence the accounts' shown calendars hold from `from` to
     /// `to`, series expanded the way the store expands them for GTK.
     pub async fn calendar_occurrences(
