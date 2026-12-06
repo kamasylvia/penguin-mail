@@ -1,0 +1,21 @@
+# Every calendar view draws something: run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-calendar.txt <shots>, then
+# scripts/check-gpui-calendar.sh <shots> says whether each shot has a grid.
+# The header's buttons sit at the same places on the demo's 1200x800 window:
+# Calendar, then Month, Week, Day and Agenda.
+wait 10000
+resize 1200 800
+wait 2000
+click 491 36
+wait 3000
+shot calendar-month
+click 921 29
+wait 3000
+shot calendar-week
+click 968 29
+wait 3000
+shot calendar-day
+click 1027 29
+wait 3000
+shot calendar-agenda
+quit
