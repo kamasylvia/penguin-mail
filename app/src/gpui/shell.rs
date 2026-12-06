@@ -90,6 +90,8 @@ pub struct MailShell {
     pending_vacation: Option<mailrs_sync::AutomaticReply>,
     /// A calendar write waiting on whether the guests hear of it.
     pending_write: Option<PendingWrite>,
+    /// The folder subscriptions dialog, while it is open.
+    folders: Option<FoldersPage>,
     /// An edit of one occurrence of a series, waiting for which
     /// occurrences it covers.
     scope_question: Option<(
@@ -286,6 +288,13 @@ impl PendingWrite {
         };
         edited.guests.iter().any(|guest| !guest.me)
     }
+}
+
+/// The folder subscriptions dialog: the account and what its server
+/// lists.
+struct FoldersPage {
+    account_id: mailrs_domain::AccountId,
+    folders: Vec<mailrs_sync::services::imap::FolderSubscription>,
 }
 
 /// The automatic reply's fields, made when the dialog opens.
@@ -752,6 +761,7 @@ impl MailShell {
             vacation: None,
             pending_vacation: None,
             pending_write: None,
+            folders: None,
             scope_question: None,
             counts: Counts::default(),
             accounts: Vec::new(),
@@ -3473,6 +3483,70 @@ impl MailShell {
             .into_any_element()
     }
 
+    /// Opens the folder subscriptions of the account the reader shows.
+    fn open_folders(&mut self, cx: &mut Context<Self>) {
+        let Some(account_id) = self
+            .showing()
+            .and_then(|mailbox| mailbox.account())
+            .or_else(|| self.accounts.first().map(|account| account.id))
+        else {
+            return;
+        };
+        self.folders = Some(FoldersPage {
+            account_id,
+            folders: Vec::new(),
+        });
+        self.load_folders(account_id, cx);
+        cx.notify();
+    }
+
+    /// Reads the account's folder subscriptions into the dialog.
+    fn load_folders(&mut self, account_id: mailrs_domain::AccountId, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let read = bridge.folder_subscriptions(account_id).await;
+            let _ = this.update(cx, |this, cx| {
+                match read {
+                    Ok(folders) => {
+                        if let Some(page) = this.folders.as_mut() {
+                            page.folders = folders;
+                        }
+                    }
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Subscribes the account to a folder, or takes it off the list, then
+    /// reads the subscriptions again.
+    fn set_folder_subscribed(
+        &mut self,
+        id: String,
+        on: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(account_id) = self.folders.as_ref().map(|page| page.account_id) else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let written = bridge
+                .set_folder_subscribed(account_id, id, on)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match written {
+                    Ok(()) => this.load_folders(account_id, cx),
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// Hands the chosen file to the desktop's calendar app, the way GTK's
     /// Add to Calendar does, keeping a copy where the invitation would be
     /// saved.
@@ -5634,6 +5708,15 @@ impl Render for MailShell {
                                 }))
                             })
                             .child(
+                                Button::new("show-folders")
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Folders…"))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.open_folders(cx);
+                                    })),
+                            )
+                            .child(
                                 Button::new("show-vacation")
                                     .ghost()
                                     .compact()
@@ -6959,6 +7042,71 @@ impl Render for MailShell {
                             .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.new_label_in = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if let Some(page) = self.folders.as_ref() {
+            let close = cx.entity().downgrade();
+            let mut list = div().v_flex().gap_1().max_h(px(360.)).overflow_y_scrollbar();
+            if page.folders.is_empty() {
+                list = list.child(
+                    UiLabel::new(gettext("This account lists no folders here."))
+                        .id("folders-empty"),
+                );
+            }
+            for (at, folder) in page.folders.iter().enumerate() {
+                let tick = match folder.subscribed {
+                    true => "✓ ",
+                    false => "  ",
+                };
+                let mut note = String::new();
+                if folder.parent_only {
+                    note.push_str(&gettext(" (holds no mail)"));
+                }
+                if folder.always_shown {
+                    note.push_str(&gettext(" (always shown)"));
+                }
+                let id = folder.id.clone();
+                let on = !folder.subscribed;
+                let mut row = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .id(format!("folder-row-{at}"))
+                    .child(
+                        Button::new(format!("folder-toggle-{at}"))
+                            .ghost()
+                            .compact()
+                            .label(format!("{tick}{}{note}", folder.name))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.set_folder_subscribed(id.clone(), on, cx);
+                            })),
+                    );
+                let _ = &mut row;
+                list = list.child(row);
+            }
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .show_cancel(false)
+                            .width(px(520.))
+                            .title(UiLabel::new(gettext("Folders")).id("folders-heading"))
+                            .description(list)
+                            .ok_text(gettext("Close"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = close.update(cx, |this, cx| {
+                                    this.folders = None;
                                     cx.notify();
                                 });
                                 true

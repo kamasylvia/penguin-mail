@@ -571,6 +571,39 @@ impl Bridge {
     }
 
     /// The saved replies, in the order GTK's templates menu lists them.
+    /// Every folder on the account's server with whether the person
+    /// subscribes to it. Only an IMAP account keeps subscriptions.
+    pub async fn folder_subscriptions(
+        &self,
+        account_id: AccountId,
+    ) -> Result<Vec<mailrs_sync::services::imap::FolderSubscription>> {
+        let core = Arc::clone(&self.core);
+        let sync = core
+            .account(account_id)
+            .ok_or_else(|| anyhow::anyhow!("this account is not syncing yet"))?;
+        core.call_for(account_id, async move {
+            sync.folder_subscriptions().await
+        })
+        .await
+    }
+
+    /// Subscribes the account to one folder, or takes it off the list.
+    pub async fn set_folder_subscribed(
+        &self,
+        account_id: AccountId,
+        id: String,
+        on: bool,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let sync = core
+            .account(account_id)
+            .ok_or_else(|| anyhow::anyhow!("this account is not syncing yet"))?;
+        core.call_for(account_id, async move {
+            sync.set_folder_subscribed(&id, on).await
+        })
+        .await
+    }
+
     /// The account's automatic reply, as the server holds it.
     pub async fn automatic_reply(
         &self,
