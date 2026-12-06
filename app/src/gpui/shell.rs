@@ -71,6 +71,13 @@ pub struct MailShell {
     /// The events a chosen `.ics` file holds, as title, when and place,
     /// while the preview is open.
     ics_preview: Option<Vec<(String, String, String)>>,
+    /// An edit of one occurrence of a series, waiting for which
+    /// occurrences it covers.
+    scope_question: Option<(
+        mailrs_domain::calendar::Occurrence,
+        mailrs_domain::calendar::Event,
+        mailrs_sync::calendar_copy::event_change::Edit,
+    )>,
     /// Unread counts by mailbox, read with each sidebar build.
     counts: Counts,
     accounts: Vec<Account>,
@@ -669,6 +676,7 @@ impl MailShell {
             open_event: None,
             event_form: None,
             ics_preview: None,
+            scope_question: None,
             counts: Counts::default(),
             accounts: Vec::new(),
             scope: Scope::default(),
@@ -2839,11 +2847,6 @@ impl MailShell {
             let Some(occurrence) = page.occurrences.get(index) else {
                 return;
             };
-            if !occurrence.event.rules.is_empty() {
-                self.error = Some(gettext("Changing one occurrence of a repeating event is not here yet."));
-                cx.notify();
-                return;
-            }
             let zone = chrono::Local;
             let from = chrono::TimeZone::timestamp_millis(&zone, occurrence.start);
             let to = chrono::TimeZone::timestamp_millis(&zone, occurrence.end);
@@ -2958,9 +2961,18 @@ impl MailShell {
                         || edited.end != occurrence.event.end,
                     ..Default::default()
                 };
+                if !occurrence.event.rules.is_empty() {
+                    // A series' occurrence: which occurrences the edit
+                    // covers is the person's answer, not ours.
+                    self.scope_question = Some((occurrence, edited, how));
+                    cx.notify();
+                    return;
+                }
                 let account_id = occurrence.account_id;
                 cx.spawn(async move |this, cx| {
-                    let written = bridge.edit_event(account_id, occurrence, edited, how).await;
+                    let written = bridge
+                        .edit_event(account_id, occurrence, edited, how, None)
+                        .await;
                     let _ = this.update(cx, |this, cx| match written {
                         Ok(()) => {
                             this.toast = Some(gettext("The event changed."));
@@ -3009,6 +3021,34 @@ impl MailShell {
                 .detach();
             }
         }
+        cx.notify();
+    }
+
+    /// Writes the series edit the question was about, covering the
+    /// occurrences the person chose.
+    fn save_edited_scope(
+        &mut self,
+        scope: mailrs_domain::calendar::series::RepeatScope,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((occurrence, edited, how)) = self.scope_question.take() else {
+            return;
+        };
+        let account_id = occurrence.account_id;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let written = bridge
+                .edit_event(account_id, occurrence, edited, how, Some(scope))
+                .await;
+            let _ = this.update(cx, |this, cx| match written {
+                Ok(()) => {
+                    this.toast = Some(gettext("The event changed."));
+                    this.load_calendar(cx);
+                }
+                Err(err) => this.error = Some(err.to_string()),
+            });
+        })
+        .detach();
         cx.notify();
     }
 
@@ -3169,11 +3209,16 @@ impl MailShell {
         use gpui_kit::component::scroll::ScrollableElement as _;
         let (bold, dim, _) = page.range.title();
         let heading = format!("{bold} {dim}");
+        let failure = self.error.clone();
         let mut header = div()
-            .h_flex()
-            .items_center()
-            .justify_between()
-            .child(UiLabel::new(heading).id("calendar-title"))
+            .v_flex()
+            .gap_1()
+            .child(
+                div()
+                    .h_flex()
+                    .items_center()
+                    .justify_between()
+                    .child(UiLabel::new(heading).id("calendar-title"))
             .child(
                 div()
                     .h_flex()
@@ -3249,7 +3294,11 @@ impl MailShell {
                                 this.step_calendar(CalendarStep::Next, cx);
                             })),
                     ),
+            ),
             );
+        if let Some(message) = failure {
+            header = header.child(UiLabel::new(message).id("calendar-error"));
+        }
         let this_zone = chrono::Local;
         let today = chrono::Local::now().date_naive();
         // Each day's events, in the order the store sorted them.
@@ -6411,6 +6460,67 @@ impl Render for MailShell {
                             .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.new_label_in = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if self.scope_question.is_some() {
+            let cancel = cx.entity().downgrade();
+            let this_scope = cx.entity().downgrade();
+            let following = cx.entity().downgrade();
+            let all = cx.entity().downgrade();
+            let choice = |label: String, id: &'static str, entity: gpui::WeakEntity<Self>, scope: mailrs_domain::calendar::series::RepeatScope| {
+                Button::new(id).compact().label(label).on_click(move |_, _, cx| {
+                    let _ = entity.update(cx, |this, cx| this.save_edited_scope(scope, cx));
+                })
+            };
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .show_cancel(false)
+                            .width(px(520.))
+                            .title(
+                                UiLabel::new(gettext("Which events change?"))
+                                    .id("scope-heading"),
+                            )
+                            .description(
+                                div()
+                                    .h_flex()
+                                    .flex_wrap()
+                                    .gap_2()
+                                    .child(choice(
+                                        gettext("This Event"),
+                                        "scope-this",
+                                        this_scope,
+                                        mailrs_domain::calendar::series::RepeatScope::This,
+                                    ))
+                                    .child(choice(
+                                        gettext("This and Following"),
+                                        "scope-following",
+                                        following,
+                                        mailrs_domain::calendar::series::RepeatScope::Following,
+                                    ))
+                                    .child(choice(
+                                        gettext("All Events"),
+                                        "scope-all",
+                                        all,
+                                        mailrs_domain::calendar::series::RepeatScope::All,
+                                    )),
+                            )
+                            .ok_text(gettext("Cancel"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = cancel.update(cx, |this, cx| {
+                                    this.scope_question = None;
                                     cx.notify();
                                 });
                                 true

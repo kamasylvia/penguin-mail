@@ -635,6 +635,7 @@ impl Bridge {
         occurrence: mailrs_domain::calendar::Occurrence,
         edited: mailrs_domain::calendar::Event,
         how: mailrs_sync::calendar_copy::event_change::Edit,
+        scope: Option<mailrs_domain::calendar::series::RepeatScope>,
     ) -> Result<()> {
         use mailrs_sync::calendar_copy::event_change::{Ask, EventChange, Undo};
         let core = Arc::clone(&self.core);
@@ -645,14 +646,23 @@ impl Bridge {
                 edited,
                 how,
             };
-            let choice = match copy
-                .ask_before(account_id, &change)
-                .map_err(|err| anyhow::anyhow!(err))?
-            {
-                Ask::Settled(choice) => choice,
-                Ask::Question(_) => {
-                    anyhow::bail!("the calendar wants an answer this window cannot give yet")
-                }
+            // A series edit already carries the person's answer about
+            // which occurrences it covers, so it is written with that
+            // choice rather than the question the copy would ask.
+            let choice = match scope {
+                Some(scope) => mailrs_sync::calendar_copy::event_change::Choice {
+                    scope: Some(scope),
+                    notify: mailrs_domain::calendar::Notify::Nobody,
+                },
+                None => match copy
+                    .ask_before(account_id, &change)
+                    .map_err(|err| anyhow::anyhow!(err))?
+                {
+                    Ask::Settled(choice) => choice,
+                    Ask::Question(_) => {
+                        anyhow::bail!("the calendar wants an answer this window cannot give yet")
+                    }
+                },
             };
             match copy.change(account_id, change, choice, Undo::Skip).await {
                 Ok(mailrs_sync::Permitted::Done(_)) => Ok(()),
