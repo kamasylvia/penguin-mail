@@ -258,6 +258,9 @@ struct EventForm {
     end: Entity<InputState>,
     /// The occurrence being edited, by its place in the page's list.
     editing: Option<usize>,
+    /// The event takes whole days: Day is its first, Ends its last, and
+    /// Starts is not read.
+    all_day: bool,
 }
 
 /// An event opened from a grid, shown as GTK's details card until the
@@ -2844,6 +2847,12 @@ impl MailShell {
             start_words = from.format("%H:%M").to_string();
             end_words = to.format("%H:%M").to_string();
             title = occurrence.event.title.clone();
+            if occurrence.event.all_day {
+                // The store keeps an all-day span as midnights, its end
+                // exclusive, so the last day is the day before it.
+                let last = to.date_naive() - chrono::Days::new(1);
+                end_words = last.format("%Y-%m-%d").to_string();
+            }
         }
         let mut field = |value: &str, placeholder: &str, cx: &mut Context<Self>| {
             cx.new(|cx| {
@@ -2857,6 +2866,12 @@ impl MailShell {
         let day_input = field(&day, "YYYY-MM-DD", cx);
         let start_input = field(&start_words, "HH:MM", cx);
         let end_input = field(&end_words, "HH:MM", cx);
+        let all_day = editing.is_some_and(|index| {
+            self.calendar
+                .as_ref()
+                .and_then(|page| page.occurrences.get(index))
+                .is_some_and(|occurrence| occurrence.event.all_day)
+        });
         self.open_event = None;
         self.event_form = Some(EventForm {
             title: title_input,
@@ -2864,6 +2879,7 @@ impl MailShell {
             start: start_input,
             end: end_input,
             editing,
+            all_day,
         });
         cx.notify();
     }
@@ -2879,8 +2895,20 @@ impl MailShell {
         let day = form.day.read(cx).value().trim().to_string();
         let start = form.start.read(cx).value().trim().to_string();
         let end = form.end.read(cx).value().trim().to_string();
+        let all_day = form.all_day;
         let parsed = (|| {
             let day = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").ok()?;
+            if all_day {
+                let last =
+                    chrono::NaiveDate::parse_from_str(&end, "%Y-%m-%d").unwrap_or(day);
+                let last = last.max(day);
+                let from = crate::ui::calendar::range::local_midnight(day, &chrono::Local);
+                let to = crate::ui::calendar::range::local_midnight(
+                    last.checked_add_days(chrono::Days::new(1)).unwrap_or(last),
+                    &chrono::Local,
+                );
+                return Some((from, to));
+            }
             let start = chrono::NaiveTime::parse_from_str(&start, "%H:%M").ok()?;
             let end = chrono::NaiveTime::parse_from_str(&end, "%H:%M").ok()?;
             let from = chrono::TimeZone::from_local_datetime(&chrono::Local, &day.and_time(start))
@@ -2913,7 +2941,11 @@ impl MailShell {
                 edited.title = title;
                 edited.start = from;
                 edited.end = to;
-                edited.zone = zone;
+                edited.all_day = all_day;
+                edited.zone = match all_day {
+                    true => "UTC".to_string(),
+                    false => zone,
+                };
                 let how = mailrs_sync::calendar_copy::event_change::Edit {
                     moves: edited.start != occurrence.event.start
                         || edited.end != occurrence.event.end,
@@ -2951,7 +2983,11 @@ impl MailShell {
                     calendar: target.1.clone(),
                     start: from,
                     end: to,
-                    zone,
+                    zone: match all_day {
+                        true => "UTC".to_string(),
+                        false => zone,
+                    },
+                    all_day,
                     title,
                     busy: true,
                     ..mailrs_domain::calendar::Event::default()
@@ -3188,7 +3224,13 @@ impl MailShell {
         let mut days: Vec<Vec<(usize, String)>> = vec![Vec::new(); page.range.days as usize];
         for (index, occurrence) in page.occurrences.iter().enumerate() {
             let start = chrono::TimeZone::timestamp_millis(&this_zone, occurrence.start).date_naive();
-            let end = chrono::TimeZone::timestamp_millis(&this_zone, occurrence.end).date_naive();
+            let ends = chrono::TimeZone::timestamp_millis(&this_zone, occurrence.end);
+            // An event that ends at midnight ends the day before: its last
+            // day is not the one the clock reads.
+            let end = match ends.time() == chrono::NaiveTime::MIN {
+                true => ends.date_naive() - chrono::Days::new(1),
+                false => ends.date_naive(),
+            };
             let all_day = occurrence.event.all_day;
             let label = match all_day {
                 true => occurrence.event.title.clone(),
@@ -6355,18 +6397,56 @@ impl Render for MailShell {
                     .child(UiLabel::new(label).id(format!("{id}-label")))
                     .child(Input::new(input).id(gpui_kit::SharedString::from(id.clone())))
             };
-            let fields = div()
+            let all_day = form.all_day;
+            let mut fields = div()
                 .v_flex()
                 .gap_2()
-                .child(row(gettext("Title"), &form.title, "new-event-title"))
-                .child(row(gettext("Day"), &form.day, "new-event-day"))
                 .child(
+                    div()
+                        .h_flex()
+                        .gap_2()
+                        .child(div().flex_1().child(row(gettext("Title"), &form.title, "new-event-title")))
+                        .child({
+                            let mut toggle =
+                                Button::new("event-all-day").ghost().compact().label(gettext("All day"));
+                            if all_day {
+                                toggle = toggle.primary();
+                            }
+                            toggle.on_click(cx.listener(|this, _, window, cx| {
+                                if let Some(form) = this.event_form.as_mut() {
+                                    form.all_day = !form.all_day;
+                                    // A day span's Ends is a date: start it
+                                    // on the Day it has rather than on the
+                                    // hours a timed event ended at.
+                                    if form.all_day {
+                                        let day = form.day.read(cx).value().to_string();
+                                        form.end.update(cx, |state, cx| {
+                                            state.set_value(day, window, cx)
+                                        });
+                                    }
+                                }
+                                cx.notify();
+                            }))
+                        }),
+                )
+                .child(row(
+                    match all_day {
+                        true => gettext("First day"),
+                        false => gettext("Day"),
+                    },
+                    &form.day,
+                    "new-event-day",
+                ));
+            fields = match all_day {
+                true => fields.child(row(gettext("Last day"), &form.end, "new-event-end")),
+                false => fields.child(
                     div()
                         .h_flex()
                         .gap_2()
                         .child(div().flex_1().child(row(gettext("Starts"), &form.start, "new-event-start")))
                         .child(div().flex_1().child(row(gettext("Ends"), &form.end, "new-event-end"))),
-                );
+                ),
+            };
             return panes.child(
                 div()
                     .absolute()
