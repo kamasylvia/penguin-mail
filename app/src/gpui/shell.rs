@@ -4115,8 +4115,25 @@ impl MailShell {
                     );
                 for (slot, index) in rows[at].iter().take(3).enumerate() {
                     let opened = *index;
+                    // The calendar's colour, as GTK's month shows it.
+                    let colour = page
+                        .occurrences
+                        .get(*index)
+                        .and_then(|occurrence| {
+                            self.calendar_list
+                                .iter()
+                                .find(|(account, entry)| {
+                                    *account == occurrence.account_id
+                                        && entry.id == occurrence.event.calendar
+                                })
+                                .map(|(_, entry)| parse_hex_color(&entry.color))
+                        })
+                        .unwrap_or(0x808080);
                     column = column.child(
                         div()
+                            .h_flex()
+                            .items_center()
+                            .gap_1()
                             .min_w_0()
                             .whitespace_nowrap()
                             .overflow_hidden()
@@ -4125,8 +4142,16 @@ impl MailShell {
                                 this.open_calendar_event(opened, cx);
                             }))
                             .child(
-                                UiLabel::new(label(*index))
-                                    .id(format!("cal-day-{at}-{slot}")),
+                                div()
+                                    .size(px(6.))
+                                    .rounded_full()
+                                    .bg(gpui_kit::rgb(colour)),
+                            )
+                            .child(
+                                div().flex_1().min_w_0().truncate().child(
+                                    UiLabel::new(label(*index))
+                                        .id(format!("cal-day-{at}-{slot}")),
+                                ),
                             ),
                     );
                 }
