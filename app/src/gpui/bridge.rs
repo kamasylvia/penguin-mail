@@ -627,6 +627,44 @@ impl Bridge {
         .await
     }
 
+    /// Writes an edit to an event through the calendar copy, the way the
+    /// editor's save does. The same ask rule as a new event applies.
+    pub async fn edit_event(
+        &self,
+        account_id: AccountId,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        edited: mailrs_domain::calendar::Event,
+        how: mailrs_sync::calendar_copy::event_change::Edit,
+    ) -> Result<()> {
+        use mailrs_sync::calendar_copy::event_change::{Ask, EventChange, Undo};
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            let change = EventChange::Edit {
+                occurrence,
+                edited,
+                how,
+            };
+            let choice = match copy
+                .ask_before(account_id, &change)
+                .map_err(|err| anyhow::anyhow!(err))?
+            {
+                Ask::Settled(choice) => choice,
+                Ask::Question(_) => {
+                    anyhow::bail!("the calendar wants an answer this window cannot give yet")
+                }
+            };
+            match copy.change(account_id, change, choice, Undo::Skip).await {
+                Ok(mailrs_sync::Permitted::Done(_)) => Ok(()),
+                Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to write its calendar")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
     /// Shows or hides a calendar on the grids, as the sidebar's tick does.
     pub async fn set_calendar_shown(
         &self,

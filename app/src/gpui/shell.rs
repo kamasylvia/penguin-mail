@@ -66,8 +66,8 @@ pub struct MailShell {
     calendar_list: Vec<(mailrs_domain::AccountId, mailrs_domain::calendar::Calendar)>,
     /// The event whose details a click opened, if any.
     open_event: Option<OpenedEvent>,
-    /// The new-event editor, while it is open.
-    new_event: Option<NewEventForm>,
+    /// The event editor, while it is open.
+    event_form: Option<EventForm>,
     /// Unread counts by mailbox, read with each sidebar build.
     counts: Counts,
     accounts: Vec<Account>,
@@ -249,18 +249,23 @@ struct CalendarPage {
     occurrences: Vec<mailrs_domain::calendar::Occurrence>,
 }
 
-/// The editor's four fields for a new event, made when the dialog opens.
-struct NewEventForm {
+/// The editor's four fields, made when the dialog opens: for a new event,
+/// or an occurrence it was opened on.
+struct EventForm {
     title: Entity<InputState>,
     day: Entity<InputState>,
     start: Entity<InputState>,
     end: Entity<InputState>,
+    /// The occurrence being edited, by its place in the page's list.
+    editing: Option<usize>,
 }
 
 /// An event opened from a grid, shown as GTK's details card until the
 /// editor arrives.
 #[derive(Clone)]
 struct OpenedEvent {
+    /// The occurrence's place in the page's list, for the editor.
+    index: usize,
     title: String,
     when: String,
     place: String,
@@ -656,7 +661,7 @@ impl MailShell {
             calendar: None,
             calendar_list: Vec::new(),
             open_event: None,
-            new_event: None,
+            event_form: None,
             counts: Counts::default(),
             accounts: Vec::new(),
             scope: Scope::default(),
@@ -2803,11 +2808,43 @@ impl MailShell {
         cx.notify();
     }
 
-    /// Opens the editor's four fields on today, nine to ten, and the
-    /// first calendar the person may write.
+    /// Opens the editor's four fields: on today, nine to ten for a new
+    /// event, or on the occurrence `editing` names.
     fn open_new_event(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_event_form(None, window, cx);
+    }
+
+    fn open_event_form(
+        &mut self,
+        editing: Option<usize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let today = chrono::Local::now().date_naive();
-        let day = today.format("%Y-%m-%d").to_string();
+        let mut day = today.format("%Y-%m-%d").to_string();
+        let mut start_words = "09:00".to_string();
+        let mut end_words = "10:00".to_string();
+        let mut title = String::new();
+        if let Some(index) = editing {
+            let Some(page) = self.calendar.as_ref() else {
+                return;
+            };
+            let Some(occurrence) = page.occurrences.get(index) else {
+                return;
+            };
+            if !occurrence.event.rules.is_empty() {
+                self.error = Some(gettext("Changing one occurrence of a repeating event is not here yet."));
+                cx.notify();
+                return;
+            }
+            let zone = chrono::Local;
+            let from = chrono::TimeZone::timestamp_millis(&zone, occurrence.start);
+            let to = chrono::TimeZone::timestamp_millis(&zone, occurrence.end);
+            day = from.format("%Y-%m-%d").to_string();
+            start_words = from.format("%H:%M").to_string();
+            end_words = to.format("%H:%M").to_string();
+            title = occurrence.event.title.clone();
+        }
         let mut field = |value: &str, placeholder: &str, cx: &mut Context<Self>| {
             cx.new(|cx| {
                 InputState::new(window, cx)
@@ -2815,45 +2852,39 @@ impl MailShell {
                     .placeholder(placeholder.to_string())
             })
         };
-        let _ = window;
-        self.new_event = Some(NewEventForm {
-            title: field("", &gettext("Title"), cx),
-            day: field(&day, "YYYY-MM-DD", cx),
-            start: field("09:00", "HH:MM", cx),
-            end: field("10:00", "HH:MM", cx),
+        let heading = gettext("Title");
+        let title_input = field(&title, &heading, cx);
+        let day_input = field(&day, "YYYY-MM-DD", cx);
+        let start_input = field(&start_words, "HH:MM", cx);
+        let end_input = field(&end_words, "HH:MM", cx);
+        self.open_event = None;
+        self.event_form = Some(EventForm {
+            title: title_input,
+            day: day_input,
+            start: start_input,
+            end: end_input,
+            editing,
         });
         cx.notify();
     }
 
-    /// Writes the new event the dialog holds, through the calendar copy,
-    /// then reads the grids again.
+    /// Writes what the dialog holds: a new event, or an edit to the one it
+    /// was opened on, through the calendar copy. The grids are read again
+    /// afterwards.
     fn save_new_event(&mut self, cx: &mut Context<Self>) {
-        let Some(form) = self.new_event.take() else {
+        let Some(form) = self.event_form.take() else {
             return;
         };
         let title = form.title.read(cx).value().trim().to_string();
         let day = form.day.read(cx).value().trim().to_string();
         let start = form.start.read(cx).value().trim().to_string();
         let end = form.end.read(cx).value().trim().to_string();
-        let Some(target) = self
-            .calendar_list
-            .iter()
-            .find(|(_, calendar)| calendar.access.can_write())
-            .map(|(account, calendar)| (*account, calendar.id.clone()))
-        else {
-            self.error = Some(gettext("There is no calendar here you may write to."));
-            cx.notify();
-            return;
-        };
         let parsed = (|| {
             let day = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").ok()?;
             let start = chrono::NaiveTime::parse_from_str(&start, "%H:%M").ok()?;
             let end = chrono::NaiveTime::parse_from_str(&end, "%H:%M").ok()?;
-            let from = chrono::TimeZone::from_local_datetime(
-                &chrono::Local,
-                &day.and_time(start),
-            )
-            .earliest()?;
+            let from = chrono::TimeZone::from_local_datetime(&chrono::Local, &day.and_time(start))
+                .earliest()?;
             let to = chrono::TimeZone::from_local_datetime(&chrono::Local, &day.and_time(end))
                 .earliest()?;
             Some((from.timestamp_millis(), to.timestamp_millis()))
@@ -2869,31 +2900,75 @@ impl MailShell {
             return;
         }
         let zone = iana_time_zone::get_timezone().unwrap_or_else(|_| "UTC".to_string());
-        let event = mailrs_domain::calendar::Event {
-            id: mailrs_sync::calendar_copy::new_event_id(),
-            calendar: target.1.clone(),
-            start: from,
-            end: to,
-            zone,
-            title,
-            busy: true,
-            ..mailrs_domain::calendar::Event::default()
-        };
         let bridge = Arc::clone(&self.bridge);
-        cx.spawn(async move |this, cx| {
-            let written = bridge.create_event(target.0, event).await;
-            let _ = this.update(cx, |this, cx| {
-                match written {
-                    Ok(()) => {
-                        this.toast = Some(gettext("The event went to the calendar."));
-                        this.load_calendar(cx);
-                    }
-                    Err(err) => this.error = Some(err.to_string()),
-                }
-                cx.notify();
-            });
-        })
-        .detach();
+        match form.editing {
+            Some(index) => {
+                let Some(page) = self.calendar.as_ref() else {
+                    return;
+                };
+                let Some(occurrence) = page.occurrences.get(index).cloned() else {
+                    return;
+                };
+                let mut edited = (*occurrence.event).clone();
+                edited.title = title;
+                edited.start = from;
+                edited.end = to;
+                edited.zone = zone;
+                let how = mailrs_sync::calendar_copy::event_change::Edit {
+                    moves: edited.start != occurrence.event.start
+                        || edited.end != occurrence.event.end,
+                    seen: edited.title != occurrence.event.title
+                        || edited.start != occurrence.event.start
+                        || edited.end != occurrence.event.end,
+                    ..Default::default()
+                };
+                let account_id = occurrence.account_id;
+                cx.spawn(async move |this, cx| {
+                    let written = bridge.edit_event(account_id, occurrence, edited, how).await;
+                    let _ = this.update(cx, |this, cx| match written {
+                        Ok(()) => {
+                            this.toast = Some(gettext("The event changed."));
+                            this.load_calendar(cx);
+                        }
+                        Err(err) => this.error = Some(err.to_string()),
+                    });
+                })
+                .detach();
+            }
+            None => {
+                let Some(target) = self
+                    .calendar_list
+                    .iter()
+                    .find(|(_, calendar)| calendar.access.can_write())
+                    .map(|(account, calendar)| (*account, calendar.id.clone()))
+                else {
+                    self.error = Some(gettext("There is no calendar here you may write to."));
+                    cx.notify();
+                    return;
+                };
+                let event = mailrs_domain::calendar::Event {
+                    id: mailrs_sync::calendar_copy::new_event_id(),
+                    calendar: target.1.clone(),
+                    start: from,
+                    end: to,
+                    zone,
+                    title,
+                    busy: true,
+                    ..mailrs_domain::calendar::Event::default()
+                };
+                cx.spawn(async move |this, cx| {
+                    let written = bridge.create_event(target.0, event).await;
+                    let _ = this.update(cx, |this, cx| match written {
+                        Ok(()) => {
+                            this.toast = Some(gettext("The event went to the calendar."));
+                            this.load_calendar(cx);
+                        }
+                        Err(err) => this.error = Some(err.to_string()),
+                    });
+                })
+                .detach();
+            }
+        }
         cx.notify();
     }
 
@@ -2917,6 +2992,7 @@ impl MailShell {
             .map(|(_, entry)| entry.name.clone())
             .unwrap_or_else(|| occurrence.event.calendar.clone());
         self.open_event = Some(OpenedEvent {
+            index,
             title: occurrence.event.title.clone(),
             when,
             place: occurrence.event.place.clone(),
@@ -6268,7 +6344,7 @@ impl Render for MailShell {
                     ),
             );
         }
-        if let Some(form) = self.new_event.as_ref() {
+        if let Some(form) = self.event_form.as_ref() {
             let save = cx.entity().downgrade();
             let cancel = cx.entity().downgrade();
             let row = |label: String, input: &Entity<InputState>, id: &str| {
@@ -6311,7 +6387,7 @@ impl Render for MailShell {
                             })
                             .on_cancel(move |_, _, cx| {
                                 let _ = cancel.update(cx, |this, cx| {
-                                    this.new_event = None;
+                                    this.event_form = None;
                                     cx.notify();
                                 });
                                 true
@@ -6320,7 +6396,11 @@ impl Render for MailShell {
             );
         }
         if let Some(opened) = self.open_event.clone() {
+            // The card GTK shows for an event: the details, with Edit in
+            // place of Save, and Close where Cancel sits.
             let close = cx.entity().downgrade();
+            let edit = cx.entity().downgrade();
+            let editing = opened.index;
             let mut lines = div().v_flex().gap_1().child(
                 UiLabel::new(opened.when.clone()).id("event-details-when"),
             );
@@ -6328,12 +6408,10 @@ impl Render for MailShell {
                 true => opened.calendar.clone(),
                 false => format!("{} · {}", opened.calendar, opened.place),
             };
-            lines = lines
-                .child(UiLabel::new(where_line).id("event-details-where"));
+            lines = lines.child(UiLabel::new(where_line).id("event-details-where"));
             if !opened.description.trim().is_empty() {
-                lines = lines.child(
-                    UiLabel::new(opened.description.clone()).id("event-details-notes"),
-                );
+                lines = lines
+                    .child(UiLabel::new(opened.description.clone()).id("event-details-notes"));
             }
             return panes.child(
                 div()
@@ -6345,12 +6423,19 @@ impl Render for MailShell {
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
-                            .show_cancel(false)
                             .width(px(460.))
                             .title(UiLabel::new(opened.title.clone()).id("event-details-title"))
                             .description(lines)
-                            .ok_text(gettext("Close"))
-                            .on_ok(move |_, _, cx| {
+                            .ok_text(gettext("Edit…"))
+                            .cancel_text(gettext("Close"))
+                            .on_ok(move |_, window, cx| {
+                                let _ = edit.update(cx, |this, cx| {
+                                    this.open_event = None;
+                                    this.open_event_form(Some(editing), window, cx);
+                                });
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.open_event = None;
                                     cx.notify();
