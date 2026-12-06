@@ -68,6 +68,9 @@ pub struct MailShell {
     open_event: Option<OpenedEvent>,
     /// The event editor, while it is open.
     event_form: Option<EventForm>,
+    /// The events a chosen `.ics` file holds, as title, when and place,
+    /// while the preview is open.
+    ics_preview: Option<Vec<(String, String, String)>>,
     /// Unread counts by mailbox, read with each sidebar build.
     counts: Counts,
     accounts: Vec<Account>,
@@ -665,6 +668,7 @@ impl MailShell {
             calendar_list: Vec::new(),
             open_event: None,
             event_form: None,
+            ics_preview: None,
             counts: Counts::default(),
             accounts: Vec::new(),
             scope: Scope::default(),
@@ -3038,6 +3042,27 @@ impl MailShell {
         cx.notify();
     }
 
+    /// Reads an `.ics` file and shows the events it names. Nothing is
+    /// written yet: adding them to a calendar follows.
+    fn open_calendar_file(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            let picked = rfd::AsyncFileDialog::new()
+                .add_filter("iCalendar", &["ics", "ical", "ifb"])
+                .pick_file()
+                .await;
+            let Some(file) = picked else {
+                return;
+            };
+            let text = std::fs::read_to_string(file.path()).unwrap_or_default();
+            let found = ics_rows(&text);
+            let _ = this.update(cx, |this, cx| {
+                this.ics_preview = Some(found);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// The sidebar in calendar mode: each account's calendars, a colour
     /// dot each, and a tick that shows or hides one.
     fn calendar_sidebar(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
@@ -3086,6 +3111,13 @@ impl MailShell {
             })));
             pane = pane.child(row);
         }
+        pane = pane.child(
+            Button::new("calendar-file")
+                .ghost()
+                .compact()
+                .label(gettext("Open Calendar File…"))
+                .on_click(cx.listener(|this, _, _, cx| this.open_calendar_file(cx))),
+        );
         pane.child(
             Button::new("calendar-back-to-mail")
                 .ghost()
@@ -6386,6 +6418,58 @@ impl Render for MailShell {
                     ),
             );
         }
+        if let Some(rows) = self.ics_preview.clone() {
+            let close = cx.entity().downgrade();
+            let mut list = div().v_flex().gap_2();
+            for (at, (title, when, place)) in rows.iter().enumerate() {
+                let mut entry = div()
+                    .v_flex()
+                    .gap_0p5()
+                    .child(UiLabel::new(title.clone()).id(format!("ics-title-{at}")));
+                if !when.is_empty() {
+                    entry = entry.child(UiLabel::new(when.clone()).id(format!("ics-when-{at}")));
+                }
+                if !place.is_empty() {
+                    entry = entry.child(UiLabel::new(place.clone()).id(format!("ics-place-{at}")));
+                }
+                list = list.child(entry);
+            }
+            if rows.is_empty() {
+                list = list
+                    .child(UiLabel::new(gettext("The file holds no events.")).id("ics-empty"));
+            }
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .show_cancel(false)
+                            .width(px(480.))
+                            .title(UiLabel::new(gettext("Calendar File")).id("ics-heading"))
+                            .description(
+                                div()
+                                    .v_flex()
+                                    .gap_2()
+                                    .max_h(px(360.))
+                                    .overflow_y_scrollbar()
+                                    .child(list),
+                            )
+                            .ok_text(gettext("Close"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = close.update(cx, |this, cx| {
+                                    this.ics_preview = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
         if let Some(form) = self.event_form.as_ref() {
             let save = cx.entity().downgrade();
             let cancel = cx.entity().downgrade();
@@ -7162,6 +7246,48 @@ impl gpui_kit::base::input::SpellChecker for ComposerSpelling {
     fn learn(&self, word: &str, _cx: &mut gpui_kit::App) {
         self.0.remember(word);
     }
+}
+
+/// The events a `.ics` file names, as title, when and place, the three
+/// lines GTK's card shows before anything is added.
+fn ics_rows(text: &str) -> Vec<(String, String, String)> {
+    let zone = chrono::Local;
+    let mut found = Vec::new();
+    for invitation in mailrs_domain::invitation::read_all(text) {
+        let when = match &invitation.when {
+            Some(mailrs_domain::invitation::When::At {
+                starts_at,
+                ends_at,
+            }) => {
+                let from = chrono::TimeZone::timestamp_millis(&zone, *starts_at);
+                match ends_at {
+                    Some(ends_at) => format!(
+                        "{} – {}",
+                        from.format_localized(
+                            "%a %-d %b %H:%M",
+                            mailrs_domain::translate::date_locale()
+                        ),
+                        chrono::TimeZone::timestamp_millis(&zone, *ends_at).format("%H:%M")
+                    ),
+                    None => from
+                        .format_localized("%a %-d %b %H:%M", mailrs_domain::translate::date_locale())
+                        .to_string(),
+                }
+            }
+            Some(mailrs_domain::invitation::When::Days { first, last }) => format!(
+                "{} – {}",
+                first.format_localized("%-d %b", mailrs_domain::translate::date_locale()),
+                last.format_localized("%-d %b", mailrs_domain::translate::date_locale())
+            ),
+            None => String::new(),
+        };
+        found.push((
+            invitation.summary.clone(),
+            when,
+            invitation.location.clone().unwrap_or_default(),
+        ));
+    }
+    found
 }
 
 /// The colour a calendar's `#rrggbb` names, or grey when it names none.
@@ -7980,5 +8106,6 @@ mod tests {
         assert_eq!(external_target("javascript:alert(1)"), None);
         assert_eq!(external_target("about:blank"), None);
     }
+
 }
 
