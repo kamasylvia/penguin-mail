@@ -571,6 +571,127 @@ impl Bridge {
     }
 
     /// The saved replies, in the order GTK's templates menu lists them.
+    /// The hidden addresses kept for the accounts, as the settings file
+    /// holds them.
+    pub fn hidden_addresses(&self) -> Vec<mailrs_sync::hidden::HiddenAddress> {
+        self.settings().hidden_addresses
+    }
+
+    /// Makes a hidden address of `account_email`, with `note` saying where
+    /// it was given out, and keeps it in the settings file.
+    pub async fn create_hidden_address(
+        &self,
+        account_email: String,
+        note: String,
+    ) -> Result<mailrs_sync::hidden::HiddenAddress> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        let taken = self.hidden_addresses();
+        let account_id = self
+            .accounts()
+            .await?
+            .into_iter()
+            .find(|account| account.email.eq_ignore_ascii_case(&account_email))
+            .map(|account| account.id)
+            .ok_or_else(|| anyhow::anyhow!("that account is not connected"))?;
+        let made = core
+            .call(async move {
+                settings
+                    .create_hidden_address(account_id, &account_email, &note, &taken)
+                    .await
+            })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))?;
+        let made = match made {
+            mailrs_sync::Permitted::Done(made) => made,
+            mailrs_sync::Permitted::NeedsPermission => {
+                anyhow::bail!("the account has not given permission to change its settings")
+            }
+        };
+        self.keep_hidden(made.clone())?;
+        Ok(made)
+    }
+
+    /// Turns a hidden address on or off, keeping what comes back.
+    pub async fn set_hidden_active(
+        &self,
+        account_email: String,
+        hidden: mailrs_sync::hidden::HiddenAddress,
+        active: bool,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        let account_id = self
+            .accounts()
+            .await?
+            .into_iter()
+            .find(|account| account.email.eq_ignore_ascii_case(&account_email))
+            .map(|account| account.id)
+            .ok_or_else(|| anyhow::anyhow!("that account is not connected"))?;
+        let changed = core
+            .call(async move {
+                settings
+                    .set_hidden_address_active(account_id, &hidden, active)
+                    .await
+            })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))?;
+        match changed {
+            mailrs_sync::Permitted::Done(changed) => self.keep_hidden(changed),
+            mailrs_sync::Permitted::NeedsPermission => {
+                anyhow::bail!("the account has not given permission to change its settings")
+            }
+        }
+    }
+
+    /// Drops a hidden address and the filters it needed.
+    pub async fn delete_hidden_address(
+        &self,
+        account_email: String,
+        hidden: mailrs_sync::hidden::HiddenAddress,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        let account_id = self
+            .accounts()
+            .await?
+            .into_iter()
+            .find(|account| account.email.eq_ignore_ascii_case(&account_email))
+            .map(|account| account.id)
+            .ok_or_else(|| anyhow::anyhow!("that account is not connected"))?;
+        let address = hidden.address.clone();
+        let dropped = core
+            .call(async move { settings.delete_hidden_address(account_id, &hidden).await })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))?;
+        match dropped {
+            mailrs_sync::Permitted::Done(()) => {
+                let path = self.settings_path();
+                let mut settings = crate::settings::Settings::open(&path).settings;
+                settings
+                    .hidden_addresses
+                    .retain(|kept| !kept.address.eq_ignore_ascii_case(&address));
+                settings.save(&path)?;
+                Ok(())
+            }
+            mailrs_sync::Permitted::NeedsPermission => {
+                anyhow::bail!("the account has not given permission to change its settings")
+            }
+        }
+    }
+
+    /// Replaces the kept copy of `hidden` in the settings file.
+    fn keep_hidden(&self, hidden: mailrs_sync::hidden::HiddenAddress) -> Result<()> {
+        let path = self.settings_path();
+        let mut settings = crate::settings::Settings::open(&path).settings;
+        settings
+            .hidden_addresses
+            .retain(|kept| !kept.address.eq_ignore_ascii_case(&hidden.address));
+        settings.hidden_addresses.push(hidden);
+        settings.save(&path)?;
+        Ok(())
+    }
+
     /// The account's mail rules, where they run, and the server's word
     /// when it is not answering.
     pub async fn rule_list(&self, account_id: AccountId) -> Result<mailrs_sync::RuleList> {

@@ -94,6 +94,8 @@ pub struct MailShell {
     folders: Option<FoldersPage>,
     /// The rules dialog, while it is open.
     rules_page: Option<RulesPage>,
+    /// The hidden addresses dialog, while it is open.
+    hidden_page: Option<HiddenPage>,
     /// An edit of one occurrence of a series, waiting for which
     /// occurrences it covers.
     scope_question: Option<(
@@ -290,6 +292,13 @@ impl PendingWrite {
         };
         edited.guests.iter().any(|guest| !guest.me)
     }
+}
+
+/// The hidden addresses dialog: the account and the addresses kept for
+/// it.
+struct HiddenPage {
+    account: String,
+    kept: Vec<mailrs_sync::hidden::HiddenAddress>,
 }
 
 /// The rules dialog: the account and its rules.
@@ -771,6 +780,7 @@ impl MailShell {
             pending_write: None,
             folders: None,
             rules_page: None,
+            hidden_page: None,
             scope_question: None,
             counts: Counts::default(),
             accounts: Vec::new(),
@@ -3492,6 +3502,112 @@ impl MailShell {
             .into_any_element()
     }
 
+    /// Opens the hidden addresses kept for the account the reader shows.
+    fn open_hidden(&mut self, cx: &mut Context<Self>) {
+        let Some(account) = self
+            .showing()
+            .and_then(|mailbox| mailbox.account())
+            .and_then(|id| self.accounts.iter().find(|account| account.id == id))
+            .map(|account| account.email.clone())
+            .or_else(|| self.accounts.first().map(|account| account.email.clone()))
+        else {
+            return;
+        };
+        self.hidden_page = Some(HiddenPage {
+            account,
+            kept: Vec::new(),
+        });
+        self.reload_hidden(cx);
+        cx.notify();
+    }
+
+    /// Reads the kept hidden addresses into the dialog.
+    fn reload_hidden(&mut self, cx: &mut Context<Self>) {
+        let kept = self.bridge.hidden_addresses();
+        if let Some(page) = self.hidden_page.as_mut() {
+            page.kept = kept
+                .into_iter()
+                .filter(|hidden| hidden.account.eq_ignore_ascii_case(&page.account))
+                .collect();
+        }
+        cx.notify();
+    }
+
+    /// Makes a new hidden address for the dialog's account.
+    fn new_hidden(&mut self, cx: &mut Context<Self>) {
+        let Some(account) = self.hidden_page.as_ref().map(|page| page.account.clone()) else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let made = bridge.create_hidden_address(account, String::new()).await;
+            let _ = this.update(cx, |this, cx| {
+                match made {
+                    Ok(_) => this.reload_hidden(cx),
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Turns one hidden address on or off.
+    fn set_hidden(&mut self, address: String, active: bool, cx: &mut Context<Self>) {
+        let Some(page) = self.hidden_page.as_ref() else {
+            return;
+        };
+        let Some(hidden) = page
+            .kept
+            .iter()
+            .find(|hidden| hidden.address.eq_ignore_ascii_case(&address))
+            .cloned()
+        else {
+            return;
+        };
+        let account = page.account.clone();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let changed = bridge.set_hidden_active(account, hidden, active).await;
+            let _ = this.update(cx, |this, cx| {
+                match changed {
+                    Ok(()) => this.reload_hidden(cx),
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Drops one hidden address and its filters.
+    fn delete_hidden(&mut self, address: String, cx: &mut Context<Self>) {
+        let Some(page) = self.hidden_page.as_ref() else {
+            return;
+        };
+        let Some(hidden) = page
+            .kept
+            .iter()
+            .find(|hidden| hidden.address.eq_ignore_ascii_case(&address))
+            .cloned()
+        else {
+            return;
+        };
+        let account = page.account.clone();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let dropped = bridge.delete_hidden_address(account, hidden).await;
+            let _ = this.update(cx, |this, cx| {
+                match dropped {
+                    Ok(()) => this.reload_hidden(cx),
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// Opens the account's rules, read from where they run.
     fn open_rules(&mut self, cx: &mut Context<Self>) {
         let Some(account_id) = self
@@ -5850,6 +5966,7 @@ impl Render for MailShell {
                                         let rules = weak.clone();
                                         let folders = weak.clone();
                                         let vacation = weak.clone();
+                                        let hidden = weak.clone();
                                         menu.item(
                                             PopupMenuItem::new(gettext("Rules…")).on_click(
                                                 move |_, _, cx| {
@@ -5876,6 +5993,14 @@ impl Render for MailShell {
                                                     });
                                                 },
                                             ),
+                                        )
+                                        .item(
+                                            PopupMenuItem::new(gettext("Hide My Email…"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = hidden.update(cx, |this, cx| {
+                                                        this.open_hidden(cx);
+                                                    });
+                                                }),
                                         )
                                     })
                             }),
@@ -7196,6 +7321,104 @@ impl Render for MailShell {
                             .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.new_label_in = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if let Some(page) = self.hidden_page.as_ref() {
+            let close = cx.entity().downgrade();
+            let mut list = div().v_flex().gap_1().max_h(px(360.)).overflow_y_scrollbar();
+            if page.kept.is_empty() {
+                list = list.child(
+                    UiLabel::new(gettext("No hidden addresses here yet."))
+                        .id("hidden-empty"),
+                );
+            }
+            for (at, hidden) in page.kept.iter().enumerate() {
+                let address = hidden.address.clone();
+                let on = !hidden.active;
+                let mut row = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .id(format!("hidden-row-{at}"))
+                    .child(
+                        UiLabel::new(format!(
+                            "{}{}",
+                            match hidden.active {
+                                true => "✓ ",
+                                false => "  ",
+                            },
+                            hidden.address
+                        ))
+                        .id(format!("hidden-address-{at}")),
+                    )
+                    .child(
+                        Button::new(format!("hidden-toggle-{at}"))
+                            .ghost()
+                            .compact()
+                            .label(match hidden.active {
+                                true => gettext("Turn Off"),
+                                false => gettext("Turn On"),
+                            })
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.set_hidden(address.clone(), on, cx);
+                            })),
+                    )
+                    .child({
+                        let gone = hidden.address.clone();
+                        Button::new(format!("hidden-delete-{at}"))
+                            .ghost()
+                            .compact()
+                            .label(gettext("Delete"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.delete_hidden(gone.clone(), cx);
+                            }))
+                    });
+                if !hidden.note.trim().is_empty() {
+                    row = row.child(
+                        UiLabel::new(hidden.note.clone()).id(format!("hidden-note-{at}")),
+                    );
+                }
+                list = list.child(row);
+            }
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .show_cancel(false)
+                            .width(px(520.))
+                            .title(
+                                UiLabel::new(gettext("Hide My Email"))
+                                    .id("hidden-heading"),
+                            )
+                            .description(
+                                div()
+                                    .v_flex()
+                                    .gap_2()
+                                    .child(list)
+                                    .child(
+                                        Button::new("hidden-new")
+                                            .compact()
+                                            .label(gettext("New Address"))
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                this.new_hidden(cx);
+                                            })),
+                                    ),
+                            )
+                            .ok_text(gettext("Close"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = close.update(cx, |this, cx| {
+                                    this.hidden_page = None;
                                     cx.notify();
                                 });
                                 true
