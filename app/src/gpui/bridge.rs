@@ -571,6 +571,18 @@ impl Bridge {
     }
 
     /// The saved replies, in the order GTK's templates menu lists them.
+    /// Every contact in the accounts' address books, by name.
+    pub async fn address_book(&self) -> Result<Vec<mailrs_store::address_book::Contact>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.read(move |conn| mailrs_store::address_book::list(conn))
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
     /// The calendars the accounts list, in the order the sidebar shows
     /// them, each with its account.
     pub async fn calendars(

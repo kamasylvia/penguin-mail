@@ -3,6 +3,7 @@
 //! until the parity tracker in `docs/gpui-parity.md` closes.
 
 mod bridge;
+mod contacts;
 
 /// One demo core at a time in tests: every core makes and sweeps a demo
 /// folder, and two starting together can sweep each other's.

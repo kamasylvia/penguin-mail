@@ -71,6 +71,10 @@ pub struct MailShell {
     /// The events a chosen `.ics` file holds, as title, when and place,
     /// while the preview is open.
     ics_preview: Option<Vec<(String, String, String)>>,
+    /// The contacts page, while the person is looking at it.
+    contacts_view: Option<ContactsPage>,
+    /// The contact whose card a click opened.
+    contact_open: Option<mailrs_store::address_book::Contact>,
     /// An edit of one occurrence of a series, waiting for which
     /// occurrences it covers.
     scope_question: Option<(
@@ -239,6 +243,12 @@ enum CalendarStep {
     Next,
     Previous,
     Today,
+}
+
+/// The contacts page: its search field and the people it lists.
+struct ContactsPage {
+    search: Entity<InputState>,
+    list: Vec<mailrs_store::address_book::Contact>,
 }
 
 /// Which grid the calendar page shows: the month, or the agenda's list of
@@ -676,6 +686,8 @@ impl MailShell {
             open_event: None,
             event_form: None,
             ics_preview: None,
+            contacts_view: None,
+            contact_open: None,
             scope_question: None,
             counts: Counts::default(),
             accounts: Vec::new(),
@@ -3082,6 +3094,106 @@ impl MailShell {
         cx.notify();
     }
 
+    /// Opens the contacts page with every address book, or closes it.
+    fn toggle_contacts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The reader's pages are the system's web views, above everything
+        // the shell paints; they would float over the people.
+        #[cfg(target_os = "macos")]
+        self.views.clear();
+        if self.contacts_view.take().is_some() {
+            cx.notify();
+            return;
+        }
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder(gettext("Search People")));
+        self.contacts_view = Some(ContactsPage {
+            search,
+            list: Vec::new(),
+        });
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let found = bridge.address_book().await.unwrap_or_default();
+            let _ = this.update(cx, |this, cx| {
+                if let Some(page) = this.contacts_view.as_mut() {
+                    page.list = found;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// The people whose name or address holds what the search field says,
+    /// as the list shows them.
+    fn contacts_shown(&self, cx: &Context<Self>) -> Vec<mailrs_store::address_book::Contact> {
+        let Some(page) = self.contacts_view.as_ref() else {
+            return Vec::new();
+        };
+        let query = page.search.read(cx).value().to_string();
+        page.list
+            .iter()
+            .filter(|contact| {
+                crate::gpui::contacts::matches(contact.display(), &contact.emails, &query)
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// The contacts page: a search field and the people, each opening a
+    /// card.
+    fn contacts_pane(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        let Some(page) = self.contacts_view.as_ref() else {
+            return div().into_any_element();
+        };
+        let mut list = div().v_flex().gap_1().w_full().min_w_0();
+        let people = self.contacts_shown(cx);
+        if people.is_empty() {
+            list = list.child(UiLabel::new(gettext("No contacts here yet")).id("contacts-empty"));
+        }
+        for (at, contact) in people.iter().enumerate() {
+            let shown = contact.clone();
+            let mut line = div()
+                .v_flex()
+                .min_w_0()
+                .p_1()
+                .rounded(gpui_kit::px(4.))
+                .id(format!("contact-row-{at}"))
+                .child(
+                    UiLabel::new(contact.display().to_string())
+                        .id(format!("contact-name-{at}")),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.contact_open = Some(shown.clone());
+                    cx.notify();
+                }));
+            if let Some(email) = contact.email() {
+                line = line.child(UiLabel::new(email.to_string()).id(format!("contact-email-{at}")));
+            }
+            list = list.child(line);
+        }
+        div()
+            .v_flex()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .p_2()
+            .gap_2()
+            .child(UiLabel::new(gettext("People")).id("contacts-heading"))
+            .child(Input::new(&page.search).cleanable(true).id("contacts-search"))
+            .child(
+                div()
+                    .v_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .min_w_0()
+                    .overflow_y_scrollbar()
+                    .child(list),
+            )
+            .into_any_element()
+    }
+
     /// Reads an `.ics` file and shows the events it names. Nothing is
     /// written yet: adding them to a calendar follows.
     fn open_calendar_file(&mut self, cx: &mut Context<Self>) {
@@ -3101,6 +3213,27 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// The sidebar in contacts mode: back to mail, nothing else yet.
+    fn contacts_sidebar(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        div()
+            .v_flex()
+            .w(px(self.sidebar_width))
+            .p_2()
+            .gap_1()
+            .child(UiLabel::new(gettext("People")).id("contacts-sidebar-heading"))
+            .child(
+                Button::new("contacts-back-to-mail")
+                    .ghost()
+                    .compact()
+                    .label(gettext("Mailboxes"))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.contacts_view = None;
+                        cx.notify();
+                    })),
+            )
+            .into_any_element()
     }
 
     /// The sidebar in calendar mode: each account's calendars, a colour
@@ -5119,9 +5252,12 @@ impl Render for MailShell {
             }
         }
 
-        let mailbox_pane = match self.calendar.is_some() {
-            true => self.calendar_sidebar(cx),
-            false => mailbox_pane.into_any_element(),
+        let mailbox_pane = if self.calendar.is_some() {
+            self.calendar_sidebar(cx)
+        } else if self.contacts_view.is_some() {
+            self.contacts_sidebar(cx)
+        } else {
+            mailbox_pane.into_any_element()
         };
         let search = self.search_field(window, cx);
         // The mailbox's own title and unread line, the words the store
@@ -5163,6 +5299,16 @@ impl Render for MailShell {
                                 }
                                 calendar.on_click(cx.listener(move |this, _, _, cx| {
                                     this.toggle_calendar(cx);
+                                }))
+                            })
+                            .child({
+                                let mut people =
+                                    Button::new("show-contacts").ghost().compact().label(gettext("Contacts"));
+                                if self.contacts_view.is_some() {
+                                    people = people.primary();
+                                }
+                                people.on_click(cx.listener(move |this, _, window, cx| {
+                                    this.toggle_contacts(window, cx);
                                 }))
                             }),
                     ),
@@ -6297,6 +6443,11 @@ impl Render for MailShell {
         };
         let mut panes = div().h_flex().size_full().gap_2().p_2();
         panes = match (narrow, self.narrow_reader) {
+            // The contacts page takes the room the list and reader had;
+            // the sidebar stays where it is.
+            (_, false) if self.contacts_view.is_some() && !self.detached => {
+                panes.child(mailbox_pane).child(divider(crate::settings::MailColumn::Mailboxes)).child(self.contacts_pane(cx))
+            }
             // The calendar page takes the room the list and reader had;
             // the sidebar stays where it is.
             (_, false) if self.calendar.is_some() && !self.detached => {
@@ -6460,6 +6611,47 @@ impl Render for MailShell {
                             .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.new_label_in = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if let Some(contact) = self.contact_open.clone() {
+            let close = cx.entity().downgrade();
+            let mut lines = div().v_flex().gap_1();
+            for (at, email) in contact.emails.iter().enumerate() {
+                lines = lines
+                    .child(UiLabel::new(email.clone()).id(format!("contact-card-email-{at}")));
+            }
+            if let Some(organization) = contact.organization.clone() {
+                lines = lines.child(UiLabel::new(organization).id("contact-card-org"));
+            }
+            if let Some(phone) = contact.phone.clone() {
+                lines = lines.child(UiLabel::new(phone).id("contact-card-phone"));
+            }
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .show_cancel(false)
+                            .width(px(420.))
+                            .title(
+                                UiLabel::new(contact.display().to_string())
+                                    .id("contact-card-name"),
+                            )
+                            .description(lines)
+                            .ok_text(gettext("Close"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = close.update(cx, |this, cx| {
+                                    this.contact_open = None;
                                     cx.notify();
                                 });
                                 true
