@@ -3721,6 +3721,21 @@ impl MailShell {
         let Some(page) = self.calendar.as_ref() else {
             return div().into_any_element();
         };
+        // The calendar's colour, as GTK shows it beside each entry.
+        let colour_of = |index: usize| -> u32 {
+            page.occurrences
+                .get(index)
+                .and_then(|occurrence| {
+                    self.calendar_list
+                        .iter()
+                        .find(|(account, entry)| {
+                            *account == occurrence.account_id
+                                && entry.id == occurrence.event.calendar
+                        })
+                        .map(|(_, entry)| parse_hex_color(&entry.color))
+                })
+                .unwrap_or(0x808080)
+        };
         use chrono::Datelike as _;
         use gpui_kit::component::scroll::ScrollableElement as _;
         let (bold, dim, _) = page.range.title();
@@ -3866,8 +3881,10 @@ impl MailShell {
                                 .rounded(gpui_kit::px(3.))
                                 .border_1()
                                 .child(
-                                    UiLabel::new(occurrence.event.title.clone())
-                                        .id(format!("time-allday-{day}-{at}")),
+                                    div().min_w_0().truncate().child(
+                                        UiLabel::new(occurrence.event.title.clone())
+                                            .id(format!("time-allday-{day}-{at}")),
+                                    ),
                                 ),
                         );
                     }
@@ -3936,8 +3953,23 @@ impl MailShell {
                         .rounded(gpui_kit::px(3.))
                         .border_1()
                         .child(
-                            UiLabel::new(occurrence.event.title.clone())
-                                .id(format!("time-event-{day}-{at}")),
+                            div()
+                                .h_flex()
+                                .items_center()
+                                .gap_1()
+                                .min_w_0()
+                                .child(
+                                    div()
+                                        .size(px(5.))
+                                        .rounded_full()
+                                        .bg(gpui_kit::rgb(colour_of(at))),
+                                )
+                                .child(
+                                    div().flex_1().min_w_0().truncate().child(
+                                        UiLabel::new(occurrence.event.title.clone())
+                                            .id(format!("time-event-{day}-{at}")),
+                                    ),
+                                ),
                         );
                     if let Some(column) = lane_columns.get_mut(position.lane) {
                         *column = std::mem::replace(column, div()).child(card);
@@ -3997,7 +4029,23 @@ impl MailShell {
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.open_calendar_event(at, cx);
                     }))
-                    .child(UiLabel::new(occurrence.event.title.clone()).id(format!("agenda-title-{at}")))
+                    .child(
+                        div()
+                            .h_flex()
+                            .items_center()
+                            .gap_1()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .size(px(6.))
+                                    .rounded_full()
+                                    .bg(gpui_kit::rgb(colour_of(at))),
+                            )
+                            .child(
+                                UiLabel::new(occurrence.event.title.clone())
+                                    .id(format!("agenda-title-{at}")),
+                            ),
+                    )
                     .child(UiLabel::new(span).id(format!("agenda-span-{at}")));
                 if !occurrence.event.place.is_empty() {
                     row = row.child(
@@ -4116,19 +4164,7 @@ impl MailShell {
                 for (slot, index) in rows[at].iter().take(3).enumerate() {
                     let opened = *index;
                     // The calendar's colour, as GTK's month shows it.
-                    let colour = page
-                        .occurrences
-                        .get(*index)
-                        .and_then(|occurrence| {
-                            self.calendar_list
-                                .iter()
-                                .find(|(account, entry)| {
-                                    *account == occurrence.account_id
-                                        && entry.id == occurrence.event.calendar
-                                })
-                                .map(|(_, entry)| parse_hex_color(&entry.color))
-                        })
-                        .unwrap_or(0x808080);
+                    let colour = colour_of(*index);
                     column = column.child(
                         div()
                             .h_flex()
