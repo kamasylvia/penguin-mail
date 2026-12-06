@@ -58,9 +58,12 @@ pub struct MailShell {
     /// from accounts, labels, settings and counts, the way the GTK
     /// sidebar builds its rows from the same answers.
     sidebar: Vec<SidebarEntry>,
-    /// The calendar page on screen: its month and the occurrences read
-    /// for it, or `None` while the person looks at mail.
+    /// The calendar page: its month and the occurrences read for it.
+    /// Kept while the person looks at mail, so coming back shows the same
+    /// month and view.
     calendar: Option<CalendarPage>,
+    /// Whether the calendar is the page on screen.
+    calendar_open: bool,
     /// The calendars the sidebar lists in calendar mode, with their
     /// accounts.
     calendar_list: Vec<(mailrs_domain::AccountId, mailrs_domain::calendar::Calendar)>,
@@ -737,6 +740,7 @@ impl MailShell {
             bridge,
             sidebar: Vec::new(),
             calendar: None,
+            calendar_open: false,
             calendar_list: Vec::new(),
             open_event: None,
             event_form: None,
@@ -2832,15 +2836,20 @@ impl MailShell {
         // float a conversation over the calendar.
         #[cfg(target_os = "macos")]
         self.views.clear();
-        if self.calendar.take().is_none() {
-            self.calendar = Some(CalendarPage {
-                kind: CalendarKind::Month,
-                range: crate::ui::calendar::range::Range::around(
-                    crate::ui::calendar::range::ViewKind::Month,
-                    chrono::Local::now().date_naive(),
-                ),
-                occurrences: Vec::new(),
-            });
+        if self.calendar_open {
+            self.calendar_open = false;
+        } else {
+            self.calendar_open = true;
+            if self.calendar.is_none() {
+                self.calendar = Some(CalendarPage {
+                    kind: CalendarKind::Month,
+                    range: crate::ui::calendar::range::Range::around(
+                        crate::ui::calendar::range::ViewKind::Month,
+                        chrono::Local::now().date_naive(),
+                    ),
+                    occurrences: Vec::new(),
+                });
+            }
             self.load_calendar(cx);
         }
         cx.notify();
@@ -5565,7 +5574,7 @@ impl Render for MailShell {
             }
         }
 
-        let mailbox_pane = if self.calendar.is_some() {
+        let mailbox_pane = if self.calendar_open {
             self.calendar_sidebar(cx)
         } else if self.contacts_view.is_some() {
             self.contacts_sidebar(cx)
@@ -5607,7 +5616,7 @@ impl Render for MailShell {
                             .child({
                                 let mut calendar =
                                     Button::new("show-calendar").ghost().compact().label(gettext("Calendar"));
-                                if self.calendar.is_some() {
+                                if self.calendar_open {
                                     calendar = calendar.primary();
                                 }
                                 calendar.on_click(cx.listener(move |this, _, _, cx| {
@@ -6789,7 +6798,7 @@ impl Render for MailShell {
             }
             // The calendar page takes the room the list and reader had;
             // the sidebar stays where it is.
-            (_, false) if self.calendar.is_some() && !self.detached => {
+            (_, false) if self.calendar_open && !self.detached => {
                 panes.child(mailbox_pane).child(divider(crate::settings::MailColumn::Mailboxes)).child(self.calendar_view(cx))
             }
             // A window of its own shows the conversation and nothing else.
