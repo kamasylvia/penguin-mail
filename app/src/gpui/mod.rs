@@ -4,6 +4,7 @@
 
 mod bridge;
 mod contacts;
+mod month;
 
 /// One demo core at a time in tests: every core makes and sweeps a demo
 /// folder, and two starting together can sweep each other's.

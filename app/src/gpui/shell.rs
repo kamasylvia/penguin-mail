@@ -3618,18 +3618,19 @@ impl MailShell {
         let this_zone = chrono::Local;
         let today = chrono::Local::now().date_naive();
         // Each day's events, in the order the store sorted them.
-        let mut days: Vec<Vec<(usize, String)>> = vec![Vec::new(); page.range.days as usize];
-        for (index, occurrence) in page.occurrences.iter().enumerate() {
-            let start = chrono::TimeZone::timestamp_millis(&this_zone, occurrence.start).date_naive();
-            let ends = chrono::TimeZone::timestamp_millis(&this_zone, occurrence.end);
-            // An event that ends at midnight ends the day before: its last
-            // day is not the one the clock reads.
-            let end = match ends.time() == chrono::NaiveTime::MIN {
-                true => ends.date_naive() - chrono::Days::new(1),
-                false => ends.date_naive(),
+        // Which days each occurrence shows on, the exclusive midnight end
+        // counted the way the grid draws it.
+        let rows = crate::gpui::month::days_of(
+            page.range.first,
+            page.range.days,
+            &page.occurrences,
+            &this_zone,
+        );
+        let label = |index: usize| {
+            let Some(occurrence) = page.occurrences.get(index) else {
+                return String::new();
             };
-            let all_day = occurrence.event.all_day;
-            let label = match all_day {
+            match occurrence.event.all_day {
                 true => occurrence.event.title.clone(),
                 false => format!(
                     "{} {}",
@@ -3637,232 +3638,8 @@ impl MailShell {
                         .format("%H:%M"),
                     occurrence.event.title
                 ),
-            };
-            let mut day = start;
-            while day <= end {
-                if day >= page.range.first
-                    && (day - page.range.first).num_days() < i64::from(page.range.days)
-                {
-                    let at = (day - page.range.first).num_days() as usize;
-                    days[at].push((index, label.clone()));
-                }
-                match day.checked_add_days(chrono::Days::new(1)) {
-                    Some(next) => day = next,
-                    None => break,
-                }
             }
-        }
-        if matches!(page.kind, CalendarKind::Week | CalendarKind::Day) {
-            use crate::ui::calendar::layout;
-            use mailrs_domain::EpochMillis;
-            const HOUR: f32 = 44.0;
-            let days = page.range.days as usize;
-            let midnight = |date: chrono::NaiveDate| {
-                crate::ui::calendar::range::local_midnight(date, &this_zone)
-            };
-            let day_spans: Vec<(EpochMillis, EpochMillis)> = (0..days)
-                .map(|at| {
-                    let date = page.range.first + chrono::Days::new(at as u64);
-                    let next = date.checked_add_days(chrono::Days::new(1)).unwrap_or(date);
-                    (midnight(date), midnight(next))
-                })
-                .collect();
-            let mut headings = div().h_flex().w_full().min_w_0();
-            headings = headings.child(div().w(px(52.)));
-            for day in 0..days {
-                let date = page.range.first + chrono::Days::new(day as u64);
-                headings = headings.child(div().flex_1().min_w_0().child(
-                    UiLabel::new(format!(
-                        "{} {}",
-                        date.format_localized("%a", mailrs_domain::translate::date_locale()),
-                        date.day()
-                    ))
-                    .id(format!("time-day-{day}")),
-                ));
-            }
-            // All-day entries ride above the hours, as GTK draws them.
-            let mut all_day = div().h_flex().w_full().min_w_0();
-            all_day = all_day.child(div().w(px(52.)));
-            for day in 0..days {
-                let mut column = div().v_flex().flex_1().min_w_0().gap_0p5();
-                for (at, occurrence) in page.occurrences.iter().enumerate() {
-                    if !occurrence.event.all_day {
-                        continue;
-                    }
-                    let (day_start, day_end) = day_spans[day];
-                    if occurrence.start < day_end && occurrence.end > day_start {
-                        column = column.child(
-                            div()
-                                .min_w_0()
-                                .whitespace_nowrap()
-                                .overflow_hidden()
-                                .p_0p5()
-                                .rounded(gpui_kit::px(3.))
-                                .border_1()
-                                .child(
-                                    UiLabel::new(occurrence.event.title.clone())
-                                        .id(format!("time-allday-{day}-{at}")),
-                                ),
-                        );
-                    }
-                }
-                all_day = all_day.child(column);
-            }
-            let mut columns = div().h_flex().w_full().min_w_0().h(px(24.0 * HOUR));
-            let mut gutter = div().v_flex().w(px(52.));
-            for hour in 0..24 {
-                gutter = gutter.child(
-                    div()
-                        .h(px(HOUR))
-                        .child(UiLabel::new(format!("{hour:02}:00")).id(format!("time-hour-{hour}"))),
-                );
-            }
-            columns = columns.child(gutter);
-            for day in 0..days {
-                let date = page.range.first + chrono::Days::new(day as u64);
-                let midnight_naive = date
-                    .and_hms_opt(0, 0, 0)
-                    .expect("midnight exists");
-                let mut pieces = Vec::new();
-                for (at, occurrence) in page.occurrences.iter().enumerate() {
-                    if occurrence.event.all_day {
-                        continue;
-                    }
-                    let clipped = layout::clip_to_days(
-                        occurrence.start,
-                        occurrence.end,
-                        std::slice::from_ref(&day_spans[day]),
-                    );
-                    if let Some((_, start, end)) = clipped.first() {
-                        pieces.push((at, *start, *end));
-                    }
-                }
-                let spans: Vec<(EpochMillis, EpochMillis)> =
-                    pieces.iter().map(|(_, start, end)| (*start, *end)).collect();
-                let (placed, _folded) = layout::lanes(&spans);
-                let lanes = placed.iter().map(|p| p.lanes).max().unwrap_or(1).max(1);
-                let mut lane_columns: Vec<gpui_kit::Div> = (0..lanes)
-                    .map(|_| div().relative().flex_1().min_w_0().h(px(24.0 * HOUR)))
-                    .collect();
-                for position in &placed {
-                    let Some(&(at, start, end)) = pieces.get(position.index) else {
-                        continue;
-                    };
-                    let top = layout::wall_offset(start, midnight_naive, &this_zone) as f32 * HOUR;
-                    let bottom = layout::wall_offset(end, midnight_naive, &this_zone) as f32 * HOUR;
-                    let height = (bottom - top).max(18.0);
-                    let Some(occurrence) = page.occurrences.get(at) else {
-                        continue;
-                    };
-                    let card = div()
-                        .absolute()
-                        .left(px(1.))
-                        .top(px(top))
-                        .id(format!("time-hit-{day}-{at}"))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.open_calendar_event(at, cx);
-                        }))
-                        .w_full()
-                        .h(px(height))
-                        .min_w_0()
-                        .overflow_hidden()
-                        .p_0p5()
-                        .rounded(gpui_kit::px(3.))
-                        .border_1()
-                        .child(
-                            UiLabel::new(occurrence.event.title.clone())
-                                .id(format!("time-event-{day}-{at}")),
-                        );
-                    if let Some(column) = lane_columns.get_mut(position.lane) {
-                        *column = std::mem::replace(column, div()).child(card);
-                    }
-                }
-                let mut day_column = div().h_flex().flex_1().min_w_0();
-                for column in lane_columns {
-                    day_column = day_column.child(column);
-                }
-                columns = columns.child(day_column);
-            }
-            return div()
-                .v_flex()
-                .flex_1()
-                .min_w_0()
-                .h_full()
-                .gap_2()
-                .child(header)
-                .child(headings)
-                .child(all_day)
-                .child(
-                    div()
-                        .v_flex()
-                        .flex_1()
-                        .min_h_0()
-                        .w_full()
-                        .min_w_0()
-                        .overflow_y_scrollbar()
-                        .child(columns),
-                )
-                .into_any_element();
-        }
-        if page.kind == CalendarKind::Agenda {
-            let mut list = div().v_flex().gap_1().w_full().min_w_0();
-            let mut day: Option<chrono::NaiveDate> = None;
-            for (at, occurrence) in page.occurrences.iter().enumerate() {
-                let start =
-                    chrono::TimeZone::timestamp_millis(&this_zone, occurrence.start).date_naive();
-                if day != Some(start) {
-                    day = Some(start);
-                    list = list.child(
-                        UiLabel::new(
-                            start.format_localized("%A %-d %B", mailrs_domain::translate::date_locale())
-                                .to_string(),
-                        )
-                        .id(format!("agenda-day-{at}")),
-                    );
-                }
-                let span = crate::ui::calendar::words::agenda_span_words(occurrence, &this_zone);
-                let mut row = div()
-                    .v_flex()
-                    .min_w_0()
-                    .p_1()
-                    .border_1()
-                    .rounded(gpui_kit::px(4.))
-                    .id(format!("agenda-hit-{at}"))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.open_calendar_event(at, cx);
-                    }))
-                    .child(UiLabel::new(occurrence.event.title.clone()).id(format!("agenda-title-{at}")))
-                    .child(UiLabel::new(span).id(format!("agenda-span-{at}")));
-                if !occurrence.event.place.is_empty() {
-                    row = row.child(
-                        UiLabel::new(occurrence.event.place.clone())
-                            .id(format!("agenda-place-{at}")),
-                    );
-                }
-                list = list.child(row);
-            }
-            if page.occurrences.is_empty() {
-                list = list.child(UiLabel::new(gettext("Nothing on the calendar")).id("agenda-empty"));
-            }
-            return div()
-                .v_flex()
-                .flex_1()
-                .min_w_0()
-                .h_full()
-                .gap_2()
-                .child(header)
-                .child(
-                    div()
-                        .v_flex()
-                        .flex_1()
-                        .min_h_0()
-                        .w_full()
-                        .min_w_0()
-                        .overflow_y_scrollbar()
-                        .child(list),
-                )
-                .into_any_element();
-        }
+        };
         let mut weekdays = div().h_flex().gap_1().w_full().min_w_0().id("calendar-weekdays");
         for at in 0..7 {
             let day = page.range.first + chrono::Days::new(at);
@@ -3886,7 +3663,7 @@ impl MailShell {
             for weekday in 0..7 {
                 let at = (week * 7 + weekday) as usize;
                 let date = page.range.first + chrono::Days::new(at as u64);
-                let inside = date.month() == page.range.month().month();
+                let inside = date.month() == crate::gpui::month::grid_month(page.range.first);
                 let mut cell = div()
                     .v_flex()
                     .min_w_0()
@@ -3907,7 +3684,7 @@ impl MailShell {
                     .v_flex()
                     .gap_0p5()
                     .child(UiLabel::new(number).id(format!("cal-number-{at}")));
-                for (slot, (index, text)) in days[at].iter().take(3).enumerate() {
+                for (slot, index) in rows[at].iter().take(3).enumerate() {
                     let opened = *index;
                     column = column.child(
                         div()
@@ -3918,12 +3695,15 @@ impl MailShell {
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.open_calendar_event(opened, cx);
                             }))
-                            .child(UiLabel::new(text.clone()).id(format!("cal-day-{at}-{slot}"))),
+                            .child(
+                                UiLabel::new(label(*index))
+                                    .id(format!("cal-day-{at}-{slot}")),
+                            ),
                     );
                 }
-                if days[at].len() > 3 {
+                if rows[at].len() > 3 {
                     column = column.child(
-                        UiLabel::new(format!("+{}", days[at].len() - 3))
+                        UiLabel::new(format!("+{}", rows[at].len() - 3))
                             .id(format!("cal-more-{at}")),
                     );
                 }
