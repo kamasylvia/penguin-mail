@@ -71,6 +71,9 @@ pub struct MailShell {
     /// The events a chosen `.ics` file holds, as title, when and place,
     /// while the preview is open.
     ics_preview: Option<Vec<(String, String, String)>>,
+    /// The file the preview was read from, kept for handing it to the
+    /// desktop's calendar app.
+    ics_file: Option<std::path::PathBuf>,
     /// The contacts page, while the person is looking at it.
     contacts_view: Option<ContactsPage>,
     /// The contact whose card a click opened.
@@ -738,6 +741,7 @@ impl MailShell {
             open_event: None,
             event_form: None,
             ics_preview: None,
+            ics_file: None,
             contacts_view: None,
             contact_open: None,
             block_question: None,
@@ -3460,6 +3464,34 @@ impl MailShell {
             .into_any_element()
     }
 
+    /// Hands the chosen file to the desktop's calendar app, the way GTK's
+    /// Add to Calendar does, keeping a copy where the invitation would be
+    /// saved.
+    fn add_calendar_file(&mut self, cx: &mut Context<Self>) {
+        let Some(path) = self.ics_file.take() else {
+            return;
+        };
+        self.ics_preview = None;
+        let name = path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "invitation.ics".to_string());
+        let dir = dirs::cache_dir()
+            .unwrap_or_else(std::env::temp_dir)
+            .join("penguin-mail")
+            .join("invitations");
+        let copied = std::fs::create_dir_all(&dir)
+            .and_then(|()| std::fs::copy(&path, dir.join(&name)));
+        match copied {
+            Ok(_) => open_external(&dir.join(&name).to_string_lossy()),
+            Err(err) => self.error = Some(fill(
+                &gettext("Could not keep the calendar file: {reason}"),
+                &[("reason", &err.to_string())],
+            )),
+        }
+        cx.notify();
+    }
+
     /// Reads an `.ics` file and shows the events it names. Nothing is
     /// written yet: adding them to a calendar follows.
     fn open_calendar_file(&mut self, cx: &mut Context<Self>) {
@@ -3471,10 +3503,12 @@ impl MailShell {
             let Some(file) = picked else {
                 return;
             };
-            let text = std::fs::read_to_string(file.path()).unwrap_or_default();
+            let path = file.path().to_path_buf();
+            let text = std::fs::read_to_string(&path).unwrap_or_default();
             let found = ics_rows(&text);
             let _ = this.update(cx, |this, cx| {
                 this.ics_preview = Some(found);
+                this.ics_file = Some(path);
                 cx.notify();
             });
         })
@@ -7242,6 +7276,7 @@ impl Render for MailShell {
         }
         if let Some(rows) = self.ics_preview.clone() {
             let close = cx.entity().downgrade();
+            let add = cx.entity().downgrade();
             let mut list = div().v_flex().gap_2();
             for (at, (title, when, place)) in rows.iter().enumerate() {
                 let mut entry = div()
@@ -7281,10 +7316,16 @@ impl Render for MailShell {
                                     .overflow_y_scrollbar()
                                     .child(list),
                             )
-                            .ok_text(gettext("Close"))
+                            .ok_text(gettext("Add to Calendar"))
+                            .cancel_text(gettext("Close"))
                             .on_ok(move |_, _, cx| {
+                                let _ = add.update(cx, |this, cx| this.add_calendar_file(cx));
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.ics_preview = None;
+                                    this.ics_file = None;
                                     cx.notify();
                                 });
                                 true
