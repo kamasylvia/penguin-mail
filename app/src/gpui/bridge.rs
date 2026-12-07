@@ -709,6 +709,55 @@ impl Bridge {
         .await
     }
 
+    /// Adds a rule the form built, the way GTK's New Rule does. A
+    /// server that runs its own script refuses with a replace question
+    /// for the window to ask.
+    pub async fn rule_add(
+        &self,
+        account_id: AccountId,
+        filter: mailrs_domain::Filter,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move { settings.add_rule(account_id, filter).await })
+            .await
+            .map(|_| ())
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// Saves an edited rule: the server makes the new one and drops the
+    /// old, saying whether both run now.
+    pub async fn rule_replace(
+        &self,
+        account_id: AccountId,
+        old: mailrs_domain::Filter,
+        filter: mailrs_domain::Filter,
+    ) -> Result<mailrs_sync::Replaced> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move {
+            match settings.replace_rule(account_id, &old, filter).await {
+                Ok(mailrs_sync::Permitted::Done(replaced)) => Ok(replaced),
+                Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to change its rules")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
+    /// Takes the place of the script the person runs on a server that
+    /// runs one script and cannot include another, so the refused save
+    /// goes ahead on retry.
+    pub async fn take_over_rules(&self, account_id: AccountId) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move { settings.take_over_rules(account_id).await })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
     /// Deletes one of the account's rules.
     pub async fn delete_rule(&self, account_id: AccountId, id: String) -> Result<()> {
         let core = Arc::clone(&self.core);
@@ -824,19 +873,6 @@ impl Bridge {
                 .map_err(|err| anyhow::anyhow!(err))
         })
         .await
-    }
-
-    /// The address book's card for an address, when it keeps one.
-    pub async fn contact_card(
-        &self,
-        email: String,
-    ) -> Result<Option<mailrs_store::address_book::Contact>> {
-        let book = Arc::clone(&self.core).contacts();
-        self.core
-            .call(async move { book.card(&email).await })
-            .await
-            .map(|card| card.map(|card| card.contact))
-            .map_err(|err| anyhow::anyhow!(err))
     }
 
     /// Turns an account's contacts on or off, reading or forgetting its
@@ -2239,6 +2275,48 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// A rule the form builds saves through the bridge on an account
+    /// whose server takes rules.
+    #[::core::prelude::v1::test]
+    fn a_built_rule_saves() {
+        use mailrs_domain::Filter;
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, account) = demo();
+        let built = crate::rules::RuleForm {
+            from: "news@example.com".to_string(),
+            to: String::new(),
+            subject: String::new(),
+            has_words: String::new(),
+            not_words: String::new(),
+            has_attachment: false,
+            skip_inbox: true,
+            mark_read: false,
+            star: false,
+            label: None,
+            never_spam: false,
+            trash: false,
+        };
+        let filter = built
+            .filter_keeping(&crate::rules::Unshown::default())
+            .expect("from plus skip is a rule");
+        let saved = futures::executor::block_on(bridge.rule_add(account, filter));
+        match saved {
+            Ok(()) => {}
+            Err(err) => panic!("the demo takes rules: {err}"),
+        }
+        let read = futures::executor::block_on(bridge.rule_list(account)).expect("rules read");
+        assert!(
+            read.rules.iter().any(|rule| rule
+                .criteria
+                .from
+                .as_deref()
+                .is_some_and(|from| from.contains("news@example.com"))),
+            "the added rule lists back"
+        );
     }
 
     #[::core::prelude::v1::test]

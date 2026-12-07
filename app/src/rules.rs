@@ -342,6 +342,72 @@ mod tests {
         );
     }
 
+    /// An empty form names no mail and does nothing: both lines are
+    /// catalogue answers, in English like the form.
+    #[test]
+    fn an_empty_form_names_no_mail_and_does_nothing() {
+        let form = RuleForm {
+            from: String::new(),
+            to: String::new(),
+            subject: String::new(),
+            has_words: String::new(),
+            not_words: String::new(),
+            has_attachment: false,
+            skip_inbox: false,
+            mark_read: false,
+            star: false,
+            label: None,
+            never_spam: false,
+            trash: false,
+        };
+        assert_eq!(
+            form.filter_keeping(&Unshown::default()),
+            Err("Say which mail the rule is for")
+        );
+        let form = RuleForm {
+            from: "news@example.com".to_string(),
+            ..form
+        };
+        assert_eq!(
+            form.filter_keeping(&Unshown::default()),
+            Err("Choose what the rule does")
+        );
+    }
+
+    /// The drive's scenario: From plus one action is a real rule
+    /// whose filter names that sender and stars the mail.
+    #[test]
+    fn a_from_with_star_is_a_star_rule() {
+        let form = RuleForm {
+            from: "news@example.com".to_string(),
+            star: true,
+            ..RuleForm::default()
+        };
+        let kept = form
+            .filter_keeping(&Unshown::default())
+            .expect("a from plus a star is a rule");
+        assert_eq!(kept.criteria.from.as_deref(), Some("news@example.com"));
+        assert!(kept.action.add.contains(&MailSet::flagged()));
+    }
+
+    /// Trashing files out of the inbox the way the toggle promises.
+    #[test]
+    fn trash_removes_the_inbox() {
+        let form = RuleForm {
+            subject: "receipts".to_string(),
+            trash: true,
+            ..RuleForm::default()
+        };
+        let kept = form
+            .filter_keeping(&Unshown::default())
+            .expect("a subject plus trash is a rule");
+        assert!(kept.action.add.contains(&MailSet::Role(Role::Trash)));
+        assert!(kept
+            .action
+            .remove
+            .contains(&MailSet::Role(Role::Inbox)));
+    }
+
     #[test]
     fn never_send_to_spam_is_for_label_accounts() {
         assert!(offers_never_spam(Filing::Labels));

@@ -102,6 +102,11 @@ pub struct MailShell {
     folders: Option<FoldersPage>,
     /// The rules dialog, while it is open.
     rules_page: Option<RulesPage>,
+    /// The rule form, while adding or editing.
+    rule_form: Option<RuleFormState>,
+    /// The add or edit a foreign script refused, waiting for the person
+    /// to let Penguin Mail's rules take its place.
+    rule_takeover: Option<(Option<mailrs_domain::Filter>, mailrs_domain::Filter, String)>,
     /// The hidden addresses dialog, while it is open.
     hidden_page: Option<HiddenPage>,
     /// An edit or delete of one occurrence of a series, waiting for
@@ -329,6 +334,31 @@ struct HiddenPage {
 struct RulesPage {
     account_id: mailrs_domain::AccountId,
     list: Option<mailrs_sync::RuleList>,
+}
+
+/// The rule form: its entries, its switches, which user label it
+/// applies, the rule an edit opened, and what the form cannot show.
+#[derive(Clone)]
+struct RuleFormState {
+    account_id: mailrs_domain::AccountId,
+    from: Entity<InputState>,
+    to: Entity<InputState>,
+    subject: Entity<InputState>,
+    has_words: Entity<InputState>,
+    not_words: Entity<InputState>,
+    has_attachment: bool,
+    skip_inbox: bool,
+    mark_read: bool,
+    star: bool,
+    never_spam: bool,
+    trash: bool,
+    label: Option<String>,
+    editing: Option<mailrs_domain::Filter>,
+    unshown: crate::rules::Unshown,
+    /// The account's user labels, for the Apply Label picker.
+    labels: Vec<mailrs_domain::Label>,
+    /// An edit still to fill in once the labels arrive.
+    fill: Option<mailrs_domain::Filter>,
 }
 
 /// The folder subscriptions dialog: the account and what its server
@@ -812,6 +842,8 @@ impl MailShell {
             pending_write: None,
             folders: None,
             rules_page: None,
+            rule_form: None,
+            rule_takeover: None,
             hidden_page: None,
             scope_question: None,
             counts: Counts::default(),
@@ -4008,6 +4040,11 @@ impl MailShell {
 
     /// Opens the account's rules, read from where they run.
     fn open_rules(&mut self, cx: &mut Context<Self>) {
+        // The reader's pages are the system's web views, above everything
+        // the shell paints; they would float over the dialog and eat its
+        // clicks.
+        #[cfg(target_os = "macos")]
+        self.views.clear();
         let Some(account_id) = self
             .showing()
             .and_then(|mailbox| mailbox.account())
@@ -4042,6 +4079,237 @@ impl MailShell {
         })
         .detach();
     }
+
+    /// Opens the rule form: blank for New Rule, filled in for an edit,
+    /// with what it cannot show set aside to put back on save.
+    fn open_rule_form(
+        &mut self,
+        editing: Option<mailrs_domain::Filter>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(account_id) = self.rules_page.as_ref().map(|page| page.account_id) else {
+            return;
+        };
+        let mut text = |placeholder: &str| {
+            cx.new(|cx| {
+                InputState::new(window, cx).placeholder(placeholder.to_string())
+            })
+        };
+        self.rule_form = Some(RuleFormState {
+            account_id,
+            from: text(&gettext("From")),
+            to: text(&gettext("To")),
+            subject: text(&gettext("Subject")),
+            has_words: text(&gettext("Has the Words")),
+            not_words: text(&gettext("Doesn't Have")),
+            has_attachment: false,
+            skip_inbox: false,
+            mark_read: false,
+            star: false,
+            never_spam: false,
+            trash: false,
+            label: None,
+            editing: editing.clone(),
+            unshown: crate::rules::Unshown::default(),
+            labels: Vec::new(),
+            fill: editing,
+        });
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let labels = bridge
+                .account_labels(account_id)
+                .await
+                .map(|(labels, _)| labels)
+                .unwrap_or_default();
+            let _ = this.update(cx, |this, cx| {
+                if let Some(form) = this.rule_form.as_mut() {
+                    form.labels = labels
+                        .into_iter()
+                        .filter(|label| label.kind == mailrs_domain::LabelKind::User)
+                        .collect();
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Fills an edit into the form once its labels arrive, keeping what
+    /// the form cannot show to put back on save.
+    fn fill_rule_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let rule = self
+            .rule_form
+            .as_ref()
+            .and_then(|form| form.fill.clone());
+        let (Some(form), Some(rule)) = (self.rule_form.as_mut(), rule) else {
+            return;
+        };
+        let offered = |id: &str| form.labels.iter().any(|label| label.id == id);
+        let (filled, unshown) = crate::rules::RuleForm::read(&rule, offered);
+        let mut set = |entity: &Entity<InputState>, value: String| {
+            entity.update(cx, |state, cx| state.set_value(value, window, cx));
+        };
+        set(&form.from, filled.from.clone());
+        set(&form.to, filled.to.clone());
+        set(&form.subject, filled.subject.clone());
+        set(&form.has_words, filled.has_words.clone());
+        set(&form.not_words, filled.not_words.clone());
+        form.has_attachment = filled.has_attachment;
+        form.skip_inbox = filled.skip_inbox;
+        form.mark_read = filled.mark_read;
+        form.star = filled.star;
+        form.never_spam = filled.never_spam;
+        form.trash = filled.trash;
+        form.label = filled.label;
+        form.unshown = unshown;
+        if let Some(form) = self.rule_form.as_mut() {
+            form.fill = None;
+        }
+        cx.notify();
+    }
+
+    /// Saves the rule form: the server makes a new rule, or makes the new
+    /// one and drops the old for an edit.
+    fn save_rule_form(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.rule_form.take() else {
+            return;
+        };
+        let built = crate::rules::RuleForm {
+            from: form.from.read(cx).value().to_string(),
+            to: form.to.read(cx).value().to_string(),
+            subject: form.subject.read(cx).value().to_string(),
+            has_words: form.has_words.read(cx).value().to_string(),
+            not_words: form.not_words.read(cx).value().to_string(),
+            has_attachment: form.has_attachment,
+            skip_inbox: form.skip_inbox,
+            mark_read: form.mark_read,
+            star: form.star,
+            label: form.label.clone(),
+            never_spam: form.never_spam,
+            trash: form.trash,
+        };
+        let filter = match built.filter_keeping(&form.unshown) {
+            Ok(filter) => filter,
+            // The form answers in English; sync's Sieve code puts both
+            // lines in the catalogue.
+            Err(reason) => {
+                self.error = Some(gettext(reason));
+                self.rule_form = Some(form);
+                cx.notify();
+                return;
+            }
+        };
+        let (account_id, old) = (form.account_id, form.editing.clone());
+        self.write_rule(account_id, old, filter, Some(form), cx);
+    }
+
+    /// Writes a new or edited rule: toasts what landed, asks about a
+    /// foreign script the server refused on, and otherwise fails out
+    /// loud. A refused write keeps its form; a retry carries none, the
+    /// form already being back in place.
+    fn write_rule(
+        &mut self,
+        account_id: mailrs_domain::AccountId,
+        old: Option<mailrs_domain::Filter>,
+        filter: mailrs_domain::Filter,
+        form: Option<RuleFormState>,
+        cx: &mut Context<Self>,
+    ) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let written = match old.clone() {
+                Some(old) => bridge
+                    .rule_replace(account_id, old, filter.clone())
+                    .await
+                    .map(|replaced| (filter.clone(), Some(replaced))),
+                None => bridge
+                    .rule_add(account_id, filter.clone())
+                    .await
+                    .map(|()| (filter.clone(), None)),
+            };
+            let _ = this.update(cx, |this, cx| {
+                match written {
+                    Ok((_, Some(mailrs_sync::Replaced::Swapped(_)))) | Ok((_, None)) => {
+                        let said = match old.is_some() {
+                            true => gettext("Rule saved"),
+                            false => gettext("Rule added"),
+                        };
+                        this.rule_form = None;
+                        this.toast = Some(said);
+                        this.load_rules(account_id, cx);
+                    }
+                    Ok((_, Some(mailrs_sync::Replaced::BothRun { error, .. }))) => {
+                        this.rule_form = None;
+                        this.error = Some(
+                            mailrs_domain::translate::with_reason(
+                                &gettext(
+                                    "Saved, but Gmail kept the old rule too, so both run now: {reason}",
+                                ),
+                                &error,
+                                &[],
+                            ),
+                        );
+                        this.load_rules(account_id, cx);
+                    }
+                    Err(err) => {
+                        if let Some(form) = form {
+                            this.rule_form = Some(form);
+                        }
+                        match would_replace_rule(&err) {
+                            Some(script) => {
+                                this.rule_takeover = Some((old, filter, script));
+                            }
+                            None => {
+                                this.error = Some(
+                                    mailrs_domain::translate::with_reason(
+                                        &gettext("Could not save the rule: {reason}"),
+                                        &err,
+                                        &[],
+                                    ),
+                                );
+                            }
+                        }
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Takes the place of the script a refused save would replace, then
+    /// writes it again.
+    fn take_over_rules(&mut self, cx: &mut Context<Self>) {
+        let Some((old, filter, _)) = self.rule_takeover.take() else {
+            return;
+        };
+        let Some(account_id) = self.rules_page.as_ref().map(|page| page.account_id) else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let taken = bridge.take_over_rules(account_id).await;
+            let _ = this.update(cx, |this, cx| {
+                match taken {
+                    Ok(()) => this.write_rule(account_id, old, filter, None, cx),
+                    Err(err) => {
+                        this.error = Some(
+                            mailrs_domain::translate::with_reason(
+                                &gettext("Could not save the rule: {reason}"),
+                                &err,
+                                &[],
+                            ),
+                        );
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
 
     /// Deletes one rule, then reads the list again.
     fn delete_rule(&mut self, id: String, cx: &mut Context<Self>) {
@@ -7759,6 +8027,7 @@ impl Render for MailShell {
                         let _ = weak.update(cx, |this, cx| this.open_detached_window(cx));
                         true
                     }
+
                     (true, "u") if event.keystroke.modifiers.alt => {
                         let _ = weak.update(cx, |this, cx| this.open_source_window(cx));
                         true
@@ -7979,9 +8248,242 @@ impl Render for MailShell {
                     ),
             );
         }
+        self.fill_rule_form(window, cx);
+        if let Some(form) = self.rule_form.clone() {
+            let cancel = cx.entity().downgrade();
+            let save = cx.entity().downgrade();
+            let mut fields = div().v_flex().gap_1();
+            let row = |label: String, input: &Entity<InputState>, id: &str| {
+                div()
+                    .v_flex()
+                    .gap_0p5()
+                    .child(UiLabel::new(label).id(format!("{id}-label")))
+                    .child(Input::new(input).id(SharedString::from(id.to_string())))
+            };
+            fields = fields
+                .child(row(gettext("From"), &form.from, "rule-from"))
+                .child(row(gettext("To"), &form.to, "rule-to"))
+                .child(row(gettext("Subject"), &form.subject, "rule-subject"))
+                .child(row(
+                    gettext("Has the Words"),
+                    &form.has_words,
+                    "rule-has",
+                ))
+                .child(row(
+                    gettext("Doesn't Have"),
+                    &form.not_words,
+                    "rule-not",
+                ));
+            let mut switches = div().v_flex().gap_1();
+            for (id, label, on) in [
+                ("rule-attachment", gettext("Has an Attachment"), form.has_attachment),
+                ("rule-skip", gettext("Skip the Inbox"), form.skip_inbox),
+                ("rule-read", gettext("Mark as Read"), form.mark_read),
+                ("rule-star", gettext("Star It"), form.star),
+                ("rule-never-spam", gettext("Never Send to Spam"), form.never_spam),
+                ("rule-trash", gettext("Delete It"), form.trash),
+            ] {
+                let tick = match on {
+                    true => "✓ ",
+                    false => "☐ ",
+                };
+                let name = id.to_string();
+                switches = switches.child(
+                    Button::new(format!("{id}-toggle"))
+                        .ghost()
+                        .compact()
+                        .label(format!("{tick}{label}"))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            if let Some(form) = this.rule_form.as_mut() {
+                                match name.as_str() {
+                                    "rule-attachment" => {
+                                        form.has_attachment = !form.has_attachment
+                                    }
+                                    "rule-skip" => form.skip_inbox = !form.skip_inbox,
+                                    "rule-read" => form.mark_read = !form.mark_read,
+                                    "rule-star" => form.star = !form.star,
+                                    "rule-never-spam" => {
+                                        form.never_spam = !form.never_spam
+                                    }
+                                    _ => form.trash = !form.trash,
+                                }
+                                cx.notify();
+                            }
+                        })),
+                );
+            }
+            fields = fields.child(switches);
+            if let Some(error) = self.error.clone() {
+                fields = fields.child(UiLabel::new(error).id("rule-form-error"));
+            }
+            let filing = crate::offered::Filing::of([self.bridge.offers(form.account_id)]);
+            if filing == crate::offered::Filing::Labels {
+                let picked = match form.label.as_deref() {
+                    Some(id) => form
+                        .labels
+                        .iter()
+                        .find(|label| label.id == id)
+                        .map(|label| label.name.clone())
+                        .unwrap_or_else(|| gettext("Don't Apply a Label")),
+                    None => gettext("Don't Apply a Label"),
+                };
+                let weak = cx.entity().downgrade();
+                let mut menu = Button::new("rule-label")
+                    .compact()
+                    .label(format!("{}: {picked}", gettext("Apply Label")))
+                    .dropdown_menu(move |mut menu, _, _| {
+                        let none = weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(gettext("Don't Apply a Label")).on_click(
+                                move |_, _, cx| {
+                                    let _ = none.update(cx, |this, cx| {
+                                        if let Some(form) = this.rule_form.as_mut() {
+                                            form.label = None;
+                                            cx.notify();
+                                        }
+                                    });
+                                },
+                            ),
+                        );
+                        for label in form.labels.clone() {
+                            let lane = weak.clone();
+                            let id = label.id.clone();
+                            menu = menu.item(
+                                PopupMenuItem::new(label.name.clone().replace('/', " › ")).on_click(
+                                    move |_, _, cx| {
+                                        let _ = lane.update(cx, |this, cx| {
+                                            if let Some(form) = this.rule_form.as_mut() {
+                                                form.label = Some(id.clone());
+                                                cx.notify();
+                                            }
+                                        });
+                                    },
+                                ),
+                            );
+                        }
+                        menu
+                    });
+                fields = fields.child(menu);
+            }
+            if !form.unshown.is_empty() {
+                fields = fields.child(
+                    UiLabel::new(gettext(
+                        "This rule also does things this form can't show. Saving keeps them.",
+                    ))
+                    .id("rule-unshown"),
+                );
+            }
+            let title = match form.editing.is_some() {
+                true => gettext("Edit Rule"),
+                false => gettext("New Rule"),
+            };
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(480.))
+                            .title(UiLabel::new(title).id("rule-form-heading"))
+                            .description(
+                                div()
+                                    .v_flex()
+                                    .gap_2()
+                                    .max_h(px(420.))
+                                    .overflow_y_scrollbar()
+                                    .child(fields),
+                            )
+                            .ok_text(gettext("Save"))
+                            .cancel_text(gettext("Cancel"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = save.update(cx, |this, cx| this.save_rule_form(cx));
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = cancel.update(cx, |this, cx| {
+                                    this.rule_form = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if let Some((_, _, script)) = self.rule_takeover.clone() {
+            let cancel = cx.entity().downgrade();
+            let take = cx.entity().downgrade();
+            let account = self
+                .accounts
+                .iter()
+                .find(|account| Some(account.id) == self.rules_page.as_ref().map(|page| page.account_id))
+                .cloned();
+            let name = account
+                .map(|account| account.email.clone())
+                .unwrap_or_default();
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(460.))
+                            .title(
+                                UiLabel::new(fill(
+                                    &gettext("Replace “{script}”?"),
+                                    &[("script", &script)],
+                                ))
+                                .id("rule-takeover-heading"),
+                            )
+                            .description(
+                                UiLabel::new(fill(
+                                    &gettext(
+                                        "{provider} runs one set of rules at a time. Penguin Mail's rules would take its place; the script stays on the server, switched off.",
+                                    ),
+                                    &[("provider", &name)],
+                                ))
+                                .id("rule-takeover-body"),
+                            )
+                            .ok_text(gettext("Replace"))
+                            .cancel_text(gettext("Cancel"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = take.update(cx, |this, cx| this.take_over_rules(cx));
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = cancel.update(cx, |this, cx| {
+                                    this.rule_takeover = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
         if let Some(page) = self.rules_page.as_ref() {
             let close = cx.entity().downgrade();
+            let adder = cx.entity().downgrade();
             let mut list = div().v_flex().gap_1().max_h(px(360.)).overflow_y_scrollbar();
+            list = list.child(
+                Button::new("rule-new")
+                    .compact()
+                    .label(gettext("New Rule"))
+                    .on_click({
+                        let adder = adder.clone();
+                        move |_, window, cx| {
+                            let _ = adder.update(cx, |this, cx| {
+                                this.open_rule_form(None, window, cx);
+                            });
+                        }
+                    }),
+            );
             match page.list.as_ref() {
                 None => {
                     list = list.child(UiLabel::new(gettext("Reading the rules…")).id("rules-reading"));
@@ -8016,14 +8518,33 @@ impl Render for MailShell {
                                 .id(format!("rule-elsewhere-{at}")),
                             );
                         } else if let Some(id) = rule.id.clone() {
+                            let edit_rule = rule.clone();
                             row = row.child(
-                                Button::new(format!("rule-delete-{at}"))
-                                    .ghost()
-                                    .compact()
-                                    .label(gettext("Delete"))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.delete_rule(id.clone(), cx);
-                                    })),
+                                div()
+                                    .h_flex()
+                                    .gap_2()
+                                    .child(
+                                        Button::new(format!("rule-edit-{at}"))
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Edit"))
+                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                                this.open_rule_form(
+                                                    Some(edit_rule.clone()),
+                                                    window,
+                                                    cx,
+                                                );
+                                            })),
+                                    )
+                                    .child(
+                                        Button::new(format!("rule-delete-{at}"))
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Delete"))
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.delete_rule(id.clone(), cx);
+                                            })),
+                                    ),
                             );
                         }
                         list = list.child(row);
@@ -9577,6 +10098,17 @@ fn ics_rows(
         ));
     }
     found
+}
+
+/// The foreign script a refused rule write would replace, if that is
+/// why the server refused, so the window can ask first.
+fn would_replace_rule(err: &anyhow::Error) -> Option<String> {
+    match err.downcast_ref::<mailrs_sync::SyncError>() {
+        Some(mailrs_sync::SyncError::Backend(
+            mailrs_sync::BackendError::WouldReplace { script },
+        )) => Some(script.clone()),
+        _ => None,
+    }
 }
 
 /// The IANA zone an event names, or UTC when it names none the system
