@@ -61,6 +61,8 @@ pub(crate) enum Step {
     /// Puts the window's top left at a screen point, so shots land on
     /// the same pixels every run.
     Move { x: f64, y: f64 },
+    /// Parks the pointer without pressing, for hovers and submenus.
+    Hover { x: f64, y: f64 },
     Click {
         x: f64,
         y: f64,
@@ -95,6 +97,7 @@ pub(crate) enum Step {
     Action(String),
     CheckWeb(String),
     Log(String),
+    DumpViews,
     Quit,
 }
 
@@ -133,6 +136,15 @@ pub(crate) fn parse(script: &str) -> Result<Vec<Step>, String> {
                     _ => {
                         return Err(format!(
                             "line {}: move takes x and y",
+                            number + 1
+                        ));
+                    }
+                },
+                "hover" => match numbers()?[..] {
+                    [x, y] => Step::Hover { x, y },
+                    _ => {
+                        return Err(format!(
+                            "line {}: hover takes x and y",
                             number + 1
                         ));
                     }
@@ -212,6 +224,7 @@ pub(crate) fn parse(script: &str) -> Result<Vec<Step>, String> {
                 "action" => Step::Action(rest.to_string()),
                 "check-web" => Step::CheckWeb(rest.to_string()),
                 "log" => Step::Log(rest.to_string()),
+                "dump-views" => Step::DumpViews,
                 "quit" => Step::Quit,
                 _ => return Err(format!("line {}: no step called {word}", number + 1)),
             };
@@ -478,6 +491,7 @@ impl Driver {
             Step::Wait(_)
             | Step::Window(_)
             | Step::Log(_)
+            | Step::DumpViews
             | Step::Quit
             | Step::Action(_)
             | Step::CheckMenu
@@ -522,6 +536,10 @@ impl Driver {
                     window.setFrameOrigin(point);
                 }
                 sleep(Duration::from_millis(400)).await;
+            }
+            Step::Hover { x, y } => {
+                self.mouse(NSEventType::MouseMoved, x, y);
+                sleep(Duration::from_millis(120)).await;
             }
             Step::Click { x, y, right } => {
                 let (down, up) = match right {
@@ -610,6 +628,30 @@ impl Driver {
                 eprintln!("drive: Dock unread count is {unread}");
             }
             Step::Log(words) => eprintln!("drive: {words}"),
+            Step::DumpViews => {
+                if let Some(window) = self.target() {
+                    fn walk(view: &objc2_app_kit::NSView, depth: usize) {
+                        let frame = view.frame();
+                        eprintln!(
+                            "drive: view d{depth} {} frame=({},{} {}x{}) subviews={}",
+                            view.class().name().to_str().unwrap_or("?"),
+                            frame.origin.x,
+                            frame.origin.y,
+                            frame.size.width,
+                            frame.size.height,
+                            view.subviews().len(),
+                        );
+                        for sub in view.subviews() {
+                            if depth < 4 {
+                                walk(&sub, depth + 1);
+                            }
+                        }
+                    }
+                    if let Some(content) = window.contentView() {
+                        walk(&content, 0);
+                    }
+                }
+            }
             Step::Quit => {
                 eprintln!("drive: done");
                 std::process::exit(0);

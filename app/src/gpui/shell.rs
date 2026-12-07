@@ -2157,6 +2157,11 @@ impl MailShell {
                 match outcome {
                     Ok(outcome) => {
                         this.toast = done_message(&action, outcome.done.len(), threading);
+                        // A filed label must tick when its menu opens
+                        // again, so reread the picker's rows and ticks.
+                        if matches!(action, MailAction::Triage(_)) {
+                            this.open_labels(cx);
+                        }
                         this.request_listing(cx);
                     }
                     Err(err) => {
@@ -7441,13 +7446,43 @@ impl Render for MailShell {
                                                             "{tick}{}",
                                                             shown_label_name(&row.name)
                                                         );
+                                                        // GTK's dot in the label's own
+                                                        // colour,Kit's plain item has
+                                                        // nowhere to put it.
+                                                        let dot = row.color.clone();
+                                                        let label = name.clone();
                                                         let (menu_weak, target, id) = (
                                                             menu_weak.clone(),
                                                             target.clone(),
                                                             row.id.clone(),
                                                         );
                                                         submenu = submenu.item(
-                                                            PopupMenuItem::new(name).on_click(
+                                                            PopupMenuItem::element(
+                                                                move |_, _| {
+                                                                    div()
+                                                                        .h_flex()
+                                                                        .gap_1p5()
+                                                                        .items_center()
+                                                                        .child(
+                                                                            div()
+                                                                                .size(px(8.))
+                                                                                .rounded_full()
+                                                                                .bg(gpui_kit::rgb(
+                                                                                    parse_hex_color(
+                                                                                        dot.as_deref()
+                                                                                            .unwrap_or(
+                                                                                                "",
+                                                                                            ),
+                                                                                    ),
+                                                                                )),
+                                                                        )
+                                                                        .child(UiLabel::new(
+                                                                            label.clone(),
+                                                                        ))
+                                                                },
+                                                            )
+                                                            .accessibility_label(name)
+                                                            .on_click(
                                                                 move |_, _, cx| {
                                                                     let triage = match ticked {
                                                                         true => TriageAction::RemoveLabel(
