@@ -8027,6 +8027,20 @@ impl Render for MailShell {
                         let _ = weak.update(cx, |this, cx| this.open_detached_window(cx));
                         true
                     }
+                    // Cmd+S saves the rule form from anywhere inside it,
+                    // the way a desktop dialog keeps Save on the keyboard.
+                    // A plain closure: a listener holding this while
+                    // updating it panics the entity map.
+                    (true, "s") => weak
+                        .update(cx, |this, cx| {
+                            if this.rule_form.is_some() {
+                                this.save_rule_form(cx);
+                                true
+                            } else {
+                                false
+                            }
+                        })
+                        .unwrap_or(false),
                     
                     (true, "u") if event.keystroke.modifiers.alt => {
                         let _ = weak.update(cx, |this, cx| this.open_source_window(cx));
