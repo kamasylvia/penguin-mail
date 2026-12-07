@@ -58,6 +58,9 @@ pub(crate) enum Step {
         width: f64,
         height: f64,
     },
+    /// Puts the window's top left at a screen point, so shots land on
+    /// the same pixels every run.
+    Move { x: f64, y: f64 },
     Click {
         x: f64,
         y: f64,
@@ -121,6 +124,15 @@ pub(crate) fn parse(script: &str) -> Result<Vec<Step>, String> {
                     _ => {
                         return Err(format!(
                             "line {}: resize takes a width and a height",
+                            number + 1
+                        ));
+                    }
+                },
+                "move" => match numbers()?[..] {
+                    [x, y] => Step::Move { x, y },
+                    _ => {
+                        return Err(format!(
+                            "line {}: move takes x and y",
                             number + 1
                         ));
                     }
@@ -471,6 +483,23 @@ impl Driver {
             Step::Resize { width, height } => {
                 if let Some(window) = self.target() {
                     window.setContentSize(objc2_foundation::NSSize::new(width, height));
+                }
+                sleep(Duration::from_millis(400)).await;
+            }
+            Step::Move { x, y } => {
+                if let Some(window) = self.target() {
+                    // Cocoa frames run from the screen's bottom left.
+                    let top = window.screen().map_or(0.0, |screen| {
+                        let main = MainThreadMarker::new()
+                            .and_then(|mtm| {
+                                objc2_app_kit::NSScreen::screens(mtm).firstObject()
+                            })
+                            .unwrap_or(screen);
+                        main.frame().size.height
+                    });
+                    let frame = window.frame();
+                    let point = objc2_foundation::NSPoint::new(x, top - y - frame.size.height);
+                    window.setFrameOrigin(point);
                 }
                 sleep(Duration::from_millis(400)).await;
             }

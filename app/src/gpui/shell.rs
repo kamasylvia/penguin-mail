@@ -23,7 +23,7 @@ use gpui_kit::ClipboardItem;
 use gpui_kit::component::Disableable;
 use gpui_kit::component::IconName;
 use gpui_kit::component::StyledExt;
-use gpui_kit::component::dialog::AlertDialog;
+use gpui_kit::component::dialog::{AlertDialog, DialogFooter};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 #[cfg(target_os = "macos")]
 use gpui_webview::WebView;
@@ -8027,7 +8027,7 @@ impl Render for MailShell {
                         let _ = weak.update(cx, |this, cx| this.open_detached_window(cx));
                         true
                     }
-
+                    
                     (true, "u") if event.keystroke.modifiers.alt => {
                         let _ = weak.update(cx, |this, cx| this.open_source_window(cx));
                         true
@@ -8408,19 +8408,35 @@ impl Render for MailShell {
                                     .overflow_y_scrollbar()
                                     .child(fields),
                             )
-                            .ok_text(gettext("Save"))
-                            .cancel_text(gettext("Cancel"))
-                            .on_ok(move |_, _, cx| {
-                                let _ = save.update(cx, |this, cx| this.save_rule_form(cx));
-                                true
-                            })
-                            .on_cancel(move |_, _, cx| {
-                                let _ = cancel.update(cx, |this, cx| {
-                                    this.rule_form = None;
-                                    cx.notify();
-                                });
-                                true
-                            }),
+                            // The form's own footer: kit's Confirm dispatch
+                            // leaves synthetic clicks unheard, so these
+                            // press straight through like the toggles.
+                            .footer(
+                                DialogFooter::new()
+                                    .child(
+                                        Button::new("rule-form-cancel")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Cancel"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = cancel.update(cx, |this, cx| {
+                                                    this.rule_form = None;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("rule-form-save")
+                                            .compact()
+                                            .primary()
+                                            .label(gettext("Save"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = save.update(cx, |this, cx| {
+                                                    this.save_rule_form(cx)
+                                                });
+                                            }),
+                                    ),
+                            ),
                     ),
             );
         }
