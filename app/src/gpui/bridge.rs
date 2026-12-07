@@ -858,6 +858,32 @@ impl Bridge {
         Ok(settings.is_vip(&email))
     }
 
+    /// Adds a file's events to one of the account's calendars, the way
+    /// GTK's invitation card does, and says what landed.
+    pub async fn import_invitations(
+        &self,
+        account_id: mailrs_domain::AccountId,
+        calendar: String,
+        events: Vec<mailrs_domain::invitation::Invitation>,
+    ) -> Result<mailrs_sync::calendar::Added> {
+        let core = Arc::clone(&self.core);
+        let calendars = Arc::clone(&core).calendar();
+        match core
+            .call(async move {
+                calendars
+                    .import(account_id, Some(&calendar), &events)
+                    .await
+            })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))?
+        {
+            mailrs_sync::Permitted::Done(added) => Ok(added),
+            mailrs_sync::Permitted::NeedsPermission => {
+                anyhow::bail!("the account has not given permission to change its calendar")
+            }
+        }
+    }
+
     /// The calendars the accounts list, in the order the sidebar shows
     /// them, each with its account.
     pub async fn calendars(
@@ -1963,6 +1989,38 @@ mod tests {
             Some(311.),
             "the width rounds to the points the settings hold"
         );
+    }
+
+    /// A file's event lands on a writable calendar, the way the
+    /// preview's Add to Calendar does.
+    #[::core::prelude::v1::test]
+    fn an_ics_event_lands_on_a_calendar() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, account) = demo();
+        let calendars = futures::executor::block_on(bridge.calendars(vec![account]))
+            .expect("calendars");
+        let targets = crate::open_thread::targets_of(
+            account,
+            calendars.into_iter().map(|(_, calendar)| calendar).collect(),
+            None,
+        );
+        let target = targets
+            .first()
+            .expect("the demo keeps a writable calendar");
+        let events = mailrs_domain::invitation::read_all(
+            "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:probe-1@example\r\nDTSTART:20261207T090000Z\r\nSUMMARY:Probe landing\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+        );
+        assert_eq!(events.len(), 1, "the sample parses to one event");
+        let added = futures::executor::block_on(bridge.import_invitations(
+            target.account_id,
+            target.calendar.clone(),
+            events,
+        ))
+        .expect("the import writes");
+        assert_eq!(added.spots.len(), 1, "the event lands");
+        assert_eq!(added.skipped, 0, "nothing is left out");
     }
 
     #[::core::prelude::v1::test]

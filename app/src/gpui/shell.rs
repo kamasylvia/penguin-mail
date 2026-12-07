@@ -74,6 +74,11 @@ pub struct MailShell {
     /// The events a chosen `.ics` file holds, as title, when and place,
     /// while the preview is open.
     ics_preview: Option<Vec<(String, String, String)>>,
+    /// The file's events as parsed, kept for adding them to a calendar.
+    ics_invitations: Vec<mailrs_domain::invitation::Invitation>,
+    /// The writable calendars the preview offers, and which one is picked.
+    ics_targets: Vec<crate::open_thread::AddTo>,
+    ics_target: usize,
     /// The file the preview was read from, kept for handing it to the
     /// desktop's calendar app.
     ics_file: Option<std::path::PathBuf>,
@@ -776,6 +781,9 @@ impl MailShell {
             open_event: None,
             event_form: None,
             ics_preview: None,
+            ics_invitations: Vec::new(),
+            ics_targets: Vec::new(),
+            ics_target: 0,
             ics_file: None,
             contacts_view: None,
             contact_open: None,
@@ -3832,6 +3840,88 @@ impl MailShell {
         .detach();
     }
 
+    /// Reads the writable calendars for the preview's picker, each
+    /// account's own first.
+    fn load_ics_targets(&mut self, cx: &mut Context<Self>) {
+        let held: Vec<(mailrs_domain::AccountId, String)> = self
+            .accounts
+            .iter()
+            .map(|account| (account.id, account.email.clone()))
+            .collect();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let mut targets = Vec::new();
+            let several = held.len() > 1;
+            for (account_id, email) in held {
+                let listed = bridge.calendars(vec![account_id]).await.unwrap_or_default();
+                targets.extend(crate::open_thread::targets_of(
+                    account_id,
+                    listed.into_iter().map(|(_, calendar)| calendar).collect(),
+                    several.then_some(email.as_str()),
+                ));
+            }
+            let _ = this.update(cx, |this, cx| {
+                this.ics_targets = targets;
+                this.ics_target = 0;
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Adds the preview's events to the picked calendar, the way GTK's
+    /// invitation card does, then reads the grids again.
+    fn import_calendar_file(&mut self, cx: &mut Context<Self>) {
+        let Some(target) = self.ics_targets.get(self.ics_target).cloned() else {
+            self.error = Some(gettext("No account here has a calendar to add to"));
+            return;
+        };
+        let events = std::mem::take(&mut self.ics_invitations);
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let added = bridge
+                .import_invitations(target.account_id, target.calendar.clone(), events)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match added {
+                    Ok(added) if added.spots.is_empty() => {
+                        this.error = Some(gettext(
+                            "Nothing in this file can be added, since its events have no id or start time",
+                        ));
+                    }
+                    Ok(added) => {
+                        let count = added.spots.len();
+                        this.toast = Some(fill_plural(
+                            "Added {count} event to {calendar}",
+                            "Added {count} events to {calendar}",
+                            count,
+                            &[
+                                ("count", &count.to_string()),
+                                ("calendar", &added.calendar),
+                            ],
+                        ));
+                        if added.skipped > 0 {
+                            this.error = Some(gettext(
+                                "Some events were left out, since they have no id or start time",
+                            ));
+                        }
+                        this.ics_preview = None;
+                        this.ics_file = None;
+                        this.ics_invitations = Vec::new();
+                        if this.calendar.is_some() {
+                            this.load_calendar(cx);
+                        }
+                    }
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// Hands the chosen file to the desktop's calendar app, the way GTK's
     /// Add to Calendar does, keeping a copy where the invitation would be
     /// saved.
@@ -3873,10 +3963,15 @@ impl MailShell {
             };
             let path = file.path().to_path_buf();
             let text = std::fs::read_to_string(&path).unwrap_or_default();
-            let found = ics_rows(&text);
+            let invitations = mailrs_domain::invitation::read_all(&text);
+            let found = ics_rows(&invitations);
             let _ = this.update(cx, |this, cx| {
                 this.ics_preview = Some(found);
+                this.ics_invitations = invitations;
                 this.ics_file = Some(path);
+                this.ics_targets = Vec::new();
+                this.ics_target = 0;
+                this.load_ics_targets(cx);
                 cx.notify();
             });
         })
@@ -7439,7 +7534,7 @@ impl Render for MailShell {
         {
             let note = cx.new(|cx| {
                 InputState::new(window, cx)
-                    .placeholder(gettext("Note (where it was given out"))
+                    .placeholder(gettext("Note (where it was given out)"))
             });
             if let Some(page) = self.hidden_page.as_mut() {
                 page.note = Some(note);
@@ -7949,7 +8044,7 @@ impl Render for MailShell {
                             .compact()
                             .label(vip_label)
                             .on_click(move |_, _, cx| {
-                                let _ = vipper.update(cx, |this, cx| {
+                                let _ = vipper.update(cx, |this, _cx| {
                                     this.toggle_vip(vip_name.clone(), vip_email.clone());
                                 });
                             }),
@@ -8114,6 +8209,8 @@ impl Render for MailShell {
         if let Some(rows) = self.ics_preview.clone() {
             let close = cx.entity().downgrade();
             let add = cx.entity().downgrade();
+            let hand = cx.entity().downgrade();
+            let picker = cx.entity().downgrade();
             let mut list = div().v_flex().gap_2();
             for (at, (title, when, place)) in rows.iter().enumerate() {
                 let mut entry = div()
@@ -8131,6 +8228,29 @@ impl Render for MailShell {
             if rows.is_empty() {
                 list = list
                     .child(UiLabel::new(gettext("The file holds no events.")).id("ics-empty"));
+            }
+            let mut targets = div().h_flex().flex_wrap().gap_2().id("ics-targets");
+            for (at, target) in self.ics_targets.iter().enumerate() {
+                let label = target.label.clone();
+                let mut button = Button::new(format!("ics-target-{at}"))
+                    .compact()
+                    .label(label);
+                if at == self.ics_target {
+                    button = button.primary();
+                }
+                let picker = picker.clone();
+                targets = targets.child(button.on_click(move |_, _, cx| {
+                    let _ = picker.update(cx, |this, cx| {
+                        this.ics_target = at;
+                        cx.notify();
+                    });
+                }));
+            }
+            if self.ics_targets.is_empty() {
+                targets = targets.child(
+                    UiLabel::new(gettext("No account here has a calendar to add to."))
+                        .id("ics-no-target"),
+                );
             }
             return panes.child(
                 div()
@@ -8151,18 +8271,32 @@ impl Render for MailShell {
                                     .gap_2()
                                     .max_h(px(360.))
                                     .overflow_y_scrollbar()
-                                    .child(list),
+                                    .child(list)
+                                    .child(targets)
+                                    .child(
+                                        Button::new("ics-handoff")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Open in Calendar App"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = hand.update(cx, |this, cx| {
+                                    this.add_calendar_file(cx)
+                                });
+                                            }),
+                                    ),
                             )
                             .ok_text(gettext("Add to Calendar"))
                             .cancel_text(gettext("Close"))
                             .on_ok(move |_, _, cx| {
-                                let _ = add.update(cx, |this, cx| this.add_calendar_file(cx));
+                                let _ = add.update(cx, |this, cx| this.import_calendar_file(cx));
                                 true
                             })
                             .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.ics_preview = None;
                                     this.ics_file = None;
+                                    this.ics_invitations = Vec::new();
+                                    this.ics_targets = Vec::new();
                                     cx.notify();
                                 });
                                 true
@@ -9014,10 +9148,12 @@ impl gpui_kit::base::input::SpellChecker for ComposerSpelling {
 
 /// The events a `.ics` file names, as title, when and place, the three
 /// lines GTK's card shows before anything is added.
-fn ics_rows(text: &str) -> Vec<(String, String, String)> {
+fn ics_rows(
+    invitations: &[mailrs_domain::invitation::Invitation],
+) -> Vec<(String, String, String)> {
     let zone = chrono::Local;
     let mut found = Vec::new();
-    for invitation in mailrs_domain::invitation::read_all(text) {
+    for invitation in invitations {
         let when = match &invitation.when {
             Some(mailrs_domain::invitation::When::At {
                 starts_at,
