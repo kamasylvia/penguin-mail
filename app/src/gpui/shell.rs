@@ -86,6 +86,9 @@ pub struct MailShell {
     contacts_view: Option<ContactsPage>,
     /// The contact whose card a click opened.
     contact_open: Option<mailrs_store::address_book::Contact>,
+    /// New recipients a sent draft went to that the account's address
+    /// book lacks, waiting for the person to save them.
+    save_offer: Option<(mailrs_domain::AccountId, Vec<mailrs_domain::Address>)>,
     /// The sender a Block Sender click is about, and their account.
     block_question: Option<(mailrs_domain::AccountId, String)>,
     /// The automatic reply editor, while it is open.
@@ -802,6 +805,7 @@ impl MailShell {
             ics_file: None,
             contacts_view: None,
             contact_open: None,
+            save_offer: None,
             block_question: None,
             vacation: None,
             pending_vacation: None,
@@ -3541,6 +3545,88 @@ impl MailShell {
         cx.notify();
     }
 
+    /// Offers to save a sent draft's new recipients, like GTK's sent
+    /// toast does; nothing is written until the person presses Save.
+    fn offer_to_save(
+        &mut self,
+        account_id: mailrs_domain::AccountId,
+        recipients: Vec<mailrs_domain::Address>,
+        cx: &mut Context<Self>,
+    ) {
+        if recipients.is_empty() {
+            return;
+        }
+        let reads = self
+            .accounts
+            .iter()
+            .find(|account| account.id == account_id)
+            .is_some_and(|account| self.bridge.settings().reads_contacts(&account.email));
+        if !reads {
+            return;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let found = bridge.new_recipients(account_id, recipients).await;
+            let _ = this.update(cx, |this, cx| {
+                match found {
+                    Ok(people) if !people.is_empty() => {
+                        this.save_offer = Some((account_id, people));
+                    }
+                    _ => {}
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Saves the offered recipients to the account's address book.
+    fn save_offered(&mut self, cx: &mut Context<Self>) {
+        let Some((account_id, people)) = self.save_offer.take() else {
+            return;
+        };
+        let label = self
+            .accounts
+            .iter()
+            .find(|account| account.id == account_id)
+            .map(|account| account.email.clone())
+            .unwrap_or_default();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let saved = bridge.save_recipients(account_id, people.clone()).await;
+            let _ = this.update(cx, |this, cx| {
+                match saved {
+                    Ok(done) if done.failed.is_empty() => {
+                        this.toast = Some(crate::contacts::saved_title(&people, &label));
+                    }
+                    Ok(done) => {
+                        this.toast =
+                            Some(crate::contacts::failed_title(&done.failed, &label));
+                    }
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Turns the offer down, so those people are not offered again.
+    fn decline_offered(&mut self, cx: &mut Context<Self>) {
+        let Some((account_id, people)) = self.save_offer.take() else {
+            return;
+        };
+        let emails: Vec<String> = people.iter().map(|person| person.email.clone()).collect();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |_, _| {
+            let _ = bridge.decline_recipients(account_id, emails).await;
+        })
+        .detach();
+        cx.notify();
+    }
+
     /// Writes the block the question was about: mail from the sender goes
     /// to the Trash from now on, the open thread moves there too, and the
     /// reader says so.
@@ -5147,9 +5233,18 @@ impl MailShell {
                 }
                 outcome => outcome,
             };
+            let asked: Vec<mailrs_domain::Address> = kept
+                .to
+                .iter()
+                .chain(kept.cc.iter())
+                .chain(kept.bcc.iter())
+                .cloned()
+                .collect();
+            let account_id = kept.account_id;
             let _ = this.update(cx, |this, cx| match outcome {
                 Ok(SendOutcome::Sent) => {
                     this.toast = Some(gettext("Message sent"));
+                    this.offer_to_save(account_id, asked, cx);
                     cx.notify();
                 }
                 Ok(SendOutcome::Waiting(_)) => {
@@ -8155,6 +8250,50 @@ impl Render for MailShell {
                                     this.block_question = None;
                                     cx.notify();
                                 });
+                                true
+                            }),
+                    ),
+            );
+        }
+        if let Some((account_id, people)) = self.save_offer.clone() {
+            let save = cx.entity().downgrade();
+            let later = cx.entity().downgrade();
+            let label = self
+                .accounts
+                .iter()
+                .find(|account| account.id == account_id)
+                .map(|account| account.email.clone())
+                .unwrap_or_default();
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .show_cancel(false)
+                            .width(px(460.))
+                            .title(
+                                UiLabel::new(crate::contacts::offer_title(&people, &label))
+                                    .id("save-offer-heading"),
+                            )
+                            .description(
+                                UiLabel::new(gettext(
+                                    "Save them now, or turn the offer down and never hear of them again.",
+                                ))
+                                .id("save-offer-body"),
+                            )
+                            .ok_text(gettext("Save"))
+                            .cancel_text(gettext("Not Now"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = save.update(cx, |this, cx| this.save_offered(cx));
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = later.update(cx, |this, cx| this.decline_offered(cx));
                                 true
                             }),
                     ),

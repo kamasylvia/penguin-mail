@@ -1020,6 +1020,54 @@ impl Bridge {
         .await
     }
 
+    /// The sent draft's recipients the account's address book lacks.
+    pub async fn new_recipients(
+        &self,
+        account_id: mailrs_domain::AccountId,
+        recipients: Vec<mailrs_domain::Address>,
+    ) -> Result<Vec<mailrs_domain::Address>> {
+        let book = Arc::clone(&self.core).contacts();
+        self.core
+            .call(async move { book.new_recipients(account_id, &recipients).await })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// Saves new recipients to the account's address book, the way GTK's
+    /// sent toast does, and says what it made.
+    pub async fn save_recipients(
+        &self,
+        account_id: mailrs_domain::AccountId,
+        people: Vec<mailrs_domain::Address>,
+    ) -> Result<mailrs_sync::contacts::SavedRecipients> {
+        let book = Arc::clone(&self.core).contacts();
+        match self
+            .core
+            .call(async move { book.save_recipients(account_id, &people).await })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))?
+        {
+            mailrs_sync::Permitted::Done(saved) => Ok(saved),
+            mailrs_sync::Permitted::NeedsPermission => {
+                anyhow::bail!("the account has not given permission to keep contacts")
+            }
+        }
+    }
+
+    /// Records that the person turned down saving new recipients, so the
+    /// sent toast does not offer them again.
+    pub async fn decline_recipients(
+        &self,
+        account_id: mailrs_domain::AccountId,
+        emails: Vec<String>,
+    ) -> Result<()> {
+        let book = Arc::clone(&self.core).contacts();
+        self.core
+            .call(async move { book.decline_recipients(account_id, &emails).await })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
     /// Shows or hides a calendar on the grids, as the sidebar's tick does.
     pub async fn set_calendar_shown(
         &self,
@@ -2071,6 +2119,56 @@ mod tests {
         .expect("the import writes");
         assert_eq!(added.spots.len(), 1, "the event lands");
         assert_eq!(added.skipped, 0, "nothing is left out");
+    }
+
+    /// New recipients are offered once, saved on Save, and never
+    /// offered again after a decline.
+    #[::core::prelude::v1::test]
+    fn new_recipients_save_and_decline() {
+        use mailrs_domain::Address;
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, account) = demo();
+        let person = Address {
+            name: Some("Probe Contact".to_string()),
+            email: "probe.contact@example.org".to_string(),
+        };
+        let offered =
+            futures::executor::block_on(bridge.new_recipients(account, vec![person.clone()]))
+                .expect("the book answers");
+        assert!(
+            offered.iter().any(|found| found.email == person.email),
+            "a stranger is offered"
+        );
+        let saved = futures::executor::block_on(
+            bridge.save_recipients(account, vec![person.clone()]),
+        )
+        .expect("the book saves");
+        assert!(
+            saved.saved.iter().any(|kept| kept.emails.iter().any(|kept| kept == &person.email)),
+            "Save keeps them"
+        );
+        let again =
+            futures::executor::block_on(bridge.new_recipients(account, vec![person.clone()]))
+                .expect("the book answers");
+        assert!(
+            !again.iter().any(|found| found.email == person.email),
+            "a saved contact is not offered again"
+        );
+        let other = Address {
+            name: None,
+            email: "probe.other@example.org".to_string(),
+        };
+        futures::executor::block_on(bridge.decline_recipients(
+            account,
+            vec![other.email.clone()],
+        ))
+        .expect("the book records declines");
+        let declined =
+            futures::executor::block_on(bridge.new_recipients(account, vec![other]))
+                .expect("the book answers");
+        assert!(declined.is_empty(), "a declined address is not offered again");
     }
 
     #[::core::prelude::v1::test]
