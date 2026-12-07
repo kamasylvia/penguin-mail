@@ -130,3 +130,86 @@ mod tests {
         assert!(rows[2].is_empty());
     }
 }
+
+/// The rules an editor save writes for `repeat`: what the form chose,
+/// whether it changed from what the event had, and a serial event's Kept
+/// rule going back untouched.
+pub fn rules_for_repeat(
+    repeat: &mailrs_domain::calendar::repeat::Repeat,
+    opened: &[String],
+    day: chrono::NaiveDate,
+    zone: chrono_tz::Tz,
+    all_day: bool,
+) -> (Vec<String>, bool) {
+    use mailrs_domain::calendar::repeat::Repeat;
+    let initial = Repeat::read(opened, day, zone);
+    if repeat == &initial {
+        return (opened.to_vec(), false);
+    }
+    match repeat.rule(day, zone, all_day) {
+        Some(line) => (vec![line], true),
+        None => (Vec::new(), initial != Repeat::Never),
+    }
+}
+
+/// The guest addresses an editor field names, in the order typed.
+pub fn guest_emails(field: &str) -> Vec<String> {
+    field
+        .split([',', ';'])
+        .map(str::trim)
+        .filter(|email| email.contains('@'))
+        .map(str::to_string)
+        .collect()
+}
+
+#[cfg(test)]
+mod rules_tests {
+    use super::{guest_emails, rules_for_repeat};
+    use chrono::NaiveDate;
+    use mailrs_domain::calendar::repeat::Repeat;
+
+    /// A choice that changes nothing writes the rules back untouched.
+    #[test]
+    fn an_unchanged_repeat_keeps_its_lines() {
+        let day = NaiveDate::from_ymd_opt(2026, 12, 7).unwrap();
+        let opened = vec!["RRULE:FREQ=DAILY".to_string()];
+        let (rules, changed) =
+            rules_for_repeat(&Repeat::EveryDay, &opened, day, chrono_tz::Tz::UTC, false);
+        assert_eq!(rules, opened);
+        assert!(!changed);
+    }
+
+    /// Picking Daily writes its rule and counts as a change.
+    #[test]
+    fn picking_daily_writes_its_rule() {
+        let day = NaiveDate::from_ymd_opt(2026, 12, 7).unwrap();
+        let (rules, changed) =
+            rules_for_repeat(&Repeat::EveryDay, &[], day, chrono_tz::Tz::UTC, false);
+        assert_eq!(rules, vec!["RRULE:FREQ=DAILY".to_string()]);
+        assert!(changed);
+    }
+
+    /// Clearing a repeat drops its lines and counts as a change.
+    #[test]
+    fn clearing_a_repeat_drops_its_lines() {
+        let day = NaiveDate::from_ymd_opt(2026, 12, 7).unwrap();
+        let opened = vec!["RRULE:FREQ=WEEKLY;BYDAY=MO".to_string()];
+        let (rules, changed) = rules_for_repeat(&Repeat::Never, &opened, day, chrono_tz::Tz::UTC, false);
+        assert!(rules.is_empty());
+        assert!(changed);
+    }
+
+    /// Addresses come out in the order typed; words without an at sign
+    /// do not.
+    #[test]
+    fn guests_come_out_in_order_typed() {
+        assert_eq!(
+            guest_emails("rui@work.example, ana@example.com ; not-a-mail"),
+            vec![
+                "rui@work.example".to_string(),
+                "ana@example.com".to_string()
+            ]
+        );
+        assert!(guest_emails("").is_empty());
+    }
+}

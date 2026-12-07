@@ -299,6 +299,7 @@ impl PendingWrite {
 struct HiddenPage {
     account: String,
     kept: Vec<mailrs_sync::hidden::HiddenAddress>,
+    note: Option<Entity<InputState>>,
 }
 
 /// The rules dialog: the account and its rules.
@@ -319,6 +320,7 @@ struct VacationForm {
     account_id: mailrs_domain::AccountId,
     enabled: bool,
     contacts_only: bool,
+    domain_only: bool,
     subject: Entity<InputState>,
     body: Entity<InputState>,
     first: Entity<InputState>,
@@ -360,6 +362,9 @@ struct EventForm {
     /// the start.
     guests: Entity<InputState>,
     remind: Entity<InputState>,
+    /// The repeat choice the editor shows; [`Repeat::Kept`] keeps a rule it
+    /// cannot say.
+    repeat: mailrs_domain::calendar::repeat::Repeat,
     /// The occurrence being edited, by its place in the page's list.
     editing: Option<usize>,
     /// The event takes whole days: Day is its first, Ends its last, and
@@ -3004,6 +3009,22 @@ impl MailShell {
                 end_words = last.format("%Y-%m-%d").to_string();
             }
         }
+        let repeat = editing
+            .and_then(|index| {
+                self.calendar.as_ref().and_then(|page| {
+                    page.occurrences.get(index).map(|occurrence| {
+                        let zone = zone_name(&occurrence.event.zone);
+                        let day = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
+                            .unwrap_or_else(|_| chrono::Local::now().date_naive());
+                        mailrs_domain::calendar::repeat::Repeat::read(
+                            &occurrence.event.rules,
+                            day,
+                            zone,
+                        )
+                    })
+                })
+            })
+            .unwrap_or(mailrs_domain::calendar::repeat::Repeat::Never);
         let mut field = |value: &str, placeholder: &str, cx: &mut Context<Self>| {
             cx.new(|cx| {
                 InputState::new(window, cx)
@@ -3032,6 +3053,7 @@ impl MailShell {
             end: end_input,
             guests: guests_input,
             remind: remind_input,
+            repeat,
             editing,
             all_day,
         });
@@ -3106,6 +3128,22 @@ impl MailShell {
             return;
         }
         let zone = iana_time_zone::get_timezone().unwrap_or_else(|_| "UTC".to_string());
+        let tz: chrono_tz::Tz = zone.parse().unwrap_or(chrono_tz::Tz::UTC);
+        let span_day =
+            chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").unwrap_or_else(|_| {
+                chrono::TimeZone::timestamp_millis(&chrono::Local, from).date_naive()
+            });
+        let opened_rules: Vec<String> = match form.editing {
+            Some(index) => self
+                .calendar
+                .as_ref()
+                .and_then(|page| page.occurrences.get(index))
+                .map(|occurrence| occurrence.event.rules.clone())
+                .unwrap_or_default(),
+            None => Vec::new(),
+        };
+        let (rules, rule_changed) =
+            crate::gpui::month::rules_for_repeat(&form.repeat, &opened_rules, span_day, tz, all_day);
         match form.editing {
             Some(index) => {
                 let Some(page) = self.calendar.as_ref() else {
@@ -3121,6 +3159,7 @@ impl MailShell {
                 edited.all_day = all_day;
                 edited.guests = guests;
                 edited.reminders = Some(reminders);
+                edited.rules = rules.clone();
                 edited.zone = match all_day {
                     true => "UTC".to_string(),
                     false => zone,
@@ -3132,9 +3171,10 @@ impl MailShell {
                         || edited.start != occurrence.event.start
                         || edited.end != occurrence.event.end
                         || edited.guests != occurrence.event.guests,
+                    rule_changed,
                     ..Default::default()
                 };
-                if !occurrence.event.rules.is_empty() {
+                if !occurrence.event.rules.is_empty() || rule_changed {
                     // A series' occurrence: which occurrences the edit
                     // covers is the person's answer, not ours.
                     self.scope_question = Some((occurrence, edited, how));
@@ -3176,6 +3216,7 @@ impl MailShell {
                     title,
                     guests,
                     reminders: Some(reminders),
+                    rules: rules.clone(),
                     busy: true,
                     ..mailrs_domain::calendar::Event::default()
                 };
@@ -3317,6 +3358,7 @@ impl MailShell {
             account_id,
             enabled: false,
             contacts_only: false,
+            domain_only: false,
             subject: subject_input,
             body: body_input,
             first: first_input,
@@ -3356,7 +3398,7 @@ impl MailShell {
             subject: form.subject.read(cx).value().to_string(),
             body: form.body.read(cx).value().to_string(),
             contacts_only: form.contacts_only,
-            domain_only: false,
+            domain_only: form.domain_only,
             first_day: midnight(&form.first.read(cx).value()),
             last_day: midnight(&form.last.read(cx).value()),
         };
@@ -3516,6 +3558,7 @@ impl MailShell {
         self.hidden_page = Some(HiddenPage {
             account,
             kept: Vec::new(),
+            note: None,
         });
         self.reload_hidden(cx);
         cx.notify();
@@ -3538,9 +3581,15 @@ impl MailShell {
         let Some(account) = self.hidden_page.as_ref().map(|page| page.account.clone()) else {
             return;
         };
+        let note = self
+            .hidden_page
+            .as_ref()
+            .and_then(|page| page.note.as_ref())
+            .map(|note| note.read(cx).value().trim().to_string())
+            .unwrap_or_default();
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let made = bridge.create_hidden_address(account, String::new()).await;
+            let made = bridge.create_hidden_address(account, note).await;
             let _ = this.update(cx, |this, cx| {
                 match made {
                     Ok(_) => this.reload_hidden(cx),
@@ -7328,6 +7377,19 @@ impl Render for MailShell {
                     ),
             );
         }
+        if self
+            .hidden_page
+            .as_ref()
+            .is_some_and(|page| page.note.is_none())
+        {
+            let note = cx.new(|cx| {
+                InputState::new(window, cx)
+                    .placeholder(gettext("Note (where it was given out"))
+            });
+            if let Some(page) = self.hidden_page.as_mut() {
+                page.note = Some(note);
+            }
+        }
         if let Some(page) = self.hidden_page.as_ref() {
             let close = cx.entity().downgrade();
             let mut list = div().v_flex().gap_1().max_h(px(360.)).overflow_y_scrollbar();
@@ -7407,12 +7469,29 @@ impl Render for MailShell {
                                     .gap_2()
                                     .child(list)
                                     .child(
-                                        Button::new("hidden-new")
-                                            .compact()
-                                            .label(gettext("New Address"))
-                                            .on_click(cx.listener(|this, _, _, cx| {
-                                                this.new_hidden(cx);
-                                            })),
+                                        div()
+                                            .h_flex()
+                                            .items_center()
+                                            .gap_2()
+                                            .child(div().flex_1().min_w_0().child(
+                                                Input::new(
+                                                    page.note
+                                                        .as_ref()
+                                                        .expect("note made above"),
+                                                )
+                                                .cleanable(true)
+                                                .id("hidden-note"),
+                                            ))
+                                            .child(
+                                                Button::new("hidden-new")
+                                                    .compact()
+                                                    .label(gettext("New Address"))
+                                                    .on_click(cx.listener(
+                                                        |this, _, _, cx| {
+                                                            this.new_hidden(cx);
+                                                        },
+                                                    )),
+                                            ),
                                     ),
                             )
                             .ok_text(gettext("Close"))
@@ -7594,6 +7673,11 @@ impl Render for MailShell {
                     .update(cx, |state, cx| state.set_value(day(reply.first_day), window, cx));
                 form.last
                     .update(cx, |state, cx| state.set_value(day(reply.last_day), window, cx));
+                if let Some(form) = self.vacation.as_mut() {
+                    form.enabled = reply.enabled;
+                    form.contacts_only = reply.contacts_only;
+                    form.domain_only = reply.domain_only;
+                }
             }
             if let Some(form) = self.vacation.as_ref() {
                 let enabled = form.enabled;
@@ -7639,6 +7723,22 @@ impl Render for MailShell {
                                 toggle.on_click(cx.listener(|this, _, _, cx| {
                                     if let Some(form) = this.vacation.as_mut() {
                                         form.contacts_only = !form.contacts_only;
+                                    }
+                                    cx.notify();
+                                }))
+                            })
+                            .child({
+                                let domain_only = form.domain_only;
+                                let mut toggle = Button::new("vacation-domain")
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Only the Workspace domain"));
+                                if domain_only {
+                                    toggle = toggle.primary();
+                                }
+                                toggle.on_click(cx.listener(|this, _, _, cx| {
+                                    if let Some(form) = this.vacation.as_mut() {
+                                        form.domain_only = !form.domain_only;
                                     }
                                     cx.notify();
                                 }))
@@ -8009,13 +8109,70 @@ impl Render for MailShell {
                         .child(div().flex_1().child(row(gettext("Ends"), &form.end, "new-event-end"))),
                 ),
             };
+            // The guests the field names, each removable on its own;
+            // adding one is typing it into the field.
+            let guests_words: Vec<String> = form
+                .guests
+                .read(cx)
+                .value()
+                .split([',', ';'])
+                .map(|email| email.trim().to_string())
+                .filter(|email| email.contains('@'))
+                .collect();
+            let mut chips = div().h_flex().flex_wrap().gap_1();
+            for (slot, email) in guests_words.iter().enumerate() {
+                let guests = form.guests.clone();
+                let email = email.clone();
+                chips = chips.child(
+                    Button::new(format!("guest-del-{slot}"))
+                        .ghost()
+                        .compact()
+                        .label(format!("{email} ✕"))
+                        .on_click(cx.listener(move |_, _, window, cx| {
+                            let rest: Vec<String> = guests
+                                .read(cx)
+                                .value()
+                                .split([',', ';'])
+                                .map(str::trim)
+                                .filter(|kept| kept.contains('@') && !kept.eq_ignore_ascii_case(&email))
+                                .map(str::to_string)
+                                .collect();
+                            guests.update(cx, |state, cx| {
+                                state.set_value(rest.join(", "), window, cx)
+                            });
+                        })),
+                );
+            }
             fields = fields
                 .child(row(gettext("Guests"), &form.guests, "new-event-guests"))
+                .child(chips)
                 .child(row(
                     gettext("Remind (minutes before)"),
                     &form.remind,
                     "new-event-remind",
                 ));
+            {
+                let repeated = crate::ui::calendar::words::repeat_words(&form.repeat);
+                fields = fields.child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(UiLabel::new(gettext("Repeats")).id("new-event-repeat-label"))
+                        .child(
+                            Button::new("event-repeat")
+                                .ghost()
+                                .compact()
+                                .label(repeated)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    if let Some(form) = this.event_form.as_mut() {
+                                        form.repeat = next_repeat(&form.repeat);
+                                    }
+                                    cx.notify();
+                                })),
+                        ),
+                );
+            }
             return panes.child(
                 div()
                     .absolute()
@@ -8773,6 +8930,27 @@ fn ics_rows(text: &str) -> Vec<(String, String, String)> {
         ));
     }
     found
+}
+
+/// The IANA zone an event names, or UTC when it names none the system
+/// knows.
+fn zone_name(name: &str) -> chrono_tz::Tz {
+    name.parse().unwrap_or(chrono_tz::Tz::UTC)
+}
+
+/// The repeat choice after `repeat` in the editor's cycle.
+fn next_repeat(
+    repeat: &mailrs_domain::calendar::repeat::Repeat,
+) -> mailrs_domain::calendar::repeat::Repeat {
+    use mailrs_domain::calendar::repeat::Repeat;
+    match repeat {
+        Repeat::Never => Repeat::EveryDay,
+        Repeat::EveryDay => Repeat::EveryWeekday,
+        Repeat::EveryWeekday => Repeat::EveryWeek,
+        Repeat::EveryWeek => Repeat::EveryMonth,
+        Repeat::EveryMonth => Repeat::EveryYear,
+        _ => Repeat::Never,
+    }
 }
 
 /// The colour a calendar's `#rrggbb` names, or grey when it names none.
