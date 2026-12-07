@@ -2762,6 +2762,60 @@ impl MailShell {
         .detach();
     }
 
+    /// Opens the composer addressed to someone, as GTK's contact card
+    /// does for its New Message button.
+    fn write_to_address(&mut self, to: String, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let draft = bridge.new_draft().await;
+            let _ = this.update(cx, |this, cx| match draft {
+                Ok(Some(mut draft)) => {
+                    draft.to = vec![mailrs_domain::Address {
+                        name: None,
+                        email: to,
+                    }];
+                    this.open_draft(draft, gettext("New Message"), cx);
+                }
+                Ok(None) => {
+                    this.error = Some(gettext("Add an account to write from"));
+                    cx.notify();
+                }
+                Err(err) => {
+                    this.error = Some(err.to_string());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Adds an address to the VIPs or takes it out again, and toasts
+    /// which, in GTK's words.
+    fn toggle_vip(&mut self, name: String, email: String) {
+        match self.bridge.toggle_vip(email.clone(), name.clone()) {
+            Ok(added) => {
+                let message = match added {
+                    true => {
+                        fill(
+                            &gettext("已将 {person} 标为重要联系人"),
+                            &[("person", &name)],
+                        )
+                    }
+                    false => {
+                        fill(
+                            &gettext("已取消 {person} 的重要联系人"),
+                            &[("person", &name)],
+                        )
+                    }
+                };
+                self.toast = Some(message);
+            }
+            Err(err) => {
+                self.error = Some(err.to_string());
+            }
+        }
+    }
+
     /// Opens the composer on a draft made elsewhere, such as a reply to a
     /// message read from an `.eml` file.
     pub fn open_draft(&mut self, draft: crate::compose::Draft, title: String, cx: &mut Context<Self>) {
@@ -3446,6 +3500,7 @@ impl MailShell {
 
     /// Opens the contacts page with every address book, or closes it.
     fn toggle_contacts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+
         // The reader's pages are the system's web views, above everything
         // the shell paints; they would float over the people.
         #[cfg(target_os = "macos")]
@@ -7835,10 +7890,29 @@ impl Render for MailShell {
         }
         if let Some(contact) = self.contact_open.clone() {
             let close = cx.entity().downgrade();
+            let writer = cx.entity().downgrade();
+            let vipper = cx.entity().downgrade();
+            let searcher = cx.entity().downgrade();
+            let write_to = contact.email().unwrap_or("").to_string();
+            let search_name = contact.email().unwrap_or("").to_string();
+            let vip_now = !write_to.is_empty() && self.bridge.is_vip(&write_to);
             let mut lines = div().v_flex().gap_1();
             for (at, email) in contact.emails.iter().enumerate() {
-                lines = lines
-                    .child(UiLabel::new(email.clone()).id(format!("contact-card-email-{at}")));
+                let writer = writer.clone();
+                let to = email.clone();
+                lines = lines.child(
+                    Button::new(format!("contact-card-email-{at}"))
+                        .ghost()
+                        .compact()
+                        .label(email.clone())
+                        .on_click(move |_, _, cx| {
+                            let _ = writer.update(cx, |this, cx| {
+                                this.contact_open = None;
+                                this.contacts_view = None;
+                                this.write_to_address(to.clone(), cx);
+                            });
+                        }),
+                );
             }
             if let Some(organization) = contact.organization.clone() {
                 lines = lines.child(UiLabel::new(organization).id("contact-card-org"));
@@ -7846,6 +7920,53 @@ impl Render for MailShell {
             if let Some(phone) = contact.phone.clone() {
                 lines = lines.child(UiLabel::new(phone).id("contact-card-phone"));
             }
+            let vip_label = match vip_now {
+                true => gettext("取消重要联系人"),
+                false => gettext("标为重要联系人"),
+            };
+            let vip_name = contact.display().to_string();
+            let vip_email = write_to.clone();
+            lines = lines.child(
+                div()
+                    .h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .mt_2()
+                    .child(
+                        Button::new("contact-card-message")
+                            .compact()
+                            .label(gettext("New Message"))
+                            .on_click(move |_, _, cx| {
+                                let _ = writer.update(cx, |this, cx| {
+                                    this.contact_open = None;
+                                    this.contacts_view = None;
+                                    this.write_to_address(write_to.clone(), cx);
+                                });
+                            }),
+                    )
+                    .child(
+                        Button::new("contact-card-vip")
+                            .compact()
+                            .label(vip_label)
+                            .on_click(move |_, _, cx| {
+                                let _ = vipper.update(cx, |this, cx| {
+                                    this.toggle_vip(vip_name.clone(), vip_email.clone());
+                                });
+                            }),
+                    )
+                    .child(
+                        Button::new("contact-card-mail")
+                            .compact()
+                            .label(gettext("All Their Mail"))
+                            .on_click(move |_, _, cx| {
+                                let _ = searcher.update(cx, |this, cx| {
+                                    this.contact_open = None;
+                                    this.contacts_view = None;
+                                    this.run_search(format!("from:{search_name}"), cx);
+                                });
+                            }),
+                    ),
+            );
             return panes.child(
                 div()
                     .absolute()
@@ -7867,6 +7988,7 @@ impl Render for MailShell {
                             .on_ok(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
                                     this.contact_open = None;
+                                    this.contacts_view = None;
                                     cx.notify();
                                 });
                                 true

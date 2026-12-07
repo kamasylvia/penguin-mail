@@ -826,6 +826,38 @@ impl Bridge {
         .await
     }
 
+    /// The address book's card for an address, when it keeps one.
+    pub async fn contact_card(
+        &self,
+        email: String,
+    ) -> Result<Option<mailrs_store::address_book::Contact>> {
+        let book = Arc::clone(&self.core).contacts();
+        self.core
+            .call(async move { book.card(&email).await })
+            .await
+            .map(|card| card.map(|card| card.contact))
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// Whether an address is one of the person's VIPs.
+    pub fn is_vip(&self, email: &str) -> bool {
+        self.settings().is_vip(email)
+    }
+
+    /// Adds an address to the VIPs or takes it out again, the way GTK's
+    /// contact card does, and says which it is now.
+    pub fn toggle_vip(&self, email: String, name: String) -> Result<bool> {
+        let path = self.settings_path();
+        let mut settings = crate::settings::Settings::open(&path).settings;
+        crate::settings::Change::ToggleVip {
+            email: email.clone(),
+            name,
+        }
+        .apply(&mut settings);
+        settings.save(&path)?;
+        Ok(settings.is_vip(&email))
+    }
+
     /// The calendars the accounts list, in the order the sidebar shows
     /// them, each with its account.
     pub async fn calendars(
