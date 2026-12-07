@@ -471,6 +471,26 @@ impl Driver {
             return;
         }
         let pause = Duration::from_millis(120);
+        // The app's first paint can lag a cold start by half a minute.
+        // Steps that need the window wait for it instead of dropping
+        // their key or click silently.
+        match &step {
+            Step::Wait(_)
+            | Step::Window(_)
+            | Step::Log(_)
+            | Step::Quit
+            | Step::Action(_)
+            | Step::CheckMenu
+            | Step::CheckWeb(_) => {}
+            _ => {
+                for _ in 0..180 {
+                    if self.target().is_some() {
+                        break;
+                    }
+                    sleep(Duration::from_millis(500)).await;
+                }
+            }
+        }
         match step {
             Step::Wait(ms) => sleep(Duration::from_millis(ms)).await,
             Step::Window(title) => {
