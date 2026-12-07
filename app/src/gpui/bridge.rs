@@ -970,6 +970,34 @@ impl Bridge {
         .await
     }
 
+    /// Takes an event off its calendar, telling the guests when the
+    /// person says so, the way GTK's detail view does.
+    pub async fn remove_event(
+        &self,
+        account_id: AccountId,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        scope: Option<mailrs_domain::calendar::series::RepeatScope>,
+        notify: mailrs_domain::calendar::Notify,
+    ) -> Result<()> {
+        use mailrs_sync::calendar_copy::event_change::{Choice, EventChange, Undo};
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            let change = EventChange::Remove(occurrence);
+            // The window already asked what the copy would: which
+            // occurrences, and whether the guests hear of it.
+            let choice = Choice { scope, notify };
+            match copy.change(account_id, change, choice, Undo::Skip).await {
+                Ok(mailrs_sync::Permitted::Done(_)) => Ok(()),
+                Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to write its calendar")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
     /// Shows or hides a calendar on the grids, as the sidebar's tick does.
     pub async fn set_calendar_shown(
         &self,

@@ -101,13 +101,9 @@ pub struct MailShell {
     rules_page: Option<RulesPage>,
     /// The hidden addresses dialog, while it is open.
     hidden_page: Option<HiddenPage>,
-    /// An edit of one occurrence of a series, waiting for which
-    /// occurrences it covers.
-    scope_question: Option<(
-        mailrs_domain::calendar::Occurrence,
-        mailrs_domain::calendar::Event,
-        mailrs_sync::calendar_copy::event_change::Edit,
-    )>,
+    /// An edit or delete of one occurrence of a series, waiting for
+    /// which occurrences it covers.
+    scope_question: Option<ScopeAsk>,
     /// Unread counts by mailbox, read with each sidebar build.
     counts: Counts,
     accounts: Vec<Account>,
@@ -286,16 +282,35 @@ enum PendingWrite {
         how: mailrs_sync::calendar_copy::event_change::Edit,
         scope: Option<mailrs_domain::calendar::series::RepeatScope>,
     },
+    Delete {
+        account_id: mailrs_domain::AccountId,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        scope: Option<mailrs_domain::calendar::series::RepeatScope>,
+    },
+}
+
+/// What the series question covers: an edit, or a delete.
+enum ScopeAsk {
+    Edit {
+        occurrence: mailrs_domain::calendar::Occurrence,
+        edited: mailrs_domain::calendar::Event,
+        how: mailrs_sync::calendar_copy::event_change::Edit,
+    },
+    Delete {
+        occurrence: mailrs_domain::calendar::Occurrence,
+    },
 }
 
 impl PendingWrite {
-    /// Whether anyone but the account hears of it.
+    /// Whether anyone but the account hears of it. A guest's own delete
+    /// takes only their copy and never asks the other guests.
     fn guests(&self) -> bool {
-        let edited = match self {
+        let event = match self {
             PendingWrite::New { event, .. } => event,
             PendingWrite::Edit { edited, .. } => edited,
+            PendingWrite::Delete { occurrence, .. } => &occurrence.event,
         };
-        edited.guests.iter().any(|guest| !guest.me)
+        !event.limited() && event.guests.iter().any(|guest| !guest.me)
     }
 }
 
@@ -3239,7 +3254,11 @@ impl MailShell {
                 if !occurrence.event.rules.is_empty() || rule_changed {
                     // A series' occurrence: which occurrences the edit
                     // covers is the person's answer, not ours.
-                    self.scope_question = Some((occurrence, edited, how));
+                    self.scope_question = Some(ScopeAsk::Edit {
+                        occurrence,
+                        edited,
+                        how,
+                    });
                     cx.notify();
                     return;
                 }
@@ -3305,6 +3324,29 @@ impl MailShell {
         self.write_pending(write, mailrs_domain::calendar::Notify::Nobody, cx);
     }
 
+    /// Deletes an occurrence: a series asks which occurrences first,
+    /// a meeting whether the guests hear of it, through the same
+    /// questions an edit goes through.
+    fn start_delete(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        cx: &mut Context<Self>,
+    ) {
+        if !occurrence.event.rules.is_empty() {
+            self.scope_question = Some(ScopeAsk::Delete { occurrence });
+            cx.notify();
+            return;
+        }
+        self.start_write(
+            PendingWrite::Delete {
+                account_id: occurrence.account_id,
+                occurrence,
+                scope: None,
+            },
+            cx,
+        );
+    }
+
     /// Writes `write` with the notify the person chose.
     fn write_pending(
         &mut self,
@@ -3329,6 +3371,11 @@ impl MailShell {
                         .edit_event(account_id, occurrence, edited, how, scope, notify)
                         .await
                 }
+                PendingWrite::Delete {
+                    account_id,
+                    occurrence,
+                    scope,
+                } => bridge.remove_event(account_id, occurrence, scope, notify).await,
             };
             let _ = this.update(cx, |this, cx| {
                 match written {
@@ -3352,19 +3399,33 @@ impl MailShell {
         scope: mailrs_domain::calendar::series::RepeatScope,
         cx: &mut Context<Self>,
     ) {
-        let Some((occurrence, edited, how)) = self.scope_question.take() else {
+        let Some(asked) = self.scope_question.take() else {
             return;
         };
-        self.start_write(
-            PendingWrite::Edit {
-                account_id: occurrence.account_id,
+        match asked {
+            ScopeAsk::Edit {
                 occurrence,
                 edited,
                 how,
-                scope: Some(scope),
-            },
-            cx,
-        );
+            } => self.start_write(
+                PendingWrite::Edit {
+                    account_id: occurrence.account_id,
+                    occurrence,
+                    edited,
+                    how,
+                    scope: Some(scope),
+                },
+                cx,
+            ),
+            ScopeAsk::Delete { occurrence } => self.start_write(
+                PendingWrite::Delete {
+                    account_id: occurrence.account_id,
+                    occurrence,
+                    scope: Some(scope),
+                },
+                cx,
+            ),
+        }
     }
 
     /// Opens one occurrence's details, named with its calendar, the way
@@ -8462,6 +8523,7 @@ impl Render for MailShell {
             // place of Save, and Close where Cancel sits.
             let close = cx.entity().downgrade();
             let edit = cx.entity().downgrade();
+            let eraser = cx.entity().downgrade();
             let editing = opened.index;
             let mut lines = div().v_flex().gap_1().child(
                 UiLabel::new(opened.when.clone()).id("event-details-when"),
@@ -8475,6 +8537,24 @@ impl Render for MailShell {
                 lines = lines
                     .child(UiLabel::new(opened.description.clone()).id("event-details-notes"));
             }
+            lines = lines.child(
+                Button::new("event-details-delete")
+                    .ghost()
+                    .compact()
+                    .label(gettext("Delete"))
+                    .on_click(move |_, _, cx| {
+                        let _ = eraser.update(cx, |this, cx| {
+                            let Some(page) = this.calendar.as_ref() else {
+                                return;
+                            };
+                            let Some(occurrence) = page.occurrences.get(editing).cloned() else {
+                                return;
+                            };
+                            this.open_event = None;
+                            this.start_delete(occurrence, cx);
+                        });
+                    }),
+            );
             return panes.child(
                 div()
                     .absolute()
