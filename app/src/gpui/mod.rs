@@ -16,6 +16,7 @@ mod find;
 #[cfg(target_os = "macos")]
 mod inline;
 mod shell;
+mod shortcuts;
 
 use std::sync::Arc;
 

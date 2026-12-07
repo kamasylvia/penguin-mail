@@ -175,6 +175,8 @@ pub struct MailShell {
     /// engine does the finding; what is kept here is the query, the
     /// place among the matches, and the bar's own entry.
     find: Option<Find>,
+    /// The Keyboard Shortcuts dialog, while it is open.
+    shortcuts_open: bool,
     /// Messages whose details table is open, by store id.
     details: std::collections::BTreeSet<String>,
     /// Accounts whose folders are folded away in the sidebar.
@@ -845,6 +847,7 @@ impl MailShell {
             #[cfg(target_os = "macos")]
             heights: heights.clone(),
             find: None,
+            shortcuts_open: false,
             details: std::collections::BTreeSet::new(),
             folded: std::collections::BTreeSet::new(),
             reader_scroll: ScrollHandle::new(),
@@ -7763,6 +7766,13 @@ impl Render for MailShell {
                         let _ = weak.update(cx, |this, cx| this.open_source_window(cx));
                         true
                     }
+                    (true, "?") => {
+                        let _ = weak.update(cx, |this, cx| {
+                            this.shortcuts_open = true;
+                            cx.notify();
+                        });
+                        true
+                    }
                     // The conversation's own window closes on Cmd+W, the
                     // way GTK's does; the main window keeps the key.
                     (true, "w")
@@ -7790,6 +7800,10 @@ impl Render for MailShell {
                             if this.find.is_some() {
                                 this.close_find(cx);
                                 true
+                            } else if this.shortcuts_open {
+                                this.shortcuts_open = false;
+                                cx.notify();
+                                true
                             } else if this.narrow_reader {
                                 this.leave_narrow_reader(cx);
                                 true
@@ -7804,6 +7818,62 @@ impl Render for MailShell {
                     cx.stop_propagation();
                 }
             });
+        if self.shortcuts_open {
+            use gpui_kit::component::scroll::ScrollableElement as _;
+            let weak = cx.entity().downgrade();
+            let mut body = div().v_flex().gap_2();
+            let mut index = 0;
+            for (title, entries) in super::shortcuts::rows() {
+                let mut section = div()
+                    .v_flex()
+                    .gap_1()
+                    .child(UiLabel::new(title).id(format!("shortcuts-section-{index}")));
+                for (description, keys) in entries {
+                    section = section.child(super::shortcuts::row(&description, &keys, index));
+                    index += 1;
+                }
+                body = body.child(section);
+            }
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .title(
+                                UiLabel::new(super::shortcuts::title())
+                                    .id("shortcuts-heading"),
+                            )
+                            .description(
+                                div()
+                                    .max_h(px(480.))
+                                    .overflow_y_scrollbar()
+                                    .child(body),
+                            )
+                            .ok_text(gettext("Close"))
+                            .on_ok({
+                                let weak = weak.clone();
+                                move |_, _, cx| {
+                                    let _ = weak.update(cx, |this, cx| {
+                                        this.shortcuts_open = false;
+                                        cx.notify();
+                                    });
+                                    true
+                                }
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.shortcuts_open = false;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
         if let Some(account_id) = self.new_label_in {
             // New Label, with the nesting hint in its entry: creating
             // applies the new label to the selection.
