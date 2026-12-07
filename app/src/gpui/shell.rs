@@ -3542,29 +3542,114 @@ impl MailShell {
     }
 
     /// Writes the block the question was about: mail from the sender goes
-    /// to the Trash from now on, and the reader says so.
+    /// to the Trash from now on, the open thread moves there too, and the
+    /// reader says so.
     fn block_sender_now(&mut self, cx: &mut Context<Self>) {
         let Some((account_id, email)) = self.block_question.take() else {
             return;
         };
+        let open = self.open.clone();
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let blocked = bridge.block_sender(account_id, email.clone()).await;
+            let trashed = match (&blocked, open) {
+                (Ok(()), Some((open_account, thread))) if open_account == account_id => {
+                    bridge
+                        .act(
+                            &[mailrs_domain::Target::thread(open_account, thread)],
+                            MailAction::Triage(TriageAction::Trash),
+                            History::Record,
+                        )
+                        .await
+                        .map(|_| ())
+                }
+                _ => Ok(()),
+            };
             let _ = this.update(cx, |this, cx| {
-                match blocked {
-                    Ok(()) => {
+                match (blocked, trashed) {
+                    (Ok(()), Ok(())) => {
+                        this.bodies.clear();
+                        #[cfg(target_os = "macos")]
+                        this.views.clear();
                         this.toast = Some(fill(
                             &gettext("Blocked {sender}"),
                             &[("sender", &email)],
                         ));
+                        this.request_listing(cx);
                     }
-                    Err(err) => this.error = Some(err.to_string()),
+                    (Err(err), _) | (_, Err(err)) => this.error = Some(err.to_string()),
                 }
                 cx.notify();
             });
         })
         .detach();
         cx.notify();
+    }
+
+    /// Sorts the open thread's sender into a category, moving their stored
+    /// mail and their future mail there, the way GTK's Categorize Sender
+    /// does.
+    fn categorize_sender(
+        &mut self,
+        account_id: mailrs_domain::AccountId,
+        email: String,
+        category: mailrs_domain::Category,
+        cx: &mut Context<Self>,
+    ) {
+        let bridge = Arc::clone(&self.bridge);
+        let also = self.open.clone().and_then(|(open_account, thread)| {
+            (open_account == account_id).then_some(thread)
+        });
+        let who = email.clone();
+        cx.spawn(async move |this, cx| {
+            let done = bridge
+                .categorize_sender(account_id, email.clone(), also, category)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match done {
+                    Ok(done) => {
+                        if let Some(error) = done.moved.first_error() {
+                            this.error = Some(error.to_string());
+                        }
+                        let name = category.name();
+                        let values =
+                            [("sender", who.as_str()), ("category", name.as_str())];
+                        match done.sorted {
+                            Ok(mailrs_sync::Permitted::Done(())) => {
+                                this.toast = Some(fill(
+                                    &gettext("Mail from {sender} now goes to {category}"),
+                                    &values,
+                                ));
+                            }
+                            Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                                this.toast = Some(fill(
+                                    &gettext("Moved mail from {sender} to {category}"),
+                                    &values,
+                                ));
+                                this.error = Some(gettext(
+                                    "Penguin Mail has no permission to change the mail sorting. Allow it in Preferences.",
+                                ));
+                            }
+                            Err(err) => {
+                                this.toast = Some(mailrs_domain::translate::with_reason(
+                                    &gettext(
+                                        "Moved mail from {sender} to {category}, but could not sort new mail: {reason}",
+                                    ),
+                                    &err,
+                                    &values,
+                                ));
+                            }
+                        }
+                        this.request_listing(cx);
+                    }
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Opens the contacts page with every address book, or closes it.
@@ -6645,13 +6730,42 @@ impl Render for MailShell {
         if !reader_narrow {
             toolbar = toolbar.child(junk);
             if let Some((account_id, sender)) = blockable.clone() {
+                let blocker = sender.clone();
                 let block = Button::new("toolbar-block")
                     .label(gettext("Block Sender…"))
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        this.block_question = Some((account_id, sender.clone()));
+                        this.block_question = Some((account_id, blocker.clone()));
                         cx.notify();
                     }));
                 toolbar = toolbar.child(block);
+                let offers = self.bridge.offers(account_id);
+                if (offers.categories || offers.focused) && offers.rules {
+                    let choices = crate::offered::categorize_choices(offers);
+                    let weak = cx.entity().downgrade();
+                    let from = sender.clone();
+                    let categorize = Button::new("toolbar-categorize")
+                        .label(gettext("Categorize Sender"))
+                        .dropdown_menu(move |mut menu, _, _| {
+                            for category in choices.clone() {
+                                let weak = weak.clone();
+                                let mail = (account_id, from.clone());
+                                menu = menu.item(
+                                    PopupMenuItem::new(category.name()).on_click(
+                                        move |_, _, cx| {
+                                            let (mid, mfrom) = mail.clone();
+                                            let _ = weak.update(cx, move |this, cx| {
+                                                this.categorize_sender(
+                                                    mid, mfrom, category, cx,
+                                                );
+                                            });
+                                        },
+                                    ),
+                                );
+                            }
+                            menu
+                        });
+                    toolbar = toolbar.child(categorize);
+                }
             }
             // Labels work on the list's selection, which a window of its
             // own does not have.
@@ -8023,7 +8137,9 @@ impl Render for MailShell {
                             .title(UiLabel::new(gettext("Block Sender?")).id("block-heading"))
                             .description(
                                 UiLabel::new(fill(
-                                    &gettext("Mail from {email} goes to the Trash from now on."),
+                                    &gettext(
+                                        "Mail from {email} goes to the Trash from now on. Remove the rule under Rules to unblock.",
+                                    ),
                                     &[("email", &email)],
                                 ))
                                 .id("block-body"),

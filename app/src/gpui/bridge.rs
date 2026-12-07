@@ -998,6 +998,28 @@ impl Bridge {
         .await
     }
 
+    /// Moves every stored conversation from an address into a category
+    /// and sorts their future mail there, the way GTK's Categorize Sender
+    /// does.
+    pub async fn categorize_sender(
+        &self,
+        account_id: mailrs_domain::AccountId,
+        email: String,
+        also: Option<String>,
+        category: mailrs_domain::Category,
+    ) -> Result<mailrs_sync::Categorized> {
+        let core = Arc::clone(&self.core);
+        let actions = core.actions();
+        core.call(async move {
+            Ok::<_, std::convert::Infallible>(
+                actions
+                    .categorize_sender(account_id, &email, also.as_deref(), category)
+                    .await,
+            )
+        })
+        .await
+    }
+
     /// Shows or hides a calendar on the grids, as the sidebar's tick does.
     pub async fn set_calendar_shown(
         &self,
