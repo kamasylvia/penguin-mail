@@ -839,6 +839,47 @@ impl Bridge {
             .map_err(|err| anyhow::anyhow!(err))
     }
 
+    /// Turns an account's contacts on or off, reading or forgetting its
+    /// address book the way Preferences does, and says whether they are
+    /// on now.
+    pub async fn set_account_contacts(&self, email: String, on: bool) -> Result<bool> {
+        let account_id = self
+            .accounts()
+            .await?
+            .into_iter()
+            .find(|account| account.email.eq_ignore_ascii_case(&email))
+            .map(|account| account.id)
+            .ok_or_else(|| anyhow::anyhow!("that account is not connected"))?;
+        let path = self.settings_path();
+        let mut settings = crate::settings::Settings::open(&path).settings;
+        crate::settings::Change::AccountContacts {
+            email: email.clone(),
+            on,
+        }
+        .apply(&mut settings);
+        settings.save(&path)?;
+        let book = Arc::clone(&self.core).contacts();
+        if on {
+            match self
+                .core
+                .call(async move { book.refresh(account_id).await })
+                .await
+                .map_err(|err| anyhow::anyhow!(err))?
+            {
+                mailrs_sync::Permitted::Done(_) => {}
+                mailrs_sync::Permitted::NeedsPermission => {
+                    anyhow::bail!("the account has not granted contacts access")
+                }
+            }
+        } else {
+            self.core
+                .call(async move { book.forget(account_id).await })
+                .await
+                .map_err(|err| anyhow::anyhow!(err))?;
+        }
+        Ok(self.settings().reads_contacts(&email))
+    }
+
     /// Whether an address is one of the person's VIPs.
     pub fn is_vip(&self, email: &str) -> bool {
         self.settings().is_vip(email)
@@ -2169,6 +2210,35 @@ mod tests {
             futures::executor::block_on(bridge.new_recipients(account, vec![other]))
                 .expect("the book answers");
         assert!(declined.is_empty(), "a declined address is not offered again");
+    }
+
+    /// Flipping an account's contacts writes the setting and reads or
+    /// forgets its address book.
+    #[::core::prelude::v1::test]
+    fn account_contacts_flip_reads_and_forgets() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, _account) = demo();
+        let email = "dana.reyes@example.com".to_string();
+        assert!(!bridge.settings().reads_contacts(&email));
+        let on = futures::executor::block_on(bridge.set_account_contacts(email.clone(), true));
+        match on {
+            Ok(on) => {
+                assert!(on, "the switch stays on");
+                let off =
+                    futures::executor::block_on(bridge.set_account_contacts(email.clone(), false))
+                        .expect("switching off writes");
+                assert!(!off, "the switch goes back off");
+                assert!(!bridge.settings().reads_contacts(&email));
+            }
+            Err(err) => {
+                assert!(
+                    err.to_string().contains("access"),
+                    "a demo without contacts access says so: {err}"
+                );
+            }
+        }
     }
 
     #[::core::prelude::v1::test]

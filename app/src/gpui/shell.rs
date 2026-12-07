@@ -3754,6 +3754,12 @@ impl MailShell {
             search,
             list: Vec::new(),
         });
+        self.load_contacts(cx);
+        cx.notify();
+    }
+
+    /// Reads every address book into the contacts page.
+    fn load_contacts(&mut self, cx: &mut Context<Self>) {
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let found = bridge.address_book().await.unwrap_or_default();
@@ -3765,7 +3771,22 @@ impl MailShell {
             });
         })
         .detach();
-        cx.notify();
+    }
+
+    /// Turns an account's contacts on or off, then reads the page again.
+    fn set_account_contacts(&mut self, email: String, on: bool, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let switched = bridge.set_account_contacts(email, on).await;
+            let _ = this.update(cx, |this, cx| match switched {
+                Ok(_) => this.load_contacts(cx),
+                Err(err) => {
+                    this.error = Some(err.to_string());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     /// The people whose name or address holds what the search field says,
@@ -3817,6 +3838,39 @@ impl MailShell {
             }
             list = list.child(line);
         }
+        let mut heading = div()
+            .v_flex()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .p_2()
+            .gap_2()
+            .child(UiLabel::new(gettext("People")).id("contacts-heading"));
+        if let Some(error) = self.error.clone() {
+            heading = heading.child(UiLabel::new(error).id("contacts-error"));
+        }
+        for account in self.accounts.clone() {
+            if !self.bridge.offers(account.id).contacts {
+                continue;
+            }
+            let email = account.email.clone();
+            let on = self.bridge.settings().reads_contacts(&email);
+            // A plain button, not a Checkbox: the box answers every
+            // synthetic click the driver sends, the Checkbox answers none.
+            let mut toggle = Button::new(format!("contacts-account-{email}"))
+                .ghost()
+                .compact()
+                .label(match on {
+                    true => format!("✓ {email}"),
+                    false => format!("☐ {email}"),
+                });
+            if on {
+                toggle = toggle.primary();
+            }
+            heading = heading.child(toggle.on_click(cx.listener(move |this, _, _, cx| {
+                this.set_account_contacts(email.clone(), !on, cx);
+            })));
+        }
         div()
             .v_flex()
             .flex_1()
@@ -3824,7 +3878,7 @@ impl MailShell {
             .h_full()
             .p_2()
             .gap_2()
-            .child(UiLabel::new(gettext("People")).id("contacts-heading"))
+            .child(heading)
             .child(Input::new(&page.search).cleanable(true).id("contacts-search"))
             .child(
                 div()
