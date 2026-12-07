@@ -8325,7 +8325,7 @@ impl Render for MailShell {
                 ));
             // Six switches in two columns: one column of six overflows
             // the dialog's description, hiding whatever falls below.
-            let mut pairs: Vec<(String, String, bool)> = [
+            let pairs: Vec<(String, String, bool)> = [
                 ("rule-attachment", gettext("Has an Attachment"), form.has_attachment),
                 ("rule-skip", gettext("Skip the Inbox"), form.skip_inbox),
                 ("rule-read", gettext("Mark as Read"), form.mark_read),
