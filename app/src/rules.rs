@@ -391,6 +391,33 @@ mod tests {
     }
 
     /// Trashing files out of the inbox the way the toggle promises.
+    /// An edit fills the form with the rule's own words, and the
+    /// filled form rebuilt keeps the rule: nothing lost in the round
+    /// trip the Edit button relies on.
+    #[test]
+    fn an_edit_round_trips_through_the_form() {
+        use mailrs_domain::{FilterAction, FilterCriteria, MailSet, Role};
+        let filter = Filter {
+            criteria: FilterCriteria {
+                from: Some("news@example.com".to_string()),
+                ..FilterCriteria::default()
+            },
+            action: FilterAction {
+                add: vec![MailSet::flagged()],
+                ..FilterAction::default()
+            },
+            ..Filter::default()
+        };
+        let (form, unshown) = RuleForm::read(&filter, |_| false);
+        assert_eq!(form.from, "news@example.com");
+        assert!(form.star);
+        let kept = form
+            .filter_keeping(&unshown)
+            .expect("the edit is still a rule");
+        assert_eq!(kept.criteria.from.as_deref(), Some("news@example.com"));
+        assert!(kept.action.add.contains(&MailSet::flagged()));
+    }
+
     #[test]
     fn trash_removes_the_inbox() {
         let form = RuleForm {

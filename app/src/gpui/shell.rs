@@ -8274,23 +8274,32 @@ impl Render for MailShell {
                     &form.not_words,
                     "rule-not",
                 ));
-            let mut switches = div().v_flex().gap_1();
-            for (id, label, on) in [
+            // Six switches in two columns: one column of six overflows
+            // the dialog's description, hiding whatever falls below.
+            let mut pairs: Vec<(String, String, bool)> = [
                 ("rule-attachment", gettext("Has an Attachment"), form.has_attachment),
                 ("rule-skip", gettext("Skip the Inbox"), form.skip_inbox),
                 ("rule-read", gettext("Mark as Read"), form.mark_read),
                 ("rule-star", gettext("Star It"), form.star),
                 ("rule-never-spam", gettext("Never Send to Spam"), form.never_spam),
                 ("rule-trash", gettext("Delete It"), form.trash),
-            ] {
-                let tick = match on {
-                    true => "✓ ",
-                    false => "☐ ",
-                };
-                let name = id.to_string();
-                switches = switches.child(
-                    Button::new(format!("{id}-toggle"))
-                        .ghost()
+            ]
+            .into_iter()
+            .map(|(id, label, on)| (id.to_string(), label, on))
+            .collect();
+            let mut switches = div().v_flex().gap_1();
+            for pair in pairs.chunks(2) {
+                let [left, right] = pair else { continue };
+                let mut lane = div().h_flex().gap_2();
+                for (id, label, on) in [left.clone(), right.clone()] {
+                    let tick = match on {
+                        true => "✓ ",
+                        false => "☐ ",
+                    };
+                    let name = id.to_string();
+                    lane = lane.child(
+                        div().flex_1().child(
+                            Button::new(format!("{id}-toggle")).ghost()
                         .compact()
                         .label(format!("{tick}{label}"))
                         .on_click(cx.listener(move |this, _, _, cx| {
@@ -8309,9 +8318,11 @@ impl Render for MailShell {
                                 }
                                 cx.notify();
                             }
-                        })),
-                );
-            }
+                        }))),
+                    );
+                    }
+                    switches = switches.child(lane);
+                }
             fields = fields.child(switches);
             if let Some(error) = self.error.clone() {
                 fields = fields.child(UiLabel::new(error).id("rule-form-error"));
