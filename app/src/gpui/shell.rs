@@ -7111,6 +7111,7 @@ impl Render for MailShell {
             // keeps the reader's column one surface instead of a card.
             let builder = wry::WebViewBuilder::new()
                 .with_transparent(true)
+                .with_background_color((0, 0, 0, 0))
                 .with_html(gated)
                 .with_initialization_script(page_scripts())
                 .with_ipc_handler(move |request: wry::http::Request<String>| {
