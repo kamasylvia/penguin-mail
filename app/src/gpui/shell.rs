@@ -113,6 +113,9 @@ pub struct MailShell {
     remind_form: Option<RemindForm>,
     /// The stored search the list is showing, when it is showing one.
     search_query: Option<String>,
+    /// The signature editors Preferences shows, one per account, kept
+    /// between frames so the person's typing is not lost.
+    pref_signatures: std::collections::HashMap<String, Entity<TextareaState>>,
     /// Senders whose pictures load without asking, from the store's
     /// table the GTK reader writes.
     image_senders: Vec<mailrs_store::image_senders::ImageSender>,
@@ -874,6 +877,7 @@ impl MailShell {
             about: false,
             remind_form: None,
             search_query: None,
+            pref_signatures: std::collections::HashMap::new(),
             image_senders: Vec::new(),
             image_offer: None,
             rule_form: None,
@@ -9691,20 +9695,124 @@ impl Render for MailShell {
                     .collect(),
             );
             rows = rows.child(pref_row("pref-row-text", gettext("Text size"), text));
+            let mut account_rows = div().v_flex().gap_2();
+            // Accounts: the address new mail comes from, the task pickers
+            // GTK keeps under Defaults, and each account's signature.
+            account_rows = account_rows.child(
+                UiLabel::new(gettext("Accounts"))
+                    .id("pref-accounts-heading")
+                    .text_size(rems(0.95)),
+            );
+            let accounts: Vec<String> = self
+                .accounts
+                .iter()
+                .map(|account| account.email.clone())
+                .collect();
+            let chosen = settings.default_account.clone();
+            let mut default_items =
+                vec![(gettext("First Account"), chosen.is_none(), crate::settings::Change::DefaultAccount(None))];
+            for email in &accounts {
+                default_items.push((
+                    email.clone(),
+                    chosen.as_deref() == Some(email.as_str()),
+                    crate::settings::Change::DefaultAccount(Some(email.clone())),
+                ));
+            }
+            let default_button = choices("default-account", chosen.clone().unwrap_or_else(|| gettext("First Account")), default_items);
+            account_rows = account_rows.child(pref_row(
+                "pref-row-default-account",
+                gettext("Default Account"),
+                default_button,
+            ));
+            let defaults = settings.account_defaults.clone();
+            account_rows = account_rows.child(pref_row(
+                "pref-row-default-all",
+                gettext("Use Default Account for All Tasks"),
+                Checkbox::new("pref-default-all")
+                    .checked(defaults.use_for_all)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        let mut next = this.bridge.settings().account_defaults;
+                        next.use_for_all = *checked;
+                        this.apply_preference(crate::settings::Change::AccountDefaults(next), cx);
+                    })),
+            ));
+            for (task, name) in [
+                (crate::settings::AccountUse::NewMessages, gettext("New messages")),
+                (crate::settings::AccountUse::Replies, gettext("Replies")),
+                (crate::settings::AccountUse::Forwards, gettext("Forwards")),
+                (crate::settings::AccountUse::Calendar, gettext("Calendar")),
+                (crate::settings::AccountUse::Startup, gettext("On startup")),
+            ] {
+                let defaults = settings.account_defaults.clone();
+                let current = defaults.choice(task).clone();
+                let label = match &current {
+                    crate::settings::AccountChoice::Automatic => gettext("Automatic"),
+                    crate::settings::AccountChoice::Default => gettext("Default Account"),
+                    crate::settings::AccountChoice::Account(email) => email.clone(),
+                };
+                let mut items = vec![
+                    (gettext("Automatic"), current == crate::settings::AccountChoice::Automatic, {
+                        let mut next = defaults.clone();
+                        next.set(task, crate::settings::AccountChoice::Automatic);
+                        crate::settings::Change::AccountDefaults(next)
+                    }),
+                    (gettext("Default Account"), current == crate::settings::AccountChoice::Default, {
+                        let mut next = defaults.clone();
+                        next.set(task, crate::settings::AccountChoice::Default);
+                        crate::settings::Change::AccountDefaults(next)
+                    }),
+                ];
+                for email in &accounts {
+                    let mut next = defaults.clone();
+                    next.set(task, crate::settings::AccountChoice::Account(email.clone()));
+                    items.push((
+                        email.clone(),
+                        matches!(&current, crate::settings::AccountChoice::Account(at) if at == email),
+                        crate::settings::Change::AccountDefaults(next),
+                    ));
+                }
+                let button = choices(&format!("task-{name}"), label, items);
+                account_rows = account_rows.child(pref_row(&format!("pref-row-task-{name}"), name.clone(), button));
+            }
+            for email in &accounts {
+                if !self.pref_signatures.contains_key(email) {
+                    let initial = settings.signature(email).to_string();
+                    let state = cx.new(|cx| {
+                        TextareaState::new(window, cx).default_value(initial.clone())
+                    });
+                    self.pref_signatures.insert(email.clone(), state);
+                }
+                let state = self.pref_signatures.get(email).cloned();
+                if let Some(state) = state {
+                    account_rows = account_rows.child(
+                        div()
+                            .v_flex()
+                            .gap_1()
+                            .child(
+                                UiLabel::new(format!("{} — {}", gettext("Signature"), email))
+                                    .id(SharedString::from(format!("pref-sig-label-{email}"))),
+                            )
+                            .child(Textarea::new(&state).h(px(84.))),
+                    );
+                }
+            }
             return panes.child(
                 dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
-                            .width(px(540.))
+                            .width(px(760.))
                             .title(UiLabel::new(gettext("Preferences")).id("preferences-heading"))
                             .description(
                                 div()
-                                    .v_flex()
-                                    .gap_3()
-                                    .max_h(px(460.))
+                                    .h_flex()
+                                    .items_start()
+                                    .gap_6()
+                                    .max_h(px(520.))
+                                    .id("preferences-scroll")
                                     .overflow_y_scrollbar()
                                     .child(rows)
+                                    .child(account_rows)
                                     .child(
                                         UiLabel::new(gettext(
                                             "Both windows read this file, so a change here shows in the GTK window too.",
@@ -9722,6 +9830,22 @@ impl Render for MailShell {
                                         .label(gettext("Close"))
                                         .on_click(move |_, _, cx| {
                                             let _ = close.update(cx, |this, cx| {
+                                                // The signatures are saved when
+                                                // the dialog closes, as GTK saves
+                                                // them when the field is left.
+                                                let written: Vec<(String, String)> = this
+                                                    .pref_signatures
+                                                    .iter()
+                                                    .map(|(email, state)| {
+                                                        (email.clone(), state.read(cx).value().to_string())
+                                                    })
+                                                    .collect();
+                                                for (email, text) in written {
+                                                    let _ = this.bridge.change_settings(
+                                                        crate::settings::Change::Signature { email, text },
+                                                    );
+                                                }
+                                                this.pref_signatures.clear();
                                                 this.preferences = false;
                                                 cx.notify();
                                             });
