@@ -37,6 +37,16 @@ pub fn run(demo: bool, mail_file: Option<std::path::PathBuf>) -> Result<()> {
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            // Follow the desktop's appearance the way GTK's Adwaita does:
+            // the shell's own chrome and the reader's pages agree on light
+            // or dark, instead of a light window around dark mail.
+            let mode = match cx.window_appearance() {
+                gpui_kit::WindowAppearance::Dark | gpui_kit::WindowAppearance::VibrantDark => {
+                    gpui_kit::component::theme::ThemeMode::Dark
+                }
+                _ => gpui_kit::component::theme::ThemeMode::Light,
+            };
+            gpui_kit::component::theme::Theme::change(mode, None, cx);
             // An app that never activates draws its first frames and then
             // no more: AppKit pauses the display link for inactive windows.
             cx.activate(true);

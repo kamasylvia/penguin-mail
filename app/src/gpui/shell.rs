@@ -6236,8 +6236,12 @@ impl ListDelegate for ThreadRows {
         let mut subject = UiLabel::new(row.subject.clone())
             .id(format!("thread-subject-{}", ix.row))
             .truncate();
+        // GTK bolds the sender and the subject of mail not yet read, and
+        // leaves both plain once it is.
+        let mut sender_label = UiLabel::new(sender).id(format!("thread-from-{}", ix.row));
         if row.unread {
             subject = subject.font_weight(gpui::FontWeight::SEMIBOLD);
+            sender_label = sender_label.font_weight(gpui::FontWeight::SEMIBOLD);
         }
         let snippet = UiLabel::new(row.snippet.clone())
             .id(format!("thread-snippet-{}", ix.row))
@@ -6248,7 +6252,8 @@ impl ListDelegate for ThreadRows {
             .v_flex()
             .w_full()
             .gap_0p5()
-            .p_1();
+            .px_2()
+            .py_1p5();
         if selected {
             line = line.bg(colors.list_active);
         }
@@ -6258,7 +6263,7 @@ impl ListDelegate for ThreadRows {
                     .h_flex()
                     .w_full()
                     .justify_between()
-                    .child(UiLabel::new(sender).id(format!("thread-from-{}", ix.row)))
+                    .child(sender_label)
                     .child(
                         UiLabel::new(time)
                             .id(format!("thread-time-{}", ix.row))
@@ -6916,8 +6921,18 @@ impl Render for MailShell {
         for (position, entry) in self.sidebar_snapshot().into_iter().enumerate() {
             match entry {
                 SidebarRow::Heading(name) => {
+                    // GTK's section headings are small and quiet; the
+                    // rows under them carry the weight.
                     mailbox_pane = mailbox_pane.child(
-                        UiLabel::new(name.clone()).id(format!("sidebar-heading-{position}")),
+                        div()
+                            .mt_3()
+                            .px_2()
+                            .child(
+                                UiLabel::new(name.clone())
+                                    .id(format!("sidebar-heading-{position}"))
+                                    .text_size(rems(0.75))
+                                    .text_color(cx.theme().colors.muted_foreground),
+                            ),
                     );
                 }
                 SidebarRow::Row {
@@ -6942,17 +6957,30 @@ impl Render for MailShell {
                         continue;
                     }
                     let selected = self.showing() == Some(&mailbox);
-                    let mut button =
-                        Button::new(format!("sidebar-row-{position}")).label(name);
+                    // Adwaita's sidebar row: flat, quiet, and filled
+                    // with the accent's tint when it is the one shown.
+                    let colors = cx.theme().colors;
+                    let mut button = Button::new(format!("sidebar-row-{position}"))
+                        .ghost()
+                        .compact()
+                        .label(name);
                     if selected {
-                        button = button.primary();
+                        button = button.bg(colors.list_active);
                     }
                     if depth > 0 {
                         button = button.ml(px(depth as f32 * 12.));
                     }
                     if count > 0 {
                         button = button.child(
-                            gpui_kit::component::badge::Badge::new().count(count as usize),
+                            div()
+                                .px_1()
+                                .rounded_full()
+                                .bg(colors.accent)
+                                .child(
+                                    UiLabel::new(count.to_string())
+                                        .text_size(rems(0.7))
+                                        .text_color(colors.accent_foreground),
+                                ),
                         );
                     }
                     let picked = mailbox.clone();
@@ -7642,12 +7670,14 @@ impl Render for MailShell {
                     .child(
                         UiLabel::new(format!("{}: {}", from_label, body.from))
                             .id(format!("reader-from-{index}"))
-                            .text_size(rems(reader_zoom)),
+                            .text_size(rems(reader_zoom))
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD),
                     )
                     .child(
                         UiLabel::new(format!("{}: {}", subject_label, body.subject))
                             .id(format!("reader-subject-{index}"))
-                            .text_size(rems(reader_zoom)),
+                            .text_size(rems(reader_zoom))
+                            .text_color(cx.theme().colors.muted_foreground),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if !this.collapsed.remove(&toggled) {
@@ -7959,6 +7989,14 @@ impl Render for MailShell {
                             cx.notify();
                         })),
                 );
+                // GTK separates the messages with a hairline; the first
+                // one starts under the reader's own heading.
+                if index > 0 {
+                    header = header
+                        .pt_3()
+                        .border_t_1()
+                        .border_color(cx.theme().colors.border);
+                }
                 reader_messages = reader_messages.child(header);
                 // A folded message keeps its header and nothing under it.
                 if self.collapsed.contains(&body.id) {
