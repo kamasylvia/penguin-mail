@@ -7074,6 +7074,15 @@ impl Render for MailShell {
                         .ghost()
                         .compact()
                         .label(name);
+                    // GTK puts the flag's own dot before its name.
+                    if let Mailbox::Flag(color) = &mailbox {
+                        button = button.child(
+                            div()
+                                .size(px(9.))
+                                .rounded_full()
+                                .bg(gpui_kit::rgb(flag_rgb(*color))),
+                        );
+                    }
                     if selected {
                         button = button.bg(colors.list_active);
                     }
@@ -11083,6 +11092,20 @@ fn shortcuts() -> Vec<(String, Vec<(&'static str, &'static str)>)> {
             ],
         ),
     ]
+}
+
+/// The colour a flag's name stands for, the values GTK's stylesheet
+/// paints its rows and menus with.
+fn flag_rgb(color: FlagColor) -> u32 {
+    match color {
+        FlagColor::Red => 0xe62d42,
+        FlagColor::Orange => 0xed5b00,
+        FlagColor::Yellow => 0xe5a50a,
+        FlagColor::Green => 0x3a944a,
+        FlagColor::Blue => 0x3584e4,
+        FlagColor::Purple => 0x9141ac,
+        FlagColor::Gray => 0x6f8396,
+    }
 }
 
 /// One Preferences row: the words on the left, its control on the right.
