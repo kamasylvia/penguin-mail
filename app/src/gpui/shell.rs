@@ -10679,36 +10679,25 @@ impl Render for MailShell {
             // more: GTK's attachment strip above its buttons.
             let attach = cx.entity().downgrade();
             let picture = cx.entity().downgrade();
-            fields = fields.child(
-                div()
-                    .h_flex()
-                    .justify_end()
-                    .gap_2()
-                    .child(
-                        Button::new("compose-attach")
-                            .ghost()
-                            .compact()
-                            .label(gettext("Attach Files…"))
-                            .on_click(move |_, _, cx| {
-                                let _ = attach.update(cx, |this, cx| this.attach_files(cx));
-                            }),
-                    )
-                    .child(
-                        Button::new("compose-picture")
-                            .ghost()
-                            .compact()
-                            .label(gettext("Insert Picture…"))
-                            .on_click(move |_, _, cx| {
-                                let _ = picture.update(cx, |this, cx| this.insert_pictures(cx));
-                            }),
-                    ),
-            );
+            // GTK keeps the tools on one line above Send.
+            let attach_button = Button::new("compose-attach")
+                .ghost()
+                .compact()
+                .label(gettext("Attach Files…"))
+                .on_click(move |_, _, cx| {
+                    let _ = attach.update(cx, |this, cx| this.attach_files(cx));
+                });
+            let picture_button = Button::new("compose-picture")
+                .ghost()
+                .compact()
+                .label(gettext("Insert Picture…"))
+                .on_click(move |_, _, cx| {
+                    let _ = picture.update(cx, |this, cx| this.insert_pictures(cx));
+                });
             // The saved replies, as GTK's Templates menu offers them.
             let templates = compose.templates.clone();
             let picker = cx.entity().downgrade();
-            fields = fields.child(
-                div().h_flex().justify_end().child(
-                    Button::new("compose-templates")
+            let templates_button = Button::new("compose-templates")
                         .ghost()
                         .compact()
                         .label(gettext("Templates"))
@@ -10732,9 +10721,7 @@ impl Render for MailShell {
                                 );
                             }
                             menu
-                        }),
-                ),
-            );
+                        });
             let mut files = div().v_flex().gap_1().id("compose-files");
             for (index, file) in compose.draft.attachments.iter().enumerate() {
                 let remove = cx.entity().downgrade();
@@ -10772,16 +10759,22 @@ impl Render for MailShell {
                 fields = fields.child(UiLabel::new(error.to_string()).id("compose-error"));
             }
             let save = cx.entity().downgrade();
+            let save_button = Button::new("compose-save")
+                .ghost()
+                .compact()
+                .label(gettext("Save Draft"))
+                .on_click(move |_, _, cx| {
+                    let _ = save.update(cx, |this, cx| this.save_compose(cx));
+                });
             fields = fields.child(
-                div().h_flex().justify_end().child(
-                    Button::new("compose-save")
-                        .ghost()
-                        .compact()
-                        .label(gettext("Save Draft"))
-                        .on_click(move |_, _, cx| {
-                            let _ = save.update(cx, |this, cx| this.save_compose(cx));
-                        }),
-                ),
+                div()
+                    .h_flex()
+                    .justify_end()
+                    .gap_1()
+                    .child(attach_button)
+                    .child(picture_button)
+                    .child(templates_button)
+                    .child(save_button),
             );
             return panes.child(
                 div()
