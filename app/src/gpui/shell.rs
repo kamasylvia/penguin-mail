@@ -4413,8 +4413,12 @@ impl MailShell {
             let mut line = div()
                 .v_flex()
                 .min_w_0()
-                .p_1()
-                .rounded(gpui_kit::px(4.))
+                .px_2()
+                .py_1()
+                .gap_0p5()
+                .rounded(gpui_kit::px(6.))
+                .cursor_pointer()
+                .hover(|style| style.bg(cx.theme().colors.accent))
                 .id(format!("contact-row-{at}"))
                 .child(
                     UiLabel::new(contact.display().to_string())
@@ -4425,7 +4429,12 @@ impl MailShell {
                     cx.notify();
                 }));
             if let Some(email) = contact.email() {
-                line = line.child(UiLabel::new(email.to_string()).id(format!("contact-email-{at}")));
+                line = line.child(
+                    UiLabel::new(email.to_string())
+                        .id(format!("contact-email-{at}"))
+                        .text_size(rems(0.85))
+                        .text_color(cx.theme().colors.muted_foreground),
+                );
             }
             list = list.child(line);
         }
@@ -5098,6 +5107,7 @@ impl MailShell {
     fn contacts_sidebar(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
         div()
             .v_flex()
+            .h_full()
             .w(px(self.sidebar_width))
             .p_2()
             .gap_1()
@@ -5121,6 +5131,7 @@ impl MailShell {
         use gpui_kit::component::scroll::ScrollableElement as _;
         let mut pane = div()
             .v_flex()
+            .h_full()
             .w(px(self.sidebar_width))
             .p_2()
             .gap_1()
@@ -7178,6 +7189,7 @@ impl Render for MailShell {
             }));
         let mut mailbox_pane = div()
             .v_flex()
+            .h_full()
             .w(px(self.sidebar_width))
             .p_2()
             .gap_1()
