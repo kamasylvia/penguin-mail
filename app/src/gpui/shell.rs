@@ -5650,6 +5650,7 @@ impl MailShell {
                     .p_1()
                     .gap_0p5()
                     .border_1()
+                    .border_color(cx.theme().colors.border)
                     .rounded(gpui_kit::px(4.));
                 if date == today {
                     cell = cell.border_2();
