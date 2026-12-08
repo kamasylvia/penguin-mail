@@ -2495,6 +2495,282 @@ impl MailShell {
         }
     }
 
+    /// GTK's key table, where the shell has the behaviour behind it.
+    /// Returns whether the key was one of these, so the window stops
+    /// looking. Letters arrive only when no field took them: a text
+    /// field consumes what it types.
+    fn run_shortcut(
+        &mut self,
+        key: &str,
+        shift: bool,
+        alt: bool,
+        secondary: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        // A dialog on top takes the keys, as GTK's modals do.
+        if self.compose.is_some() || self.rule_form.is_some() {
+            return false;
+        }
+        if secondary && alt {
+            return match key {
+                "a" => {
+                    self.run_action(MailAction::Triage(TriageAction::Archive), cx);
+                    cx.notify();
+                    true
+                }
+                "m" => {
+                    self.open_labels(cx);
+                    true
+                }
+                "1" | "2" | "3" | "4" | "5" | "6" | "7" => {
+                    let at = key.parse::<usize>().unwrap_or(1).saturating_sub(1);
+                    match FlagColor::ALL.get(at).copied() {
+                        Some(color) => {
+                            self.run_action(MailAction::Flag(Some(color)), cx);
+                            cx.notify();
+                            true
+                        }
+                        None => false,
+                    }
+                }
+                _ => false,
+            };
+        }
+        if secondary && shift {
+            return match key {
+                "r" => {
+                    self.reply_from_keyboard(crate::compose::ReplyKind::ReplyAll, cx);
+                    true
+                }
+                "f" => {
+                    self.reply_from_keyboard(crate::compose::ReplyKind::Forward, cx);
+                    true
+                }
+                "j" => {
+                    self.junk_from_keyboard(cx);
+                    true
+                }
+                "l" => {
+                    self.star_from_keyboard(cx);
+                    true
+                }
+                "u" => {
+                    self.read_from_keyboard(cx);
+                    true
+                }
+                "n" => {
+                    self.check_for_mail(cx);
+                    true
+                }
+                _ => false,
+            };
+        }
+        if secondary {
+            return match key {
+                "p" => {
+                    self.print_open(cx);
+                    true
+                }
+                "z" => {
+                    self.undo(cx);
+                    true
+                }
+                "a" => {
+                    self.select_every_row(cx);
+                    true
+                }
+                "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" => {
+                    let at = key.parse::<usize>().unwrap_or(1).saturating_sub(1);
+                    match self.mailboxes.get(at).cloned() {
+                        Some(mailbox) => {
+                            self.select_sidebar(mailbox, cx);
+                            true
+                        }
+                        None => false,
+                    }
+                }
+                "plus" | "equal" | "+" | "=" => {
+                    self.step_text_size(1, cx);
+                    true
+                }
+                "minus" | "-" => {
+                    self.step_text_size(-1, cx);
+                    true
+                }
+                "0" => {
+                    self.choose_text_size(crate::settings::TextSize::Normal, cx);
+                    true
+                }
+                _ => false,
+            };
+        }
+        if shift {
+            return match key {
+                "m" => {
+                    self.mute_from_keyboard(cx);
+                    true
+                }
+                _ => false,
+            };
+        }
+        match key {
+            "j" => self.move_selection(1, window, cx),
+            "k" => self.move_selection(-1, window, cx),
+            "e" => {
+                self.run_action(MailAction::Triage(TriageAction::Archive), cx);
+                cx.notify();
+                true
+            }
+            "delete" | "backspace" | "numbersign" | "#" => {
+                self.run_action(MailAction::Triage(TriageAction::Trash), cx);
+                cx.notify();
+                true
+            }
+            "s" => {
+                self.star_from_keyboard(cx);
+                true
+            }
+            "u" => {
+                self.read_from_keyboard(cx);
+                true
+            }
+            "l" => {
+                self.open_labels(cx);
+                true
+            }
+            "c" => {
+                self.new_message(cx);
+                true
+            }
+            "r" => {
+                self.reply_from_keyboard(crate::compose::ReplyKind::Reply, cx);
+                true
+            }
+            "a" => {
+                self.reply_from_keyboard(crate::compose::ReplyKind::ReplyAll, cx);
+                true
+            }
+            "f" => {
+                self.reply_from_keyboard(crate::compose::ReplyKind::Forward, cx);
+                true
+            }
+            "/" | "slash" => self.focus_search(window, cx),
+            _ => false,
+        }
+    }
+
+    /// Stars or unstars the selection the way the toolbar's button does.
+    fn star_from_keyboard(&mut self, cx: &mut Context<Self>) {
+        let state = selection_state(&self.rows, &self.selected);
+        let triage = match state.all_starred {
+            true => TriageAction::Unstar,
+            false => TriageAction::Star,
+        };
+        self.run_action(MailAction::Triage(triage), cx);
+        cx.notify();
+    }
+
+    /// Marks the selection read or unread, the way the toolbar's button
+    /// reads the same state.
+    fn read_from_keyboard(&mut self, cx: &mut Context<Self>) {
+        let state = selection_state(&self.rows, &self.selected);
+        let triage = match state.any_unread {
+            true => TriageAction::MarkRead,
+            false => TriageAction::MarkUnread,
+        };
+        self.run_action(MailAction::Triage(triage), cx);
+        cx.notify();
+    }
+
+    /// Junk, or brings mail back in the Junk mailbox, as the toolbar's
+    /// one button does.
+    fn junk_from_keyboard(&mut self, cx: &mut Context<Self>) {
+        let triage = match self
+            .showing()
+            .is_some_and(|m| m.folder() == Some(Folder::Junk))
+        {
+            true => TriageAction::NotJunk,
+            false => TriageAction::Junk,
+        };
+        self.run_action(MailAction::Triage(triage), cx);
+        cx.notify();
+    }
+
+    /// Mutes or unmutes the selection. The sync layer already has the
+    /// action; nothing in the window called it.
+    fn mute_from_keyboard(&mut self, cx: &mut Context<Self>) {
+        let targets: Vec<mailrs_domain::Target> = self
+            .selected
+            .iter()
+            .map(|(account_id, id)| mailrs_domain::Target::thread(*account_id, id.clone()))
+            .collect();
+        if targets.is_empty() {
+            return;
+        }
+        let mut muted = true;
+        for row in &self.rows {
+            if self.selected.contains(&(row.account_id, row.id.clone())) {
+                muted &= row.muted;
+            }
+        }
+        self.run_targets(targets, MailAction::Mute { muted: !muted }, cx);
+        cx.notify();
+    }
+
+    /// Opens the composer on the newest message of the open thread, the
+    /// way the toolbar's reply capsule does.
+    fn reply_from_keyboard(&mut self, kind: crate::compose::ReplyKind, cx: &mut Context<Self>) {
+        let (Some((account_id, thread_id)), Some(body)) = (self.open.clone(), self.bodies.last())
+        else {
+            return;
+        };
+        let target = mailrs_domain::Target {
+            account_id,
+            thread_id,
+            message_id: Some(body.id.clone()),
+        };
+        let title = match kind {
+            crate::compose::ReplyKind::Reply => gettext("Reply"),
+            crate::compose::ReplyKind::ReplyAll => gettext("Reply All"),
+            crate::compose::ReplyKind::Forward => gettext("Forward"),
+        };
+        self.open_compose(target, kind, title, cx);
+        cx.notify();
+    }
+
+    /// Selects every row the list holds, as GTK's Cmd+A does.
+    fn select_every_row(&mut self, cx: &mut Context<Self>) {
+        self.selected = self
+            .rows
+            .iter()
+            .map(|row| (row.account_id, row.id.clone()))
+            .collect();
+        if let Some(key) = self.selected.iter().next().cloned() {
+            self.open_thread(key, cx);
+        }
+        cx.notify();
+    }
+
+    /// Moves the reading text size one step up or down the four GTK
+    /// offers, stopping at the ends.
+    fn step_text_size(&mut self, step: i32, cx: &mut Context<Self>) {
+        let all = crate::settings::TextSize::ALL;
+        let at = all
+            .iter()
+            .position(|size| *size == self.text_size)
+            .unwrap_or(1) as i32;
+        let next = (at + step).clamp(0, all.len() as i32 - 1) as usize;
+        self.choose_text_size(all[next], cx);
+    }
+
+    /// Puts the cursor in the search field, as "/" does in GTK.
+    fn focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let search = self.search_field(window, cx);
+        search.update(cx, |state, cx| state.focus(window, cx));
+        true
+    }
+
     /// Moves the reading text size to `size`, saving it where GTK reads
     /// it and scaling every open body at once.
     fn choose_text_size(&mut self, size: crate::settings::TextSize, cx: &mut Context<Self>) {
@@ -8163,7 +8439,20 @@ impl Render for MailShell {
                             }
                         })
                         .unwrap_or(false),
-                    _ => false,
+                    // Everything else GTK binds: the table lives in
+                    // run_shortcut, so the keys and their words stay in
+                    // one place.
+                    _ => {
+                        let key = event.keystroke.key.to_string();
+                        let (shift, alt) = (
+                            event.keystroke.modifiers.shift,
+                            event.keystroke.modifiers.alt,
+                        );
+                        weak.update(cx, |this, cx| {
+                            this.run_shortcut(&key, shift, alt, secondary, window, cx)
+                        })
+                        .unwrap_or(false)
+                    }
                 };
                 if handled {
                     cx.stop_propagation();
