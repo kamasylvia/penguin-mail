@@ -1434,6 +1434,20 @@ impl Bridge {
         Ok(())
     }
 
+    /// Applies one named preference change, saving it where the GTK
+    /// window reads it too, and answers which parts of the window now
+    /// show something stale.
+    pub fn change_settings(
+        &self,
+        change: crate::settings::Change,
+    ) -> Result<crate::settings::Effects> {
+        let path = self.settings_path();
+        let mut settings = crate::settings::Settings::open(&path).settings;
+        let effects = change.apply(&mut settings);
+        settings.save(&path)?;
+        Ok(effects)
+    }
+
     /// The width the person dragged a column to, or nothing when it has
     /// never been dragged and the shell's own default stands.
     pub fn column_width(&self, column: crate::settings::MailColumn) -> Option<f32> {

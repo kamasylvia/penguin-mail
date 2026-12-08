@@ -102,6 +102,8 @@ pub struct MailShell {
     folders: Option<FoldersPage>,
     /// The rules dialog, while it is open.
     rules_page: Option<RulesPage>,
+    /// Whether the Preferences dialog is up.
+    preferences: bool,
     /// The rule form, while adding or editing.
     rule_form: Option<RuleFormState>,
     /// The add or edit a foreign script refused, waiting for the person
@@ -842,6 +844,7 @@ impl MailShell {
             pending_write: None,
             folders: None,
             rules_page: None,
+            preferences: false,
             rule_form: None,
             rule_takeover: None,
             hidden_page: None,
@@ -2583,6 +2586,11 @@ impl MailShell {
                     self.print_open(cx);
                     true
                 }
+                "," | "comma" => {
+                    self.preferences = true;
+                    cx.notify();
+                    true
+                }
                 "z" => {
                     self.undo(cx);
                     true
@@ -2669,6 +2677,35 @@ impl MailShell {
             }
             "/" | "slash" => self.focus_search(window, cx),
             _ => false,
+        }
+    }
+
+    /// Applies one preference change and redraws what it makes stale.
+    /// The settings file is the GTK window's own, so either shell's
+    /// change lands in both.
+    fn apply_preference(&mut self, change: crate::settings::Change, cx: &mut Context<Self>) {
+        match self.bridge.change_settings(change) {
+            Ok(effects) => {
+                use crate::settings::Effect;
+                if effects.has(Effect::TextSize) {
+                    self.text_size = self.bridge.text_size();
+                    self.apply_zoom(cx);
+                }
+                if effects.has(Effect::ListShape) {
+                    self.request_listing(cx);
+                }
+                if effects.has(Effect::Categories)
+                    || effects.has(Effect::FollowUps)
+                    || effects.has(Effect::Accounts)
+                {
+                    self.refresh_sidebar(cx);
+                }
+                cx.notify();
+            }
+            Err(err) => {
+                self.error = Some(err.to_string());
+                cx.notify();
+            }
         }
     }
 
@@ -7137,6 +7174,7 @@ impl Render for MailShell {
                                     .compact()
                                     .label(gettext("More…"))
                                     .dropdown_menu(move |menu, _, _| {
+                                        let settings_weak = weak.clone();
                                         let rules = weak.clone();
                                         let folders = weak.clone();
                                         let vacation = weak.clone();
@@ -7164,6 +7202,16 @@ impl Render for MailShell {
                                                 move |_, window, cx| {
                                                     let _ = vacation.update(cx, |this, cx| {
                                                         this.open_vacation(window, cx);
+                                                    });
+                                                },
+                                            ),
+                                        )
+                                        .item(
+                                            PopupMenuItem::new(gettext("Preferences…")).on_click(
+                                                move |_, _, cx| {
+                                                    let _ = settings_weak.update(cx, |this, cx| {
+                                                        this.preferences = true;
+                                                        cx.notify();
                                                     });
                                                 },
                                             ),
@@ -8752,6 +8800,212 @@ impl Render for MailShell {
                                 });
                                 true
                             }),
+                    ),
+            );
+        }
+        if self.preferences {
+            let close = cx.entity().downgrade();
+            let settings = self.bridge.settings();
+            let colors = cx.theme().colors;
+            let weak = cx.entity().downgrade();
+            let mut rows = div().v_flex().gap_2();
+            rows = rows.child(pref_row(
+                "pref-row-threading",
+                gettext("Show conversations as threads"),
+                Checkbox::new("pref-threading")
+                    .checked(settings.threading)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::Threading(*checked),
+                            cx,
+                        );
+                    })),
+            ));
+            rows = rows.child(pref_row(
+                "pref-row-categories",
+                gettext("Split the inbox into categories"),
+                Checkbox::new("pref-categories")
+                    .checked(settings.inbox_categories)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::InboxCategories(*checked),
+                            cx,
+                        );
+                    })),
+            ));
+            rows = rows.child(pref_row(
+                "pref-row-follow-ups",
+                gettext("Suggest Follow Up for mail nobody answered"),
+                Checkbox::new("pref-follow-ups")
+                    .checked(settings.suggest_follow_ups)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::SuggestFollowUps(*checked),
+                            cx,
+                        );
+                    })),
+            ));
+            rows = rows.child(pref_row(
+                "pref-row-pull",
+                gettext("Check for mail when the list is pulled"),
+                Checkbox::new("pref-pull")
+                    .checked(settings.pull_to_refresh)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::PullToRefresh(*checked),
+                            cx,
+                        );
+                    })),
+            ));
+            rows = rows.child(pref_row(
+                "pref-row-attachments",
+                gettext("Ask before a message that promises a file goes without one"),
+                Checkbox::new("pref-attachments")
+                    .checked(settings.check_attachments)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::CheckAttachments(*checked),
+                            cx,
+                        );
+                    })),
+            ));
+            // The three choices GTK offers as menus.
+            let mut choices = |label: &str,
+                               current: String,
+                               items: Vec<(String, bool, crate::settings::Change)>| {
+                let weak = weak.clone();
+                let button = Button::new(format!("pref-{label}"))
+                    .compact()
+                    .label(current)
+                    .dropdown_menu(move |mut menu, _, _| {
+                        for (name, on, change) in &items {
+                            let weak = weak.clone();
+                            let change = change.clone();
+                            menu = menu.item(
+                                PopupMenuItem::new(name.clone()).checked(*on).on_click(
+                                    move |_, _, cx| {
+                                        let change = change.clone();
+                                        let _ = weak.update(cx, move |this, cx| {
+                                            this.apply_preference(change, cx);
+                                        });
+                                    },
+                                ),
+                            );
+                        }
+                        menu
+                    });
+                button.into_any_element()
+            };
+            let mark_read = choices(
+                "mark-read",
+                settings.mark_read.label(),
+                crate::settings::MarkRead::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.mark_read,
+                            crate::settings::Change::MarkRead(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            rows = rows.child(pref_row("pref-row-mark-read", gettext("Mark as read"), mark_read));
+            let images = choices(
+                "remote-images",
+                settings.remote_images.label(),
+                crate::settings::RemoteImages::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.remote_images,
+                            crate::settings::Change::RemoteImages(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            rows = rows.child(pref_row(
+                "pref-row-images",
+                gettext("Pictures from the network"),
+                images,
+            ));
+            let undo = choices(
+                "undo-send",
+                settings.undo_send.label(),
+                crate::settings::UndoSend::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.undo_send,
+                            crate::settings::Change::UndoSend(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            rows = rows.child(pref_row("pref-row-undo", gettext("Undo Send waits"), undo));
+            let text = choices(
+                "text-size",
+                settings.text_size.label(),
+                crate::settings::TextSize::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.text_size,
+                            crate::settings::Change::TextSize(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            rows = rows.child(pref_row("pref-row-text", gettext("Text size"), text));
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(540.))
+                            .title(UiLabel::new(gettext("Preferences")).id("preferences-heading"))
+                            .description(
+                                div()
+                                    .v_flex()
+                                    .gap_3()
+                                    .max_h(px(460.))
+                                    .overflow_y_scrollbar()
+                                    .child(rows)
+                                    .child(
+                                        UiLabel::new(gettext(
+                                            "Both windows read this file, so a change here shows in the GTK window too.",
+                                        ))
+                                        .id("preferences-footnote")
+                                        .text_size(rems(0.8))
+                                        .text_color(colors.muted_foreground),
+                                    ),
+                            )
+                            .footer(
+                                DialogFooter::new().child(
+                                    Button::new("preferences-close")
+                                        .compact()
+                                        .primary()
+                                        .label(gettext("Close"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = close.update(cx, |this, cx| {
+                                                this.preferences = false;
+                                                cx.notify();
+                                            });
+                                        }),
+                                ),
+                            ),
                     ),
             );
         }
@@ -10664,6 +10918,18 @@ fn next_repeat(
         Repeat::EveryMonth => Repeat::EveryYear,
         _ => Repeat::Never,
     }
+}
+
+/// One Preferences row: the words on the left, its control on the right.
+fn pref_row(id: &str, label: String, control: impl IntoElement) -> impl IntoElement {
+    div()
+        .id(id.to_string())
+        .h_flex()
+        .justify_between()
+        .items_center()
+        .gap_3()
+        .child(UiLabel::new(label).id(format!("{id}-label")))
+        .child(control)
 }
 
 /// `text` with the characters an HTML body would read as markup escaped,
