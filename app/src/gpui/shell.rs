@@ -6668,7 +6668,7 @@ blockquote{margin:0 0 0 8px;padding-left:10px;border-left:2px solid #dadce0;colo
 pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px}\
 .signature{color:#5f6368}\
 @media (prefers-color-scheme:dark){\
-html{background:#1e1e20}body{color:#e6e6e9}\
+html{background:transparent}body{color:#e6e6e9}\
 a{color:#78aeed}blockquote{border-left-color:#3d3d40;color:#c5c5c9}\
 .signature{color:#9a9aa0}}";
 
@@ -6925,7 +6925,10 @@ impl Render for MailShell {
             let inline = Arc::clone(&self.inline);
             let links = self.links.clone();
             let heights = self.heights.clone();
+            // The page paints its own background; a transparent view
+            // keeps the reader's column one surface instead of a card.
             let builder = wry::WebViewBuilder::new()
+                .with_transparent(true)
                 .with_html(gated)
                 .with_initialization_script(page_scripts())
                 .with_ipc_handler(move |request: wry::http::Request<String>| {
@@ -7393,17 +7396,22 @@ impl Render for MailShell {
                 }
                 let title = label.clone();
                 let target = target.clone();
-                replies.push(
-                    Button::new(id).label(label).on_click(cx.listener(
-                        move |this, _, _, cx| {
-                            this.open_compose(target.clone(), kind, title.clone(), cx);
-                            cx.notify();
-                        },
-                    )),
-                );
+                // GTK's capsule: Reply filled, the other two flat.
+                let mut reply = Button::new(id).label(label);
+                reply = match index {
+                    0 => reply.primary(),
+                    _ => reply.ghost(),
+                };
+                replies.push(reply.on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        this.open_compose(target.clone(), kind, title.clone(), cx);
+                        cx.notify();
+                    },
+                )));
             }
         }
         let archive = Button::new("toolbar-archive")
+            .ghost()
             .label(gettext("Archive"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7415,6 +7423,7 @@ impl Render for MailShell {
             _ => gettext("Move to Trash"),
         };
         let trash = Button::new("toolbar-trash")
+            .ghost()
             .label(trash_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7430,6 +7439,7 @@ impl Render for MailShell {
             false => gettext("Junk"),
         };
         let junk = Button::new("toolbar-junk")
+            .ghost()
             .label(junk_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7447,6 +7457,7 @@ impl Render for MailShell {
         // morning, and next Monday, from the same presets the GTK menu
         // reads.
         let remind = Button::new("toolbar-remind")
+            .ghost()
             .label(gettext("Remind Me"))
             .disabled(empty)
             .dropdown_menu({
@@ -7472,6 +7483,7 @@ impl Render for MailShell {
             gettext("Mark as Unread")
         };
         let read = Button::new("toolbar-read")
+            .ghost()
             .label(read_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7490,6 +7502,7 @@ impl Render for MailShell {
             gettext("Flag")
         };
         let flag = Button::new("toolbar-flag")
+            .ghost()
             .label(flag_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7568,24 +7581,28 @@ impl Render for MailShell {
                 }
             });
         let undo = Button::new("toolbar-undo")
+            .ghost()
             .label(gettext("Undo"))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.undo(cx);
                 cx.notify();
             }));
         let find_button = Button::new("toolbar-find")
+            .ghost()
             .label(gettext("Find"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.open_find(window, cx);
             }));
         let source = Button::new("toolbar-source")
+            .ghost()
             .label(gettext("Message Source"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.open_source_window(cx);
             }));
         let print = Button::new("toolbar-print")
+            .ghost()
             .label(gettext("Print…"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7595,6 +7612,7 @@ impl Render for MailShell {
         // through, ticked on the one in force.
         let text_size = self.text_size;
         let text_size_button = Button::new("toolbar-text-size")
+            .ghost()
             .label(gettext("Text Size"))
             .dropdown_menu({
                 let weak = cx.entity().downgrade();
