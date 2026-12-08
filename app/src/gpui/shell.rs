@@ -10997,11 +10997,18 @@ impl Render for MailShell {
                         .map(|account| account.email.clone())
                         .unwrap_or_default();
                     let spelling = ComposerSpelling(dictionaries_for(&email, &settings));
+                    let reply = compose.draft.quoted.is_some();
                     compose.body = Some(cx.new(|cx| {
                         TextareaState::new(window, cx)
                             .default_value(initial)
                             .spell_checker(spelling)
                     }));
+                    // A reply opens on its body, as GTK's composer does:
+                    // the person is about to write, not to address.
+                    if reply && let Some(body) = compose.body.as_ref() {
+                        let handle = body.read(cx).focus_handle(cx);
+                        window.focus(&handle, cx);
+                    }
                 }
                 if let Some(words) = compose.pending_insert.take()
                     && let Some(body) = compose.body.clone()
