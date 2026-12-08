@@ -10336,7 +10336,6 @@ impl Render for MailShell {
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
-                            .show_cancel(false)
                             .width(px(460.))
                             .title(
                                 UiLabel::new(crate::contacts::offer_title(&people, &label))
@@ -10348,16 +10347,31 @@ impl Render for MailShell {
                                 ))
                                 .id("save-offer-body"),
                             )
-                            .ok_text(gettext("Save"))
-                            .cancel_text(gettext("Not Now"))
-                            .on_ok(move |_, _, cx| {
-                                let _ = save.update(cx, |this, cx| this.save_offered(cx));
-                                true
-                            })
-                            .on_cancel(move |_, _, cx| {
-                                let _ = later.update(cx, |this, cx| this.decline_offered(cx));
-                                true
-                            }),
+                            .footer(
+                                DialogFooter::new()
+                                    .child(
+                                        Button::new("save-offer-later")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Not Now"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = later.update(cx, |this, cx| {
+                                                    this.decline_offered(cx)
+                                                });
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("save-offer-save")
+                                            .compact()
+                                            .primary()
+                                            .label(gettext("Save"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = save.update(cx, |this, cx| {
+                                                    this.save_offered(cx)
+                                                });
+                                            }),
+                                    ),
+                            ),
                     ),
             );
         }
