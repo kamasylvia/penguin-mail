@@ -5029,7 +5029,12 @@ impl MailShell {
                     .map(|account| account.email.clone())
                     .unwrap_or_default();
                 pane = pane.child(
-                    UiLabel::new(email).id(format!("calendar-account-{position}")),
+                    div().mt_2().px_2().child(
+                        UiLabel::new(email)
+                            .id(format!("calendar-account-{position}"))
+                            .text_size(rems(0.75))
+                            .text_color(cx.theme().colors.muted_foreground),
+                    ),
                 );
             }
             let color = parse_hex_color(&calendar.color);
@@ -5041,14 +5046,17 @@ impl MailShell {
             let account = *account_id;
             let id = calendar.id.clone();
             let shown = calendar.shown;
-            let mut button = Button::new(format!("calendar-row-{position}")).label(
-                match shown {
+            // A plain row like the mail sidebar's: the dot carries the
+            // colour, and a hidden calendar's name goes quiet.
+            let mut button = Button::new(format!("calendar-row-{position}"))
+                .ghost()
+                .compact()
+                .label(match shown {
                     true => calendar.name.clone(),
                     false => format!("{} ({})", calendar.name, gettext("hidden")),
-                },
-            );
+                });
             if !shown {
-                button = button.ghost();
+                button = button.text_color(cx.theme().colors.muted_foreground);
             }
             row = row.child(button.on_click(cx.listener(move |this, _, _, cx| {
                 this.toggle_calendar_shown(account, id.clone(), !shown, cx);
