@@ -8851,12 +8851,36 @@ impl Render for MailShell {
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let secondary = event.keystroke.modifiers.secondary(cx);
                 let handled = match (secondary, event.keystroke.key.as_str()) {
+                    (true, "n") if event.keystroke.modifiers.shift => {
+                        let _ = weak.update(cx, |this, cx| this.check_for_mail(cx));
+                        true
+                    }
                     (true, "n") => {
                         let _ = weak.update(cx, |this, cx| this.new_message(cx));
                         true
                     }
+                    // F5 checks for mail, or refreshes the calendar page
+                    // the way GTK's calendar key table does.
+                    (false, "f5") => {
+                        let _ = weak.update(cx, |this, cx| {
+                            if this.calendar_open {
+                                this.load_calendar(cx);
+                            } else {
+                                this.check_for_mail(cx);
+                            }
+                            true
+                        });
+                        true
+                    }
                     (true, "r") => {
-                        let _ = weak.update(cx, |this, cx| this.check_for_mail(cx));
+                        let _ = weak.update(cx, |this, cx| {
+                            if this.calendar_open {
+                                this.load_calendar(cx);
+                            } else {
+                                this.reply_from_keyboard(crate::compose::ReplyKind::Reply, cx);
+                            }
+                            true
+                        });
                         true
                     }
                     (true, "f") => {
