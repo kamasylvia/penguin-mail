@@ -10,12 +10,12 @@ per-screen table; this file is the to-do list that falls out of it.
 
 | Action | GTK source | GPUI today |
 | --- | --- | --- |
-| Mute / Unmute (`Shift+M`) | `app/src/ui/window/shortcuts.rs`, sync's `MailAction::Mute` | Nothing: no menu item, no key. The sync call is already there. |
-| Remind Me… (`remind-custom`) | `app/src/ui/window/reminders.rs`, `MailAction::Remind` | The Remind Me mailbox lists what is already scheduled, but nothing sets a reminder. `when::pick_time`'s dialog has no GPUI twin. |
-| Keyboard Shortcuts dialog | `app/src/ui/window/shortcuts.rs` (`SHORTCUTS`) | None. |
-| Preferences (`Cmd+,`) | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | None. Settings are read from the same file GTK writes, so the values work, but nothing in GPUI changes them. |
+| ~~Mute / Unmute (`Shift+M`)~~ | `app/src/ui/window/shortcuts.rs`, sync's `MailAction::Mute` | Done: the key runs the sync action, with GTK's toast. |
+| Remind Me… (`remind-custom`) | `app/src/ui/window/reminders.rs`, `MailAction::Remind` | The toolbar offers GTK's presets and archives until then; Remind Me's Delete cancels. The calendar-and-spinner "Choose a Time…" dialog is still missing. |
+| ~~Keyboard Shortcuts dialog~~ | `app/src/ui/window/shortcuts.rs` (`SHORTCUTS`) | Done: Cmd+? lists what the window binds. |
+| ~~Preferences (`Cmd+,`)~~ | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Done for the reading switches and four menus; the accounts pages are not. |
 | Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | None. The demo's accounts come from the demo. |
-| About / Donate | `app/src/ui/about.rs` | None. |
+| ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | Customize Toolbar | `app/src/ui/toolbar/customize.rs` | None; the toolbar is fixed. |
 | Customize Mailboxes | `app/src/ui/window/customize_mailboxes.rs` | None; the sidebar is fixed. |
 | Smart mailboxes: arrange, colour, name | `app/src/ui/window/arrange.rs` | None. |
@@ -25,27 +25,16 @@ per-screen table; this file is the to-do list that falls out of it.
 | Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | `LinkTip` exists as a stub; nothing fetches or draws a preview. |
 | In-flight rows and aftermath | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Actions show a toast when they finish; nothing marks a row as on its way. |
 
-## 2. Present in GPUI but reachable only by mouse
+## 2. Keys
 
-GTK binds 33 window actions to keys; the GPUI shell binds eight
-(`Cmd+N/R/F/O/Shift+O/S/Alt+U/W`) plus arrows, Page Up/Down and Escape.
-Everything below works from a button or menu but has no key:
+GTK binds 33 window actions to keys. The shell answers the same letters and
+chords for all of them (`run_shortcut` in `app/src/gpui/shell.rs`, and the
+dialog on Cmd+? lists them), and the composer answers GTK's writing keys too:
+Cmd+Return or Cmd+Shift+D sends, Cmd+S saves the draft, Cmd+Shift+A attaches,
+Cmd+Shift+P inserts a picture, and Cmd+B/I/K mark the body up.
 
-- Reading: `Cmd+1..9` (mailbox), `/` and `Cmd+Alt+F` (search), `Cmd+Shift+N`
-  (check), `Cmd+A` (select all), `j`/`k` (next/previous conversation),
-  `Cmd+=`/`Cmd+-`/`Cmd+0` (text size — AppKit's menu answers these today).
-- Organizing: `Cmd+Shift+J` (junk), `Cmd+Shift+L` (flag), `Cmd+Shift+U`
-  (read/unread), `Cmd+Alt+A` (archive), `Cmd+Alt+1..7` (flag colours),
-  `Cmd+Alt+M` (label), `Cmd+Z` (undo), `Delete`/`#` (trash).
-- Writing: `Cmd+R`/`r` (reply), `Cmd+Shift+R`/`a` (reply all),
-  `Cmd+Shift+F`/`f` (forward), `Cmd+Shift+D` or `Cmd+Return` (send),
-  `Cmd+Shift+A` (attach), `Cmd+Shift+P` (pictures), `Cmd+B/I/K`
-  (bold/italic/code), `Cmd+S` (save draft in the composer).
-- Windows: `Cmd+,` (preferences), `Cmd+?` (shortcuts), `Cmd+Shift+M`
-  (toggle mailboxes), `Cmd+Q` (AppKit answers this one already).
-
-The key table lives in one place in GTK (`SHORTCUTS`), so a port can copy the
-names and keys rather than invent them.
+One GTK binding has no GPUI twin because the thing it drives does not exist
+here: Cmd+Shift+M hides the sidebar, and the shell's sidebar never collapses.
 
 ## 3. Present but divergent
 
