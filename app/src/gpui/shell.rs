@@ -2513,20 +2513,83 @@ impl MailShell {
     /// ends on. The web view opens the desktop's own print panel; the
     /// GTK reader prints its whole page, which needs a page the GPUI
     /// reader does not build yet.
+    /// The page one message's web view shows: cleaned the way the GTK
+    /// reader cleans it, laid in the reader's own column, with remote
+    /// pictures gated by the preference. The print run reads the same
+    /// page, so a printed thread looks like the reader.
+    fn message_page(&self, body: &ReaderBody, account: Option<mailrs_domain::AccountId>) -> String {
+        let page = match &body.html {
+            Some(html) => match account {
+                Some(account_id) => self.inline.page(account_id, &body.id, html),
+                None => crate::sanitize::sanitize_html(html, None),
+            },
+            None => crate::render::render_text(&body.text),
+        };
+        let page = format!("<style>{READER_CSS}</style>{page}");
+        match self.bridge.settings().remote_images {
+            crate::settings::RemoteImages::Always => page,
+            crate::settings::RemoteImages::Ask => gate_remote_images(&page),
+        }
+    }
+
     fn print_open(&mut self, #[allow(unused_variables)] cx: &mut Context<Self>) {
         #[cfg(target_os = "macos")]
         {
             let Some(index) = self.bodies.len().checked_sub(1) else {
                 return;
             };
-            let Some(view) = self.views.get(&index) else {
+            let Some(view) = self.views.get(&index).cloned() else {
                 return;
             };
-            view.read_with(cx, |view, _| {
-                if let Err(err) = view.raw().print() {
-                    tracing::warn!(error = %err, "could not print the open message");
-                }
-            });
+            let account = self.open.as_ref().map(|(account_id, _)| *account_id);
+            // GTK prints the whole conversation as one page: every
+            // message's cleaned body under its sender and subject, in
+            // the order the reader stacks them.
+            let mut page = String::from(
+                "<!doctype html><html><head><meta charset=\"utf-8\"><style>\
+                 body{font:13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;margin:0}\
+                 .pm-print-head{padding:14px 0 6px;border-top:1px solid #d8d8d8}\
+                 .pm-print-head:first-child{border-top:0;padding-top:0}\
+                 .pm-print-from{font-weight:600}\
+                 .pm-print-subject{color:#444}\
+                 </style></head><body>",
+            );
+            for (at, body) in self.bodies.iter().enumerate() {
+                let class = match at {
+                    0 => "pm-print-head",
+                    _ => "pm-print-head",
+                };
+                page.push_str(&format!(
+                    "<div class=\"{class}\"><div class=\"pm-print-from\">{}</div>\
+                     <div class=\"pm-print-subject\">{}</div></div>",
+                    html_text(&body.from),
+                    html_text(&body.subject),
+                ));
+                page.push_str(&self.message_page(body, account));
+            }
+            page.push_str("</body></html>");
+            // The newest view prints the combined page, then carries the
+            // message it showed before, so the reader is left as it was.
+            let restore = self.message_page(&self.bodies[index], account);
+            let _ = view.read_with(cx, |view, _| view.raw().load_html(&page));
+            cx.spawn(async move |_, cx| {
+                // A local page with no pictures from the network needs
+                // nothing fetched, so a moment is enough for layout.
+                cx.background_executor()
+                    .timer(Duration::from_millis(2500))
+                    .await;
+                view.read_with(cx, |view, _| {
+                    if let Err(err) = view.raw().print() {
+                        tracing::warn!(error = %err, "could not print the conversation");
+                    }
+                    // The print panel has closed by now; put the message
+                    // back the way the reader draws it.
+                    if let Err(err) = view.raw().load_html(&restore) {
+                        tracing::warn!(error = %err, "could not restore the reader page");
+                    }
+                });
+            })
+            .detach();
         }
     }
 
@@ -6484,23 +6547,7 @@ impl Render for MailShell {
             // its `cid:` pictures point at the scheme served below. A body
             // with no HTML part goes through the text renderer GTK uses:
             // quoted lines become a blockquote and addresses become links.
-            let page = match &body.html {
-                Some(html) => match open_account {
-                    Some(account_id) => self.inline.page(account_id, &body.id, html),
-                    None => crate::sanitize::sanitize_html(html, None),
-                },
-                None => crate::render::render_text(&body.text),
-            };
-            // The reader's own column, at the width GTK's page keeps:
-            // mail styles win where they name a rule of their own.
-            let page = format!("<style>{READER_CSS}</style>{page}");
-            // Pictures from the network load only when the preferences
-            // say so; the question the GTK reader asks each time has no
-            // button here yet.
-            let gated = match self.bridge.settings().remote_images {
-                crate::settings::RemoteImages::Always => page,
-                crate::settings::RemoteImages::Ask => gate_remote_images(&page),
-            };
+            let gated = self.message_page(body, open_account);
             let inline = Arc::clone(&self.inline);
             let links = self.links.clone();
             let heights = self.heights.clone();
@@ -10206,6 +10253,14 @@ fn next_repeat(
         Repeat::EveryMonth => Repeat::EveryYear,
         _ => Repeat::Never,
     }
+}
+
+/// `text` with the characters an HTML body would read as markup escaped,
+/// for the words the print page writes itself.
+fn html_text(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 /// The colour a calendar's `#rrggbb` names, or grey when it names none.
