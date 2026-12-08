@@ -2129,11 +2129,19 @@ impl MailShell {
 
     /// Runs `action` on the selected threads and records it for Undo.
     fn run_action(&mut self, action: MailAction, cx: &mut Context<Self>) {
-        let targets: Vec<mailrs_domain::Target> = self
+        let mut targets: Vec<mailrs_domain::Target> = self
             .selected
             .iter()
             .map(|(account_id, id)| mailrs_domain::Target::thread(*account_id, id.clone()))
             .collect();
+        // A mailbox the list does not select from — Remind Me, Send
+        // Later — still acts on the conversation it shows, as GTK's
+        // toolbar does.
+        if targets.is_empty()
+            && let Some((account_id, thread_id)) = self.open.clone()
+        {
+            targets.push(mailrs_domain::Target::thread(account_id, thread_id));
+        }
         self.run_targets(targets, action, cx);
     }
 
@@ -2162,6 +2170,9 @@ impl MailShell {
                         if matches!(action, MailAction::Triage(_)) {
                             this.open_labels(cx);
                         }
+                        // The sidebar's counts follow the mail, the way
+                        // GTK's do: a reminder taken back drops its badge.
+                        this.refresh_sidebar(cx);
                         this.request_listing(cx);
                     }
                     Err(err) => {
@@ -2623,7 +2634,8 @@ impl MailShell {
                 true
             }
             "delete" | "backspace" | "numbersign" | "#" => {
-                self.run_action(MailAction::Triage(TriageAction::Trash), cx);
+                let action = self.trash_action();
+                self.run_action(action, cx);
                 cx.notify();
                 true
             }
@@ -2657,6 +2669,50 @@ impl MailShell {
             }
             "/" | "slash" => self.focus_search(window, cx),
             _ => false,
+        }
+    }
+
+    /// Archives the selection and brings it back at `at`, with GTK's
+    /// toast naming when.
+    fn remind_at(&mut self, at: i64, cx: &mut Context<Self>) {
+        let targets: Vec<mailrs_domain::Target> = self
+            .selected
+            .iter()
+            .map(|(account_id, id)| mailrs_domain::Target::thread(*account_id, id.clone()))
+            .collect();
+        if targets.is_empty() {
+            return;
+        }
+        let when = crate::format::future_date(at, chrono::Local::now());
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let outcome = bridge
+                .act(&targets, MailAction::Remind { at }, History::Record)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match outcome {
+                    Ok(_) => {
+                        this.toast = Some(fill(
+                            &gettext("Will remind you {when}"),
+                            &[("when", &when)],
+                        ));
+                        this.request_listing(cx);
+                    }
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// What Delete does where the mailbox is the action: in Remind Me it
+    /// cancels the reminder instead of trashing the mail, as GTK's
+    /// Delete does.
+    fn trash_action(&self) -> MailAction {
+        match self.showing() {
+            Some(Mailbox::Reminders { .. }) => MailAction::CancelReminder,
+            _ => MailAction::Triage(TriageAction::Trash),
         }
     }
 
@@ -7306,11 +7362,16 @@ impl Render for MailShell {
                 this.run_action(MailAction::Triage(TriageAction::Archive), cx);
                 cx.notify();
             }));
+        let trash_label = match self.showing() {
+            Some(Mailbox::Reminders { .. }) => gettext("Cancel Reminder"),
+            _ => gettext("Move to Trash"),
+        };
         let trash = Button::new("toolbar-trash")
-            .label(gettext("Move to Trash"))
+            .label(trash_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
-                this.run_action(MailAction::Triage(TriageAction::Trash), cx);
+                let action = this.trash_action();
+                this.run_action(action, cx);
                 cx.notify();
             }));
         // In the Junk mailbox the same button brings mail back; anywhere
@@ -7334,6 +7395,28 @@ impl Render for MailShell {
                 this.run_action(MailAction::Triage(triage), cx);
                 cx.notify();
             }));
+        // GTK's Remind Me: an hour from now, then tonight, tomorrow
+        // morning, and next Monday, from the same presets the GTK menu
+        // reads.
+        let remind = Button::new("toolbar-remind")
+            .label(gettext("Remind Me"))
+            .disabled(empty)
+            .dropdown_menu({
+                let weak = cx.entity().downgrade();
+                move |mut menu, _, _| {
+                    for (label, at) in crate::format::remind_presets(chrono::Local::now()) {
+                        let weak = weak.clone();
+                        menu = menu.item(PopupMenuItem::new(label).on_click(
+                            move |_, _, cx| {
+                                let _ = weak.update(cx, move |this, cx| {
+                                    this.remind_at(at, cx);
+                                });
+                            },
+                        ));
+                    }
+                    menu
+                }
+            });
         let mark_read = state.any_unread;
         let read_label = if mark_read {
             gettext("Mark as Read")
@@ -7548,6 +7631,7 @@ impl Render for MailShell {
             toolbar = toolbar
                 .child(read)
                 .child(flag)
+                .child(remind)
                 .child(source)
                 .child(print);
         }
