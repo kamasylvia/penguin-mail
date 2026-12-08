@@ -4324,17 +4324,17 @@ impl MailShell {
             }
             list = list.child(line);
         }
+        // The heading keeps its own height and the list takes the rest;
+        // the accounts sit on one wrapping row under it.
         let mut heading = div()
             .v_flex()
-            .flex_1()
             .min_w_0()
-            .h_full()
-            .p_2()
             .gap_2()
             .child(UiLabel::new(gettext("People")).id("contacts-heading"));
         if let Some(error) = self.error.clone() {
             heading = heading.child(UiLabel::new(error).id("contacts-error"));
         }
+        let mut accounts_row = div().h_flex().flex_wrap().gap_1();
         for account in self.accounts.clone() {
             if !self.bridge.offers(account.id).contacts {
                 continue;
@@ -4353,9 +4353,11 @@ impl MailShell {
             if on {
                 toggle = toggle.primary();
             }
-            heading = heading.child(toggle.on_click(cx.listener(move |this, _, _, cx| {
-                this.set_account_contacts(email.clone(), !on, cx);
-            })));
+            accounts_row = accounts_row.child(toggle.on_click(cx.listener(
+                move |this, _, _, cx| {
+                    this.set_account_contacts(email.clone(), !on, cx);
+                },
+            )));
         }
         div()
             .v_flex()
@@ -4365,6 +4367,7 @@ impl MailShell {
             .p_2()
             .gap_2()
             .child(heading)
+            .child(accounts_row)
             .child(Input::new(&page.search).cleanable(true).id("contacts-search"))
             .child(
                 div()
