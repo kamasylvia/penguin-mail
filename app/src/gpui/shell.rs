@@ -8952,12 +8952,7 @@ impl Render for MailShell {
             let weak = cx.entity().downgrade();
             let close = weak.clone();
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -9051,12 +9046,7 @@ impl Render for MailShell {
                 list = list.child(row);
             }
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -9119,12 +9109,7 @@ impl Render for MailShell {
                     open_external(crate::ui::about::DONATE_URL);
                 });
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -9202,12 +9187,7 @@ impl Render for MailShell {
                 rows = rows.child(group);
             }
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -9292,12 +9272,7 @@ impl Render for MailShell {
                 );
             }
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -9322,7 +9297,6 @@ impl Render for MailShell {
             let confirm = cx.entity().downgrade();
             let picker = cx.entity().downgrade();
             let colors = cx.theme().colors;
-            let today = chrono::Local::now().date_naive();
             let lead = form.month.weekday().num_days_from_monday() as u64;
             let grid_start = form.month - chrono::Days::new(lead);
             let mut month_row = div().h_flex().items_center().justify_between();
@@ -9460,12 +9434,7 @@ impl Render for MailShell {
                     menu
                 });
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -9688,12 +9657,7 @@ impl Render for MailShell {
             );
             rows = rows.child(pref_row("pref-row-text", gettext("Text size"), text));
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -9873,12 +9837,7 @@ impl Render for MailShell {
                 false => gettext("New Rule"),
             };
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -9936,12 +9895,7 @@ impl Render for MailShell {
                 .map(|account| account.email.clone())
                 .unwrap_or_default();
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10068,12 +10022,7 @@ impl Render for MailShell {
                 }
             }
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10133,12 +10082,7 @@ impl Render for MailShell {
                 list = list.child(row);
             }
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10269,12 +10213,7 @@ impl Render for MailShell {
                     );
                 let _ = &mut fields;
                 return panes.child(
-                    div()
-                        .absolute()
-                        .size_full()
-                        .flex()
-                        .items_center()
-                        .justify_center()
+                    dialog_layer()
                         .child(
                             AlertDialog::new(cx)
                                 .confirm()
@@ -10305,12 +10244,7 @@ impl Render for MailShell {
             let cancel = cx.entity().downgrade();
             let block = cx.entity().downgrade();
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10351,12 +10285,7 @@ impl Render for MailShell {
                 .map(|account| account.email.clone())
                 .unwrap_or_default();
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10479,12 +10408,7 @@ impl Render for MailShell {
                     ),
             );
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10518,12 +10442,7 @@ impl Render for MailShell {
                 false => String::new(),
             };
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10572,12 +10491,7 @@ impl Render for MailShell {
                 })
             };
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10669,12 +10583,7 @@ impl Render for MailShell {
                 );
             }
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10846,12 +10755,7 @@ impl Render for MailShell {
                 );
             }
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10911,12 +10815,7 @@ impl Render for MailShell {
                     }),
             );
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10948,12 +10847,7 @@ impl Render for MailShell {
             let send = cx.entity().downgrade();
             let back = cx.entity().downgrade();
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -11314,12 +11208,7 @@ impl Render for MailShell {
                     .child(save_button),
             );
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     // GTK's composer keys: Cmd+Return or Cmd+Shift+D
                     // sends, Cmd+S saves the draft, Cmd+Shift+A attaches,
                     // and Cmd+B/I/K mark the body up.
@@ -11419,12 +11308,7 @@ impl Render for MailShell {
             let weak = cx.entity().downgrade();
             let close = weak.clone();
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -11460,12 +11344,7 @@ impl Render for MailShell {
             let weak = cx.entity().downgrade();
             let url = pending.url.clone();
             return panes.child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
+                dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -11777,6 +11656,18 @@ fn flag_rgb(color: FlagColor) -> u32 {
         FlagColor::Purple => 0x9141ac,
         FlagColor::Gray => 0x6f8396,
     }
+}
+
+/// The layer a dialog sits on: the whole window, dimmed, so the dialog
+/// reads as one surface above the window rather than part of it.
+fn dialog_layer() -> gpui_kit::Div {
+    div()
+        .absolute()
+        .size_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(gpui_kit::hsla(0.0, 0.0, 0.0, 0.45))
 }
 
 /// One Preferences row: the words on the left, its control on the right.
