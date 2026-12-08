@@ -5486,6 +5486,7 @@ impl MailShell {
         if page.kind != CalendarKind::Month {
             return div().into_any_element();
         }
+        let colors = cx.theme().colors;
         // Which days each occurrence shows on, the exclusive midnight end
         // counted the way the grid draws it.
         let rows = crate::gpui::month::days_of(
@@ -5548,23 +5549,36 @@ impl MailShell {
                 if date == today {
                     cell = cell.border_2();
                 }
-                let mut number = date.day().to_string();
-                if !inside {
-                    number = format!("{number}·");
-                }
+                let number = date.day().to_string();
                 // A click on the day's number starts an event there, the
-                // way GTK's day double-click does.
+                // way GTK's day double-click does. Today wears the accent
+                // in a circle, as libadwaita's calendar does, and days
+                // outside the month go quiet.
+                let mut number_label = UiLabel::new(number).id(format!("cal-number-label-{at}"));
+                if date == today {
+                    number_label = number_label.text_color(colors.accent_foreground);
+                } else if !inside {
+                    number_label = number_label.text_color(colors.muted_foreground);
+                }
+                let mut number_cell = div()
+                    .id(format!("cal-number-{at}"))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .size(px(22.))
+                    .rounded_full()
+                    .child(number_label);
+                if date == today {
+                    number_cell = number_cell.bg(colors.accent);
+                }
                 let mut column = div()
                     .v_flex()
                     .gap_0p5()
-                    .child(
-                        div()
-                            .id(format!("cal-number-{at}"))
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.open_event_form(None, Some(date), window, cx);
-                            }))
-                            .child(UiLabel::new(number)),
-                    );
+                    .child(number_cell.on_click(cx.listener(
+                        move |this, _, window, cx| {
+                            this.open_event_form(None, Some(date), window, cx);
+                        },
+                    )));
                 for (slot, index) in rows[at].iter().take(3).enumerate() {
                     let opened = *index;
                     // The calendar's colour, as GTK's month shows it.
