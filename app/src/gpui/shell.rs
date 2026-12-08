@@ -7644,6 +7644,7 @@ impl Render for MailShell {
         }
         let archive = Button::new("toolbar-archive")
             .ghost()
+            .compact()
             .label(gettext("Archive"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7656,6 +7657,7 @@ impl Render for MailShell {
         };
         let trash = Button::new("toolbar-trash")
             .ghost()
+            .compact()
             .label(trash_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7672,6 +7674,7 @@ impl Render for MailShell {
         };
         let junk = Button::new("toolbar-junk")
             .ghost()
+            .compact()
             .label(junk_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7690,6 +7693,7 @@ impl Render for MailShell {
         // reads.
         let remind = Button::new("toolbar-remind")
             .ghost()
+            .compact()
             .label(gettext("Remind Me"))
             .disabled(empty)
             .dropdown_menu({
@@ -7726,6 +7730,7 @@ impl Render for MailShell {
         };
         let read = Button::new("toolbar-read")
             .ghost()
+            .compact()
             .label(read_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7745,6 +7750,7 @@ impl Render for MailShell {
         };
         let flag = Button::new("toolbar-flag")
             .ghost()
+            .compact()
             .label(flag_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7824,6 +7830,7 @@ impl Render for MailShell {
             });
         let undo = Button::new("toolbar-undo")
             .ghost()
+            .compact()
             .label(gettext("Undo"))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.undo(cx);
@@ -7831,6 +7838,7 @@ impl Render for MailShell {
             }));
         let find_button = Button::new("toolbar-find")
             .ghost()
+            .compact()
             .label(gettext("Find"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, window, cx| {
@@ -7838,6 +7846,7 @@ impl Render for MailShell {
             }));
         let source = Button::new("toolbar-source")
             .ghost()
+            .compact()
             .label(gettext("Message Source"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7845,6 +7854,7 @@ impl Render for MailShell {
             }));
         let print = Button::new("toolbar-print")
             .ghost()
+            .compact()
             .label(gettext("Print…"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -7855,6 +7865,7 @@ impl Render for MailShell {
         let text_size = self.text_size;
         let text_size_button = Button::new("toolbar-text-size")
             .ghost()
+            .compact()
             .label(gettext("Text Size"))
             .dropdown_menu({
                 let weak = cx.entity().downgrade();
