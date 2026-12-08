@@ -2999,6 +2999,7 @@ impl MailShell {
     /// reader cleans it, laid in the reader's own column, with remote
     /// pictures gated by the preference. The print run reads the same
     /// page, so a printed thread looks like the reader.
+    #[cfg(target_os = "macos")]
     fn message_page(&self, body: &ReaderBody, account: Option<mailrs_domain::AccountId>) -> String {
         let page = match &body.html {
             Some(html) => match account {
@@ -11772,6 +11773,7 @@ fn pref_row(id: &str, label: String, control: impl IntoElement) -> impl IntoElem
 
 /// `text` with the characters an HTML body would read as markup escaped,
 /// for the words the print page writes itself.
+#[cfg(target_os = "macos")]
 fn html_text(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
