@@ -6320,6 +6320,9 @@ struct ThreadRows {
     rows: Arc<Vec<ThreadSummary>>,
     selected: Arc<std::collections::BTreeSet<(AccountId, String)>>,
     more: bool,
+    /// Whether rows carry their account's colour: GTK does that in a
+    /// mailbox that spans accounts, and nowhere else.
+    show_accounts: bool,
     shell: WeakEntity<MailShell>,
 }
 
@@ -6368,17 +6371,11 @@ impl ListDelegate for ThreadRows {
             .id(format!("thread-snippet-{}", ix.row))
             .truncate()
             .text_color(colors.muted_foreground);
-        let mut line = div()
-            .id(format!("thread-row-{}", ix.row))
+        let mut body = div()
             .v_flex()
-            .w_full()
+            .flex_1()
+            .min_w_0()
             .gap_0p5()
-            .px_2()
-            .py_1p5();
-        if selected {
-            line = line.bg(colors.list_active);
-        }
-        let line = line
             .child(
                 div()
                     .h_flex()
@@ -6394,6 +6391,32 @@ impl ListDelegate for ThreadRows {
             )
             .child(subject)
             .child(snippet);
+        let mut line = div()
+            .id(format!("thread-row-{}", ix.row))
+            .h_flex()
+            .items_stretch()
+            .gap_2()
+            .w_full()
+            .px_2()
+            .py_1p5();
+        if self.show_accounts {
+            // GTK paints a thin bar in the account's colour when the
+            // mailbox spans accounts.
+            let index = crate::format::account_color_index(row.account_id);
+            let color = crate::format::PALETTE[index.min(crate::format::PALETTE.len() - 1)];
+            line = line.child(
+                div()
+                    .w(px(3.))
+                    .rounded_full()
+                    .bg(gpui_kit::rgb(parse_hex_color(color))),
+            );
+        }
+        body = body;
+        line = line.child(body);
+        if selected {
+            line = line.bg(colors.list_active);
+        }
+        let line = line;
         let index = ix.row;
         let shell = self.shell.clone();
         // A double click opens the row in a window of its own, as GTK's
@@ -7369,10 +7392,18 @@ impl Render for MailShell {
             let list = match self.list.clone() {
                 Some(list) => list,
                 None => {
+                    let show_accounts = self.showing().is_none_or(|m| m.account().is_none())
+                        && self
+                            .accounts
+                            .iter()
+                            .filter(|account| account.email.contains('@'))
+                            .count()
+                            > 1;
                     let delegate = ThreadRows {
                         rows: Arc::new(self.rows.clone()),
                         selected: Arc::new(self.selected.clone()),
                         more: self.more,
+                        show_accounts,
                         shell: cx.entity().downgrade(),
                     };
                     let list = cx.new(|cx| ListState::new(delegate, window, cx).selectable(false));
