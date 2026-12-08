@@ -104,6 +104,8 @@ pub struct MailShell {
     rules_page: Option<RulesPage>,
     /// Whether the Preferences dialog is up.
     preferences: bool,
+    /// Whether the Keyboard Shortcuts dialog is up.
+    shortcuts: bool,
     /// The rule form, while adding or editing.
     rule_form: Option<RuleFormState>,
     /// The add or edit a foreign script refused, waiting for the person
@@ -845,6 +847,7 @@ impl MailShell {
             folders: None,
             rules_page: None,
             preferences: false,
+            shortcuts: false,
             rule_form: None,
             rule_takeover: None,
             hidden_page: None,
@@ -2588,6 +2591,17 @@ impl MailShell {
                 }
                 "," | "comma" => {
                     self.preferences = true;
+                    cx.notify();
+                    true
+                }
+                // macOS hands over "?" with shift already folded in.
+                "?" => {
+                    self.shortcuts = true;
+                    cx.notify();
+                    true
+                }
+                "/" | "slash" if shift => {
+                    self.shortcuts = true;
                     cx.notify();
                     true
                 }
@@ -7178,6 +7192,7 @@ impl Render for MailShell {
                                     .label(gettext("More…"))
                                     .dropdown_menu(move |menu, _, _| {
                                         let settings_weak = weak.clone();
+                                        let shortcuts_weak = weak.clone();
                                         let rules = weak.clone();
                                         let folders = weak.clone();
                                         let vacation = weak.clone();
@@ -7208,6 +7223,18 @@ impl Render for MailShell {
                                                     });
                                                 },
                                             ),
+                                        )
+                                        .item(
+                                            PopupMenuItem::new(gettext("Keyboard Shortcuts"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = shortcuts_weak.update(
+                                                        cx,
+                                                        |this, cx| {
+                                                            this.shortcuts = true;
+                                                            cx.notify();
+                                                        },
+                                                    );
+                                                }),
                                         )
                                         .item(
                                             PopupMenuItem::new(gettext("Preferences…")).on_click(
@@ -8818,6 +8845,76 @@ impl Render for MailShell {
                                 });
                                 true
                             }),
+                    ),
+            );
+        }
+        if self.shortcuts {
+            let close = cx.entity().downgrade();
+            let colors = cx.theme().colors;
+            let mut rows = div().v_flex().gap_3();
+            for (section_at, (section, entries)) in shortcuts().into_iter().enumerate() {
+                let mut group = div().v_flex().gap_1().child(
+                    UiLabel::new(section)
+                        .id(format!("shortcut-section-{section_at}"))
+                        .text_size(rems(0.8))
+                        .text_color(colors.muted_foreground),
+                );
+                for (at, (keys, words)) in entries.into_iter().enumerate() {
+                    let row = format!("shortcut-{section_at}-{at}");
+                    group = group.child(
+                        div()
+                            .id(row.clone())
+                            .h_flex()
+                            .justify_between()
+                            .gap_4()
+                            .child(UiLabel::new(words.to_string()).id(format!("{row}-words")))
+                            .child(
+                                UiLabel::new(keys.to_string())
+                                    .id(format!("{row}-keys"))
+                                    .text_size(rems(0.85))
+                                    .text_color(colors.muted_foreground),
+                            ),
+                    );
+                }
+                rows = rows.child(group);
+            }
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(560.))
+                            .title(
+                                UiLabel::new(gettext("Keyboard Shortcuts"))
+                                    .id("shortcuts-heading"),
+                            )
+                            .description(
+                                div()
+                                    .v_flex()
+                                    .gap_3()
+                                    .max_h(px(480.))
+                                    .overflow_y_scrollbar()
+                                    .child(rows),
+                            )
+                            .footer(
+                                DialogFooter::new().child(
+                                    Button::new("shortcuts-close")
+                                        .compact()
+                                        .primary()
+                                        .label(gettext("Close"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = close.update(cx, |this, cx| {
+                                                this.shortcuts = false;
+                                                cx.notify();
+                                            });
+                                        }),
+                                ),
+                            ),
                     ),
             );
         }
@@ -10936,6 +11033,56 @@ fn next_repeat(
         Repeat::EveryMonth => Repeat::EveryYear,
         _ => Repeat::Never,
     }
+}
+
+/// The keys the shell answers, in GTK's sections and words. Only what
+/// the window really binds: a dialog that names a key nothing listens
+/// for is worse than none.
+fn shortcuts() -> Vec<(String, Vec<(&'static str, &'static str)>)> {
+    vec![
+        (
+            gettext("Reading"),
+            vec![
+                ("j / k", "Next or previous conversation"),
+                ("⌘1 … ⌘9", "Open mailbox 1 to 9"),
+                ("/", "Search"),
+                ("⌘F", "Find in the conversation"),
+                ("⌘⇧N", "Check for mail"),
+                ("⌘A", "Select all"),
+                ("Esc", "Clear the selection or close Find"),
+                ("⌘= / ⌘- / ⌘0", "Bigger or smaller text"),
+                ("⌘O", "Open in a new window"),
+                ("⌘P", "Print"),
+                ("⌘⌥U", "View source"),
+                ("⌘,", "Preferences"),
+                ("⌘?", "Keyboard Shortcuts"),
+            ],
+        ),
+        (
+            gettext("Organizing"),
+            vec![
+                ("e", "Archive"),
+                ("⌘⌥A", "Archive"),
+                ("Delete / #", "Move to Trash"),
+                ("⌘⇧J", "Junk"),
+                ("s / ⌘⇧L", "Flag or unflag"),
+                ("⌘⌥1 … ⌘⌥7", "Flag colours"),
+                ("u / ⌘⇧U", "Mark read or unread"),
+                ("⇧M", "Mute or unmute"),
+                ("l / ⌘⌥M", "Labels"),
+                ("⌘Z", "Undo"),
+            ],
+        ),
+        (
+            gettext("Writing"),
+            vec![
+                ("c / ⌘N", "New message"),
+                ("r", "Reply"),
+                ("a", "Reply all"),
+                ("f", "Forward"),
+            ],
+        ),
+    ]
 }
 
 /// One Preferences row: the words on the left, its control on the right.
