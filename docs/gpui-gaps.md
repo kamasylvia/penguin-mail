@@ -21,7 +21,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | Smart mailboxes: arrange, colour, name | `app/src/ui/window/arrange.rs` | None. |
 | Save the sent message's new recipients to Contacts | `app/src/ui/window/save_contacts.rs` | None; the sent toast offers nothing. |
 | Smart Trash consent (trash a Sent match from a smart mailbox) | `app/src/ui/window/smart_trash.rs` | None. |
-| Always Load Images (per sender, from the reader) | `VIEW_ACTIONS::always-load-images` | Only the global preference is read; no per-sender offer. |
+| ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
 | Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | `LinkTip` exists as a stub; nothing fetches or draws a preview. |
 | In-flight rows and aftermath | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Actions show a toast when they finish; nothing marks a row as on its way. |
 

@@ -1434,6 +1434,34 @@ impl Bridge {
         Ok(())
     }
 
+    /// The senders whose pictures the reader loads without asking, from
+    /// the same store table GTK writes.
+    pub async fn image_senders(&self) -> Result<Vec<mailrs_store::image_senders::ImageSender>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            let list = db.read(mailrs_store::image_senders::list).await?;
+            Ok::<_, anyhow::Error>(list)
+        })
+        .await
+    }
+
+    /// Records that pictures from `sender` (or their whole domain) load
+    /// without asking, the way the GTK reader's question does.
+    pub async fn allow_images_from(&self, sender: String, whole_domain: bool) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        let now = chrono::Utc::now().timestamp_millis();
+        core.call(async move {
+            db.write(move |conn| {
+                mailrs_store::image_senders::allow(conn, &sender, whole_domain, now)
+            })
+            .await?;
+            Ok::<_, anyhow::Error>(())
+        })
+        .await
+    }
+
     /// Applies one named preference change, saving it where the GTK
     /// window reads it too, and answers which parts of the window now
     /// show something stale.

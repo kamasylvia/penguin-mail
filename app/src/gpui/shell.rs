@@ -111,6 +111,11 @@ pub struct MailShell {
     about: bool,
     /// The Remind Me dialog, when it is asking for a time.
     remind_form: Option<RemindForm>,
+    /// Senders whose pictures load without asking, from the store's
+    /// table the GTK reader writes.
+    image_senders: Vec<mailrs_store::image_senders::ImageSender>,
+    /// The sender the reader is asking about, with their domain.
+    image_offer: Option<(String, Option<String>)>,
     /// The rule form, while adding or editing.
     rule_form: Option<RuleFormState>,
     /// The add or edit a foreign script refused, waiting for the person
@@ -866,6 +871,8 @@ impl MailShell {
             shortcuts: false,
             about: false,
             remind_form: None,
+            image_senders: Vec::new(),
+            image_offer: None,
             rule_form: None,
             rule_takeover: None,
             hidden_page: None,
@@ -963,7 +970,47 @@ impl MailShell {
         })
         .detach();
         shell.follow_feed(cx);
+        // The senders the person already allowed keep their pictures on
+        // the first frame, not after a round trip.
+        shell.reload_image_senders(cx);
         shell
+    }
+
+    /// Reads the allowed-pictures list in from the store, the way the GTK
+    /// reader keeps its copy.
+    fn reload_image_senders(&mut self, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let list = bridge.image_senders().await.unwrap_or_default();
+            let _ = this.update(cx, |this, cx| {
+                this.image_senders = list;
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Records the answer to the reader's pictures question and rebuilds
+    /// the pages so the pictures come through.
+    fn allow_images(&mut self, sender: String, whole_domain: bool, cx: &mut Context<Self>) {
+        self.image_offer = None;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let done = bridge.allow_images_from(sender, whole_domain).await;
+            let _ = this.update(cx, |this, cx| match done {
+                Ok(()) => {
+                    #[cfg(target_os = "macos")]
+                    this.views.clear();
+                    this.reload_image_senders(cx);
+                    cx.notify();
+                }
+                Err(err) => {
+                    this.error = Some(err.to_string());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     /// One conversation in a window of its own, the way GTK's detached
@@ -2962,7 +3009,15 @@ impl MailShell {
         let page = format!("<style>{READER_CSS}</style>{page}");
         match self.bridge.settings().remote_images {
             crate::settings::RemoteImages::Always => page,
-            crate::settings::RemoteImages::Ask => gate_remote_images(&page),
+            crate::settings::RemoteImages::Ask => {
+                // A sender the person allowed once keeps their pictures,
+                // the way the GTK reader remembers the answer.
+                if crate::images::allowed(&self.image_senders, body.sender.as_deref()) {
+                    page
+                } else {
+                    gate_remote_images(&page)
+                }
+            }
         }
     }
 
@@ -7866,6 +7921,51 @@ impl Render for MailShell {
         }
         reader_pane =
             reader_pane.child(toolbar.child(undo).child(find_button).child(text_size_button));
+        // GTK's bar over a message whose pictures were held back.
+        let blocked = self.bridge.settings().remote_images
+            == crate::settings::RemoteImages::Ask
+            && self.bodies.iter().any(|body| {
+                body.html.is_some()
+                    && !crate::images::allowed(&self.image_senders, body.sender.as_deref())
+            });
+        if blocked {
+            let weak = cx.entity().downgrade();
+            reader_pane = reader_pane.child(
+                div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .px_2()
+                    .py_1()
+                    .rounded_md()
+                    .bg(cx.theme().colors.accent)
+                    .child(
+                        UiLabel::new(gettext("Pictures from the network are held back."))
+                            .id("images-blocked-line")
+                        .text_size(rems(0.85))
+                        .text_color(cx.theme().colors.accent_foreground),
+                    )
+                    .child(
+                        Button::new("images-load")
+                            .compact()
+                            .label(gettext("Load Images"))
+                            .on_click(move |_, _, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    let sender = this
+                                        .bodies
+                                        .iter()
+                                        .find_map(|body| body.sender.clone());
+                                    this.image_offer = sender.map(|from| {
+                                        let domain = crate::images::domain_of(&from)
+                                            .map(str::to_string);
+                                        (from, domain)
+                                    });
+                                    cx.notify();
+                                });
+                            }),
+                    ),
+            );
+        }
         if let Some(find) = &self.find {
             // The find bar: an entry, the count in GTK's words, and the
             // two arrows, over the open conversation.
@@ -9114,6 +9214,82 @@ impl Render for MailShell {
                                         }),
                                 ),
                             ),
+                    ),
+            );
+        }
+        if let Some((sender, domain)) = self.image_offer.clone() {
+            let close = cx.entity().downgrade();
+            let address = cx.entity().downgrade();
+            let whole = cx.entity().downgrade();
+            let colors = cx.theme().colors;
+            let mut footer = DialogFooter::new().child(
+                Button::new("images-cancel")
+                    .ghost()
+                    .compact()
+                    .label(gettext("Cancel"))
+                    .on_click(move |_, _, cx| {
+                        let _ = close.update(cx, |this, cx| {
+                            this.image_offer = None;
+                            cx.notify();
+                        });
+                    }),
+            );
+            let asked = sender.clone();
+            footer = footer.child(
+                Button::new("images-sender")
+                    .compact()
+                    .label(fill(
+                        &gettext("From {sender}"),
+                        &[("sender", &asked)],
+                    ))
+                    .on_click(move |_, _, cx| {
+                        let from = sender.clone();
+                        let _ = address.update(cx, |this, cx| {
+                            this.allow_images(from, false, cx);
+                        });
+                    }),
+            );
+            if let Some(domain) = domain {
+                let name = domain.clone();
+                footer = footer.child(
+                    Button::new("images-domain")
+                        .compact()
+                        .primary()
+                        .label(fill(
+                            &gettext("From Anyone at {domain}"),
+                            &[("domain", &name)],
+                        ))
+                        .on_click(move |_, _, cx| {
+                            let name = name.clone();
+                            let _ = whole.update(cx, |this, cx| {
+                                this.allow_images(name, true, cx);
+                            });
+                        }),
+                );
+            }
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(640.))
+                            .title(
+                                UiLabel::new(gettext("Always Load Images?"))
+                                    .id("images-heading"),
+                            )
+                            .description(
+                                UiLabel::new(gettext(
+                                    "Loading a remote image tells the sender when you opened their mail.",
+                                ))
+                                .id("images-body")
+                                .text_color(colors.muted_foreground),
+                            )
+                            .footer(footer),
                     ),
             );
         }
