@@ -106,6 +106,8 @@ pub struct MailShell {
     preferences: bool,
     /// Whether the Keyboard Shortcuts dialog is up.
     shortcuts: bool,
+    /// Whether the About dialog is up.
+    about: bool,
     /// The rule form, while adding or editing.
     rule_form: Option<RuleFormState>,
     /// The add or edit a foreign script refused, waiting for the person
@@ -848,6 +850,7 @@ impl MailShell {
             rules_page: None,
             preferences: false,
             shortcuts: false,
+            about: false,
             rule_form: None,
             rule_takeover: None,
             hidden_page: None,
@@ -7202,6 +7205,7 @@ impl Render for MailShell {
                                     .dropdown_menu(move |menu, _, _| {
                                         let settings_weak = weak.clone();
                                         let shortcuts_weak = weak.clone();
+                                        let about_weak = weak.clone();
                                         let rules = weak.clone();
                                         let folders = weak.clone();
                                         let vacation = weak.clone();
@@ -7232,6 +7236,15 @@ impl Render for MailShell {
                                                     });
                                                 },
                                             ),
+                                        )
+                                        .item(
+                                            PopupMenuItem::new(gettext("About Penguin Mail"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = about_weak.update(cx, |this, cx| {
+                                                        this.about = true;
+                                                        cx.notify();
+                                                    });
+                                                }),
                                         )
                                         .item(
                                             PopupMenuItem::new(gettext("Keyboard Shortcuts"))
@@ -8854,6 +8867,69 @@ impl Render for MailShell {
                                 });
                                 true
                             }),
+                    ),
+            );
+        }
+        if self.about {
+            let close = cx.entity().downgrade();
+            let colors = cx.theme().colors;
+            let donate = Button::new("about-donate")
+                .ghost()
+                .compact()
+                .label(gettext("Donate"))
+                .on_click(move |_, _, _| {
+                    open_external(crate::ui::about::DONATE_URL);
+                });
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(420.))
+                            .title(UiLabel::new(gettext("Penguin Mail")).id("about-heading"))
+                            .description(
+                                div()
+                                    .v_flex()
+                                    .items_center()
+                                    .gap_2()
+                                    .child(
+                                        UiLabel::new(fill(
+                                            &gettext("Version {version}"),
+                                            &[("version", env!("CARGO_PKG_VERSION"))],
+                                        ))
+                                        .id("about-version")
+                                        .text_size(rems(0.85))
+                                        .text_color(colors.muted_foreground),
+                                    )
+                                    .child(
+                                        UiLabel::new(gettext(
+                                            "Mail and calendar for Linux. Your mail stays on your computer.",
+                                        ))
+                                        .id("about-comments")
+                                        .text_size(rems(0.9)),
+                                    ),
+                            )
+                            .footer(
+                                DialogFooter::new()
+                                    .child(donate)
+                                    .child(
+                                        Button::new("about-close")
+                                            .compact()
+                                            .primary()
+                                            .label(gettext("Close"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = close.update(cx, |this, cx| {
+                                                    this.about = false;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                    ),
+                            ),
                     ),
             );
         }
