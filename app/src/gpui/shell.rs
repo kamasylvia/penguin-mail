@@ -111,6 +111,8 @@ pub struct MailShell {
     about: bool,
     /// The Remind Me dialog, when it is asking for a time.
     remind_form: Option<RemindForm>,
+    /// The stored search the list is showing, when it is showing one.
+    search_query: Option<String>,
     /// Senders whose pictures load without asking, from the store's
     /// table the GTK reader writes.
     image_senders: Vec<mailrs_store::image_senders::ImageSender>,
@@ -871,6 +873,7 @@ impl MailShell {
             shortcuts: false,
             about: false,
             remind_form: None,
+            search_query: None,
             image_senders: Vec::new(),
             image_offer: None,
             rule_form: None,
@@ -1060,10 +1063,12 @@ impl MailShell {
             stop.stop();
         }
         if query.is_empty() {
+            self.search_query = None;
             let ticket = self.feed.shown();
             self.load_first_page(ticket, cx);
             return;
         }
+        self.search_query = Some(query.clone());
         self.load_search_page(query, cx);
     }
 
@@ -7464,8 +7469,9 @@ impl Render for MailShell {
                     .w_full(),
             );
         }
+        // GTK hides the category bar while a search is on screen.
         let choices = self.category_choices();
-        if !choices.is_empty() {
+        if !choices.is_empty() && self.search_query.is_none() {
             let mut bar = div().h_flex().gap_1().id("category-bar");
             for choice in choices {
                 let picked = choice == self.category;
