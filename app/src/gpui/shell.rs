@@ -10794,6 +10794,55 @@ impl Render for MailShell {
                     .flex()
                     .items_center()
                     .justify_center()
+                    // GTK's composer keys: Cmd+Return or Cmd+Shift+D
+                    // sends, Cmd+S saves the draft, Cmd+Shift+A attaches,
+                    // and Cmd+B/I/K mark the body up.
+                    .on_key_down(cx.listener(
+                        |this, event: &gpui_kit::KeyDownEvent, window, cx| {
+                            if !event.keystroke.modifiers.secondary(cx) {
+                                return;
+                            }
+                            let shift = event.keystroke.modifiers.shift;
+                            let handled = match (shift, event.keystroke.key.as_str()) {
+                                (_, "enter") => {
+                                    this.send_compose(cx);
+                                    true
+                                }
+                                (true, "d") => {
+                                    this.send_compose(cx);
+                                    true
+                                }
+                                (false, "s") => {
+                                    this.save_compose(cx);
+                                    true
+                                }
+                                (true, "a") => {
+                                    this.attach_files(cx);
+                                    true
+                                }
+                                (true, "p") => {
+                                    this.insert_pictures(cx);
+                                    true
+                                }
+                                (false, "b") => {
+                                    this.format_body(BodyFormat::Bold, window, cx);
+                                    true
+                                }
+                                (false, "i") => {
+                                    this.format_body(BodyFormat::Italic, window, cx);
+                                    true
+                                }
+                                (false, "k") => {
+                                    this.format_body(BodyFormat::Monospace, window, cx);
+                                    true
+                                }
+                                _ => false,
+                            };
+                            if handled {
+                                cx.stop_propagation();
+                            }
+                        },
+                    ))
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
