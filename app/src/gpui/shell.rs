@@ -43,6 +43,7 @@ use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
 use crate::ui::window::done_message;
 use crate::ui::window::message_menu::{self, Item};
 use std::time::Duration;
+use chrono::{Datelike as _, Timelike as _, TimeZone as _};
 
 /// Waits for a burst of change events before refreshing, the way the GTK
 /// listing run does.
@@ -108,6 +109,8 @@ pub struct MailShell {
     shortcuts: bool,
     /// Whether the About dialog is up.
     about: bool,
+    /// The Remind Me dialog, when it is asking for a time.
+    remind_form: Option<RemindForm>,
     /// The rule form, while adding or editing.
     rule_form: Option<RuleFormState>,
     /// The add or edit a foreign script refused, waiting for the person
@@ -365,6 +368,17 @@ struct RuleFormState {
     labels: Vec<mailrs_domain::Label>,
     /// An edit still to fill in once the labels arrive.
     fill: Option<mailrs_domain::Filter>,
+}
+
+/// The Remind Me dialog's own state: the month on screen, the day
+/// picked, and the hour and minute, as GTK's calendar-and-spinners
+/// dialog holds them.
+#[derive(Clone)]
+struct RemindForm {
+    month: chrono::NaiveDate,
+    day: chrono::NaiveDate,
+    hour: u32,
+    minute: u32,
 }
 
 /// The folder subscriptions dialog: the account and what its server
@@ -851,6 +865,7 @@ impl MailShell {
             preferences: false,
             shortcuts: false,
             about: false,
+            remind_form: None,
             rule_form: None,
             rule_takeover: None,
             hidden_page: None,
@@ -2724,6 +2739,39 @@ impl MailShell {
                 cx.notify();
             }
         }
+    }
+
+    /// Opens GTK's Choose a Time dialog: a calendar and an hour and
+    /// minute, an hour from now to start.
+    fn open_remind_form(&mut self, cx: &mut Context<Self>) {
+        let start = chrono::Local::now() + chrono::Duration::hours(1);
+        let day = start.date_naive();
+        self.remind_form = Some(RemindForm {
+            month: day.with_day(1).unwrap_or(day),
+            day,
+            hour: start.hour(),
+            minute: 0,
+        });
+        cx.notify();
+    }
+
+    /// Answers the Remind Me dialog: the local day and time become the
+    /// moment the mail comes back.
+    fn confirm_remind_form(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.remind_form.take() else {
+            return;
+        };
+        let Some(naive) = form
+            .day
+            .and_hms_opt(form.hour, form.minute, 0)
+            .and_then(|time| chrono::Local.from_local_datetime(&time).earliest())
+        else {
+            self.error = Some(gettext("That time does not exist on this clock"));
+            cx.notify();
+            return;
+        };
+        self.remind_at(naive.timestamp_millis(), cx);
+        cx.notify();
     }
 
     /// Archives the selection and brings it back at `at`, with GTK's
@@ -7578,7 +7626,17 @@ impl Render for MailShell {
                             },
                         ));
                     }
-                    menu
+                    // GTK's second section: a time of one's own.
+                    let picker = weak.clone();
+                    menu.separator().item(
+                        PopupMenuItem::new(gettext("Choose a Time…")).on_click(
+                            move |_, _, cx| {
+                                let _ = picker.update(cx, |this, cx| {
+                                    this.open_remind_form(cx);
+                                });
+                            },
+                        ),
+                    )
                 }
             });
         let mark_read = state.any_unread;
@@ -9055,6 +9113,215 @@ impl Render for MailShell {
                                             });
                                         }),
                                 ),
+                            ),
+                    ),
+            );
+        }
+        if let Some(form) = self.remind_form.clone() {
+            let cancel = cx.entity().downgrade();
+            let confirm = cx.entity().downgrade();
+            let picker = cx.entity().downgrade();
+            let colors = cx.theme().colors;
+            let today = chrono::Local::now().date_naive();
+            let lead = form.month.weekday().num_days_from_monday() as u64;
+            let grid_start = form.month - chrono::Days::new(lead);
+            let mut month_row = div().h_flex().items_center().justify_between();
+            let back = cx.entity().downgrade();
+            let forward = cx.entity().downgrade();
+            month_row = month_row
+                .child(
+                    Button::new("remind-month-back")
+                        .ghost()
+                        .compact()
+                        .label("‹")
+                        .on_click(move |_, _, cx| {
+                            let _ = back.update(cx, |this, cx| {
+                                if let Some(form) = this.remind_form.as_mut() {
+                                    form.month = shift_month(form.month, -1);
+                                }
+                                cx.notify();
+                            });
+                        }),
+                )
+                .child(
+                    UiLabel::new(
+                        form.month
+                            .format_localized("%B %Y", mailrs_domain::translate::date_locale())
+                            .to_string(),
+                    )
+                    .id("remind-month-label"),
+                )
+                .child(
+                    Button::new("remind-month-forward")
+                        .ghost()
+                        .compact()
+                        .label("›")
+                        .on_click(move |_, _, cx| {
+                            let _ = forward.update(cx, |this, cx| {
+                                if let Some(form) = this.remind_form.as_mut() {
+                                    form.month = shift_month(form.month, 1);
+                                }
+                                cx.notify();
+                            });
+                        }),
+                );
+            let mut weekdays = div().h_flex().w_full();
+            for at in 0..7u64 {
+                let day = grid_start + chrono::Days::new(at);
+                weekdays = weekdays.child(
+                    div().flex_1().child(
+                        UiLabel::new(
+                            day.format_localized("%a", mailrs_domain::translate::date_locale())
+                                .to_string(),
+                        )
+                        .id(format!("remind-weekday-{at}"))
+                        .text_size(rems(0.75))
+                        .text_color(colors.muted_foreground),
+                    ),
+                );
+            }
+            let mut grid = div().grid().grid_cols(7).gap_1().w_full().id("remind-grid");
+            for at in 0..42u64 {
+                let date = grid_start + chrono::Days::new(at);
+                let inside = date.month() == form.month.month();
+                let picked = date == form.day;
+                let weak = picker.clone();
+                // A button, like the month's arrows: a plain div's
+                // click does not reach inside the dialog's description.
+                let mut cell = Button::new(format!("remind-cell-{at}"))
+                    .ghost()
+                    .compact()
+                    .label(date.day().to_string())
+                    .on_click(move |_, _, cx| {
+                        let _ = weak.update(cx, move |this, cx| {
+                            if let Some(form) = this.remind_form.as_mut() {
+                                form.day = date;
+                            }
+                            cx.notify();
+                        });
+                    });
+                if picked {
+                    cell = cell.bg(colors.accent).text_color(colors.accent_foreground);
+                } else if !inside {
+                    cell = cell.text_color(colors.muted_foreground);
+                }
+                grid = grid.child(cell);
+            }
+            let hours = (0..24u32).map(|hour| {
+                (
+                    format!("{hour:02}"),
+                    hour == form.hour,
+                    crate::settings::Change::Threading(false),
+                )
+            });
+            let _ = hours;
+            let hour_weak = cx.entity().downgrade();
+            let hour_button = Button::new("remind-hour")
+                .compact()
+                .label(format!("{:02}", form.hour))
+                .dropdown_menu(move |mut menu, _, _| {
+                    for hour in 0..24u32 {
+                        let weak = hour_weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(format!("{hour:02}"))
+                                .checked(hour == form.hour)
+                                .on_click(move |_, _, cx| {
+                                    let _ = weak.update(cx, move |this, cx| {
+                                        if let Some(form) = this.remind_form.as_mut() {
+                                            form.hour = hour;
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            let minute_weak = cx.entity().downgrade();
+            let minute_button = Button::new("remind-minute")
+                .compact()
+                .label(format!("{:02}", form.minute))
+                .dropdown_menu(move |mut menu, _, _| {
+                    for minute in (0..60).step_by(5) {
+                        let weak = minute_weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(format!("{minute:02}"))
+                                .checked(minute == form.minute)
+                                .on_click(move |_, _, cx| {
+                                    let _ = weak.update(cx, move |this, cx| {
+                                        if let Some(form) = this.remind_form.as_mut() {
+                                            form.minute = minute;
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            return panes.child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(420.))
+                            .title(UiLabel::new(gettext("Remind Me")).id("remind-heading"))
+                            .description(
+                                div()
+                                    .v_flex()
+                                    .gap_2()
+                                    .child(
+                                        UiLabel::new(gettext(
+                                            "The conversation leaves the inbox now and comes back at this time, marked unread.",
+                                        ))
+                                        .id("remind-body")
+                                        .text_size(rems(0.85))
+                                        .text_color(colors.muted_foreground),
+                                    )
+                                    .child(month_row)
+                                    .child(weekdays)
+                                    .child(grid)
+                                    .child(
+                                        div()
+                                            .h_flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .gap_2()
+                                            .child(hour_button)
+                                            .child(UiLabel::new(":").id("remind-colon"))
+                                            .child(minute_button),
+                                    ),
+                            )
+                            .footer(
+                                DialogFooter::new()
+                                    .child(
+                                        Button::new("remind-cancel")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Cancel"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = cancel.update(cx, |this, cx| {
+                                                    this.remind_form = None;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("remind-ok")
+                                            .compact()
+                                            .primary()
+                                            .label(gettext("Remind Me"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = confirm.update(cx, |this, cx| {
+                                                    this.confirm_remind_form(cx);
+                                                });
+                                            }),
+                                    ),
                             ),
                     ),
             );
@@ -11266,6 +11533,22 @@ fn shortcuts() -> Vec<(String, Vec<(&'static str, &'static str)>)> {
             ],
         ),
     ]
+}
+
+/// The first day of the month `months` away from the one `day` is in,
+/// for the Remind Me calendar's arrows.
+fn shift_month(day: chrono::NaiveDate, months: i32) -> chrono::NaiveDate {
+    let mut year = day.year();
+    let mut month = day.month() as i32 + months;
+    while month < 1 {
+        month += 12;
+        year -= 1;
+    }
+    while month > 12 {
+        month -= 12;
+        year += 1;
+    }
+    chrono::NaiveDate::from_ymd_opt(year, month as u32, 1).unwrap_or(day)
 }
 
 /// The colour a flag's name stands for, the values GTK's stylesheet
