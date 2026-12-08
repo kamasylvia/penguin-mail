@@ -62,7 +62,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 | --- | --- | --- | --- |
 | Preferences | `app/src/ui/preferences.rs`, `app/src/ui/preferences/dialog.rs` | missing | All pages below. |
 | Accounts | `app/src/ui/preferences/accounts.rs`, `app/src/ui/preferences/shared_mailbox.rs`, `app/src/ui/preferences/google_route.rs` | missing | Add, remove, routes, shared mailboxes. |
-| Reading and sending | `app/src/settings.rs`, `app/src/ui/window/translation.rs` | missing | Threading, categories, Follow Up, Undo Send delay. |
+| Reading and sending | `app/src/settings.rs`, `app/src/ui/window/translation.rs` | partial | Preferences carries the reading switches and four menus over the same settings file GTK reads: threads, categories, follow-up suggestions, pull to refresh, the missing-file question, mark as read, pictures from the network, Undo Send and text size. Translation, notifications and the language stay out. |
 | Shortcuts | `app/src/ui/window/shortcuts.rs` | partial | Cmd+? opens a dialog over the keys the shell answers, grouped as GTK groups them. GTK draws the same table as keycaps from its accelerator syntax; the shell's list is written out by hand and covers what it binds. |
 | Welcome | `app/src/ui/welcome.rs` | missing | First-run window. |
 | Add account | `app/src/ui/add_account.rs`, `app/src/ui/route_page.rs`, `app/src/ui/own_project.rs`, `app/src/ui/goa_page.rs`, `app/src/ui/gmail_password_page.rs` | missing | Routes, own project, Online Accounts, app passwords. |
