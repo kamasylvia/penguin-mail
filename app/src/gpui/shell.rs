@@ -928,7 +928,8 @@ impl MailShell {
             pending_send: None,
             send_serial: 0,
             sidebar_width: sidebar_width.unwrap_or(220.),
-            list_width: list_width.unwrap_or(420.),
+            // GTK asks for 360 points before anything is dragged.
+            list_width: list_width.unwrap_or(360.),
             dragging: None,
             mailboxes_divider: cx.focus_handle(),
             messages_divider: cx.focus_handle(),
@@ -7310,8 +7311,10 @@ impl Render for MailShell {
             .child(
                 div()
                     .h_flex()
+                    .flex_wrap()
                     .items_center()
                     .justify_between()
+                    .gap_1()
                     .child(UiLabel::new(heading).id("messages-heading"))
                     .child(
                         div()
