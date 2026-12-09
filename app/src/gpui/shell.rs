@@ -113,9 +113,11 @@ pub struct MailShell {
     remind_form: Option<RemindForm>,
     /// The stored search the list is showing, when it is showing one.
     search_query: Option<String>,
-    /// The Preferences page on screen: the reading switches, or the
-    /// accounts.
+    /// The Preferences page on screen: the reading switches, the
+    /// accounts, the signatures, or the addresses one sends from.
     pref_page: usize,
+    /// The send-as form, while an account is getting another address.
+    pref_sender_form: Option<SenderForm>,
     /// The signature editors Preferences shows, one per account, kept
     /// between frames so the person's typing is not lost.
     pref_signatures: std::collections::HashMap<String, Entity<TextareaState>>,
@@ -495,6 +497,13 @@ struct Compose {
     pending_insert: Option<String>,
     /// Why the last Send did not go, shown under the body.
     error: Option<String>,
+}
+
+/// The send-as form, while an account is getting another address.
+struct SenderForm {
+    account: String,
+    email: Entity<InputState>,
+    name: Entity<InputState>,
 }
 
 /// One row or heading the sidebar shows.
@@ -881,6 +890,7 @@ impl MailShell {
             remind_form: None,
             search_query: None,
             pref_page: 0,
+            pref_sender_form: None,
             pref_signatures: std::collections::HashMap::new(),
             image_senders: Vec::new(),
             image_offer: None,
@@ -2776,6 +2786,35 @@ impl MailShell {
     /// Applies one preference change and redraws what it makes stale.
     /// The settings file is the GTK window's own, so either shell's
     /// change lands in both.
+    /// Saves the send-as form's address, and says why when it cannot:
+    /// GTK turns down an address that is not one, and the account's own.
+    fn save_sender_form(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.pref_sender_form.as_ref() else {
+            return;
+        };
+        let email = form.email.read(cx).value().trim().to_string();
+        let name = form.name.read(cx).value().trim().to_string();
+        let account = form.account.clone();
+        let sender = crate::compose::SendAsAddress {
+            email: email.clone(),
+            name: (!name.is_empty()).then_some(name),
+            ..Default::default()
+        };
+        let change = crate::settings::Change::SaveSender {
+            account: account.clone(),
+            was: None,
+            sender,
+        };
+        match self.bridge.change_settings(change) {
+            Ok(_) => {
+                self.pref_sender_form = None;
+                self.error = None;
+            }
+            Err(err) => self.error = Some(err.to_string()),
+        }
+        cx.notify();
+    }
+
     fn apply_preference(&mut self, change: crate::settings::Change, cx: &mut Context<Self>) {
         match self.bridge.change_settings(change) {
             Ok(effects) => {
@@ -9701,6 +9740,7 @@ impl Render for MailShell {
             rows = rows.child(pref_row("pref-row-text", gettext("Text size"), text));
             let mut account_rows = div().v_flex().gap_2();
             let mut signature_rows = div().v_flex().gap_2();
+            let mut address_rows = div().v_flex().gap_3();
             // Accounts: the address new mail comes from, the task pickers
             // GTK keeps under Defaults, and each account's signature.
             account_rows = account_rows.child(
@@ -9849,6 +9889,154 @@ impl Render for MailShell {
                 }
                 signature_rows = signature_rows.child(block);
             }
+            // The addresses each account may send from, as GTK's
+            // "Addresses You Send From" lists them.
+            address_rows = address_rows.child(
+                UiLabel::new(gettext("Addresses You Send From"))
+                    .id("pref-addresses-heading")
+                    .text_size(rems(0.95)),
+            );
+            for email in &accounts {
+                let senders = settings.senders(email);
+                let mut group = div()
+                    .v_flex()
+                    .items_start()
+                    .gap_1()
+                    .child(
+                        UiLabel::new(email.clone())
+                            .id(SharedString::from(format!("pref-addr-account-{email}"))),
+                    );
+                for sender in &senders {
+                    // The account's own address is the heading above;
+                    // listing it again would read as a second address.
+                    if sender.email.eq_ignore_ascii_case(email) {
+                        continue;
+                    }
+                    let shown = match sender.name.as_deref() {
+                        Some(name) if !name.is_empty() => {
+                            format!("{} <{}>", name, sender.email)
+                        }
+                        _ => sender.email.clone(),
+                    };
+                    let mut line = div()
+                        .h_flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_2()
+                        .child(
+                            UiLabel::new(shown)
+                                .id(SharedString::from(format!(
+                                    "pref-addr-{email}-{}",
+                                    sender.email
+                                )))
+                                .text_size(rems(0.9)),
+                        );
+                    {
+                        let account = email.clone();
+                        let gone = sender.email.clone();
+                        line = line.child(
+                            Button::new(SharedString::from(format!(
+                                "pref-addr-remove-{email}-{}",
+                                sender.email
+                            )))
+                            .ghost()
+                            .compact()
+                            .label(gettext("Remove"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                let _ = this.bridge.change_settings(
+                                    crate::settings::Change::RemoveSender {
+                                        account: account.clone(),
+                                        email: gone.clone(),
+                                    },
+                                );
+                                cx.notify();
+                            })),
+                        );
+                    }
+                    group = group.child(line);
+                }
+                // One form at a time, under the account it adds to.
+                let open_form = self
+                    .pref_sender_form
+                    .as_ref()
+                    .is_some_and(|form| form.account == *email);
+                if open_form {
+                    let form = self.pref_sender_form.as_ref().expect("just asked");
+                    let save = cx.entity().downgrade();
+                    let cancel = cx.entity().downgrade();
+                    let account = email.clone();
+                    group = group.child(
+                        div()
+                            .v_flex()
+                            .gap_1()
+                            .child(Input::new(&form.email).id("pref-addr-email"))
+                            .child(Input::new(&form.name).id("pref-addr-name"))
+                            .child(
+                                div()
+                                    .h_flex()
+                                    .gap_2()
+                                    .child(
+                                        Button::new("pref-addr-cancel")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Cancel"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = cancel.update(cx, |this, cx| {
+                                                    this.pref_sender_form = None;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("pref-addr-save")
+                                            .compact()
+                                            .primary()
+                                            .label(gettext("Add Address"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = save.update(cx, move |this, cx| {
+                                                    this.save_sender_form(cx);
+                                                });
+                                            }),
+                                    ),
+                            ),
+                    );
+                } else {
+                    let account = email.clone();
+                    group = group.child(
+                        Button::new(SharedString::from(format!("pref-addr-add-{email}")))
+                            .ghost()
+                            .compact()
+                            .label(gettext("Add Address…"))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                let account = account.clone();
+                                let state = this.pref_sender_form.as_ref().map(|form| {
+                                    (
+                                        form.email.read(cx).value().to_string(),
+                                        form.name.read(cx).value().to_string(),
+                                    )
+                                });
+                                let (email_text, name_text) = state.unwrap_or_default();
+                                let email_field = cx.new(|cx| {
+                                    InputState::new(window, cx)
+                                        .placeholder(gettext("Address"))
+                                        .default_value(email_text)
+                                });
+                                let name_field = cx.new(|cx| {
+                                    InputState::new(window, cx)
+                                        .placeholder(gettext("Name (optional)"))
+                                        .default_value(name_text)
+                                });
+                                this.pref_sender_form = Some(SenderForm {
+                                    account,
+                                    email: email_field,
+                                    name: name_field,
+                                });
+                                cx.notify();
+                            })),
+                    );
+                }
+                address_rows = address_rows.child(group);
+            }
             return panes.child(
                 dialog_layer()
                     .child(
@@ -9860,6 +10048,7 @@ impl Render for MailShell {
                                 let reading_tab = cx.entity().downgrade();
                                 let accounts_tab = cx.entity().downgrade();
                                 let signatures_tab = cx.entity().downgrade();
+                                let addresses_tab = cx.entity().downgrade();
                                 let mut reading = Button::new("pref-tab-reading")
                                     .compact()
                                     .label(gettext("Reading"))
@@ -9887,12 +10076,23 @@ impl Render for MailShell {
                                             cx.notify();
                                         });
                                     });
+                                let mut addresses_tab = Button::new("pref-tab-addresses")
+                                    .compact()
+                                    .label(gettext("Addresses"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = addresses_tab.update(cx, |this, cx| {
+                                            this.pref_page = 3;
+                                            cx.notify();
+                                        });
+                                    });
                                 if self.pref_page == 0 {
                                     reading = reading.primary();
                                 } else if self.pref_page == 1 {
                                     accounts_tab = accounts_tab.primary();
-                                } else {
+                                } else if self.pref_page == 2 {
                                     signatures_tab = signatures_tab.primary();
+                                } else {
+                                    addresses_tab = addresses_tab.primary();
                                 }
                                 div()
                                     .v_flex()
@@ -9903,12 +10103,14 @@ impl Render for MailShell {
                                             .gap_2()
                                             .child(reading)
                                             .child(accounts_tab)
-                                            .child(signatures_tab),
+                                            .child(signatures_tab)
+                                            .child(addresses_tab),
                                     )
                                     .child(match self.pref_page {
                                         0 => rows,
                                         1 => account_rows,
-                                        _ => signature_rows,
+                                        2 => signature_rows,
+                                        _ => address_rows,
                                     })
                                     .child(
                                         UiLabel::new(gettext(
