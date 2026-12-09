@@ -107,6 +107,24 @@ impl Bridge {
         core.remove_account(account).await
     }
 
+    /// Discovery's answer for an address, as Add Account asks it. The
+    /// step-by-step notes it sends go nowhere: the GPUI dialog shows one
+    /// line rather than GTK's tick list.
+    pub async fn discover(
+        &self,
+        address: String,
+    ) -> Result<(mailrs_discover::Found, Option<mailrs_discover::JmapFound>)> {
+        let core = Arc::clone(&self.core);
+        let (heard, _keep) = async_channel::unbounded();
+        core.discover(address, heard).await
+    }
+
+    /// Signs in to the servers Add Account found.
+    pub async fn sign_in_imap(&self, attempt: crate::add_account::Attempt) -> Result<Account> {
+        let core = Arc::clone(&self.core);
+        core.sign_in_imap(attempt).await
+    }
+
     /// GTK's calendar, contacts and rules lines for an account: what
     /// discovery found, and where rules run.
     pub async fn server_lines(&self, id: AccountId) -> Vec<crate::servers::ServerLine> {

@@ -120,6 +120,8 @@ pub struct MailShell {
     pref_sender_form: Option<SenderForm>,
     /// The account the dialog is asking whether to remove.
     pref_remove: Option<Account>,
+    /// The Add Account dialog, while it is up.
+    add_account: Option<AddAccountForm>,
     /// GTK's calendar, contacts and rules lines, by account.
     pref_servers: std::collections::HashMap<mailrs_domain::AccountId, Vec<(String, String)>>,
     /// Whether each IMAP account lists every folder, by account.
@@ -508,6 +510,32 @@ struct Compose {
     pending_insert: Option<String>,
     /// Why the last Send did not go, shown under the body.
     error: Option<String>,
+}
+
+/// Where the Add Account dialog stands.
+enum AddStep {
+    /// Typing the address discovery is asked about.
+    Address,
+    /// The servers discovery found, waiting for the password.
+    Servers {
+        proposal: Box<crate::add_account::Proposal>,
+        note: String,
+    },
+    /// The lookup is out.
+    Asking,
+}
+
+/// The Add Account dialog, while it is up.
+struct AddAccountForm {
+    address: Entity<InputState>,
+    password: Entity<InputState>,
+    step: AddStep,
+    /// The password field takes the keys on the next frame: the address
+    /// step's field keeps them otherwise.
+    focus_password: bool,
+    /// What the last step said: a failure, or where the servers came
+    /// from.
+    line: Option<String>,
 }
 
 /// The send-as form, while an account is getting another address.
@@ -903,6 +931,7 @@ impl MailShell {
             pref_page: 0,
             pref_sender_form: None,
             pref_remove: None,
+            add_account: None,
             pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
             pref_space: std::collections::HashMap::new(),
@@ -1192,6 +1221,137 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// Opens Add Account on an empty address.
+    fn open_add_account(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let address = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(gettext("name@example.com"))
+        });
+        let password = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("Password"))
+                .masked(true)
+        });
+        self.preferences = true;
+        self.add_account = Some(AddAccountForm {
+            address,
+            password,
+            step: AddStep::Address,
+            focus_password: false,
+            line: None,
+        });
+        cx.notify();
+    }
+
+    /// One press of the Add Account button: look the address up, then sign
+    /// in to what it found.
+    fn add_account_step(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_ref() else {
+            return;
+        };
+        let typed = form.address.read(cx).value().trim().to_string();
+        let Some(address) = crate::add_account::Address::parse(&typed) else {
+            if let Some(form) = self.add_account.as_mut() {
+                form.line = Some(gettext("That is not an email address."));
+            }
+            cx.notify();
+            return;
+        };
+        match &form.step {
+            AddStep::Asking => {}
+            AddStep::Address => {
+                if let Some(form) = self.add_account.as_mut() {
+                    form.step = AddStep::Asking;
+                    form.line = None;
+                }
+                let bridge = Arc::clone(&self.bridge);
+                let asked = address.full();
+                cx.spawn(async move |this, cx| {
+                    let found = bridge.discover(asked).await;
+                    let _ = this.update(cx, |this, cx| {
+                        let Some(form) = this.add_account.as_mut() else {
+                            return;
+                        };
+                        match found {
+                            Ok((found, jmap)) => {
+                                use crate::add_account::Next;
+                                match crate::add_account::after_discovery(
+                                    found, jmap, &address, true,
+                                ) {
+                                    Next::Password(proposal) => {
+                                        let note = crate::add_account::found_line(&proposal);
+                                        form.step = AddStep::Servers {
+                                            proposal: Box::new(proposal),
+                                            note,
+                                        };
+                                        form.focus_password = true;
+                                    }
+                                    Next::Manual { proposal, line } => {
+                                        form.step = AddStep::Servers {
+                                            proposal: Box::new(proposal),
+                                            note: line,
+                                        };
+                                        form.focus_password = true;
+                                    }
+                                    Next::Closed(said) | Next::Say(said) => {
+                                        form.step = AddStep::Address;
+                                        form.line = Some(said);
+                                    }
+                                    Next::Google => {
+                                        form.step = AddStep::Address;
+                                        form.line = Some(gettext(
+                                            "Google accounts sign in through the browser, which this window does not offer yet.",
+                                        ));
+                                    }
+                                    Next::Microsoft => {
+                                        form.step = AddStep::Address;
+                                        form.line = Some(gettext(
+                                            "Microsoft accounts sign in through the browser, which this window does not offer yet.",
+                                        ));
+                                    }
+                                    Next::Jmap(_) => {
+                                        form.step = AddStep::Address;
+                                        form.line = Some(gettext(
+                                            "This address signs in with JMAP, which this window does not offer yet.",
+                                        ));
+                                    }
+                                }
+                            }
+                            Err(err) => {
+                                form.step = AddStep::Address;
+                                form.line = Some(err.to_string());
+                            }
+                        }
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+            AddStep::Servers { proposal, .. } => {
+                let proposal = proposal.as_ref().clone();
+                let password = form.password.read(cx).value().to_string();
+                let attempt = crate::add_account::attempt(&address, &proposal, &password, "");
+                let bridge = Arc::clone(&self.bridge);
+                cx.spawn(async move |this, cx| {
+                    let signed = bridge.sign_in_imap(attempt).await;
+                    let _ = this.update(cx, |this, cx| match signed {
+                        Ok(_) => {
+                            this.add_account = None;
+                            this.preferences = false;
+                            this.reload_all(cx);
+                        }
+                        Err(err) => {
+                            if let Some(form) = this.add_account.as_mut() {
+                                form.line = Some(err.to_string());
+                            }
+                            cx.notify();
+                        }
+                    });
+                })
+                .detach();
+            }
+        }
     }
 
     /// Takes an account off this computer, then rebuilds everything that
@@ -9668,6 +9828,14 @@ impl Render for MailShell {
                     ),
             );
         }
+        if let Some(form) = self.add_account.as_mut()
+            && form.focus_password
+            && matches!(form.step, AddStep::Servers { .. })
+        {
+            let handle = form.password.read(cx).focus_handle(cx);
+            window.focus(&handle, cx);
+            form.focus_password = false;
+        }
         if self.preferences {
             let close = cx.entity().downgrade();
             let settings = self.bridge.settings();
@@ -9945,11 +10113,31 @@ impl Render for MailShell {
             let mut address_rows = div().v_flex().gap_3();
             // Accounts: the address new mail comes from, the task pickers
             // GTK keeps under Defaults, and each account's signature.
-            account_rows = account_rows.child(
-                UiLabel::new(gettext("Accounts"))
-                    .id("pref-accounts-heading")
-                    .text_size(rems(0.95)),
-            );
+            {
+                let open = cx.entity().downgrade();
+                account_rows = account_rows.child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            UiLabel::new(gettext("Accounts"))
+                                .id("pref-accounts-heading")
+                                .text_size(rems(0.95)),
+                        )
+                        .child(
+                            Button::new("pref-add-account")
+                                .compact()
+                                .primary()
+                                .label(gettext("Add Account…"))
+                                .on_click(move |_, window, cx| {
+                                    let _ = open.update(cx, |this, cx| {
+                                        this.open_add_account(window, cx);
+                                    });
+                                }),
+                        ),
+                );
+            }
             let accounts: Vec<String> = self
                 .accounts
                 .iter()
@@ -10245,9 +10433,10 @@ impl Render for MailShell {
                             .confirm()
                             .width(px(560.))
                             .title(
-                                UiLabel::new(match self.pref_remove.is_some() {
-                                    true => gettext("Remove Account?"),
-                                    false => gettext("Preferences"),
+                                UiLabel::new(match (self.add_account.is_some(), self.pref_remove.is_some()) {
+                                    (true, _) => gettext("Add Account"),
+                                    (_, true) => gettext("Remove Account?"),
+                                    _ => gettext("Preferences"),
                                 })
                                 .id("preferences-heading"),
                             )
@@ -10313,8 +10502,66 @@ impl Render for MailShell {
                                 } else {
                                     server_tab = server_tab.primary();
                                 }
-                                match self.pref_remove.clone() {
-                                    Some(account) => div()
+                                if self.add_account.is_some() {
+                                    let form = self.add_account.as_ref().expect("just asked");
+                                    let servers = matches!(form.step, AddStep::Servers { .. });
+                                    let asking = matches!(form.step, AddStep::Asking);
+                                    let note = match &form.step {
+                                        AddStep::Servers { note, .. } => note.clone(),
+                                        _ => String::new(),
+                                    };
+                                    let mut fields = div()
+                                        .v_flex()
+                                        .gap_2()
+                                        .child(
+                                            div()
+                                                .v_flex()
+                                                .gap_1()
+                                                .child(
+                                                    UiLabel::new(gettext("Your email address"))
+                                                        .id("add-account-address-label")
+                                                        .text_size(rems(0.85)),
+                                                )
+                                                .child(
+                                                    Input::new(&form.address)
+                                                        .id("add-account-address"),
+                                                ),
+                                        );
+                                    if servers {
+                                        fields = fields
+                                            .child(
+                                                UiLabel::new(note)
+                                                    .id("add-account-note")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.muted_foreground),
+                                            )
+                                            .child(
+                                                div()
+                                                    .v_flex()
+                                                    .gap_1()
+                                                    .child(
+                                                        UiLabel::new(gettext("Password"))
+                                                            .id("add-account-password-label")
+                                                            .text_size(rems(0.85)),
+                                                    )
+                                                    .child(
+                                                        Input::new(&form.password)
+                                                            .id("add-account-password"),
+                                                    ),
+                                            );
+                                    }
+                                    if let Some(line) = form.line.clone() {
+                                        fields = fields.child(
+                                            UiLabel::new(line)
+                                                .id("add-account-line")
+                                                .text_size(rems(0.85))
+                                                .text_color(colors.muted_foreground),
+                                        );
+                                    }
+                                    let _ = asking;
+                                    fields
+                                } else if let Some(account) = self.pref_remove.clone() {
+                                    div()
                                         .v_flex()
                                         .gap_2()
                                         .child(
@@ -10327,8 +10574,9 @@ impl Render for MailShell {
                                             ))
                                             .id("remove-account-body")
                                             .text_size(rems(0.9)),
-                                        ),
-                                    None => div()
+                                        )
+                                } else {
+                                    div()
                                         .v_flex()
                                         .gap_3()
                                         .child(
@@ -10355,11 +10603,43 @@ impl Render for MailShell {
                                             .id("preferences-footnote")
                                             .text_size(rems(0.8))
                                             .text_color(colors.muted_foreground),
-                                        ),
+                                        )
                                 }
                             })
-                            .footer(match self.pref_remove.clone() {
-                                Some(account) => {
+                            .footer(if self.add_account.is_some() {
+                                let cancel = cx.entity().downgrade();
+                                let go = cx.entity().downgrade();
+                                let label = match self.add_account.as_ref().map(|form| &form.step) {
+                                    Some(AddStep::Servers { .. }) => gettext("Sign In"),
+                                    Some(AddStep::Asking) => gettext("Looking…"),
+                                    _ => gettext("Continue"),
+                                };
+                                DialogFooter::new()
+                                    .child(
+                                        Button::new("add-account-cancel")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Cancel"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = cancel.update(cx, |this, cx| {
+                                                    this.add_account = None;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("add-account-go")
+                                            .compact()
+                                            .primary()
+                                            .label(label)
+                                            .on_click(move |_, _, cx| {
+                                                let _ = go.update(cx, |this, cx| {
+                                                    this.add_account_step(cx);
+                                                });
+                                            }),
+                                    )
+                            } else if let Some(account) = self.pref_remove.clone() {
+                                {
                                     let cancel = cx.entity().downgrade();
                                     let remove = cx.entity().downgrade();
                                     DialogFooter::new()
@@ -10387,7 +10667,8 @@ impl Render for MailShell {
                                                 }),
                                         )
                                 }
-                                None => DialogFooter::new().child(
+                            } else {
+                                DialogFooter::new().child(
                                     Button::new("preferences-close")
                                         .compact()
                                         .primary()
@@ -10415,8 +10696,9 @@ impl Render for MailShell {
                                                 cx.notify();
                                             });
                                         }),
-                                ),
-                            }),
+                                )
+                            }
+                    )
                     );
             return panes.child(page);
         }
@@ -12391,9 +12673,10 @@ fn flag_rgb(color: FlagColor) -> u32 {
 
 /// The layer a dialog sits on: the whole window, dimmed, so the dialog
 /// reads as one surface above the window rather than part of it.
-fn dialog_layer() -> gpui_kit::Div {
+fn dialog_layer() -> gpui_kit::Stateful<gpui_kit::Div> {
     div()
         .absolute()
+        .id("dialog-layer")
         .size_full()
         .flex()
         .items_center()
