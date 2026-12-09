@@ -118,6 +118,11 @@ pub struct MailShell {
     pref_page: usize,
     /// The send-as form, while an account is getting another address.
     pref_sender_form: Option<SenderForm>,
+    /// What each account's server said its mailbox holds, by account.
+    pref_space: std::collections::HashMap<mailrs_domain::AccountId, Option<mailrs_sync::Storage>>,
+    /// Whether the space reads were asked for, so opening the dialog
+    /// again asks once more rather than once a frame.
+    pref_space_asked: bool,
     /// The signature editors Preferences shows, one per account, kept
     /// between frames so the person's typing is not lost.
     pref_signatures: std::collections::HashMap<String, Entity<TextareaState>>,
@@ -891,6 +896,8 @@ impl MailShell {
             search_query: None,
             pref_page: 0,
             pref_sender_form: None,
+            pref_space: std::collections::HashMap::new(),
+            pref_space_asked: false,
             pref_signatures: std::collections::HashMap::new(),
             image_senders: Vec::new(),
             image_offer: None,
@@ -1125,6 +1132,27 @@ impl MailShell {
 
     /// Pokes every account and relists, the way the menu's Check for
     /// Mail does: the pull gesture and the action run through here.
+    /// Opens Preferences, asking each account's server how full its
+    /// mailbox is as the dialog comes up, the way GTK's page does.
+    fn open_preferences(&mut self, cx: &mut Context<Self>) {
+        self.preferences = true;
+        self.pref_space_asked = true;
+        self.pref_space.clear();
+        let bridge = Arc::clone(&self.bridge);
+        let accounts: Vec<mailrs_domain::AccountId> =
+            self.accounts.iter().map(|account| account.id).collect();
+        cx.spawn(async move |this, cx| {
+            for id in accounts {
+                let read = bridge.storage(id).await;
+                let _ = this.update(cx, |this, cx| {
+                    this.pref_space.insert(id, read.ok().flatten());
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
     fn check_for_mail(&mut self, cx: &mut Context<Self>) {
         self.bridge.poke_all();
         self.request_listing(cx);
@@ -2679,7 +2707,7 @@ impl MailShell {
                     true
                 }
                 "," | "comma" => {
-                    self.preferences = true;
+                    self.open_preferences(cx);
                     cx.notify();
                     true
                 }
@@ -7483,7 +7511,7 @@ impl Render for MailShell {
                                             PopupMenuItem::new(gettext("Preferences…")).on_click(
                                                 move |_, _, cx| {
                                                     let _ = settings_weak.update(cx, |this, cx| {
-                                                        this.preferences = true;
+                                                        this.open_preferences(cx);
                                                         cx.notify();
                                                     });
                                                 },
@@ -9781,6 +9809,38 @@ impl Render for MailShell {
                         this.apply_preference(crate::settings::Change::AccountDefaults(next), cx);
                     })),
             ));
+            for account in &self.accounts {
+                let words = match self.pref_space.get(&account.id) {
+                    Some(Some(space)) => {
+                        let percent = space.percent();
+                        if space.full() {
+                            format!("{} — {}", account.email, gettext("Full"))
+                        } else {
+                            format!(
+                                "{} — {} of {} ({percent}%)",
+                                account.email,
+                                crate::format::human_size(space.used as i64),
+                                crate::format::human_size(space.limit as i64),
+                            )
+                        }
+                    }
+                    Some(None) => format!(
+                        "{} — {}",
+                        account.email,
+                        gettext("The server has not reported its storage usage."),
+                    ),
+                    None => format!(
+                        "{} — {}",
+                        account.email,
+                        gettext("Asking the server how full it is…"),
+                    ),
+                };
+                account_rows = account_rows.child(
+                    UiLabel::new(words)
+                        .id(SharedString::from(format!("pref-space-{}", account.id)))
+                        .text_size(rems(0.85)),
+                );
+            }
             for (task, name) in [
                 (crate::settings::AccountUse::NewMessages, gettext("New messages")),
                 (crate::settings::AccountUse::Replies, gettext("Replies")),

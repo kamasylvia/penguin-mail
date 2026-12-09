@@ -101,6 +101,23 @@ impl Bridge {
             .await
     }
 
+    /// How full the account's server said its mailbox was, when it
+    /// answered. A server that keeps quiet, or one with no quota to
+    /// report, gives `None`.
+    pub async fn storage(&self, id: AccountId) -> Result<Option<mailrs_sync::Storage>> {
+        let core = Arc::clone(&self.core);
+        let Some(sync) = core.account(id) else {
+            anyhow::bail!("the account is gone");
+        };
+        core.call(async move {
+            tokio::time::timeout(std::time::Duration::from_secs(20), sync.storage())
+                .await
+                .map_err(|_| anyhow::anyhow!("the server did not answer in time"))?
+                .map_err(anyhow::Error::from)
+        })
+        .await
+    }
+
     /// The first page of `mailbox`.
     pub async fn list(
         &self,
