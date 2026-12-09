@@ -101,6 +101,25 @@ impl Bridge {
             .await
     }
 
+    /// Takes an account off this computer, its mail with it.
+    pub async fn remove_account(&self, account: Account) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        core.remove_account(account).await
+    }
+
+    /// Whether the IMAP account lists every folder or only the ones it
+    /// subscribes to.
+    pub async fn all_folders(&self, id: AccountId) -> bool {
+        let core = Arc::clone(&self.core);
+        core.all_folders(id).await
+    }
+
+    /// Saves that choice and starts the account again, as GTK does.
+    pub async fn set_all_folders(&self, account: Account, all: bool) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        core.set_all_folders(account, all).await
+    }
+
     /// How full the account's server said its mailbox was, when it
     /// answered. A server that keeps quiet, or one with no quota to
     /// report, gives `None`.

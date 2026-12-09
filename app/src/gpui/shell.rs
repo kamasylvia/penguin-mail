@@ -118,6 +118,10 @@ pub struct MailShell {
     pref_page: usize,
     /// The send-as form, while an account is getting another address.
     pref_sender_form: Option<SenderForm>,
+    /// The account the dialog is asking whether to remove.
+    pref_remove: Option<Account>,
+    /// Whether each IMAP account lists every folder, by account.
+    pref_all_folders: std::collections::HashMap<mailrs_domain::AccountId, bool>,
     /// What each account's server said its mailbox holds, by account.
     pref_space: std::collections::HashMap<mailrs_domain::AccountId, Option<mailrs_sync::Storage>>,
     /// Whether the space reads were asked for, so opening the dialog
@@ -896,6 +900,8 @@ impl MailShell {
             search_query: None,
             pref_page: 0,
             pref_sender_form: None,
+            pref_remove: None,
+            pref_all_folders: std::collections::HashMap::new(),
             pref_space: std::collections::HashMap::new(),
             pref_space_asked: false,
             pref_signatures: std::collections::HashMap::new(),
@@ -1143,12 +1149,58 @@ impl MailShell {
             self.accounts.iter().map(|account| account.id).collect();
         cx.spawn(async move |this, cx| {
             for id in accounts {
+                let all = bridge.all_folders(id).await;
+                let _ = this.update(cx, |this, cx| {
+                    this.pref_all_folders.insert(id, all);
+                    cx.notify();
+                });
                 let read = bridge.storage(id).await;
                 let _ = this.update(cx, |this, cx| {
                     this.pref_space.insert(id, read.ok().flatten());
                     cx.notify();
                 });
             }
+        })
+        .detach();
+    }
+
+    /// Saves whether the IMAP account shows every folder, and starts it
+    /// again so the sidebar lists what the switch says.
+    fn set_only_subscribed(&mut self, account: Account, only: bool, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        let id = account.id;
+        cx.spawn(async move |this, cx| {
+            let saved = bridge.set_all_folders(account, !only).await;
+            let _ = this.update(cx, |this, cx| {
+                this.pref_all_folders.insert(id, !only);
+                match saved {
+                    Ok(()) => this.reload_all(cx),
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Takes an account off this computer, then rebuilds everything that
+    /// listed it.
+    fn remove_account(&mut self, account: Account, cx: &mut Context<Self>) {
+        self.pref_remove = None;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let removed = bridge.remove_account(account).await;
+            let _ = this.update(cx, |this, cx| match removed {
+                Ok(()) => {
+                    this.preferences = false;
+                    this.reload_all(cx);
+                    cx.notify();
+                }
+                Err(err) => {
+                    this.error = Some(err.to_string());
+                    cx.notify();
+                }
+            });
         })
         .detach();
     }
@@ -9768,6 +9820,89 @@ impl Render for MailShell {
             rows = rows.child(pref_row("pref-row-text", gettext("Text size"), text));
             let mut account_rows = div().v_flex().gap_2();
             let mut signature_rows = div().v_flex().gap_2();
+            let mut server_rows = div().v_flex().gap_2();
+            server_rows = server_rows.child(
+                UiLabel::new(gettext("Space on the Server"))
+                    .id("pref-server-heading")
+                    .text_size(rems(0.95)),
+            );
+            for account in &self.accounts {
+                let words = match self.pref_space.get(&account.id) {
+                    Some(Some(space)) => {
+                        let percent = space.percent();
+                        if space.full() {
+                            gettext("Full")
+                        } else {
+                            format!(
+                                "{} of {} ({percent}%)",
+                                crate::format::human_size(space.used as i64),
+                                crate::format::human_size(space.limit as i64),
+                            )
+                        }
+                    }
+                    Some(None) => gettext("The server has not reported its storage usage."),
+                    None => gettext("Asking the server how full it is…"),
+                };
+                let remove = account.clone();
+                server_rows = server_rows.child(
+                    div()
+                        .v_flex()
+                        .items_start()
+                        .gap_1()
+                        .child(
+                            div()
+                                .h_flex()
+                                .items_center()
+                                .justify_between()
+                                .gap_2()
+                                .child(
+                                    UiLabel::new(account.email.clone()).id(SharedString::from(
+                                        format!("pref-account-{}", account.id),
+                                    )),
+                                )
+                                .child(
+                                    Button::new(SharedString::from(format!(
+                                        "pref-remove-{}",
+                                        account.id
+                                    )))
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Remove Account…"))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.pref_remove = Some(remove.clone());
+                                        cx.notify();
+                                    })),
+                                ),
+                        )
+                        .child(
+                            UiLabel::new(words)
+                                .id(SharedString::from(format!("pref-space-{}", account.id)))
+                                .text_size(rems(0.85))
+                                .text_color(colors.muted_foreground),
+                        )
+                        .child(match account.provider {
+                            mailrs_domain::Provider::Imap => {
+                                let all = self.pref_all_folders.get(&account.id).copied();
+                                let picked = account.clone();
+                                pref_row(
+                                    &format!("pref-row-subscribed-{}", account.id),
+                                    gettext("Show Only Subscribed Folders"),
+                                    Checkbox::new(SharedString::from(format!(
+                                        "pref-subscribed-{}",
+                                        account.id
+                                    )))
+                                    .checked(!all.unwrap_or(false))
+                                    .on_click(cx.listener(move |this, only: &bool, _, cx| {
+                                        this.set_only_subscribed(picked.clone(), *only, cx);
+                                    })),
+                                )
+                                .into_any_element()
+                            }
+                            _ => div().into_any_element(),
+                        }),
+                );
+            }
+
             let mut address_rows = div().v_flex().gap_3();
             // Accounts: the address new mail comes from, the task pickers
             // GTK keeps under Defaults, and each account's signature.
@@ -9809,38 +9944,6 @@ impl Render for MailShell {
                         this.apply_preference(crate::settings::Change::AccountDefaults(next), cx);
                     })),
             ));
-            for account in &self.accounts {
-                let words = match self.pref_space.get(&account.id) {
-                    Some(Some(space)) => {
-                        let percent = space.percent();
-                        if space.full() {
-                            format!("{} — {}", account.email, gettext("Full"))
-                        } else {
-                            format!(
-                                "{} — {} of {} ({percent}%)",
-                                account.email,
-                                crate::format::human_size(space.used as i64),
-                                crate::format::human_size(space.limit as i64),
-                            )
-                        }
-                    }
-                    Some(None) => format!(
-                        "{} — {}",
-                        account.email,
-                        gettext("The server has not reported its storage usage."),
-                    ),
-                    None => format!(
-                        "{} — {}",
-                        account.email,
-                        gettext("Asking the server how full it is…"),
-                    ),
-                };
-                account_rows = account_rows.child(
-                    UiLabel::new(words)
-                        .id(SharedString::from(format!("pref-space-{}", account.id)))
-                        .text_size(rems(0.85)),
-                );
-            }
             for (task, name) in [
                 (crate::settings::AccountUse::NewMessages, gettext("New messages")),
                 (crate::settings::AccountUse::Replies, gettext("Replies")),
@@ -10097,18 +10200,24 @@ impl Render for MailShell {
                 }
                 address_rows = address_rows.child(group);
             }
-            return panes.child(
-                dialog_layer()
+            let mut page = dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
                             .width(px(560.))
-                            .title(UiLabel::new(gettext("Preferences")).id("preferences-heading"))
+                            .title(
+                                UiLabel::new(match self.pref_remove.is_some() {
+                                    true => gettext("Remove Account?"),
+                                    false => gettext("Preferences"),
+                                })
+                                .id("preferences-heading"),
+                            )
                             .description({
                                 let reading_tab = cx.entity().downgrade();
                                 let accounts_tab = cx.entity().downgrade();
                                 let signatures_tab = cx.entity().downgrade();
                                 let addresses_tab = cx.entity().downgrade();
+                                let server_tab = cx.entity().downgrade();
                                 let mut reading = Button::new("pref-tab-reading")
                                     .compact()
                                     .label(gettext("Reading"))
@@ -10136,6 +10245,15 @@ impl Render for MailShell {
                                             cx.notify();
                                         });
                                     });
+                                let mut server_tab = Button::new("pref-tab-server")
+                                    .compact()
+                                    .label(gettext("Servers"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = server_tab.update(cx, |this, cx| {
+                                            this.pref_page = 4;
+                                            cx.notify();
+                                        });
+                                    });
                                 let mut addresses_tab = Button::new("pref-tab-addresses")
                                     .compact()
                                     .label(gettext("Addresses"))
@@ -10151,38 +10269,86 @@ impl Render for MailShell {
                                     accounts_tab = accounts_tab.primary();
                                 } else if self.pref_page == 2 {
                                     signatures_tab = signatures_tab.primary();
-                                } else {
+                                } else if self.pref_page == 3 {
                                     addresses_tab = addresses_tab.primary();
+                                } else {
+                                    server_tab = server_tab.primary();
                                 }
-                                div()
-                                    .v_flex()
-                                    .gap_3()
-                                    .child(
-                                        div()
-                                            .h_flex()
-                                            .gap_2()
-                                            .child(reading)
-                                            .child(accounts_tab)
-                                            .child(signatures_tab)
-                                            .child(addresses_tab),
-                                    )
-                                    .child(match self.pref_page {
-                                        0 => rows,
-                                        1 => account_rows,
-                                        2 => signature_rows,
-                                        _ => address_rows,
-                                    })
-                                    .child(
-                                        UiLabel::new(gettext(
-                                            "Both windows read this file, so a change here shows in the GTK window too.",
-                                        ))
-                                        .id("preferences-footnote")
-                                        .text_size(rems(0.8))
-                                        .text_color(colors.muted_foreground),
-                                    )
+                                match self.pref_remove.clone() {
+                                    Some(account) => div()
+                                        .v_flex()
+                                        .gap_2()
+                                        .child(
+                                            UiLabel::new(format!(
+                                                "{} {}",
+                                                account.email,
+                                                gettext(
+                                                    "leaves this computer, and its mail with it.",
+                                                ),
+                                            ))
+                                            .id("remove-account-body")
+                                            .text_size(rems(0.9)),
+                                        ),
+                                    None => div()
+                                        .v_flex()
+                                        .gap_3()
+                                        .child(
+                                            div()
+                                                .h_flex()
+                                                .gap_2()
+                                                .child(reading)
+                                                .child(accounts_tab)
+                                                .child(signatures_tab)
+                                                .child(addresses_tab)
+                                                .child(server_tab),
+                                        )
+                                        .child(match self.pref_page {
+                                            0 => rows,
+                                            1 => account_rows,
+                                            2 => signature_rows,
+                                            3 => address_rows,
+                                            _ => server_rows,
+                                        })
+                                        .child(
+                                            UiLabel::new(gettext(
+                                                "Both windows read this file, so a change here shows in the GTK window too.",
+                                            ))
+                                            .id("preferences-footnote")
+                                            .text_size(rems(0.8))
+                                            .text_color(colors.muted_foreground),
+                                        ),
+                                }
                             })
-                            .footer(
-                                DialogFooter::new().child(
+                            .footer(match self.pref_remove.clone() {
+                                Some(account) => {
+                                    let cancel = cx.entity().downgrade();
+                                    let remove = cx.entity().downgrade();
+                                    DialogFooter::new()
+                                        .child(
+                                            Button::new("remove-account-cancel")
+                                                .ghost()
+                                                .compact()
+                                                .label(gettext("Cancel"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = cancel.update(cx, |this, cx| {
+                                                        this.pref_remove = None;
+                                                        cx.notify();
+                                                    });
+                                                }),
+                                        )
+                                        .child(
+                                            Button::new("remove-account-yes")
+                                                .compact()
+                                                .primary()
+                                                .label(gettext("Remove"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = remove.update(cx, |this, cx| {
+                                                        this.remove_account(account.clone(), cx);
+                                                    });
+                                                }),
+                                        )
+                                }
+                                None => DialogFooter::new().child(
                                     Button::new("preferences-close")
                                         .compact()
                                         .primary()
@@ -10211,9 +10377,9 @@ impl Render for MailShell {
                                             });
                                         }),
                                 ),
-                            ),
-                    ),
-            );
+                            }),
+                    );
+            return panes.child(page);
         }
         self.fill_rule_form(window, cx);
         if let Some(form) = self.rule_form.clone() {
