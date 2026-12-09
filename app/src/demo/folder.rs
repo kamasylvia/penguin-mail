@@ -63,7 +63,7 @@ fn sweep(base: &Path) {
         let Some(pid) = name.to_str().and_then(owner) else {
             continue;
         };
-        if Path::new("/proc").join(pid.to_string()).exists() {
+        if alive(pid) {
             continue;
         }
         let path = entry.path();
@@ -72,6 +72,31 @@ fn sweep(base: &Path) {
         } else {
             std::fs::remove_file(&path)
         };
+    }
+}
+
+/// Whether `pid` still names a running process.
+///
+/// Asking the kernel with signal 0 works where Linux's `/proc` does and
+/// where it does not: macOS has no `/proc`, so the sweep used to take a
+/// live run's folder for a dead one's there.
+fn alive(pid: u32) -> bool {
+    #[cfg(unix)]
+    {
+        let Ok(pid) = i32::try_from(pid) else {
+            return false;
+        };
+        // SAFETY: signal 0 is delivered to nothing; the call only asks
+        // whether the process exists.
+        let answer = unsafe { libc::kill(pid, 0) };
+        answer == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+    }
+    // Without a way to ask, a folder is kept: losing a live run's store
+    // is worse than leaving a dead one's behind.
+    #[cfg(not(unix))]
+    {
+        let _ = pid;
+        true
     }
 }
 

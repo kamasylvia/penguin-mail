@@ -43,6 +43,9 @@ chrono-tz.workspace = true
 iana-time-zone = "0.1"
 futures.workspace = true
 dirs.workspace = true
+# The demo sweep asks the kernel whether a process still runs, the one
+# way that works on macOS as well as Linux.
+libc.workspace = true
 # Startup binds the text domain; the words themselves go through
 # `mailrs_domain::translate`.
 gettext-rs.workspace = true
