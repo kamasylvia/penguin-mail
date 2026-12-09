@@ -113,6 +113,9 @@ pub struct MailShell {
     remind_form: Option<RemindForm>,
     /// The stored search the list is showing, when it is showing one.
     search_query: Option<String>,
+    /// The Preferences page on screen: the reading switches, or the
+    /// accounts.
+    pref_page: usize,
     /// The signature editors Preferences shows, one per account, kept
     /// between frames so the person's typing is not lost.
     pref_signatures: std::collections::HashMap<String, Entity<TextareaState>>,
@@ -877,6 +880,7 @@ impl MailShell {
             about: false,
             remind_form: None,
             search_query: None,
+            pref_page: 0,
             pref_signatures: std::collections::HashMap::new(),
             image_senders: Vec::new(),
             image_offer: None,
@@ -9696,6 +9700,7 @@ impl Render for MailShell {
             );
             rows = rows.child(pref_row("pref-row-text", gettext("Text size"), text));
             let mut account_rows = div().v_flex().gap_2();
+            let mut signature_rows = div().v_flex().gap_2();
             // Accounts: the address new mail comes from, the task pickers
             // GTK keeps under Defaults, and each account's signature.
             account_rows = account_rows.child(
@@ -9774,45 +9779,137 @@ impl Render for MailShell {
                 let button = choices(&format!("task-{name}"), label, items);
                 account_rows = account_rows.child(pref_row(&format!("pref-row-task-{name}"), name.clone(), button));
             }
+            signature_rows = signature_rows.child(
+                UiLabel::new(gettext("Signatures"))
+                    .id("pref-signatures-heading")
+                    .text_size(rems(0.95)),
+            );
             for email in &accounts {
                 if !self.pref_signatures.contains_key(email) {
-                    let initial = settings.signature(email).to_string();
+                    let initial = settings.signature_text(email, email).to_string();
                     let state = cx.new(|cx| {
                         TextareaState::new(window, cx).default_value(initial.clone())
                     });
                     self.pref_signatures.insert(email.clone(), state);
                 }
                 let state = self.pref_signatures.get(email).cloned();
-                if let Some(state) = state {
-                    account_rows = account_rows.child(
-                        div()
-                            .v_flex()
-                            .gap_1()
-                            .child(
-                                UiLabel::new(format!("{} — {}", gettext("Signature"), email))
-                                    .id(SharedString::from(format!("pref-sig-label-{email}"))),
-                            )
-                            .child(Textarea::new(&state).h(px(84.))),
-                    );
+                // GTK asks the same three questions per address: keep the
+                // account's signature, write one, or send none.
+                let mode = settings.signature_mode(email, email);
+                let (label, mode_id) = match mode {
+                    crate::settings::SignatureMode::Account => {
+                        (gettext("Use Account Signature"), "account")
+                    }
+                    crate::settings::SignatureMode::Custom => {
+                        (gettext("Custom Signature"), "custom")
+                    }
+                    crate::settings::SignatureMode::None => (gettext("No signature"), "none"),
+                };
+                let typed = state
+                    .as_ref()
+                    .map(|state| state.read(cx).value().to_string())
+                    .unwrap_or_else(|| settings.signature_text(email, email).to_string());
+                let items = [
+                    (
+                        gettext("Use Account Signature"),
+                        crate::settings::SignatureMode::Account,
+                    ),
+                    (
+                        gettext("Custom Signature"),
+                        crate::settings::SignatureMode::Custom,
+                    ),
+                    (gettext("No signature"), crate::settings::SignatureMode::None),
+                ]
+                .into_iter()
+                .map(|(name, choice)| {
+                    (
+                        name,
+                        choice == mode,
+                        crate::settings::Change::SenderSignature {
+                            email: email.clone(),
+                            mode: choice,
+                            text: typed.clone(),
+                        },
+                    )
+                })
+                .collect();
+                let picker = choices(&format!("sig-mode-{mode_id}-{email}"), label, items);
+                let mut block = div()
+                    .v_flex()
+                    .gap_1()
+                    .child(
+                        UiLabel::new(format!("{} — {}", gettext("Signature"), email))
+                            .id(SharedString::from(format!("pref-sig-label-{email}"))),
+                    )
+                    .child(picker);
+                if mode == crate::settings::SignatureMode::Custom
+                    && let Some(state) = state
+                {
+                    block = block.child(Textarea::new(&state).h(px(84.)));
                 }
+                signature_rows = signature_rows.child(block);
             }
             return panes.child(
                 dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
-                            .width(px(760.))
+                            .width(px(560.))
                             .title(UiLabel::new(gettext("Preferences")).id("preferences-heading"))
-                            .description(
+                            .description({
+                                let reading_tab = cx.entity().downgrade();
+                                let accounts_tab = cx.entity().downgrade();
+                                let signatures_tab = cx.entity().downgrade();
+                                let mut reading = Button::new("pref-tab-reading")
+                                    .compact()
+                                    .label(gettext("Reading"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = reading_tab.update(cx, |this, cx| {
+                                            this.pref_page = 0;
+                                            cx.notify();
+                                        });
+                                    });
+                                let mut accounts_tab = Button::new("pref-tab-accounts")
+                                    .compact()
+                                    .label(gettext("Accounts"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = accounts_tab.update(cx, |this, cx| {
+                                            this.pref_page = 1;
+                                            cx.notify();
+                                        });
+                                    });
+                                let mut signatures_tab = Button::new("pref-tab-signatures")
+                                    .compact()
+                                    .label(gettext("Signatures"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = signatures_tab.update(cx, |this, cx| {
+                                            this.pref_page = 2;
+                                            cx.notify();
+                                        });
+                                    });
+                                if self.pref_page == 0 {
+                                    reading = reading.primary();
+                                } else if self.pref_page == 1 {
+                                    accounts_tab = accounts_tab.primary();
+                                } else {
+                                    signatures_tab = signatures_tab.primary();
+                                }
                                 div()
-                                    .h_flex()
-                                    .items_start()
-                                    .gap_6()
-                                    .max_h(px(520.))
-                                    .id("preferences-scroll")
-                                    .overflow_y_scrollbar()
-                                    .child(rows)
-                                    .child(account_rows)
+                                    .v_flex()
+                                    .gap_3()
+                                    .child(
+                                        div()
+                                            .h_flex()
+                                            .gap_2()
+                                            .child(reading)
+                                            .child(accounts_tab)
+                                            .child(signatures_tab),
+                                    )
+                                    .child(match self.pref_page {
+                                        0 => rows,
+                                        1 => account_rows,
+                                        _ => signature_rows,
+                                    })
                                     .child(
                                         UiLabel::new(gettext(
                                             "Both windows read this file, so a change here shows in the GTK window too.",
@@ -9820,8 +9917,8 @@ impl Render for MailShell {
                                         .id("preferences-footnote")
                                         .text_size(rems(0.8))
                                         .text_color(colors.muted_foreground),
-                                    ),
-                            )
+                                    )
+                            })
                             .footer(
                                 DialogFooter::new().child(
                                     Button::new("preferences-close")
@@ -9841,8 +9938,9 @@ impl Render for MailShell {
                                                     })
                                                     .collect();
                                                 for (email, text) in written {
+                                                    let mode = this.bridge.settings().signature_mode(&email, &email);
                                                     let _ = this.bridge.change_settings(
-                                                        crate::settings::Change::Signature { email, text },
+                                                        crate::settings::Change::SenderSignature { email, mode, text },
                                                     );
                                                 }
                                                 this.pref_signatures.clear();
