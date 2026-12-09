@@ -521,8 +521,22 @@ enum AddStep {
         proposal: Box<crate::add_account::Proposal>,
         note: String,
     },
+    /// Server Settings: the servers typed by hand.
+    Manual(Box<AddManual>),
     /// The lookup is out.
     Asking,
+}
+
+/// GTK's Server Settings page, while the servers are typed by hand.
+struct AddManual {
+    incoming_host: Entity<InputState>,
+    incoming_port: Entity<InputState>,
+    smtp_host: Entity<InputState>,
+    smtp_port: Entity<InputState>,
+    password: Entity<InputState>,
+    /// TLS when true, STARTTLS when false, for each server.
+    incoming_tls: bool,
+    smtp_tls: bool,
 }
 
 /// The Add Account dialog, while it is up.
@@ -1244,6 +1258,130 @@ impl MailShell {
         cx.notify();
     }
 
+    /// Opens GTK's Server Settings: the two servers typed by hand,
+    /// guessed from the address until the person says otherwise.
+    fn open_server_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_ref() else {
+            return;
+        };
+        let typed = form.address.read(cx).value().trim().to_string();
+        let domain = crate::add_account::Address::parse(&typed)
+            .map(|address| address.domain)
+            .unwrap_or_else(|| "example.com".to_string());
+        let field = |window: &mut Window, cx: &mut Context<Self>, value: String, name: &str| {
+            let _ = name;
+            cx.new(move |cx: &mut Context<InputState>| {
+                InputState::new(window, cx).default_value(value.clone())
+            })
+        };
+        let incoming_host = field(window, cx, format!("imap.{domain}"), "host");
+        let incoming_port = field(window, cx, "993".to_string(), "port");
+        let smtp_host = field(window, cx, format!("smtp.{domain}"), "host");
+        let smtp_port = field(window, cx, "465".to_string(), "port");
+        let password = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("Password"))
+                .masked(true)
+        });
+        let handle = password.read(cx).focus_handle(cx);
+        if let Some(form) = self.add_account.as_mut() {
+            form.step = AddStep::Manual(Box::new(AddManual {
+                incoming_host,
+                incoming_port,
+                smtp_host,
+                smtp_port,
+                password,
+                incoming_tls: true,
+                smtp_tls: true,
+            }));
+        }
+        window.focus(&handle, cx);
+        cx.notify();
+    }
+
+    /// Signs in to the servers typed in Server Settings.
+    fn sign_in_manual(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_ref() else {
+            return;
+        };
+        let AddStep::Manual(manual) = &form.step else {
+            return;
+        };
+        let typed = form.address.read(cx).value().trim().to_string();
+        let Some(address) = crate::add_account::Address::parse(&typed) else {
+            if let Some(form) = self.add_account.as_mut() {
+                form.line = Some(gettext("That is not an email address."));
+            }
+            cx.notify();
+            return;
+        };
+        let port = |state: &Entity<InputState>| -> u16 {
+            state.read(cx).value().trim().parse().unwrap_or(0)
+        };
+        let server = |host: String, port: u16, tls: bool| mailrs_discover::Server {
+            host,
+            port,
+            security: match tls {
+                true => mailrs_discover::Security::Tls,
+                false => mailrs_discover::Security::StartTls,
+            },
+            user_name: mailrs_discover::UserName::Address,
+        };
+        let incoming = server(
+            manual.incoming_host.read(cx).value().trim().to_string(),
+            port(&manual.incoming_port),
+            manual.incoming_tls,
+        );
+        let smtp = server(
+            manual.smtp_host.read(cx).value().trim().to_string(),
+            port(&manual.smtp_port),
+            manual.smtp_tls,
+        );
+        if incoming.host.is_empty() || smtp.host.is_empty() || port(&manual.incoming_port) == 0 {
+            if let Some(form) = self.add_account.as_mut() {
+                form.line = Some(gettext("Each server needs a name and a port."));
+            }
+            cx.notify();
+            return;
+        }
+        let proposal = crate::add_account::Proposal {
+            address: address.full(),
+            provider_name: address.domain.clone(),
+            info: None,
+            protocol: crate::add_account::Protocol::Imap,
+            incoming,
+            smtp,
+            incoming_user: None,
+            smtp_user: None,
+            confirm: false,
+            source: Some(mailrs_discover::Source::Manual),
+            remaining: Vec::new(),
+            pop3_offer: None,
+            pop3_remove: None,
+            own_smtp_password: false,
+        };
+        let password = manual.password.read(cx).value().to_string();
+        let attempt = crate::add_account::attempt(&address, &proposal, &password, "");
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let signed = bridge.sign_in_imap(attempt).await;
+            let _ = this.update(cx, |this, cx| match signed {
+                Ok(_) => {
+                    this.add_account = None;
+                    this.preferences = false;
+                    this.reload_all(cx);
+                }
+                Err(err) => {
+                    if let Some(form) = this.add_account.as_mut() {
+                        form.line = Some(err.to_string());
+                    }
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     /// One press of the Add Account button: look the address up, then sign
     /// in to what it found.
     fn add_account_step(&mut self, cx: &mut Context<Self>) {
@@ -1259,7 +1397,7 @@ impl MailShell {
             return;
         };
         match &form.step {
-            AddStep::Asking => {}
+            AddStep::Asking | AddStep::Manual(_) => {}
             AddStep::Address => {
                 if let Some(form) = self.add_account.as_mut() {
                     form.step = AddStep::Asking;
@@ -9830,7 +9968,7 @@ impl Render for MailShell {
         }
         if let Some(form) = self.add_account.as_mut()
             && form.focus_password
-            && matches!(form.step, AddStep::Servers { .. })
+            && matches!(form.step, AddStep::Servers { .. } | AddStep::Manual(_))
         {
             let handle = form.password.read(cx).focus_handle(cx);
             window.focus(&handle, cx);
@@ -10506,6 +10644,10 @@ impl Render for MailShell {
                                     let form = self.add_account.as_ref().expect("just asked");
                                     let servers = matches!(form.step, AddStep::Servers { .. });
                                     let asking = matches!(form.step, AddStep::Asking);
+                                    let manual = match &form.step {
+                                        AddStep::Manual(manual) => Some(manual.clone()),
+                                        _ => None,
+                                    };
                                     let note = match &form.step {
                                         AddStep::Servers { note, .. } => note.clone(),
                                         _ => String::new(),
@@ -10527,6 +10669,110 @@ impl Render for MailShell {
                                                         .id("add-account-address"),
                                                 ),
                                         );
+                                    if let Some(manual) = manual {
+                                        let security = |weak: WeakEntity<MailShell>,
+                                                        id: &'static str,
+                                                        tls: bool,
+                                                        incoming: bool| {
+                                            Button::new(id)
+                                                .compact()
+                                                .label(match tls {
+                                                    true => "TLS",
+                                                    false => "STARTTLS",
+                                                })
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = weak.update(cx, |this, cx| {
+                                                        if let Some(AddStep::Manual(manual)) =
+                                                            this.add_account.as_mut().map(|form| &mut form.step)
+                                                        {
+                                                            match incoming {
+                                                                true => manual.incoming_tls = !tls,
+                                                                false => manual.smtp_tls = !tls,
+                                                            }
+                                                        }
+                                                        cx.notify();
+                                                    });
+                                                })
+                                        };
+                                        let weak = cx.entity().downgrade();
+                                        fields = fields
+                                            .child(
+                                                div()
+                                                    .v_flex()
+                                                    .gap_1()
+                                                    .child(
+                                                        UiLabel::new(gettext("Incoming server"))
+                                                            .id("add-incoming-label")
+                                                            .text_size(rems(0.85)),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .h_flex()
+                                                            .gap_1()
+                                                            .child(
+                                                                div()
+                                                                    .flex_1()
+                                                                    .child(Input::new(&manual.incoming_host).id("add-incoming-host")),
+                                                            )
+                                                            .child(
+                                                                div()
+                                                                    .w(px(64.))
+                                                                    .child(Input::new(&manual.incoming_port).id("add-incoming-port")),
+                                                            )
+                                                            .child(security(
+                                                                weak.clone(),
+                                                                "add-incoming-security",
+                                                                manual.incoming_tls,
+                                                                true,
+                                                            )),
+                                                    ),
+                                            )
+                                            .child(
+                                                div()
+                                                    .v_flex()
+                                                    .gap_1()
+                                                    .child(
+                                                        UiLabel::new(gettext("Outgoing server"))
+                                                            .id("add-outgoing-label")
+                                                            .text_size(rems(0.85)),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .h_flex()
+                                                            .gap_1()
+                                                            .child(
+                                                                div()
+                                                                    .flex_1()
+                                                                    .child(Input::new(&manual.smtp_host).id("add-smtp-host")),
+                                                            )
+                                                            .child(
+                                                                div()
+                                                                    .w(px(64.))
+                                                                    .child(Input::new(&manual.smtp_port).id("add-smtp-port")),
+                                                            )
+                                                            .child(security(
+                                                                weak.clone(),
+                                                                "add-smtp-security",
+                                                                manual.smtp_tls,
+                                                                false,
+                                                            )),
+                                                    ),
+                                            )
+                                            .child(
+                                                div()
+                                                    .v_flex()
+                                                    .gap_1()
+                                                    .child(
+                                                        UiLabel::new(gettext("Password"))
+                                                            .id("add-manual-password-label")
+                                                            .text_size(rems(0.85)),
+                                                    )
+                                                    .child(
+                                                        Input::new(&manual.password)
+                                                            .id("add-manual-password"),
+                                                    ),
+                                            );
+                                    }
                                     if servers {
                                         fields = fields
                                             .child(
@@ -10609,35 +10855,60 @@ impl Render for MailShell {
                             .footer(if self.add_account.is_some() {
                                 let cancel = cx.entity().downgrade();
                                 let go = cx.entity().downgrade();
+                                let manual = matches!(
+                                    self.add_account.as_ref().map(|form| &form.step),
+                                    Some(AddStep::Manual(_))
+                                );
                                 let label = match self.add_account.as_ref().map(|form| &form.step) {
-                                    Some(AddStep::Servers { .. }) => gettext("Sign In"),
+                                    Some(AddStep::Servers { .. }) | Some(AddStep::Manual(_)) => {
+                                        gettext("Sign In")
+                                    }
                                     Some(AddStep::Asking) => gettext("Looking…"),
                                     _ => gettext("Continue"),
                                 };
-                                DialogFooter::new()
-                                    .child(
-                                        Button::new("add-account-cancel")
+                                let mut footer = DialogFooter::new().child(
+                                    Button::new("add-account-cancel")
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Cancel"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = cancel.update(cx, |this, cx| {
+                                                this.add_account = None;
+                                                cx.notify();
+                                            });
+                                        }),
+                                );
+                                if matches!(
+                                    self.add_account.as_ref().map(|form| &form.step),
+                                    Some(AddStep::Address)
+                                ) {
+                                    let servers = cx.entity().downgrade();
+                                    footer = footer.child(
+                                        Button::new("add-account-servers")
                                             .ghost()
                                             .compact()
-                                            .label(gettext("Cancel"))
-                                            .on_click(move |_, _, cx| {
-                                                let _ = cancel.update(cx, |this, cx| {
-                                                    this.add_account = None;
-                                                    cx.notify();
+                                            .label(gettext("Server Settings…"))
+                                            .on_click(move |_, window, cx| {
+                                                let _ = servers.update(cx, |this, cx| {
+                                                    this.open_server_settings(window, cx);
                                                 });
                                             }),
-                                    )
-                                    .child(
-                                        Button::new("add-account-go")
-                                            .compact()
-                                            .primary()
-                                            .label(label)
-                                            .on_click(move |_, _, cx| {
-                                                let _ = go.update(cx, |this, cx| {
-                                                    this.add_account_step(cx);
-                                                });
-                                            }),
-                                    )
+                                    );
+                                }
+                                footer.child(
+                                    Button::new("add-account-go")
+                                        .compact()
+                                        .primary()
+                                        .label(label)
+                                        .on_click(move |_, _, cx| {
+                                            let _ = go.update(cx, |this, cx| {
+                                                match manual {
+                                                    true => this.sign_in_manual(cx),
+                                                    false => this.add_account_step(cx),
+                                                }
+                                            });
+                                        }),
+                                )
                             } else if let Some(account) = self.pref_remove.clone() {
                                 {
                                     let cancel = cx.entity().downgrade();
