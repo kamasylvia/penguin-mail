@@ -107,6 +107,21 @@ impl Bridge {
         core.remove_account(account).await
     }
 
+    /// GTK's calendar, contacts and rules lines for an account: what
+    /// discovery found, and where rules run.
+    pub async fn server_lines(&self, id: AccountId) -> Vec<crate::servers::ServerLine> {
+        let core = Arc::clone(&self.core);
+        let found = core.services_found(id).await.unwrap_or_default();
+        let (refused_calendar, refused_contacts) = core.login_refusals(id);
+        let rules_here = core.rules_here(id);
+        crate::servers::lines(
+            &found,
+            refused_calendar.as_deref(),
+            refused_contacts.as_deref(),
+            rules_here,
+        )
+    }
+
     /// Whether the IMAP account lists every folder or only the ones it
     /// subscribes to.
     pub async fn all_folders(&self, id: AccountId) -> bool {

@@ -120,6 +120,8 @@ pub struct MailShell {
     pref_sender_form: Option<SenderForm>,
     /// The account the dialog is asking whether to remove.
     pref_remove: Option<Account>,
+    /// GTK's calendar, contacts and rules lines, by account.
+    pref_servers: std::collections::HashMap<mailrs_domain::AccountId, Vec<(String, String)>>,
     /// Whether each IMAP account lists every folder, by account.
     pref_all_folders: std::collections::HashMap<mailrs_domain::AccountId, bool>,
     /// What each account's server said its mailbox holds, by account.
@@ -901,6 +903,7 @@ impl MailShell {
             pref_page: 0,
             pref_sender_form: None,
             pref_remove: None,
+            pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
             pref_space: std::collections::HashMap::new(),
             pref_space_asked: false,
@@ -1150,8 +1153,16 @@ impl MailShell {
         cx.spawn(async move |this, cx| {
             for id in accounts {
                 let all = bridge.all_folders(id).await;
+                let lines = bridge.server_lines(id).await;
                 let _ = this.update(cx, |this, cx| {
                     this.pref_all_folders.insert(id, all);
+                    this.pref_servers.insert(
+                        id,
+                        lines
+                            .into_iter()
+                            .map(|line| (line.title, line.subtitle))
+                            .collect(),
+                    );
                     cx.notify();
                 });
                 let read = bridge.storage(id).await;
@@ -9897,6 +9908,34 @@ impl Render for MailShell {
                                     })),
                                 )
                                 .into_any_element()
+                            }
+                            _ => div().into_any_element(),
+                        })
+                        .child(match account.provider {
+                            mailrs_domain::Provider::Imap
+                            | mailrs_domain::Provider::Pop3
+                            | mailrs_domain::Provider::Jmap => {
+                                let words = self
+                                    .pref_servers
+                                    .get(&account.id)
+                                    .map(|lines| {
+                                        lines
+                                            .iter()
+                                            .map(|(title, subtitle)| {
+                                                format!("{title} — {subtitle}")
+                                            })
+                                            .collect::<Vec<_>>()
+                                            .join(" · ")
+                                    })
+                                    .unwrap_or_default();
+                                UiLabel::new(words)
+                                    .id(SharedString::from(format!(
+                                        "pref-servers-{}",
+                                        account.id
+                                    )))
+                                    .text_size(rems(0.8))
+                                    .text_color(colors.muted_foreground)
+                                    .into_any_element()
                             }
                             _ => div().into_any_element(),
                         }),
