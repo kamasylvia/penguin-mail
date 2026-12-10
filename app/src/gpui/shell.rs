@@ -124,6 +124,8 @@ pub struct MailShell {
     add_account: Option<AddAccountForm>,
     /// Whether the mailbox sidebar is put away, as Cmd+B does in GTK.
     sidebar_hidden: bool,
+    /// The Customize Toolbar dialog's order, while it is up.
+    customize_toolbar: Option<Vec<crate::settings::ToolbarSlot>>,
     /// GTK's calendar, contacts and rules lines, by account.
     pref_servers: std::collections::HashMap<mailrs_domain::AccountId, Vec<(String, String)>>,
     /// Whether each IMAP account lists every folder, by account.
@@ -967,6 +969,7 @@ impl MailShell {
             pref_remove: None,
             add_account: None,
             sidebar_hidden: false,
+            customize_toolbar: None,
             pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
             pref_space: std::collections::HashMap::new(),
@@ -1739,6 +1742,54 @@ impl MailShell {
                 cx.notify();
             }
         }
+    }
+
+    /// GTK's own name for a slot, as Customize Toolbar lists it.
+    ///
+    /// The header's slots in the order the settings keep, GTK's own list
+    /// until someone customizes them.
+    fn toolbar_slots(&self) -> Vec<crate::settings::ToolbarSlot> {
+        self.bridge
+            .settings()
+            .toolbar
+            .clone()
+            .unwrap_or_else(|| crate::settings::ToolbarSlot::ALL.to_vec())
+    }
+
+    /// Opens GTK's Customize Toolbar over the saved order.
+    fn open_customize_toolbar(&mut self, cx: &mut Context<Self>) {
+        self.customize_toolbar = Some(self.toolbar_slots());
+        cx.notify();
+    }
+
+    /// Moves a slot one place in the dialog's order.
+    fn move_toolbar_slot(&mut self, slot: crate::settings::ToolbarSlot, step: isize) {
+        let Some(order) = self.customize_toolbar.as_mut() else {
+            return;
+        };
+        let Some(at) = order.iter().position(|s| *s == slot) else {
+            return;
+        };
+        let to = at as isize + step;
+        if to < 0 || to as usize >= order.len() {
+            return;
+        }
+        order.swap(at, to as usize);
+    }
+
+    /// Saves the dialog's order and closes it.
+    fn save_customize_toolbar(&mut self, cx: &mut Context<Self>) {
+        let Some(order) = self.customize_toolbar.take() else {
+            return;
+        };
+        let saved = match order == crate::settings::ToolbarSlot::ALL.to_vec() {
+            true => None,
+            false => Some(order),
+        };
+        let _ = self
+            .bridge
+            .change_settings(crate::settings::Change::Toolbar(saved));
+        cx.notify();
     }
 
     fn check_for_mail(&mut self, cx: &mut Context<Self>) {
@@ -8066,6 +8117,7 @@ impl Render for MailShell {
                                         let about_weak = weak.clone();
                                         let rules = weak.clone();
                                         let folders = weak.clone();
+                                        let customize = weak.clone();
                                         let vacation = weak.clone();
                                         let hidden = weak.clone();
                                         menu.item(
@@ -8076,6 +8128,14 @@ impl Render for MailShell {
                                                     });
                                                 },
                                             ),
+                                        )
+                                        .item(
+                                            PopupMenuItem::new(gettext("Customize Toolbar…"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = customize.update(cx, |this, cx| {
+                                                        this.open_customize_toolbar(cx);
+                                                    });
+                                                }),
                                         )
                                         .item(
                                             PopupMenuItem::new(gettext("Folders…")).on_click(
@@ -8284,7 +8344,7 @@ impl Render for MailShell {
         let empty = self.selected.is_empty();
         // The reply capsule GTK puts first answers the newest message of
         // the open thread; a narrow window keeps only Reply.
-        let mut replies: Vec<Button> = Vec::new();
+        let mut replies: Vec<(crate::settings::ToolbarSlot, Button)> = Vec::new();
         if let (Some((account_id, thread_id)), Some(body)) =
             (self.open.clone(), self.bodies.last())
         {
@@ -8318,12 +8378,18 @@ impl Render for MailShell {
                     0 => reply.primary(),
                     _ => reply.ghost(),
                 };
-                replies.push(reply.on_click(cx.listener(
-                    move |this, _, _, cx| {
+                let slot = match kind {
+                    crate::compose::ReplyKind::Reply => crate::settings::ToolbarSlot::Reply,
+                    crate::compose::ReplyKind::ReplyAll => crate::settings::ToolbarSlot::ReplyAll,
+                    crate::compose::ReplyKind::Forward => crate::settings::ToolbarSlot::Forward,
+                };
+                replies.push((
+                    slot,
+                    reply.on_click(cx.listener(move |this, _, _, cx| {
                         this.open_compose(target.clone(), kind, title.clone(), cx);
                         cx.notify();
-                    },
-                )));
+                    })),
+                ));
             }
         }
         let archive = Button::new("toolbar-archive")
@@ -8582,12 +8648,19 @@ impl Render for MailShell {
             },
         );
         let mut toolbar = div().h_flex().flex_wrap().gap_1().id("toolbar");
-        for button in replies {
-            toolbar = toolbar.child(button);
-        }
-        toolbar = toolbar.child(archive).child(trash);
+        // Buttons GTK's slot list has no name for ride after the ordered
+        // ones, as they did before customization could move them.
+        let mut extra = div().h_flex().flex_wrap().gap_1();
+        // GTK's Customize Toolbar decides which buttons show and in what
+        // order; the ones this window cannot offer are left out.
+        let mut placed: Vec<(crate::settings::ToolbarSlot, gpui_kit::AnyElement)> = replies
+            .into_iter()
+            .map(|(slot, button)| (slot, button.into_any_element()))
+            .collect();
+        placed.push((crate::settings::ToolbarSlot::Archive, archive.into_any_element()));
+        placed.push((crate::settings::ToolbarSlot::Trash, trash.into_any_element()));
         if !reader_narrow {
-            toolbar = toolbar.child(junk);
+            placed.push((crate::settings::ToolbarSlot::Junk, junk.into_any_element()));
             if let Some((account_id, sender)) = blockable.clone() {
                 let blocker = sender.clone();
                 let block = Button::new("toolbar-block")
@@ -8596,7 +8669,7 @@ impl Render for MailShell {
                         this.block_question = Some((account_id, blocker.clone()));
                         cx.notify();
                     }));
-                toolbar = toolbar.child(block);
+                extra = extra.child(block);
                 let offers = self.bridge.offers(account_id);
                 if (offers.categories || offers.focused) && offers.rules {
                     let choices = crate::offered::categorize_choices(offers);
@@ -8623,23 +8696,33 @@ impl Render for MailShell {
                             }
                             menu
                         });
-                    toolbar = toolbar.child(categorize);
+                    extra = extra.child(categorize);
                 }
             }
             // Labels work on the list's selection, which a window of its
             // own does not have.
             if !self.detached {
-                toolbar = toolbar.child(labels);
+                placed.push((crate::settings::ToolbarSlot::Labels, labels.into_any_element()));
             }
-            toolbar = toolbar
-                .child(read)
-                .child(flag)
-                .child(remind)
-                .child(source)
-                .child(print);
+            placed.push((crate::settings::ToolbarSlot::Read, read.into_any_element()));
+            placed.push((crate::settings::ToolbarSlot::Flag, flag.into_any_element()));
+            placed.push((crate::settings::ToolbarSlot::Source, source.into_any_element()));
+            placed.push((crate::settings::ToolbarSlot::Print, print.into_any_element()));
         }
-        reader_pane =
-            reader_pane.child(toolbar.child(undo).child(find_button).child(text_size_button));
+        // The saved order decides which of them show and where.
+        for slot in self.toolbar_slots() {
+            if let Some(at) = placed.iter().position(|(s, _)| *s == slot) {
+                let (_, button) = placed.remove(at);
+                toolbar = toolbar.child(button);
+            }
+        }
+        let mut toolbar = toolbar.child(extra).child(remind);
+        if reader_narrow {
+            toolbar = toolbar.child(undo).child(find_button).child(text_size_button);
+        } else {
+            toolbar = toolbar.child(undo).child(find_button).child(text_size_button);
+        }
+        reader_pane = reader_pane.child(toolbar);
         // GTK's bar over a message whose pictures were held back.
         let blocked = self.bridge.settings().remote_images
             == crate::settings::RemoteImages::Ask
@@ -10243,6 +10326,145 @@ impl Render for MailShell {
             let handle = form.password.read(cx).focus_handle(cx);
             window.focus(&handle, cx);
             form.focus_password = false;
+        }
+        if let Some(order) = self.customize_toolbar.clone() {
+            let colors = cx.theme().colors;
+            let cancel = cx.entity().downgrade();
+            let save = cx.entity().downgrade();
+            let reset = cx.entity().downgrade();
+            let mut list = div().v_flex().gap_1();
+            let offered: Vec<crate::settings::ToolbarSlot> =
+                crate::settings::ToolbarSlot::ALL
+                    .into_iter()
+                    .filter(|slot| slot_offered(*slot))
+                    .collect();
+            for slot in &offered {
+                let shown = order.contains(slot);
+                let weak = cx.entity().downgrade();
+                let toggle = *slot;
+                let mut row = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        Checkbox::new(SharedString::from(format!("toolbar-slot-{slot:?}")))
+                            .checked(shown)
+                            .on_click(move |checked: &bool, _, cx| {
+                                let (slot, checked) = (toggle, *checked);
+                                let _ = weak.update(cx, |this, cx| {
+                                    if let Some(order) = this.customize_toolbar.as_mut() {
+                                        match checked {
+                                            true if !order.contains(&slot) => order.push(slot),
+                                            false => order.retain(|s| *s != slot),
+                                            _ => {}
+                                        }
+                                    }
+                                    cx.notify();
+                                });
+                            }),
+                    )
+                    .child(
+                        UiLabel::new(slot_label(*slot))
+                            .id(SharedString::from(format!("toolbar-slot-label-{slot:?}"))),
+                    );
+                if shown {
+                    let weak_up = cx.entity().downgrade();
+                    let weak_down = cx.entity().downgrade();
+                    let (up_slot, down_slot) = (*slot, *slot);
+                    let up = Button::new(SharedString::from(format!("toolbar-slot-up-{slot:?}")))
+                        .ghost()
+                        .compact()
+                        .label("↑")
+                        .on_click(move |_, _, cx| {
+                            let _ = weak_up.update(cx, |this, cx| {
+                                this.move_toolbar_slot(up_slot, -1);
+                                cx.notify();
+                            });
+                        });
+                    let down = Button::new(SharedString::from(format!(
+                        "toolbar-slot-down-{slot:?}"
+                    )))
+                    .ghost()
+                    .compact()
+                    .label("↓")
+                    .on_click(move |_, _, cx| {
+                        let _ = weak_down.update(cx, |this, cx| {
+                            this.move_toolbar_slot(down_slot, 1);
+                            cx.notify();
+                        });
+                    });
+                    row = row.child(up).child(down);
+                }
+                list = list.child(row);
+            }
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .width(px(440.))
+                        .title(
+                            UiLabel::new(gettext("Customize Toolbar"))
+                                .id("customize-toolbar-heading"),
+                        )
+                        .description(
+                            div()
+                                .v_flex()
+                                .gap_2()
+                                .child(
+                                    UiLabel::new(gettext(
+                                        "Choose buttons, then use the arrows to change their order.",
+                                    ))
+                                    .id("customize-toolbar-hint")
+                                    .text_size(rems(0.85))
+                                    .text_color(colors.muted_foreground),
+                                )
+                                .child(list),
+                        )
+                        .footer(
+                            DialogFooter::new()
+                                .child(
+                                    Button::new("customize-toolbar-reset")
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Restore Defaults"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = reset.update(cx, |this, cx| {
+                                                this.customize_toolbar = Some(
+                                                    crate::settings::ToolbarSlot::ALL
+                                                        .into_iter()
+                                                        .filter(|slot| slot_offered(*slot))
+                                                        .collect(),
+                                                );
+                                                cx.notify();
+                                            });
+                                        }),
+                                )
+                                .child(
+                                    Button::new("customize-toolbar-cancel")
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Cancel"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = cancel.update(cx, |this, cx| {
+                                                this.customize_toolbar = None;
+                                                cx.notify();
+                                            });
+                                        }),
+                                )
+                                .child(
+                                    Button::new("customize-toolbar-save")
+                                        .compact()
+                                        .primary()
+                                        .label(gettext("Save"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = save.update(cx, |this, cx| {
+                                                this.save_customize_toolbar(cx);
+                                            });
+                                        }),
+                                ),
+                        ),
+                ),
+            );
         }
         if self.preferences {
             let close = cx.entity().downgrade();
@@ -13527,6 +13749,33 @@ fn flag_rgb(color: FlagColor) -> u32 {
         FlagColor::Purple => 0x9141ac,
         FlagColor::Gray => 0x6f8396,
     }
+}
+
+/// GTK's own name for a slot, as Customize Toolbar lists it.
+fn slot_label(slot: crate::settings::ToolbarSlot) -> String {
+    use crate::settings::ToolbarSlot as Slot;
+    match slot {
+        Slot::Reply => gettext("Reply"),
+        Slot::ReplyAll => gettext("Reply All"),
+        Slot::Forward => gettext("Forward"),
+        Slot::Edit => gettext("Edit Draft"),
+        Slot::Archive => gettext("Archive"),
+        Slot::Trash => gettext("Move to Trash"),
+        Slot::Junk => gettext("Junk"),
+        Slot::Read => gettext("Mark Read or Unread"),
+        Slot::Flag => gettext("Flag"),
+        Slot::Labels => gettext("Labels or Move to Folder"),
+        Slot::Tags => gettext("Tags"),
+        Slot::Print => gettext("Print…"),
+        Slot::Source => gettext("View Source"),
+    }
+}
+
+/// Whether this window can draw a button for `slot`. A draft has an
+/// editor of its own and tags live in the message menu.
+fn slot_offered(slot: crate::settings::ToolbarSlot) -> bool {
+    use crate::settings::ToolbarSlot as Slot;
+    !matches!(slot, Slot::Edit | Slot::Tags)
 }
 
 /// The layer a dialog sits on: the whole window, dimmed, so the dialog

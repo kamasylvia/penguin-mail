@@ -16,7 +16,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Preferences (`Cmd+,`)~~ | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Done for the reading switches and four menus; the accounts pages are not. |
 | Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Spike: the dialog discovers an address and signs in over IMAP, typed servers, Google/Microsoft browser, or JMAP password/token with its browser offer and Use IMAP Instead. Routes, own project, Online Accounts and app passwords follow. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
-| Customize Toolbar | `app/src/ui/toolbar/customize.rs` | None; the toolbar is fixed. |
+| ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots with the tick, the arrows and Restore Defaults; the header draws the saved order, and the buttons GTK's list has no name for follow it. |
 | Customize Mailboxes | `app/src/ui/window/customize_mailboxes.rs` | None; the sidebar is fixed. |
 | Smart mailboxes: arrange, colour, name | `app/src/ui/window/arrange.rs` | None. |
 | ~~Save the sent message's new recipients to Contacts~~ | `app/src/ui/window/save_contacts.rs` | Done: the shell asks after sending to someone new (bridge's `new_recipients`/`save_recipients`). |
