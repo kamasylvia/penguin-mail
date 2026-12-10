@@ -122,6 +122,8 @@ pub struct MailShell {
     pref_remove: Option<Account>,
     /// The Add Account dialog, while it is up.
     add_account: Option<AddAccountForm>,
+    /// Whether the mailbox sidebar is put away, as Cmd+B does in GTK.
+    sidebar_hidden: bool,
     /// GTK's calendar, contacts and rules lines, by account.
     pref_servers: std::collections::HashMap<mailrs_domain::AccountId, Vec<(String, String)>>,
     /// Whether each IMAP account lists every folder, by account.
@@ -964,6 +966,7 @@ impl MailShell {
             pref_sender_form: None,
             pref_remove: None,
             add_account: None,
+            sidebar_hidden: false,
             pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
             pref_space: std::collections::HashMap::new(),
@@ -3289,6 +3292,13 @@ impl MailShell {
             return match key {
                 "p" => {
                     self.print_open(cx);
+                    true
+                }
+                // GTK's win.toggle-mailboxes: put the sidebar away and
+                // bring it back.
+                "b" => {
+                    self.sidebar_hidden = !self.sidebar_hidden;
+                    cx.notify();
                     true
                 }
                 "," | "comma" => {
@@ -9399,6 +9409,15 @@ impl Render for MailShell {
         // the list first, the reader after a row opens it.
         let width = f32::from(window.viewport_size().width);
         let narrow = width < 900.0;
+        // A page that takes the room the list and reader had: contacts or
+        // the calendar. Built before the dividers, which borrow the context
+        // for their keys.
+        let page: Option<gpui_kit::AnyElement> =
+            match (self.detached, self.contacts_view.is_some(), self.calendar_open) {
+                (false, true, _) => Some(self.contacts_pane(cx).into_any_element()),
+                (false, false, true) => Some(self.calendar_view(cx).into_any_element()),
+                _ => None,
+            };
         // The dividers between the columns: dragging one widens the
         // column before it, inside the bounds MailColumn keeps, and the
         // width is saved when the button comes up.
@@ -9460,35 +9479,45 @@ impl Render for MailShell {
                     }),
                 )
         };
-        let mut panes = div().h_flex().size_full().gap_2().p_2();
-        panes = match (narrow, self.narrow_reader) {
-            // The contacts page takes the room the list and reader had;
-            // the sidebar stays where it is.
-            (_, false) if self.contacts_view.is_some() && !self.detached => {
-                panes.child(mailbox_pane).child(divider(crate::settings::MailColumn::Mailboxes)).child(self.contacts_pane(cx))
-            }
-            // The calendar page takes the room the list and reader had;
-            // the sidebar stays where it is.
-            (_, false) if self.calendar_open && !self.detached => {
-                panes.child(mailbox_pane).child(divider(crate::settings::MailColumn::Mailboxes)).child(self.calendar_view(cx))
-            }
+        // Cmd+B puts the sidebar away in GTK; what it names steps aside
+        // with it, and a window of its own never had one.
+        let very_narrow = narrow && width < 640.0;
+        // `narrow_reader` only decides the layout in a narrow window; a row
+        // opened in a wide one keeps the three columns.
+        let one_screen = narrow && self.narrow_reader;
+        let show_sidebar = !self.detached && !one_screen && !very_narrow && !self.sidebar_hidden;
+        let mut content = div().h_flex().size_full().gap_2();
+        content = match (narrow, self.narrow_reader) {
+            // The contacts or calendar page takes the room the list and
+            // reader had.
+            (_, _) if page.is_some() => content.child(page.expect("just checked")),
             // A window of its own shows the conversation and nothing else.
-            (_, _) if self.detached => panes.child(reader_pane),
-            (true, true) => panes.child(reader_pane),
+            (_, _) if self.detached => content.child(reader_pane),
+            (true, true) => content.child(reader_pane),
             // Very narrow: the mailbox list would leave the rows a strip,
             // so the list stands alone and the sidebar waits for Back.
-            (true, false) if width < 640.0 => panes.child(message_pane),
-            (true, false) => panes
-                .child(mailbox_pane)
-                .child(divider(crate::settings::MailColumn::Mailboxes))
-                .child(message_pane),
-            (false, _) => panes
-                .child(mailbox_pane)
-                .child(divider(crate::settings::MailColumn::Mailboxes))
+            (true, false) if very_narrow => content.child(message_pane),
+            (true, false) => content.child(message_pane),
+            (false, _) => content
                 .child(message_pane)
                 .child(divider(crate::settings::MailColumn::Messages))
                 .child(reader_pane),
         };
+        // A different id per shape: the panes' children change when the
+        // sidebar comes and goes, and a fresh element keeps the layout from
+        // being reused across the two.
+        let mut panes = div()
+            .h_flex()
+            .size_full()
+            .gap_2()
+            .p_2()
+            .id(if show_sidebar { "panes-with-sidebar" } else { "panes-alone" });
+        if show_sidebar {
+            panes = panes
+                .child(mailbox_pane)
+                .child(divider(crate::settings::MailColumn::Mailboxes));
+        }
+        let panes = panes.child(content);
         let panes = panes
             .on_mouse_move(cx.listener(
                 |this, event: &gpui_kit::MouseMoveEvent, _, cx| {
@@ -13439,6 +13468,7 @@ fn shortcuts() -> Vec<(String, Vec<(&'static str, &'static str)>)> {
                 ("⌘P", "Print"),
                 ("⌘⌥U", "View source"),
                 ("⌘,", "Preferences"),
+                ("⌘B", "Show or hide mailboxes"),
                 ("⌘?", "Keyboard Shortcuts"),
             ],
         ),

@@ -33,8 +33,9 @@ dialog on Cmd+? lists them), and the composer answers GTK's writing keys too:
 Cmd+Return or Cmd+Shift+D sends, Cmd+S saves the draft, Cmd+Shift+A attaches,
 Cmd+Shift+P inserts a picture, and Cmd+B/I/K mark the body up.
 
-One GTK binding has no GPUI twin because the thing it drives does not exist
-here: Cmd+Shift+M hides the sidebar, and the shell's sidebar never collapses.
+Cmd+B puts the sidebar away and brings it back, as GTK's
+`win.toggle-mailboxes` does; the pages that took its place (contacts, the
+calendar) step aside with it. Every binding in GTK's table now has a twin.
 
 ## 3. Present but divergent
 
