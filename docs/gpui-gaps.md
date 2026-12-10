@@ -17,7 +17,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Spike: the dialog discovers an address and signs in over IMAP, typed servers, Google/Microsoft browser, or JMAP password/token with its browser offer and Use IMAP Instead. Routes, own project, Online Accounts and app passwords follow. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots with the tick, the arrows and Restore Defaults; the header draws the saved order, and the buttons GTK's list has no name for follow it. |
-| Customize Mailboxes | `app/src/ui/window/customize_mailboxes.rs` | None; the sidebar is fixed. |
+| ~~Customize Mailboxes~~ | `app/src/ui/window/customize_mailboxes.rs` | Done for the rows under Mailboxes: More… opens a dialog over them with the tick, the arrows and Restore Defaults, and the sidebar draws the saved order. Favorites and per-account folders follow. |
 | Smart mailboxes: arrange, colour, name | `app/src/ui/window/arrange.rs` | None. |
 | ~~Save the sent message's new recipients to Contacts~~ | `app/src/ui/window/save_contacts.rs` | Done: the shell asks after sending to someone new (bridge's `new_recipients`/`save_recipients`). |
 | Smart Trash consent (trash a Sent match from a smart mailbox) | `app/src/ui/window/smart_trash.rs` | None. |

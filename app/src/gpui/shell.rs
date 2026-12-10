@@ -126,6 +126,9 @@ pub struct MailShell {
     sidebar_hidden: bool,
     /// The Customize Toolbar dialog's order, while it is up.
     customize_toolbar: Option<Vec<crate::settings::ToolbarSlot>>,
+    /// The Customize Mailboxes dialog's rows, while it is up: each place
+    /// and whether the sidebar shows it.
+    customize_mailboxes: Option<Vec<(crate::ui::sidebar::sections::Place, bool)>>,
     /// GTK's calendar, contacts and rules lines, by account.
     pref_servers: std::collections::HashMap<mailrs_domain::AccountId, Vec<(String, String)>>,
     /// Whether each IMAP account lists every folder, by account.
@@ -970,6 +973,7 @@ impl MailShell {
             add_account: None,
             sidebar_hidden: false,
             customize_toolbar: None,
+            customize_mailboxes: None,
             pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
             pref_space: std::collections::HashMap::new(),
@@ -1759,6 +1763,68 @@ impl MailShell {
     /// Opens GTK's Customize Toolbar over the saved order.
     fn open_customize_toolbar(&mut self, cx: &mut Context<Self>) {
         self.customize_toolbar = Some(self.toolbar_slots());
+        cx.notify();
+    }
+
+    /// Opens GTK's Customize Mailboxes over the saved layout.
+    fn open_customize_mailboxes(&mut self, cx: &mut Context<Self>) {
+        let layout = self.bridge.settings().sidebar;
+        let mut places = customizable_places();
+        places.sort_by_key(|place| {
+            layout
+                .mailboxes
+                .iter()
+                .position(|key| key == &place.key())
+                .unwrap_or(usize::MAX)
+        });
+        let rows = places
+            .into_iter()
+            .map(|place| {
+                let shown = layout.visible(&place.key(), place_by_default(place));
+                (place, shown)
+            })
+            .collect();
+        self.customize_mailboxes = Some(rows);
+        cx.notify();
+    }
+
+    /// Moves one place in the Customize Mailboxes order.
+    fn move_mailbox_place(&mut self, place: crate::ui::sidebar::sections::Place, step: isize) {
+        let Some(rows) = self.customize_mailboxes.as_mut() else {
+            return;
+        };
+        let Some(at) = rows.iter().position(|(p, _)| *p == place) else {
+            return;
+        };
+        let to = at as isize + step;
+        if to < 0 || to as usize >= rows.len() {
+            return;
+        }
+        rows.swap(at, to as usize);
+    }
+
+    /// Writes the dialog's order and ticks the way GTK's page does.
+    fn save_customize_mailboxes(&mut self, cx: &mut Context<Self>) {
+        let Some(rows) = self.customize_mailboxes.take() else {
+            return;
+        };
+        let mut layout = self.bridge.settings().sidebar;
+        layout.mailboxes = rows.iter().map(|(place, _)| place.key()).collect();
+        for (place, shown) in &rows {
+            let key = place.key();
+            let by_default = place_by_default(*place);
+            layout.hidden.retain(|item| item != &key);
+            layout.shown.retain(|item| item != &key);
+            match *shown == by_default {
+                true => {}
+                false if *shown => layout.shown.push(key),
+                false => layout.hidden.push(key),
+            }
+        }
+        let _ = self
+            .bridge
+            .change_settings(crate::settings::Change::Sidebar(layout));
+        self.refresh_sidebar(cx);
         cx.notify();
     }
 
@@ -8118,6 +8184,7 @@ impl Render for MailShell {
                                         let rules = weak.clone();
                                         let folders = weak.clone();
                                         let customize = weak.clone();
+                                        let mailboxes_weak = weak.clone();
                                         let vacation = weak.clone();
                                         let hidden = weak.clone();
                                         menu.item(
@@ -8128,6 +8195,14 @@ impl Render for MailShell {
                                                     });
                                                 },
                                             ),
+                                        )
+                                        .item(
+                                            PopupMenuItem::new(gettext("Customize Mailboxes…"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = mailboxes_weak.update(cx, |this, cx| {
+                                                        this.open_customize_mailboxes(cx);
+                                                    });
+                                                }),
                                         )
                                         .item(
                                             PopupMenuItem::new(gettext("Customize Toolbar…"))
@@ -10326,6 +10401,140 @@ impl Render for MailShell {
             let handle = form.password.read(cx).focus_handle(cx);
             window.focus(&handle, cx);
             form.focus_password = false;
+        }
+        if let Some(rows) = self.customize_mailboxes.clone() {
+            let colors = cx.theme().colors;
+            let cancel = cx.entity().downgrade();
+            let save = cx.entity().downgrade();
+            let reset = cx.entity().downgrade();
+            let mut list = div().v_flex().gap_1();
+            for (at, (place, shown)) in rows.iter().enumerate() {
+                let weak = cx.entity().downgrade();
+                let toggle = *place;
+                let mut row = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        Checkbox::new(SharedString::from(format!("mailbox-place-{at}")))
+                            .checked(*shown)
+                            .on_click(move |checked: &bool, _, cx| {
+                                let (place, checked) = (toggle, *checked);
+                                let _ = weak.update(cx, |this, cx| {
+                                    if let Some(rows) = this.customize_mailboxes.as_mut()
+                                        && let Some(row) =
+                                            rows.iter_mut().find(|(p, _)| *p == place)
+                                    {
+                                        row.1 = checked;
+                                    }
+                                    cx.notify();
+                                });
+                            }),
+                    )
+                    .child(
+                        UiLabel::new(place_label(*place))
+                            .id(SharedString::from(format!("mailbox-place-label-{at}"))),
+                    );
+                let weak_up = cx.entity().downgrade();
+                let weak_down = cx.entity().downgrade();
+                let (up_place, down_place) = (*place, *place);
+                row = row
+                    .child(
+                        Button::new(SharedString::from(format!("mailbox-place-up-{at}")))
+                            .ghost()
+                            .compact()
+                            .label("↑")
+                            .on_click(move |_, _, cx| {
+                                let _ = weak_up.update(cx, |this, cx| {
+                                    this.move_mailbox_place(up_place, -1);
+                                    cx.notify();
+                                });
+                            }),
+                    )
+                    .child(
+                        Button::new(SharedString::from(format!("mailbox-place-down-{at}")))
+                            .ghost()
+                            .compact()
+                            .label("↓")
+                            .on_click(move |_, _, cx| {
+                                let _ = weak_down.update(cx, |this, cx| {
+                                    this.move_mailbox_place(down_place, 1);
+                                    cx.notify();
+                                });
+                            }),
+                    );
+                list = list.child(row);
+            }
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .width(px(440.))
+                        .title(
+                            UiLabel::new(gettext("Customize Mailboxes"))
+                                .id("customize-mailboxes-heading"),
+                        )
+                        .description(
+                            div()
+                                .v_flex()
+                                .gap_2()
+                                .child(
+                                    UiLabel::new(gettext(
+                                        "Choose the rows under Mailboxes, then use the arrows to change their order.",
+                                    ))
+                                    .id("customize-mailboxes-hint")
+                                    .text_size(rems(0.85))
+                                    .text_color(colors.muted_foreground),
+                                )
+                                .child(list),
+                        )
+                        .footer(
+                            DialogFooter::new()
+                                .child(
+                                    Button::new("customize-mailboxes-reset")
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Restore Defaults"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = reset.update(cx, |this, cx| {
+                                                this.customize_mailboxes = Some(
+                                                    customizable_places()
+                                                        .into_iter()
+                                                        .map(|place| {
+                                                            (place, place_by_default(place))
+                                                        })
+                                                        .collect(),
+                                                );
+                                                cx.notify();
+                                            });
+                                        }),
+                                )
+                                .child(
+                                    Button::new("customize-mailboxes-cancel")
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Cancel"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = cancel.update(cx, |this, cx| {
+                                                this.customize_mailboxes = None;
+                                                cx.notify();
+                                            });
+                                        }),
+                                )
+                                .child(
+                                    Button::new("customize-mailboxes-save")
+                                        .compact()
+                                        .primary()
+                                        .label(gettext("Save"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = save.update(cx, |this, cx| {
+                                                this.save_customize_mailboxes(cx);
+                                            });
+                                        }),
+                                ),
+                        ),
+                ),
+            );
         }
         if let Some(order) = self.customize_toolbar.clone() {
             let colors = cx.theme().colors;
@@ -13769,6 +13978,38 @@ fn slot_label(slot: crate::settings::ToolbarSlot) -> String {
         Slot::Print => gettext("Print…"),
         Slot::Source => gettext("View Source"),
     }
+}
+
+/// GTK's words for a sidebar place, as Customize Mailboxes lists it.
+fn place_label(place: crate::ui::sidebar::sections::Place) -> String {
+    use crate::ui::sidebar::sections::Place;
+    match place {
+        Place::Unified(which) => which.unified_name(),
+        Place::Vips => gettext("Important Contacts"),
+        Place::FlagColors => gettext("Flag Colours"),
+        Place::Outbox => gettext("Outbox"),
+        Place::Scheduled => gettext("Send Later"),
+        Place::Reminders => gettext("Remind Me"),
+        Place::FollowUp => gettext("Follow Up"),
+        Place::Folder(folder) => mailrs_sync::mailbox::folder_name(folder),
+    }
+}
+
+/// The places Customize Mailboxes offers: the rows under Mailboxes, in
+/// the order the sidebar would draw them.
+fn customizable_places() -> Vec<crate::ui::sidebar::sections::Place> {
+    crate::ui::sidebar::sections::LAYOUT[1].1.to_vec()
+}
+
+/// Whether a place shows before anyone chooses: the Mailboxes rows do,
+/// the ones Favorites already carries do not.
+fn place_by_default(place: crate::ui::sidebar::sections::Place) -> bool {
+    use crate::ui::sidebar::sections::Place;
+    !matches!(
+        place,
+        Place::Unified(mailrs_sync::mailbox::Standard::Inbox | mailrs_sync::mailbox::Standard::Flagged)
+            | Place::FollowUp
+    )
 }
 
 /// Whether this window can draw a button for `slot`. A draft has an
