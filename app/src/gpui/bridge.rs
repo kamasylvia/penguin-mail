@@ -106,12 +106,16 @@ impl Bridge {
         &self.core
     }
 
-    /// Mail accounts in the order the store lists them.
+    /// Mail accounts in the saved order, the way GTK's account lists read
+    /// them: unlisted accounts keep the store's relative order at the end.
     pub async fn accounts(&self) -> Result<Vec<Account>> {
         let core = Arc::clone(&self.core);
         let reader = Arc::clone(&core);
-        core.call(async move { reader.db.read(accounts::list_accounts).await })
-            .await
+        let mut accounts =
+            core.call(async move { reader.db.read(accounts::list_accounts).await }).await?;
+        let settings = self.settings();
+        accounts.sort_by_key(|account| settings.account_rank(&account.email));
+        Ok(accounts)
     }
 
     /// Takes an account off this computer, its mail with it.
@@ -2115,6 +2119,35 @@ mod tests {
             "the demo's sync started"
         );
         (bridge, account)
+    }
+
+    /// Moving the last account up once puts it second to last: the
+    /// listing follows the saved order, the way GTK's does.
+    #[test]
+    fn moving_an_account_up_reorders_the_listing() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let bridge = Arc::new(Bridge::open(true).expect("the demo opens"));
+        let emails = || {
+            futures::executor::block_on(bridge.accounts())
+                .expect("accounts")
+                .into_iter()
+                .map(|account| account.email)
+                .collect::<Vec<_>>()
+        };
+        let before = emails();
+        assert!(before.len() >= 2, "the demo lists accounts");
+        let last = before.last().cloned().expect("a last account");
+        bridge
+            .change_settings(crate::settings::Change::MoveAccount {
+                emails: before,
+                email: last.clone(),
+                step: -1,
+            })
+            .expect("the move saves");
+        let after = emails();
+        assert_eq!(after[after.len() - 2], last);
     }
 
     #[::core::prelude::v1::test]

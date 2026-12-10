@@ -1717,6 +1717,27 @@ impl MailShell {
         .detach();
     }
 
+    /// Moves an account one row up or down in every account list, then
+    /// rereads them in the saved order.
+    fn move_account(&mut self, email: String, step: isize, cx: &mut Context<Self>) {
+        let emails: Vec<String> = self
+            .accounts
+            .iter()
+            .map(|account| account.email.clone())
+            .collect();
+        match self.bridge.change_settings(crate::settings::Change::MoveAccount {
+            emails,
+            email,
+            step,
+        }) {
+            Ok(_) => self.reload_all(cx),
+            Err(err) => {
+                self.error = Some(err.to_string());
+                cx.notify();
+            }
+        }
+    }
+
     fn check_for_mail(&mut self, cx: &mut Context<Self>) {
         self.bridge.poke_all();
         self.request_listing(cx);
@@ -10363,7 +10384,8 @@ impl Render for MailShell {
                     .id("pref-server-heading")
                     .text_size(rems(0.95)),
             );
-            for account in &self.accounts {
+            let total = self.accounts.len();
+            for (index, account) in self.accounts.iter().enumerate() {
                 let words = match self.pref_space.get(&account.id) {
                     Some(Some(space)) => {
                         let percent = space.percent();
@@ -10381,6 +10403,8 @@ impl Render for MailShell {
                     None => gettext("Asking the server how full it is…"),
                 };
                 let remove = account.clone();
+                let up = account.email.clone();
+                let down = up.clone();
                 server_rows = server_rows.child(
                     div()
                         .v_flex()
@@ -10398,17 +10422,49 @@ impl Render for MailShell {
                                     )),
                                 )
                                 .child(
-                                    Button::new(SharedString::from(format!(
-                                        "pref-remove-{}",
-                                        account.id
-                                    )))
-                                    .ghost()
-                                    .compact()
-                                    .label(gettext("Remove Account…"))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.pref_remove = Some(remove.clone());
-                                        cx.notify();
-                                    })),
+                                    div()
+                                        .h_flex()
+                                        .items_center()
+                                        .gap_1()
+                                        .child(
+                                            Button::new(SharedString::from(format!(
+                                                "pref-account-up-{}",
+                                                account.id
+                                            )))
+                                            .ghost()
+                                            .compact()
+                                            .label("↑")
+                                            .disabled(index == 0)
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.move_account(up.clone(), -1, cx);
+                                            })),
+                                        )
+                                        .child(
+                                            Button::new(SharedString::from(format!(
+                                                "pref-account-down-{}",
+                                                account.id
+                                            )))
+                                            .ghost()
+                                            .compact()
+                                            .label("↓")
+                                            .disabled(index + 1 >= total)
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.move_account(down.clone(), 1, cx);
+                                            })),
+                                        )
+                                        .child(
+                                            Button::new(SharedString::from(format!(
+                                                "pref-remove-{}",
+                                                account.id
+                                            )))
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Remove Account…"))
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.pref_remove = Some(remove.clone());
+                                                cx.notify();
+                                            })),
+                                        ),
                                 ),
                         )
                         .child(
