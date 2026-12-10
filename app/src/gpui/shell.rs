@@ -523,6 +523,11 @@ enum AddStep {
     },
     /// Server Settings: the servers typed by hand.
     Manual(Box<AddManual>),
+    /// A provider whose sign-in happens in the browser.
+    Browser {
+        browser: mailrs_sync::sign_in::Browser,
+        note: String,
+    },
     /// The lookup is out.
     Asking,
 }
@@ -550,6 +555,9 @@ struct AddAccountForm {
     /// What the last step said: a failure, or where the servers came
     /// from.
     line: Option<String>,
+    /// The browser sign-in's cancel side: dropping it tells the core to
+    /// stop waiting.
+    browser_cancel: Option<async_channel::Sender<()>>,
 }
 
 /// The send-as form, while an account is getting another address.
@@ -1254,6 +1262,7 @@ impl MailShell {
             step: AddStep::Address,
             focus_password: false,
             line: None,
+            browser_cancel: None,
         });
         cx.notify();
     }
@@ -1296,6 +1305,56 @@ impl MailShell {
             }));
         }
         window.focus(&handle, cx);
+        cx.notify();
+    }
+
+    /// Starts the browser sign-in the discovery asked for, and keeps the
+    /// cancel side on the form.
+    fn sign_in_in_browser(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_ref() else {
+            return;
+        };
+        let AddStep::Browser { browser, .. } = &form.step else {
+            return;
+        };
+        let browser = *browser;
+        let typed = form.address.read(cx).value().trim().to_string();
+        let wanted = match (browser, crate::add_account::Address::parse(&typed)) {
+            (_, None) => mailrs_sync::sign_in::Wanted::Anyone,
+            (mailrs_sync::sign_in::Browser::Google, Some(address)) => {
+                mailrs_sync::sign_in::Wanted::Only(address.full())
+            }
+            (mailrs_sync::sign_in::Browser::Microsoft, Some(address)) => {
+                mailrs_sync::sign_in::Wanted::Suggested(address.full())
+            }
+        };
+        let (cancel, canceled) = async_channel::bounded::<()>(1);
+        if let Some(form) = self.add_account.as_mut() {
+            form.browser_cancel = Some(cancel);
+            form.line = Some(gettext("Waiting for the browser…"));
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let signed = bridge.sign_in_browser(browser, wanted, canceled).await;
+            let _ = this.update(cx, |this, cx| {
+                let Some(form) = this.add_account.as_mut() else {
+                    return;
+                };
+                form.browser_cancel = None;
+                match signed {
+                    Ok(_) => {
+                        this.add_account = None;
+                        this.preferences = false;
+                        this.reload_all(cx);
+                    }
+                    Err(err) => {
+                        form.line = Some(err.to_string());
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
         cx.notify();
     }
 
@@ -1397,7 +1456,7 @@ impl MailShell {
             return;
         };
         match &form.step {
-            AddStep::Asking | AddStep::Manual(_) => {}
+            AddStep::Asking | AddStep::Manual(_) | AddStep::Browser { .. } => {}
             AddStep::Address => {
                 if let Some(form) = self.add_account.as_mut() {
                     form.step = AddStep::Asking;
@@ -1437,16 +1496,20 @@ impl MailShell {
                                         form.line = Some(said);
                                     }
                                     Next::Google => {
-                                        form.step = AddStep::Address;
-                                        form.line = Some(gettext(
-                                            "Google accounts sign in through the browser, which this window does not offer yet.",
-                                        ));
+                                        form.step = AddStep::Browser {
+                                            browser: mailrs_sync::sign_in::Browser::Google,
+                                            note: gettext(
+                                                "Google signs you in on its own page, which opens in your browser.",
+                                            ),
+                                        };
                                     }
                                     Next::Microsoft => {
-                                        form.step = AddStep::Address;
-                                        form.line = Some(gettext(
-                                            "Microsoft accounts sign in through the browser, which this window does not offer yet.",
-                                        ));
+                                        form.step = AddStep::Browser {
+                                            browser: mailrs_sync::sign_in::Browser::Microsoft,
+                                            note: gettext(
+                                                "Microsoft signs you in on its own page, which opens in your browser.",
+                                            ),
+                                        };
                                     }
                                     Next::Jmap(_) => {
                                         form.step = AddStep::Address;
@@ -10648,6 +10711,10 @@ impl Render for MailShell {
                                         AddStep::Manual(manual) => Some(manual.clone()),
                                         _ => None,
                                     };
+                                    let browser_note = match &form.step {
+                                        AddStep::Browser { note, .. } => Some(note.clone()),
+                                        _ => None,
+                                    };
                                     let note = match &form.step {
                                         AddStep::Servers { note, .. } => note.clone(),
                                         _ => String::new(),
@@ -10773,6 +10840,14 @@ impl Render for MailShell {
                                                     ),
                                             );
                                     }
+                                    if let Some(note) = browser_note {
+                                        fields = fields.child(
+                                            UiLabel::new(note)
+                                                .id("add-browser-note")
+                                                .text_size(rems(0.85))
+                                                .text_color(colors.muted_foreground),
+                                        );
+                                    }
                                     if servers {
                                         fields = fields
                                             .child(
@@ -10859,10 +10934,14 @@ impl Render for MailShell {
                                     self.add_account.as_ref().map(|form| &form.step),
                                     Some(AddStep::Manual(_))
                                 );
+                                let browser = matches!(
+                                    self.add_account.as_ref().map(|form| &form.step),
+                                    Some(AddStep::Browser { .. })
+                                );
                                 let label = match self.add_account.as_ref().map(|form| &form.step) {
-                                    Some(AddStep::Servers { .. }) | Some(AddStep::Manual(_)) => {
-                                        gettext("Sign In")
-                                    }
+                                    Some(AddStep::Servers { .. })
+                                    | Some(AddStep::Manual(_))
+                                    | Some(AddStep::Browser { .. }) => gettext("Sign In"),
                                     Some(AddStep::Asking) => gettext("Looking…"),
                                     _ => gettext("Continue"),
                                 };
@@ -10873,6 +10952,12 @@ impl Render for MailShell {
                                         .label(gettext("Cancel"))
                                         .on_click(move |_, _, cx| {
                                             let _ = cancel.update(cx, |this, cx| {
+                                                // Dropping the sender tells
+                                                // a waiting browser sign-in
+                                                // to stop.
+                                                if let Some(form) = this.add_account.as_mut() {
+                                                    form.browser_cancel = None;
+                                                }
                                                 this.add_account = None;
                                                 cx.notify();
                                             });
@@ -10902,9 +10987,10 @@ impl Render for MailShell {
                                         .label(label)
                                         .on_click(move |_, _, cx| {
                                             let _ = go.update(cx, |this, cx| {
-                                                match manual {
-                                                    true => this.sign_in_manual(cx),
-                                                    false => this.add_account_step(cx),
+                                                match (manual, browser) {
+                                                    (true, _) => this.sign_in_manual(cx),
+                                                    (_, true) => this.sign_in_in_browser(cx),
+                                                    _ => this.add_account_step(cx),
                                                 }
                                             });
                                         }),

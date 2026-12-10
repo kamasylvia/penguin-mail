@@ -16,6 +16,19 @@ use mailrs_sync::{
 
 use crate::core::{CalendarCopy, Contacts, Core, Events, GmailSettings, RunningEngine, Waiting};
 
+/// Hands a URL to the system's browser.
+fn open_in_browser(url: &str) {
+    let url = url.to_string();
+    std::thread::spawn(move || {
+        #[cfg(target_os = "macos")]
+        let _ = std::process::Command::new("open").arg(&url).status();
+        #[cfg(target_os = "linux")]
+        let _ = std::process::Command::new("xdg-open").arg(&url).status();
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        let _ = url;
+    });
+}
+
 /// The core handles the GPUI shell shares.
 pub struct Bridge {
     core: Arc<Core>,
@@ -409,15 +422,30 @@ impl Bridge {
     /// Opens the URL in the person's browser, the way the reader's
     /// links leave the app.
     pub fn open_url(&self, url: &str) {
-        let url = url.to_string();
-        std::thread::spawn(move || {
-            #[cfg(target_os = "macos")]
-            let _ = std::process::Command::new("open").arg(&url).status();
-            #[cfg(target_os = "linux")]
-            let _ = std::process::Command::new("xdg-open").arg(&url).status();
-            #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-            let _ = url;
-        });
+        open_in_browser(url);
+    }
+
+    /// Signs in to Google or Microsoft through the person's browser: the
+    /// page's URLs leave for the browser as the core hands them over, and
+    /// the loopback listener it starts takes the answer.
+    pub async fn sign_in_browser(
+        &self,
+        browser: mailrs_sync::sign_in::Browser,
+        wanted: mailrs_sync::sign_in::Wanted,
+        cancel: async_channel::Receiver<()>,
+    ) -> Result<(Account, Option<String>)> {
+        let core = Arc::clone(&self.core);
+        let (urls, opened) = async_channel::unbounded::<String>();
+        let pages = async move {
+            while let Ok(url) = opened.recv().await {
+                open_in_browser(&url);
+            }
+        };
+        let (signed, ()) = tokio::join!(
+            core.sign_in_in_browser(browser, urls, wanted, cancel, None),
+            pages
+        );
+        signed
     }
 
     /// Notes that the person left the list `sender` writes from, so its
