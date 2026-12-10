@@ -971,7 +971,7 @@ impl Bridge {
         let core = Arc::clone(&self.core);
         let db = core.db.clone();
         core.call(async move {
-            db.read(move |conn| mailrs_store::address_book::list(conn))
+            db.read(mailrs_store::address_book::list)
                 .await
                 .map_err(|err| anyhow::anyhow!(err))
         })
@@ -2426,7 +2426,6 @@ mod tests {
     /// whose server takes rules.
     #[::core::prelude::v1::test]
     fn a_built_rule_saves() {
-        use mailrs_domain::Filter;
         let _demo = super::super::DEMO_TEST_LOCK
             .lock()
             .unwrap_or_else(|poison| poison.into_inner());

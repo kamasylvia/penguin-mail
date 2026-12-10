@@ -338,7 +338,7 @@ enum PendingWrite {
 enum ScopeAsk {
     Edit {
         occurrence: mailrs_domain::calendar::Occurrence,
-        edited: mailrs_domain::calendar::Event,
+        edited: Box<mailrs_domain::calendar::Event>,
         how: mailrs_sync::calendar_copy::event_change::Edit,
     },
     Delete {
@@ -3422,7 +3422,7 @@ impl MailShell {
     /// Delete does.
     fn trash_action(&self) -> MailAction {
         match self.showing() {
-            Some(Mailbox::Reminders { .. }) => MailAction::CancelReminder,
+            Some(Mailbox::Reminders) => MailAction::CancelReminder,
             _ => MailAction::Triage(TriageAction::Trash),
         }
     }
@@ -3865,10 +3865,10 @@ impl MailShell {
             let _ = this.update(cx, |this, cx| {
                 match sent {
                     Ok(said) => {
-                        if let Some(body) = this.bodies.get_mut(index) {
-                            if let Some(opened) = body.invitation.as_mut() {
-                                opened.answer = Some(answer);
-                            }
+                        if let Some(body) = this.bodies.get_mut(index)
+                            && let Some(opened) = body.invitation.as_mut()
+                        {
+                            opened.answer = Some(answer);
                         }
                         this.toast = Some(said);
                     }
@@ -4214,8 +4214,12 @@ impl MailShell {
                 return;
             };
             let zone = chrono::Local;
-            let from = chrono::TimeZone::timestamp_millis(&zone, occurrence.start);
-            let to = chrono::TimeZone::timestamp_millis(&zone, occurrence.end);
+            let Some(from) = zone.timestamp_millis_opt(occurrence.start).single() else {
+                return;
+            };
+            let Some(to) = zone.timestamp_millis_opt(occurrence.end).single() else {
+                return;
+            };
             day = from.format("%Y-%m-%d").to_string();
             start_words = from.format("%H:%M").to_string();
             end_words = to.format("%H:%M").to_string();
@@ -4306,12 +4310,11 @@ impl MailShell {
         let end = form.end.read(cx).value().trim().to_string();
         let guests_words = form.guests.read(cx).value().to_string();
         let remind_words = form.remind.read(cx).value().trim().to_string();
-        let guests: Vec<mailrs_domain::calendar::Guest> = guests_words
-            .split([',', ';'])
-            .map(str::trim)
-            .filter(|email| email.contains('@'))
-            .map(|email| mailrs_domain::calendar::Guest {
-                email: email.to_string(),
+        let guests: Vec<mailrs_domain::calendar::Guest> =
+            crate::gpui::month::guest_emails(&guests_words)
+                .into_iter()
+                .map(|email| mailrs_domain::calendar::Guest {
+                    email,
                 name: None,
                 answer: None,
                 organizer: false,
@@ -4364,7 +4367,10 @@ impl MailShell {
         let tz: chrono_tz::Tz = zone.parse().unwrap_or(chrono_tz::Tz::UTC);
         let span_day =
             chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").unwrap_or_else(|_| {
-                chrono::TimeZone::timestamp_millis(&chrono::Local, from).date_naive()
+                chrono::Local
+                    .timestamp_millis_opt(from)
+                    .single()
+                    .map_or_else(|| chrono::Local::now().date_naive(), |at| at.date_naive())
             });
         let opened_rules: Vec<String> = match form.editing {
             Some(index) => self
@@ -4412,7 +4418,7 @@ impl MailShell {
                     // covers is the person's answer, not ours.
                     self.scope_question = Some(ScopeAsk::Edit {
                         occurrence,
-                        edited,
+                        edited: Box::new(edited),
                         how,
                     });
                     cx.notify();
@@ -4567,7 +4573,7 @@ impl MailShell {
                 PendingWrite::Edit {
                     account_id: occurrence.account_id,
                     occurrence,
-                    edited,
+                    edited: *edited,
                     how,
                     scope: Some(scope),
                 },
@@ -5945,13 +5951,12 @@ impl MailShell {
             // All-day entries ride above the hours, as GTK draws them.
             let mut all_day = div().h_flex().w_full().min_w_0();
             all_day = all_day.child(div().w(px(52.)));
-            for day in 0..days {
+            for (day, &(day_start, day_end)) in day_spans.iter().enumerate() {
                 let mut column = div().v_flex().flex_1().min_w_0().gap_0p5();
                 for (at, occurrence) in page.occurrences.iter().enumerate() {
                     if !occurrence.event.all_day {
                         continue;
                     }
-                    let (day_start, day_end) = day_spans[day];
                     if occurrence.start < day_end && occurrence.end > day_start {
                         column = column.child(
                             div()
@@ -5982,7 +5987,7 @@ impl MailShell {
                 );
             }
             columns = columns.child(gutter);
-            for day in 0..days {
+            for (day, span) in day_spans.iter().enumerate() {
                 let date = page.range.first + chrono::Days::new(day as u64);
                 let midnight_naive = date
                     .and_hms_opt(0, 0, 0)
@@ -5995,7 +6000,7 @@ impl MailShell {
                     let clipped = layout::clip_to_days(
                         occurrence.start,
                         occurrence.end,
-                        std::slice::from_ref(&day_spans[day]),
+                        std::slice::from_ref(span),
                     );
                     if let Some((_, start, end)) = clipped.first() {
                         pieces.push((at, *start, *end));
@@ -6087,8 +6092,13 @@ impl MailShell {
             let mut list = div().v_flex().gap_1().w_full().min_w_0();
             let mut day: Option<chrono::NaiveDate> = None;
             for (at, occurrence) in page.occurrences.iter().enumerate() {
-                let start =
-                    chrono::TimeZone::timestamp_millis(&this_zone, occurrence.start).date_naive();
+                let Some(start) = this_zone
+                    .timestamp_millis_opt(occurrence.start)
+                    .single()
+                    .map(|at| at.date_naive())
+                else {
+                    continue;
+                };
                 if day != Some(start) {
                     day = Some(start);
                     list = list.child(
@@ -6178,12 +6188,17 @@ impl MailShell {
             };
             match occurrence.event.all_day {
                 true => occurrence.event.title.clone(),
-                false => format!(
-                    "{} {}",
-                    chrono::TimeZone::timestamp_millis(&this_zone, occurrence.start)
-                        .format("%H:%M"),
-                    occurrence.event.title
-                ),
+                false => this_zone
+                    .timestamp_millis_opt(occurrence.start)
+                    .single()
+                    .map(|at| {
+                        format!(
+                            "{} {}",
+                            at.format("%H:%M"),
+                            occurrence.event.title
+                        )
+                    })
+                    .unwrap_or_else(|| occurrence.event.title.clone()),
             }
         };
         let mut weekdays = div().h_flex().gap_1().w_full().min_w_0().id("calendar-weekdays");
@@ -7063,7 +7078,7 @@ impl ListDelegate for ThreadRows {
             .id(format!("thread-snippet-{}", ix.row))
             .truncate()
             .text_color(colors.muted_foreground);
-        let mut body = div()
+        let body = div()
             .v_flex()
             .flex_1()
             .min_w_0()
@@ -7103,7 +7118,6 @@ impl ListDelegate for ThreadRows {
                     .bg(gpui_kit::rgb(parse_hex_color(color))),
             );
         }
-        body = body;
         line = line.child(body);
         if selected {
             line = line.bg(colors.list_active);
@@ -8208,7 +8222,7 @@ impl Render for MailShell {
                 cx.notify();
             }));
         let trash_label = match self.showing() {
-            Some(Mailbox::Reminders { .. }) => gettext("Cancel Reminder"),
+            Some(Mailbox::Reminders) => gettext("Cancel Reminder"),
             _ => gettext("Move to Trash"),
         };
         let trash = Button::new("toolbar-trash")
@@ -10164,7 +10178,7 @@ impl Render for MailShell {
                     })),
             ));
             // The three choices GTK offers as menus.
-            let mut choices = |label: &str,
+            let choices = |label: &str,
                                current: String,
                                items: Vec<(String, bool, crate::settings::Change)>| {
                 let weak = weak.clone();
@@ -10615,7 +10629,6 @@ impl Render for MailShell {
                     let form = self.pref_sender_form.as_ref().expect("just asked");
                     let save = cx.entity().downgrade();
                     let cancel = cx.entity().downgrade();
-                    let account = email.clone();
                     group = group.child(
                         div()
                             .v_flex()
@@ -10688,7 +10701,7 @@ impl Render for MailShell {
                 }
                 address_rows = address_rows.child(group);
             }
-            let mut page = dialog_layer()
+            let page = dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
@@ -10763,12 +10776,11 @@ impl Render for MailShell {
                                 } else {
                                     server_tab = server_tab.primary();
                                 }
-                                if self.add_account.is_some() {
-                                    let form = self.add_account.as_ref().expect("just asked");
+                                if let Some(form) = self.add_account.as_ref() {
                                     let servers = matches!(form.step, AddStep::Servers { .. });
                                     let asking = matches!(form.step, AddStep::Asking);
                                     let manual = match &form.step {
-                                        AddStep::Manual(manual) => Some(manual.clone()),
+                                        AddStep::Manual(manual) => Some(manual),
                                         _ => None,
                                     };
                                     let browser_note = match &form.step {
@@ -11385,7 +11397,7 @@ impl Render for MailShell {
                     None => gettext("Don't Apply a Label"),
                 };
                 let weak = cx.entity().downgrade();
-                let mut menu = Button::new("rule-label")
+                let menu = Button::new("rule-label")
                     .compact()
                     .label(format!("{}: {picked}", gettext("Apply Label")))
                     .dropdown_menu(move |mut menu, _, _| {
@@ -11706,12 +11718,9 @@ impl Render for MailShell {
             let form = self.vacation.as_ref();
             if let (Some(form), Some(reply)) = (form, pending) {
                 let day = |at: Option<mailrs_domain::EpochMillis>| {
-                    at.map(|at| {
-                        chrono::TimeZone::timestamp_millis(&chrono::Local, at)
-                            .format("%Y-%m-%d")
-                            .to_string()
-                    })
-                    .unwrap_or_default()
+                    at.and_then(|at| chrono::Local.timestamp_millis_opt(at).single())
+                        .map(|at| at.format("%Y-%m-%d").to_string())
+                        .unwrap_or_default()
                 };
                 form.subject
                     .update(cx, |state, cx| state.set_value(reply.subject.clone(), window, cx));
@@ -13022,16 +13031,19 @@ impl Render for MailShell {
     }
 }
 
-/// The composer's dictionaries, read once per process: a Hunspell file
-/// costs long enough that reading it twice would show.
+// The composer's dictionaries, read once per process: a Hunspell file
+// costs long enough that reading it twice would show.
+/// What the composer caches per process: the languages, the custom
+/// words, and the dictionaries loaded for them.
+type CachedDictionaries = (
+    Vec<String>,
+    Vec<String>,
+    std::rc::Rc<crate::ui::composer::spell::Dictionaries>,
+);
+
 thread_local! {
-    static DICTIONARIES: std::cell::RefCell<
-        Option<(
-            Vec<String>,
-            Vec<String>,
-            std::rc::Rc<crate::ui::composer::spell::Dictionaries>,
-        )>,
-    > = const { std::cell::RefCell::new(None) };
+    static DICTIONARIES: std::cell::RefCell<Option<CachedDictionaries>> =
+        const { std::cell::RefCell::new(None) };
     static INSTALLED_DICTIONARIES: std::cell::RefCell<Option<Vec<String>>> =
         const { std::cell::RefCell::new(None) };
 }
@@ -13120,15 +13132,21 @@ fn ics_rows(
                 starts_at,
                 ends_at,
             }) => {
-                let from = chrono::TimeZone::timestamp_millis(&zone, *starts_at);
-                match ends_at {
-                    Some(ends_at) => format!(
+                let Some(from) = zone.timestamp_millis_opt(*starts_at).single() else {
+                    continue;
+                };
+                let to = match ends_at {
+                    Some(ends) => zone.timestamp_millis_opt(*ends).single(),
+                    None => None,
+                };
+                match to {
+                    Some(to) => format!(
                         "{} – {}",
                         from.format_localized(
                             "%a %-d %b %H:%M",
                             mailrs_domain::translate::date_locale()
                         ),
-                        chrono::TimeZone::timestamp_millis(&zone, *ends_at).format("%H:%M")
+                        to.format("%H:%M")
                     ),
                     None => from
                         .format_localized("%a %-d %b %H:%M", mailrs_domain::translate::date_locale())
@@ -14010,7 +14028,6 @@ mod tests {
 
     #[::core::prelude::v1::test]
     fn the_erase_question_names_what_it_deletes() {
-        use mailrs_domain::Provider;
         let accounts = vec![
             Account {
                 id: 1,

@@ -59,7 +59,7 @@ mod tests {
 
     use super::days_of;
     use mailrs_domain::calendar::{Event, Occurrence};
-    use mailrs_domain::{AccountId, EpochMillis};
+    use mailrs_domain::AccountId;
 
     fn occurrence(start: (i32, u32, u32), end: (i32, u32, u32), all_day: bool) -> Occurrence {
         let at = |(y, m, d): (i32, u32, u32)| {
