@@ -176,6 +176,9 @@ pub struct MailShell {
     pull: Pull,
     /// Rows on screen across all loaded pages.
     rows: Vec<ThreadSummary>,
+    /// Threads an action already took out of the list, held back from
+    /// every refresh until the action ends, as GTK's in-flight rows are.
+    inflight: std::collections::BTreeSet<(AccountId, String)>,
     /// What the last page load left: rows cursor for the next page, and
     /// whether more rows follow.
     held: Loaded,
@@ -1010,6 +1013,7 @@ impl MailShell {
             list: None,
             pull: Pull::default(),
             rows: Vec::new(),
+            inflight: std::collections::BTreeSet::new(),
             held: Loaded::nothing(),
             more: false,
             title: String::new(),
@@ -2247,7 +2251,7 @@ impl MailShell {
                 };
                 match listing {
                     Ok(listing) => {
-                        this.rows = listing.rows;
+                        this.rows = without_inflight(listing.rows, &this.inflight);
                         this.held = Loaded::rows(&this.rows);
                         this.more = listing.more;
                         this.title = listing.title.clone();
@@ -2317,7 +2321,7 @@ impl MailShell {
         }
         match listing {
             Ok(listing) => {
-                self.rows = listing.rows;
+                self.rows = without_inflight(listing.rows, &self.inflight);
                 self.held = Loaded::nothing();
                 self.more = false;
                 self.title = listing.title.clone();
@@ -2364,7 +2368,7 @@ impl MailShell {
                     Splice::Stale => {}
                     Splice::Reload => this.request_listing(cx),
                     Splice::Put(rows) => {
-                        let kept = this.feed.place(rows, &held);
+                        let kept = without_inflight(this.feed.place(rows, &held), &this.inflight);
                         splice_into(&mut this.rows, &named, kept);
                         this.held = Loaded::rows(&this.rows);
                         if !subtitle.is_empty() {
@@ -3103,11 +3107,41 @@ impl MailShell {
         if targets.is_empty() {
             return;
         }
+        // Rows the action takes out of this list leave at once and stay
+        // out of every refresh until it ends, as GTK's in-flight rows do.
+        // Message targets keep today's behavior: filing one message of a
+        // thread rarely takes its row away.
+        let mailbox = self.mailboxes.get(self.selected_mailbox);
+        let held = match mailbox {
+            Some(mailbox)
+                if crate::ui::window::aftermath::leaves(&action, mailbox) =>
+            {
+                targets
+                    .iter()
+                    .filter(|target| target.message_id.is_none())
+                    .map(|target| (target.account_id, target.thread_id.clone()))
+                    .collect::<Vec<_>>()
+            }
+            _ => Vec::new(),
+        };
+        if !held.is_empty() {
+            for key in &held {
+                self.inflight.insert(key.clone());
+            }
+            self.rows
+                .retain(|row| !self.inflight.contains(&(row.account_id, row.id.clone())));
+            self.keep_reader_or_open(cx);
+            cx.notify();
+        }
         let threading = self.bridge.settings().threading;
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let outcome = bridge.act(&targets, action.clone(), History::Record).await;
             let _ = this.update(cx, |this, cx| {
+                let held_any = !held.is_empty();
+                for key in held {
+                    this.inflight.remove(&key);
+                }
                 match outcome {
                     Ok(outcome) => {
                         this.toast = done_message(&action, outcome.done.len(), threading);
@@ -3123,7 +3157,10 @@ impl MailShell {
                     }
                     Err(err) => {
                         this.error = Some(err.to_string());
-                        cx.notify();
+                        match held_any {
+                            true => this.request_listing(cx),
+                            false => cx.notify(),
+                        }
                     }
                 }
             });
@@ -7654,6 +7691,17 @@ fn erase_question(
 }
 
 
+/// Drops the rows an action already took out of the list, so a refresh
+/// landing mid-action does not show them again.
+fn without_inflight(
+    rows: Vec<ThreadSummary>,
+    inflight: &std::collections::BTreeSet<(AccountId, String)>,
+) -> Vec<ThreadSummary> {
+    rows.into_iter()
+        .filter(|row| !inflight.contains(&(row.account_id, row.id.clone())))
+        .collect()
+}
+
 /// Drops the named rows and inserts the fresh ones in sort order, the way
 /// the GTK list does.
 fn splice_into(rows: &mut Vec<ThreadSummary>, named: &[Named], fresh: Vec<ThreadSummary>) {
@@ -8918,12 +8966,12 @@ impl Render for MailShell {
                 toolbar = toolbar.child(button);
             }
         }
-        let mut toolbar = toolbar.child(extra).child(remind);
-        if reader_narrow {
-            toolbar = toolbar.child(undo).child(find_button).child(text_size_button);
-        } else {
-            toolbar = toolbar.child(undo).child(find_button).child(text_size_button);
-        }
+        let toolbar = toolbar
+            .child(extra)
+            .child(remind)
+            .child(undo)
+            .child(find_button)
+            .child(text_size_button);
         reader_pane = reader_pane.child(toolbar);
         // GTK's bar over a message whose pictures were held back.
         let blocked = self.bridge.settings().remote_images
@@ -14895,6 +14943,15 @@ mod tests {
         );
         let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
         assert_eq!(ids, vec!["c", "b", "a", "d"]);
+    }
+
+    #[::core::prelude::v1::test]
+    fn held_rows_stay_out_of_a_refresh() {
+        let held: std::collections::BTreeSet<(AccountId, String)> =
+            [(1, "b".to_string())].into_iter().collect();
+        let rows = without_inflight(vec![row(1, "a", 10), row(1, "b", 20)], &held);
+        let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(ids, vec!["a"]);
     }
 
     #[::core::prelude::v1::test]

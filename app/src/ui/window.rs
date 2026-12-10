@@ -47,7 +47,7 @@ use press::{Press, PressEffects, Pressed, Question};
 use reach::Reach;
 
 mod across;
-mod aftermath;
+pub(crate) mod aftermath;
 mod arrange;
 mod attachments;
 mod categories;

@@ -23,7 +23,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | Smart Trash consent (trash a Sent match from a smart mailbox) | `app/src/ui/window/smart_trash.rs` | None. |
 | ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
 | Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | `LinkTip` exists as a stub; nothing fetches or draws a preview. |
-| In-flight rows and aftermath | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Actions show a toast when they finish; nothing marks a row as on its way. |
+| In-flight rows and aftermath | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Rows an action takes out leave at once and stay out of refreshes until it ends; toasts still land on finish, and undo-during-flight, joined toasts and aftermath pruning follow. |
 
 ## 2. Keys
 
@@ -64,5 +64,5 @@ Preferences. What is left, largest first:
 2. Customize Toolbar and Customize Mailboxes, and smart mailboxes' arrange
    and colour pages — the shell's toolbar and sidebar are fixed until then.
 3. Link previews: `LinkTip` is still a stub.
-4. In-flight rows: actions toast when they finish instead of marking the row
-   as on its way, as GTK's `in_flight.rs` does.
+4. In-flight rows, continued: toasts land on finish instead of at once, and
+   undo-during-flight, joined toasts and aftermath pruning are still GTK-only.

@@ -164,7 +164,7 @@ fn moves_mail(action: &MailAction) -> bool {
 }
 
 /// Whether `action` takes its targets out of `mailbox`'s list.
-pub(super) fn leaves(action: &MailAction, mailbox: &Mailbox) -> bool {
+pub(crate) fn leaves(action: &MailAction, mailbox: &Mailbox) -> bool {
     match action {
         MailAction::Triage(triage) => leaves_list(mailbox, triage),
         MailAction::Mute { muted: true } => leaves_list(mailbox, &TriageAction::Mute),
