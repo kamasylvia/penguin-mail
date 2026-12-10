@@ -18,7 +18,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots with the tick, the arrows and Restore Defaults; the header draws the saved order, and the buttons GTK's list has no name for follow it. |
 | ~~Customize Mailboxes~~ | `app/src/ui/window/customize_mailboxes.rs` | Done for the rows under Mailboxes: More… opens a dialog over them with the tick, the arrows and Restore Defaults, and the sidebar draws the saved order. Favorites and per-account folders follow. |
-| Smart mailboxes: arrange, colour, name | `app/src/ui/window/arrange.rs` | None. |
+| Smart mailboxes | `app/src/ui/window/arrange.rs` | Partial: Smart Mailboxes… in More… lists the saved ones with Edit, ↑, ↓ and Delete, and a form writes a new or changed one (name, From contains, Subject contains, match every/any). GTK's account, label and count rows, its colour and its drag handle follow. |
 | ~~Save the sent message's new recipients to Contacts~~ | `app/src/ui/window/save_contacts.rs` | Done: the shell asks after sending to someone new (bridge's `new_recipients`/`save_recipients`). |
 | Smart Trash consent (trash a Sent match from a smart mailbox) | `app/src/ui/window/smart_trash.rs` | None. |
 | ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
@@ -42,8 +42,8 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 - Right-click on a message does not open the ⋯ menu: macOS delivers
   right-clicks to the web view, and GPUI never sees them (noted in the parity
   doc).
-- Tags carry no colour dot (the account that keeps tags has none in the demo,
-  so this is unverified rather than known-broken).
+- Tags draw their colour dot through GTK's own colour, like Labels; the
+  demo's accounts keep no tags, so the tag submenu itself is unverified.
 - A rule that waits on a server that was away is queued in GTK; GPUI writes
   immediately and reports the failure.
 - Undo Send holds one pending message; GTK holds several and waits for the

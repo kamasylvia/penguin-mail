@@ -126,6 +126,8 @@ pub struct MailShell {
     sidebar_hidden: bool,
     /// The Customize Toolbar dialog's order, while it is up.
     customize_toolbar: Option<Vec<crate::settings::ToolbarSlot>>,
+    /// The Smart Mailboxes editor, while it is up.
+    smart_edit: Option<SmartForm>,
     /// The Customize Mailboxes dialog's rows, while it is up: each place
     /// and whether the sidebar shows it.
     customize_mailboxes: Option<Vec<(crate::ui::sidebar::sections::Place, bool)>>,
@@ -545,6 +547,19 @@ enum AddStep {
     },
     /// The lookup is out.
     Asking,
+}
+
+/// GTK's smart-mailbox editor, while it is up: the saved mailboxes and
+/// the one being written under them. The account, label and count rows
+/// GTK offers are left for their own slice.
+#[derive(Clone)]
+struct SmartForm {
+    /// The mailbox being changed; a new one has no id yet.
+    id: Option<String>,
+    name: Entity<InputState>,
+    from: Entity<InputState>,
+    subject: Entity<InputState>,
+    match_all: bool,
 }
 
 /// GTK's Server Settings page, while the servers are typed by hand.
@@ -974,6 +989,7 @@ impl MailShell {
             sidebar_hidden: false,
             customize_toolbar: None,
             customize_mailboxes: None,
+            smart_edit: None,
             pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
             pref_space: std::collections::HashMap::new(),
@@ -1825,6 +1841,108 @@ impl MailShell {
             .bridge
             .change_settings(crate::settings::Change::Sidebar(layout));
         self.refresh_sidebar(cx);
+        cx.notify();
+    }
+
+    /// Opens GTK's smart-mailbox editor on an empty form.
+    fn open_smart_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.smart_edit = Some(self.smart_form(window, cx, None));
+        cx.notify();
+    }
+
+    fn smart_form(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        existing: Option<&mailrs_domain::SmartMailbox>,
+    ) -> SmartForm {
+        let value = |window: &mut Window, cx: &mut Context<Self>, text: String| {
+            cx.new(move |cx: &mut Context<InputState>| {
+                InputState::new(window, cx).default_value(text.clone())
+            })
+        };
+        let (id, name, from, subject, match_all) = match existing {
+            Some(mailbox) => (
+                Some(mailbox.id.clone()),
+                mailbox.name.clone(),
+                condition_value(mailbox, mailrs_domain::smart::Field::From),
+                condition_value(mailbox, mailrs_domain::smart::Field::Subject),
+                mailbox.match_all,
+            ),
+            None => (None, String::new(), String::new(), String::new(), true),
+        };
+        SmartForm {
+            id,
+            name: value(window, cx, name),
+            from: value(window, cx, from),
+            subject: value(window, cx, subject),
+            match_all,
+        }
+    }
+
+    /// Fills the form from a saved mailbox, so its rows can be changed.
+    fn edit_smart(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
+        let existing = self
+            .bridge
+            .settings()
+            .smart_mailboxes
+            .into_iter()
+            .find(|mailbox| mailbox.id == id);
+        if let Some(existing) = existing {
+            self.smart_edit = Some(self.smart_form(window, cx, Some(&existing)));
+            cx.notify();
+        }
+    }
+
+    /// Writes the form's mailbox, keeping its id when it was already one.
+    fn save_smart(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.smart_edit.as_ref() else {
+            return;
+        };
+        let name = form.name.read(cx).value().trim().to_string();
+        if name.is_empty() {
+            return;
+        }
+        let conditions: Vec<mailrs_domain::smart::Condition> = [
+            (mailrs_domain::smart::Field::From, form.from.read(cx).value().trim().to_string()),
+            (
+                mailrs_domain::smart::Field::Subject,
+                form.subject.read(cx).value().trim().to_string(),
+            ),
+        ]
+        .into_iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(field, value)| mailrs_domain::smart::Condition { field, value })
+        .collect();
+        let id = form.id.clone().unwrap_or_else(|| {
+            format!(
+                "smart-{}",
+                chrono::Local::now().timestamp_millis()
+            )
+        });
+        let mailbox = mailrs_domain::SmartMailbox {
+            id,
+            name,
+            account: None,
+            match_all: form.match_all,
+            conditions,
+            unread_count: Default::default(),
+            trash_sent_without_asking: false,
+        };
+        let _ = self.bridge.change_settings(
+            crate::settings::Change::SaveSmartMailbox(Box::new(mailbox)),
+        );
+        self.smart_edit = None;
+        self.reload_all(cx);
+        cx.notify();
+    }
+
+    /// Forgets a smart mailbox.
+    fn delete_smart(&mut self, id: String, cx: &mut Context<Self>) {
+        let _ = self
+            .bridge
+            .change_settings(crate::settings::Change::DeleteSmartMailbox(id));
+        self.reload_all(cx);
         cx.notify();
     }
 
@@ -8185,6 +8303,7 @@ impl Render for MailShell {
                                         let folders = weak.clone();
                                         let customize = weak.clone();
                                         let mailboxes_weak = weak.clone();
+                                        let smart_weak = weak.clone();
                                         let vacation = weak.clone();
                                         let hidden = weak.clone();
                                         menu.item(
@@ -8195,6 +8314,14 @@ impl Render for MailShell {
                                                     });
                                                 },
                                             ),
+                                        )
+                                        .item(
+                                            PopupMenuItem::new(gettext("Smart Mailboxes…"))
+                                                .on_click(move |_, window, cx| {
+                                                    let _ = smart_weak.update(cx, |this, cx| {
+                                                        this.open_smart_editor(window, cx);
+                                                    });
+                                                }),
                                         )
                                         .item(
                                             PopupMenuItem::new(gettext("Customize Mailboxes…"))
@@ -10401,6 +10528,213 @@ impl Render for MailShell {
             let handle = form.password.read(cx).focus_handle(cx);
             window.focus(&handle, cx);
             form.focus_password = false;
+        }
+        if let Some(form) = self.smart_edit.clone() {
+            let colors = cx.theme().colors;
+            let cancel = cx.entity().downgrade();
+            let save = cx.entity().downgrade();
+            let rows = self.bridge.settings().smart_mailboxes;
+            let mut list = div().v_flex().gap_1();
+            if rows.is_empty() {
+                list = list.child(
+                    UiLabel::new(gettext("No smart mailboxes yet."))
+                        .id("smart-none")
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                );
+            }
+            for (at, mailbox) in rows.iter().enumerate() {
+                let edit = cx.entity().downgrade();
+                let gone = cx.entity().downgrade();
+                let up = cx.entity().downgrade();
+                let down = cx.entity().downgrade();
+                let (edit_id, gone_id) = (mailbox.id.clone(), mailbox.id.clone());
+                let (up_id, down_id) = (mailbox.id.clone(), mailbox.id.clone());
+                list = list.child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            UiLabel::new(mailbox.name.clone())
+                                .id(SharedString::from(format!("smart-row-{at}"))),
+                        )
+                        .child(
+                            Button::new(SharedString::from(format!("smart-edit-{at}")))
+                                .ghost()
+                                .compact()
+                                .label(gettext("Edit"))
+                                .on_click(move |_, window, cx| {
+                                    let id = edit_id.clone();
+                                    let _ = edit.update(cx, |this, cx| {
+                                        this.edit_smart(id, window, cx);
+                                    });
+                                }),
+                        )
+                        .child(
+                            Button::new(SharedString::from(format!("smart-up-{at}")))
+                                .ghost()
+                                .compact()
+                                .label("↑")
+                                .on_click(move |_, _, cx| {
+                                    let id = up_id.clone();
+                                    let _ = up.update(cx, |this, cx| {
+                                        let _ = this.bridge.change_settings(
+                                            crate::settings::Change::MoveSmartMailbox {
+                                                id,
+                                                step: -1,
+                                            },
+                                        );
+                                        this.reload_all(cx);
+                                        cx.notify();
+                                    });
+                                }),
+                        )
+                        .child(
+                            Button::new(SharedString::from(format!("smart-down-{at}")))
+                                .ghost()
+                                .compact()
+                                .label("↓")
+                                .on_click(move |_, _, cx| {
+                                    let id = down_id.clone();
+                                    let _ = down.update(cx, |this, cx| {
+                                        let _ = this.bridge.change_settings(
+                                            crate::settings::Change::MoveSmartMailbox {
+                                                id,
+                                                step: 1,
+                                            },
+                                        );
+                                        this.reload_all(cx);
+                                        cx.notify();
+                                    });
+                                }),
+                        )
+                        .child(
+                            Button::new(SharedString::from(format!("smart-delete-{at}")))
+                                .ghost()
+                                .compact()
+                                .label(gettext("Delete"))
+                                .on_click(move |_, _, cx| {
+                                    let id = gone_id.clone();
+                                    let _ = gone.update(cx, |this, cx| {
+                                        this.delete_smart(id, cx);
+                                    });
+                                }),
+                        ),
+                );
+            }
+            let match_all = form.match_all;
+            let toggle = cx.entity().downgrade();
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .width(px(520.))
+                        .title(
+                            UiLabel::new(gettext("Smart Mailboxes"))
+                                .id("smart-editor-heading"),
+                        )
+                        .description(
+                            div()
+                                .v_flex()
+                                .gap_2()
+                                .child(list)
+                                .child(
+                                    UiLabel::new(gettext("Name and conditions"))
+                                        .id("smart-form-heading")
+                                        .text_size(rems(0.85))
+                                        .text_color(colors.muted_foreground),
+                                )
+                                .child(
+                                    div()
+                                        .v_flex()
+                                        .gap_1()
+                                        .child(
+                                            UiLabel::new(gettext("Name"))
+                                                .id("smart-name-label")
+                                                .text_size(rems(0.85)),
+                                        )
+                                        .child(Input::new(&form.name).id("smart-name")),
+                                )
+                                .child(
+                                    div()
+                                        .v_flex()
+                                        .gap_1()
+                                        .child(
+                                            UiLabel::new(mailrs_domain::smart::Field::From.label())
+                                                .id("smart-from-label")
+                                                .text_size(rems(0.85)),
+                                        )
+                                        .child(Input::new(&form.from).id("smart-from")),
+                                )
+                                .child(
+                                    div()
+                                        .v_flex()
+                                        .gap_1()
+                                        .child(
+                                            UiLabel::new(
+                                                mailrs_domain::smart::Field::Subject.label(),
+                                            )
+                                            .id("smart-subject-label")
+                                            .text_size(rems(0.85)),
+                                        )
+                                        .child(Input::new(&form.subject).id("smart-subject")),
+                                )
+                                .child(
+                                    div()
+                                        .h_flex()
+                                        .items_center()
+                                        .gap_2()
+                                        .child(
+                                            Checkbox::new("smart-match-all")
+                                                .checked(match_all)
+                                        .on_click(move |checked: &bool, _, cx| {
+                                            let checked = *checked;
+                                            let _ = toggle.update(cx, |this, cx| {
+                                                if let Some(form) = this.smart_edit.as_mut() {
+                                                    form.match_all = checked;
+                                                }
+                                                cx.notify();
+                                            });
+                                        }),
+                                        )
+                                        .child(
+                                            UiLabel::new(gettext(
+                                                "Match every condition, not any one",
+                                            ))
+                                            .id("smart-match-all-label")
+                                            .text_size(rems(0.85)),
+                                        ),
+                                ),
+                        )
+                        .footer(
+                            DialogFooter::new()
+                                .child(
+                                    Button::new("smart-cancel")
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Cancel"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = cancel.update(cx, |this, cx| {
+                                                this.smart_edit = None;
+                                                cx.notify();
+                                            });
+                                        }),
+                                )
+                                .child(
+                                    Button::new("smart-save")
+                                        .compact()
+                                        .primary()
+                                        .label(gettext("Save"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = save.update(cx, |this, cx| {
+                                                this.save_smart(cx);
+                                            });
+                                        }),
+                                ),
+                        ),
+                ),
+            );
         }
         if let Some(rows) = self.customize_mailboxes.clone() {
             let colors = cx.theme().colors;
@@ -13978,6 +14312,16 @@ fn slot_label(slot: crate::settings::ToolbarSlot) -> String {
         Slot::Print => gettext("Print…"),
         Slot::Source => gettext("View Source"),
     }
+}
+
+/// The text a smart mailbox's condition of `field` carries, or empty.
+fn condition_value(mailbox: &mailrs_domain::SmartMailbox, field: mailrs_domain::smart::Field) -> String {
+    mailbox
+        .conditions
+        .iter()
+        .find(|condition| condition.field == field)
+        .map(|condition| condition.value.clone())
+        .unwrap_or_default()
 }
 
 /// GTK's words for a sidebar place, as Customize Mailboxes lists it.
