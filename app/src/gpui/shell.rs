@@ -534,6 +534,7 @@ enum AddStep {
         address: crate::add_account::Address,
         token: bool,
         confirmed: bool,
+        browser_offer: bool,
     },
     /// The lookup is out.
     Asking,
@@ -1373,6 +1374,64 @@ impl MailShell {
         cx.notify();
     }
 
+    /// Signs in to the JMAP session on the provider's own page, the way
+    /// the Google and Microsoft sign-ins do: the bridge opens each page
+    /// the server names, and dropping the cancel side stops the wait.
+    fn sign_in_jmap_in_browser(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_ref() else {
+            return;
+        };
+        let AddStep::Jmap {
+            proposal, confirmed, ..
+        } = &form.step
+        else {
+            return;
+        };
+        if !crate::add_account::can_sign_in_jmap_browser(proposal, *confirmed, false) {
+            return;
+        }
+        let offer = crate::add_account::jmap_browser(proposal);
+        let address = proposal.address.clone();
+        let dav = form.dav_password.read(cx).value().to_string();
+        let dav = (!dav.is_empty()).then_some(dav);
+        let (cancel, canceled) = async_channel::bounded::<()>(1);
+        if let Some(form) = self.add_account.as_mut() {
+            form.browser_cancel = Some(cancel);
+            form.line = Some(gettext("Waiting for the browser…"));
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let signed = bridge
+                .sign_in_jmap_browser(offer, address, dav, canceled)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                let Some(form) = this.add_account.as_mut() else {
+                    return;
+                };
+                form.browser_cancel = None;
+                match signed {
+                    Ok(_) => {
+                        this.add_account = None;
+                        this.preferences = false;
+                        this.reload_all(cx);
+                    }
+                    Err(err) => {
+                        let line = match &form.step {
+                            AddStep::Jmap { proposal, .. } => {
+                                crate::add_account::jmap_browser_failure(&err, proposal).line
+                            }
+                            _ => err.to_string(),
+                        };
+                        form.line = Some(line);
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
     /// Signs in to the servers typed in Server Settings.
     fn sign_in_manual(&mut self, cx: &mut Context<Self>) {
         let Some(form) = self.add_account.as_ref() else {
@@ -1529,13 +1588,37 @@ impl MailShell {
                                     Next::Jmap(proposal) => {
                                         let token = crate::add_account::token_only(&proposal)
                                             || proposal.token;
+                                        let offer =
+                                            crate::add_account::jmap_browser(&proposal);
+                                        let session = proposal.session_url.clone();
                                         form.step = AddStep::Jmap {
                                             proposal: Box::new(proposal),
                                             address: address.clone(),
                                             token,
                                             confirmed: false,
+                                            browser_offer: false,
                                         };
                                         form.focus_password = true;
+                                        let bridge = Arc::clone(&this.bridge);
+                                        cx.spawn(async move |this, cx| {
+                                            let ready =
+                                                bridge.jmap_browser_ready(offer).await;
+                                            let _ = this.update(cx, |this, cx| {
+                                                if let Some(form) = this.add_account.as_mut()
+                                                    && let AddStep::Jmap {
+                                                        proposal,
+                                                        browser_offer,
+                                                        ..
+                                                    } = &mut form.step
+                                                    && proposal.session_url == session
+                                                    && ready
+                                                {
+                                                    *browser_offer = true;
+                                                }
+                                                cx.notify();
+                                            });
+                                        })
+                                        .detach();
                                     }
                                 }
                             }
@@ -10797,11 +10880,13 @@ impl Render for MailShell {
                                             address,
                                             token,
                                             confirmed,
+                                            browser_offer,
                                         } => Some((
                                             proposal.clone(),
                                             address.clone(),
                                             *token,
                                             *confirmed,
+                                            *browser_offer,
                                         )),
                                         _ => None,
                                     };
@@ -10957,7 +11042,9 @@ impl Render for MailShell {
                                                     ),
                                             );
                                     }
-                                    if let Some((proposal, address, token, confirmed)) = jmap {
+                                    if let Some((proposal, address, token, confirmed, browser_offer)) =
+                                        jmap
+                                    {
                                         let secret_title =
                                             crate::add_account::jmap_secret_title(token);
                                         fields = fields
@@ -10998,6 +11085,32 @@ impl Render for MailShell {
                                                             .id("add-jmap-secret"),
                                                     ),
                                             );
+                                        if browser_offer {
+                                            let go =
+                                                crate::add_account::can_sign_in_jmap_browser(
+                                                    &proposal, confirmed, false,
+                                                );
+                                            fields = fields
+                                                .child(
+                                                    Button::new("add-jmap-browser")
+                                                        .compact()
+                                                        .label(gettext("Sign In With Browser"))
+                                                        .disabled(!go)
+                                                        .on_click(cx.listener(
+                                                            |this, _, _, cx| {
+                                                                this.sign_in_jmap_in_browser(cx);
+                                                            },
+                                                        )),
+                                                )
+                                                .child(
+                                                    UiLabel::new(
+                                                        crate::add_account::browser_line(&proposal),
+                                                    )
+                                                    .id("add-jmap-browser-line")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.muted_foreground),
+                                                );
+                                        }
                                         if !crate::add_account::token_only(&proposal) {
                                             fields = fields.child(pref_row(
                                                 "add-jmap-token-row",
@@ -11093,6 +11206,55 @@ impl Render for MailShell {
                                                         .id("add-jmap-agree-line")
                                                         .text_size(rems(0.85))
                                                         .text_color(colors.muted_foreground),
+                                                );
+                                        }
+                                        if proposal.imap.is_some() {
+                                            fields = fields
+                                                .child(
+                                                    Button::new("add-jmap-imap-instead")
+                                                        .compact()
+                                                        .label(gettext("Use IMAP Instead"))
+                                                        .on_click(cx.listener(
+                                                            |this, _, _, cx| {
+                                                                let imap = match this
+                                                                    .add_account
+                                                                    .as_ref()
+                                                                    .map(|form| &form.step)
+                                                                {
+                                                                    Some(AddStep::Jmap {
+                                                                        proposal,
+                                                                        ..
+                                                                    }) => proposal.imap.clone(),
+                                                                    _ => None,
+                                                                };
+                                                                if let (Some(form), Some(imap)) = (
+                                                                    this.add_account.as_mut(),
+                                                                    imap,
+                                                                ) {
+                                                                    let note =
+                                                                        crate::add_account::found_line(
+                                                                            imap.as_ref(),
+                                                                        );
+                                                                    form.step =
+                                                                        AddStep::Servers {
+                                                                            proposal: imap,
+                                                                            note,
+                                                                        };
+                                                                    form.focus_password = true;
+                                                                }
+                                                                cx.notify();
+                                                            },
+                                                        )),
+                                                )
+                                                .child(
+                                                    UiLabel::new(
+                                                        crate::add_account::imap_instead_line(
+                                                            &proposal,
+                                                        ),
+                                                    )
+                                                    .id("add-jmap-imap-instead-line")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.muted_foreground),
                                                 );
                                         }
                                     }

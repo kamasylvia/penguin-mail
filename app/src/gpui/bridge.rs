@@ -144,6 +144,36 @@ impl Bridge {
         core.sign_in_jmap(attempt).await
     }
 
+    /// Whether the JMAP session takes a sign-in in the browser.
+    pub async fn jmap_browser_ready(&self, offer: mailrs_sync::sign_in::JmapBrowser) -> bool {
+        let core = Arc::clone(&self.core);
+        core.jmap_browser_ready(offer).await
+    }
+
+    /// Signs in to a JMAP server on its own page, opening each page the
+    /// server names in the browser. Dropping the `cancel` sender ends the
+    /// wait for the browser.
+    pub async fn sign_in_jmap_browser(
+        &self,
+        offer: mailrs_sync::sign_in::JmapBrowser,
+        address: String,
+        dav_password: Option<String>,
+        cancel: async_channel::Receiver<()>,
+    ) -> Result<Account> {
+        let core = Arc::clone(&self.core);
+        let (urls, opened) = async_channel::unbounded::<String>();
+        let pages = async move {
+            while let Ok(url) = opened.recv().await {
+                open_in_browser(&url);
+            }
+        };
+        let (signed, ()) = tokio::join!(
+            core.sign_in_jmap_browser(offer, address, dav_password, urls, cancel),
+            pages
+        );
+        signed
+    }
+
     /// GTK's calendar, contacts and rules lines for an account: what
     /// discovery found, and where rules run.
     pub async fn server_lines(&self, id: AccountId) -> Vec<crate::servers::ServerLine> {
