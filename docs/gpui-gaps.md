@@ -14,7 +14,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Remind Me… (`remind-custom`)~~ | `app/src/ui/window/reminders.rs`, `MailAction::Remind` | Done: GTK's presets, a month grid and a time picker of one's own, and Remind Me's Delete cancels. |
 | ~~Keyboard Shortcuts dialog~~ | `app/src/ui/window/shortcuts.rs` (`SHORTCUTS`) | Done: Cmd+? lists what the window binds. |
 | ~~Preferences (`Cmd+,`)~~ | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Done for the reading switches and four menus; the accounts pages are not. |
-| Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | None. The demo's accounts come from the demo. |
+| Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Spike: the dialog discovers an address and signs in over IMAP, typed servers, Google/Microsoft browser, or JMAP password/token. Routes, own project, Online Accounts, app passwords, the JMAP browser offer and Use IMAP Instead follow. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | Customize Toolbar | `app/src/ui/toolbar/customize.rs` | None; the toolbar is fixed. |
 | Customize Mailboxes | `app/src/ui/window/customize_mailboxes.rs` | None; the sidebar is fixed. |
