@@ -396,7 +396,7 @@ mod tests {
     /// trip the Edit button relies on.
     #[test]
     fn an_edit_round_trips_through_the_form() {
-        use mailrs_domain::{FilterAction, FilterCriteria, MailSet, Role};
+        use mailrs_domain::{FilterAction, FilterCriteria, MailSet};
         let filter = Filter {
             criteria: FilterCriteria {
                 from: Some("news@example.com".to_string()),

@@ -29,6 +29,10 @@ pub enum Change {
     ShowAvatars(bool),
     Toolbar(Option<Vec<super::ToolbarSlot>>),
     Sidebar(super::SidebarLayout),
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only the Linux preferences page builds it")
+    )]
     SoftwareRendering(bool),
     /// Moves one step up or down the text sizes; `0` goes back to the default.
     StepTextSize(i32),
