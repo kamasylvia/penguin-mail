@@ -40,6 +40,34 @@ Homebrew's GTK; `scripts/drive-macos.sh` drives the demo there without
 touching the person's mouse or keyboard, and `scripts/clippy-linux.sh`
 lints the Linux build from macOS. Neither runs Linux's tests.
 
+### Where the gate runs
+
+The gate needs a machine with room to build. Check the local machine first,
+then the QNAP container, and wait when neither has room. A machine has room
+when both its checks hold:
+
+| Machine | Check | Needs |
+| --- | --- | --- |
+| this Mac | `uptime`, `vm_stat` | 1-minute load below half the CPUs, and free + inactive + speculative pages of at least 6 GiB |
+| QNAP `pm-ci` | `cat /proc/loadavg`, `free -g` | 5-minute load below twice the CPUs, and `MemAvailable` of at least 12 GiB at the host |
+
+Poll both every five minutes until one has room; the first with room runs the
+gate and nothing else starts meanwhile. Record which machine ran it, the
+commit it ran, and the result, in the same place as the outcome.
+
+- **Local**: the `pm-linux` container (Ubuntu 26.04, `scripts/ci-deps.sh`), with
+  `CARGO_BUILD_JOBS=2 RUSTFLAGS="-C link-arg=-fuse-ld=lld -C debuginfo=0"`.
+  An incremental run takes about ten minutes.
+- **QNAP**: `exec` into `pm-ci` (4 CPUs, 36 GiB) through the Portainer API, with
+  `RUSTUP_HOME=/opt/rs CARGO_HOME=/opt/rs/cargo` and the 1.100 toolchain, and
+  the same two flags. Keep `/mnt/gpui/penguin-mail/target` between runs: an
+  incremental run takes 25–40 minutes, a cold one over an hour.
+
+Do not change those flags on a machine between runs. Any change to `RUSTFLAGS`
+or a profile setting invalidates every fingerprint there, so the next run
+rebuilds from scratch — hours on the QNAP's four cores, and its link step has
+taken a container down to swap before.
+
 ## Testing traps
 
 - **One GTK test per test binary.** GTK belongs to the thread that
