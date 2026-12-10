@@ -138,6 +138,12 @@ impl Bridge {
         core.sign_in_imap(attempt).await
     }
 
+    /// Signs in to the JMAP session Add Account found.
+    pub async fn sign_in_jmap(&self, attempt: crate::add_account::JmapAttempt) -> Result<Account> {
+        let core = Arc::clone(&self.core);
+        core.sign_in_jmap(attempt).await
+    }
+
     /// GTK's calendar, contacts and rules lines for an account: what
     /// discovery found, and where rules run.
     pub async fn server_lines(&self, id: AccountId) -> Vec<crate::servers::ServerLine> {

@@ -528,6 +528,13 @@ enum AddStep {
         browser: mailrs_sync::sign_in::Browser,
         note: String,
     },
+    /// The JMAP session discovery found, waiting for its secret.
+    Jmap {
+        proposal: Box<crate::add_account::JmapProposal>,
+        address: crate::add_account::Address,
+        token: bool,
+        confirmed: bool,
+    },
     /// The lookup is out.
     Asking,
 }
@@ -548,6 +555,8 @@ struct AddManual {
 struct AddAccountForm {
     address: Entity<InputState>,
     password: Entity<InputState>,
+    /// The calendar's app password, when a token signs in.
+    dav_password: Entity<InputState>,
     step: AddStep,
     /// The password field takes the keys on the next frame: the address
     /// step's field keeps them otherwise.
@@ -1255,10 +1264,16 @@ impl MailShell {
                 .placeholder(gettext("Password"))
                 .masked(true)
         });
+        let dav_password = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("App Password for Calendar"))
+                .masked(true)
+        });
         self.preferences = true;
         self.add_account = Some(AddAccountForm {
             address,
             password,
+            dav_password,
             step: AddStep::Address,
             focus_password: false,
             line: None,
@@ -1511,11 +1526,16 @@ impl MailShell {
                                             ),
                                         };
                                     }
-                                    Next::Jmap(_) => {
-                                        form.step = AddStep::Address;
-                                        form.line = Some(gettext(
-                                            "This address signs in with JMAP, which this window does not offer yet.",
-                                        ));
+                                    Next::Jmap(proposal) => {
+                                        let token = crate::add_account::token_only(&proposal)
+                                            || proposal.token;
+                                        form.step = AddStep::Jmap {
+                                            proposal: Box::new(proposal),
+                                            address: address.clone(),
+                                            token,
+                                            confirmed: false,
+                                        };
+                                        form.focus_password = true;
                                     }
                                 }
                             }
@@ -1545,6 +1565,43 @@ impl MailShell {
                         Err(err) => {
                             if let Some(form) = this.add_account.as_mut() {
                                 form.line = Some(err.to_string());
+                            }
+                            cx.notify();
+                        }
+                    });
+                })
+                .detach();
+            }
+            AddStep::Jmap {
+                proposal,
+                token,
+                confirmed,
+                ..
+            } => {
+                let proposal = proposal.as_ref().clone();
+                let (token, confirmed) = (*token, *confirmed);
+                let secret = form.password.read(cx).value().to_string();
+                let dav = form.dav_password.read(cx).value().to_string();
+                if !crate::add_account::can_sign_in_jmap(&secret, &proposal, confirmed, false) {
+                    return;
+                }
+                let attempt = crate::add_account::jmap_attempt(
+                    &address, &proposal, &secret, &dav, token,
+                );
+                let bridge = Arc::clone(&self.bridge);
+                cx.spawn(async move |this, cx| {
+                    let signed = bridge.sign_in_jmap(attempt).await;
+                    let _ = this.update(cx, |this, cx| match signed {
+                        Ok(_) => {
+                            this.add_account = None;
+                            this.preferences = false;
+                            this.reload_all(cx);
+                        }
+                        Err(err) => {
+                            if let Some(form) = this.add_account.as_mut() {
+                                form.line = Some(
+                                    crate::add_account::jmap_failure(&err, &proposal, token).line,
+                                );
                             }
                             cx.notify();
                         }
@@ -10031,7 +10088,10 @@ impl Render for MailShell {
         }
         if let Some(form) = self.add_account.as_mut()
             && form.focus_password
-            && matches!(form.step, AddStep::Servers { .. } | AddStep::Manual(_))
+            && matches!(
+                form.step,
+                AddStep::Servers { .. } | AddStep::Manual(_) | AddStep::Jmap { .. }
+            )
         {
             let handle = form.password.read(cx).focus_handle(cx);
             window.focus(&handle, cx);
@@ -10719,6 +10779,20 @@ impl Render for MailShell {
                                         AddStep::Servers { note, .. } => note.clone(),
                                         _ => String::new(),
                                     };
+                                    let jmap = match &form.step {
+                                        AddStep::Jmap {
+                                            proposal,
+                                            address,
+                                            token,
+                                            confirmed,
+                                        } => Some((
+                                            proposal.clone(),
+                                            address.clone(),
+                                            *token,
+                                            *confirmed,
+                                        )),
+                                        _ => None,
+                                    };
                                     let mut fields = div()
                                         .v_flex()
                                         .gap_2()
@@ -10871,6 +10945,145 @@ impl Render for MailShell {
                                                     ),
                                             );
                                     }
+                                    if let Some((proposal, address, token, confirmed)) = jmap {
+                                        let secret_title =
+                                            crate::add_account::jmap_secret_title(token);
+                                        fields = fields
+                                            .child(
+                                                UiLabel::new(crate::add_account::jmap_title(
+                                                    &proposal, &address,
+                                                ))
+                                                .id("add-jmap-title")
+                                                .text_size(rems(0.9)),
+                                            )
+                                            .child(
+                                                UiLabel::new(crate::add_account::jmap_found_line(
+                                                    &proposal, &address,
+                                                ))
+                                                .id("add-jmap-lede")
+                                                .text_size(rems(0.85))
+                                                .text_color(colors.muted_foreground),
+                                            )
+                                            .child(
+                                                UiLabel::new(crate::add_account::session_line(
+                                                    &proposal,
+                                                ))
+                                                .id("add-jmap-session")
+                                                .text_size(rems(0.85))
+                                                .text_color(colors.muted_foreground),
+                                            )
+                                            .child(
+                                                div()
+                                                    .v_flex()
+                                                    .gap_1()
+                                                    .child(
+                                                        UiLabel::new(secret_title)
+                                                            .id("add-jmap-secret-label")
+                                                            .text_size(rems(0.85)),
+                                                    )
+                                                    .child(
+                                                        Input::new(&form.password)
+                                                            .id("add-jmap-secret"),
+                                                    ),
+                                            );
+                                        if !crate::add_account::token_only(&proposal) {
+                                            fields = fields.child(pref_row(
+                                                "add-jmap-token-row",
+                                                gettext("Sign In With a Token"),
+                                                Checkbox::new("add-jmap-token").checked(token).on_click(
+                                                    cx.listener(|this, on: &bool, _, cx| {
+                                                        if let Some(form) =
+                                                            this.add_account.as_mut()
+                                                            && let AddStep::Jmap { token, .. } =
+                                                                &mut form.step
+                                                        {
+                                                            *token = *on;
+                                                        }
+                                                        cx.notify();
+                                                    }),
+                                                ),
+                                            ));
+                                        }
+                                        if let Some((heading, body, link)) =
+                                            crate::add_account::jmap_hint(&proposal, token)
+                                        {
+                                            fields = fields
+                                                .child(
+                                                    UiLabel::new(heading)
+                                                        .id("add-jmap-hint-heading")
+                                                        .text_size(rems(0.85)),
+                                                )
+                                                .child(
+                                                    UiLabel::new(body)
+                                                        .id("add-jmap-hint-body")
+                                                        .text_size(rems(0.85))
+                                                        .text_color(colors.muted_foreground),
+                                                );
+                                            if let Some(link) = link {
+                                                let opened = link.url.clone();
+                                                fields = fields.child(
+                                                    Button::new("add-jmap-hint-link")
+                                                        .compact()
+                                                        .label(link.label)
+                                                        .on_click(move |_, _, _| {
+                                                            open_external(&opened)
+                                                        }),
+                                                );
+                                            }
+                                        }
+                                        if crate::add_account::asks_dav_password(&proposal, token)
+                                        {
+                                            fields = fields.child(
+                                                div()
+                                                    .v_flex()
+                                                    .gap_1()
+                                                    .child(
+                                                        UiLabel::new(gettext(
+                                                            "App Password for Calendar",
+                                                        ))
+                                                        .id("add-jmap-dav-label")
+                                                        .text_size(rems(0.85)),
+                                                    )
+                                                    .child(
+                                                        Input::new(&form.dav_password)
+                                                            .id("add-jmap-dav"),
+                                                    ),
+                                            );
+                                        }
+                                        if proposal.confirm {
+                                            let (agree_title, agree_line) =
+                                                crate::add_account::jmap_agree(
+                                                    &proposal, &address, token,
+                                                );
+                                            fields = fields
+                                                .child(pref_row(
+                                                    "add-jmap-agree-row",
+                                                    agree_title,
+                                                    Checkbox::new("add-jmap-agree")
+                                                        .checked(confirmed)
+                                                        .on_click(cx.listener(
+                                                            |this, on: &bool, _, cx| {
+                                                                if let Some(form) =
+                                                                    this.add_account.as_mut()
+                                                                    && let AddStep::Jmap {
+                                                                        confirmed,
+                                                                        ..
+                                                                    } = &mut form.step
+                                                                {
+                                                                    *confirmed = *on;
+                                                                }
+                                                                cx.notify();
+                                                            },
+                                                        )),
+                                                ))
+                                                .child(
+                                                    UiLabel::new(agree_line)
+                                                        .id("add-jmap-agree-line")
+                                                        .text_size(rems(0.85))
+                                                        .text_color(colors.muted_foreground),
+                                                );
+                                        }
+                                    }
                                     if let Some(line) = form.line.clone() {
                                         fields = fields.child(
                                             UiLabel::new(line)
@@ -10941,7 +11154,8 @@ impl Render for MailShell {
                                 let label = match self.add_account.as_ref().map(|form| &form.step) {
                                     Some(AddStep::Servers { .. })
                                     | Some(AddStep::Manual(_))
-                                    | Some(AddStep::Browser { .. }) => gettext("Sign In"),
+                                    | Some(AddStep::Browser { .. })
+                                    | Some(AddStep::Jmap { .. }) => gettext("Sign In"),
                                     Some(AddStep::Asking) => gettext("Looking…"),
                                     _ => gettext("Continue"),
                                 };
@@ -10980,10 +11194,31 @@ impl Render for MailShell {
                                             }),
                                     );
                                 }
+                                let jmap_ready = match self.add_account.as_ref() {
+                                    Some(form) => match &form.step {
+                                        AddStep::Jmap {
+                                            proposal,
+                                            confirmed,
+                                            ..
+                                        } => {
+                                            let secret =
+                                                form.password.read(cx).value().to_string();
+                                            crate::add_account::can_sign_in_jmap(
+                                                &secret,
+                                                proposal,
+                                                *confirmed,
+                                                false,
+                                            )
+                                        }
+                                        _ => true,
+                                    },
+                                    None => true,
+                                };
                                 footer.child(
                                     Button::new("add-account-go")
                                         .compact()
                                         .primary()
+                                        .disabled(!jmap_ready)
                                         .label(label)
                                         .on_click(move |_, _, cx| {
                                             let _ = go.update(cx, |this, cx| {
