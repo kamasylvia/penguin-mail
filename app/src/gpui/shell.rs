@@ -422,10 +422,22 @@ struct RemindForm {
 }
 
 /// The folder subscriptions dialog: the account and what its server
-/// lists.
+/// lists, folded the way GTK's tree folds, with one change to a folder
+/// out at a time.
 struct FoldersPage {
     account_id: mailrs_domain::AccountId,
     folders: Vec<mailrs_sync::services::imap::FolderSubscription>,
+    /// The folder paths whose children show.
+    expanded: std::collections::HashSet<String>,
+    search: Entity<InputState>,
+    /// Changes on their way to the server, kept per folder so a tick
+    /// followed by an untick cannot arrive in the other order.
+    sends: crate::ui::manage_folders::Sends,
+    /// The server's word when the list could not be read or a change
+    /// could not be written.
+    problem: Option<String>,
+    /// Whether the server is still answering with the folder list.
+    loading: bool,
 }
 
 /// The automatic reply's fields, made when the dialog opens.
@@ -5854,19 +5866,58 @@ impl MailShell {
         .detach();
     }
 
-    /// Opens the folder subscriptions of the account the reader shows.
-    fn open_folders(&mut self, cx: &mut Context<Self>) {
-        let Some(account_id) = self
-            .showing()
-            .and_then(|mailbox| mailbox.account())
-            .or_else(|| self.accounts.first().map(|account| account.id))
-        else {
+    /// Opens Manage Folders on the account the reader shows, or the first
+    /// account whose server keeps folders, as GTK opens it from that
+    /// account's own menu.
+    fn open_folders(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use mailrs_domain::Provider;
+        let showing = self.showing().and_then(|mailbox| mailbox.account());
+        let picked = self
+            .accounts
+            .iter()
+            .find(|account| Some(account.id) == showing && account.provider == Provider::Imap)
+            .or_else(|| {
+                self.accounts
+                    .iter()
+                    .find(|account| account.provider == Provider::Imap)
+            });
+        let Some(account) = picked else {
             return;
         };
-        self.folders = Some(FoldersPage {
-            account_id,
-            folders: Vec::new(),
+        let search = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(gettext("Search folders"))
         });
+        self.folders = Some(FoldersPage {
+            account_id: account.id,
+            folders: Vec::new(),
+            expanded: std::collections::HashSet::new(),
+            search,
+            sends: crate::ui::manage_folders::Sends::default(),
+            problem: None,
+            loading: true,
+        });
+        self.load_folders(account.id, cx);
+        cx.notify();
+    }
+
+    /// Shows another account's folders, keeping the search words.
+    fn pick_folder_account(
+        &mut self,
+        account_id: mailrs_domain::AccountId,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(page) = self.folders.as_mut() else {
+            return;
+        };
+        if page.account_id == account_id {
+            return;
+        }
+        page.account_id = account_id;
+        page.folders.clear();
+        page.expanded.clear();
+        page.sends = crate::ui::manage_folders::Sends::default();
+        page.problem = None;
+        page.loading = true;
         self.load_folders(account_id, cx);
         cx.notify();
     }
@@ -5877,13 +5928,17 @@ impl MailShell {
         cx.spawn(async move |this, cx| {
             let read = bridge.folder_subscriptions(account_id).await;
             let _ = this.update(cx, |this, cx| {
-                match read {
-                    Ok(folders) => {
-                        if let Some(page) = this.folders.as_mut() {
+                if let Some(page) = this.folders.as_mut() {
+                    page.loading = false;
+                    match read {
+                        Ok(folders) => {
+                            page.expanded =
+                                crate::ui::manage_folders::opened_for(&folders);
                             page.folders = folders;
+                            page.problem = None;
                         }
+                        Err(err) => page.problem = Some(err.to_string()),
                     }
-                    Err(err) => this.error = Some(err.to_string()),
                 }
                 cx.notify();
             });
@@ -5891,26 +5946,66 @@ impl MailShell {
         .detach();
     }
 
-    /// Subscribes the account to a folder, or takes it off the list, then
-    /// reads the subscriptions again.
-    fn set_folder_subscribed(
-        &mut self,
-        id: String,
-        on: bool,
-        cx: &mut Context<Self>,
-    ) {
+    /// Opens or closes the folder at `path` in the tree.
+    fn flip_folder(&mut self, path: String, cx: &mut Context<Self>) {
+        let Some(page) = self.folders.as_mut() else {
+            return;
+        };
+        if !page.expanded.remove(&path) {
+            page.expanded.insert(path);
+        }
+        cx.notify();
+    }
+
+    /// Ticks or unticks one folder, showing the change at once and sending
+    /// one change per folder at a time, the way GTK's dialog does.
+    fn set_folder_subscribed(&mut self, id: String, on: bool, cx: &mut Context<Self>) {
+        let Some(page) = self.folders.as_mut() else {
+            return;
+        };
+        crate::ui::manage_folders::set(&mut page.folders, &id, on);
+        let now = page.sends.want(&id, on);
+        cx.notify();
+        if let Some(on) = now {
+            self.send_subscription(id, on, cx);
+        }
+    }
+
+    /// Sends one folder's change, then the change made while it was out,
+    /// settling the box on what the server has.
+    fn send_subscription(&mut self, id: String, on: bool, cx: &mut Context<Self>) {
         let Some(account_id) = self.folders.as_ref().map(|page| page.account_id) else {
             return;
         };
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let written = bridge
-                .set_folder_subscribed(account_id, id, on)
+                .set_folder_subscribed(account_id, id.clone(), on)
                 .await;
             let _ = this.update(cx, |this, cx| {
-                match written {
-                    Ok(()) => this.load_folders(account_id, cx),
-                    Err(err) => this.error = Some(err.to_string()),
+                let mut next = None;
+                let mut trouble = None;
+                if let Some(page) = this.folders.as_mut() {
+                    let server = match written {
+                        Ok(()) => on,
+                        Err(err) => {
+                            trouble = Some(fill(
+                                &gettext("Could not change the subscription: {reason}"),
+                                &[("reason", &err.to_string())],
+                            ));
+                            !on
+                        }
+                    };
+                    next = page.sends.done(&id, server);
+                    if next.is_none() {
+                        crate::ui::manage_folders::set(&mut page.folders, &id, server);
+                    }
+                }
+                if let Some(said) = trouble {
+                    this.toast = Some(said);
+                }
+                if let Some(next) = next {
+                    this.send_subscription(id.clone(), next, cx);
                 }
                 cx.notify();
             });
@@ -8339,6 +8434,13 @@ impl Render for MailShell {
                                 // The account's dialogs share one menu, so
                                 // the header keeps room for the views.
                                 let weak = cx.entity().downgrade();
+                                // Only an IMAP server keeps folder
+                                // subscriptions, as GTK's account menu
+                                // knows.
+                                let has_folders = self
+                                    .accounts
+                                    .iter()
+                                    .any(|account| account.provider == mailrs_domain::Provider::Imap);
                                 Button::new("show-settings")
                                     .ghost()
                                     .compact()
@@ -8388,13 +8490,13 @@ impl Render for MailShell {
                                                 }),
                                         )
                                         .item(
-                                            PopupMenuItem::new(gettext("Folders…")).on_click(
-                                                move |_, _, cx| {
+                                            PopupMenuItem::new(gettext("Manage Folders…"))
+                                                .disabled(!has_folders)
+                                                .on_click(move |_, window, cx| {
                                                     let _ = folders.update(cx, |this, cx| {
-                                                        this.open_folders(cx);
+                                                        this.open_folders(window, cx);
                                                     });
-                                                },
-                                            ),
+                                                }),
                                         )
                                         .item(
                                             PopupMenuItem::new(gettext("Auto Reply…")).on_click(
@@ -12712,45 +12814,145 @@ impl Render for MailShell {
             );
         }
         if let Some(page) = self.folders.as_ref() {
+            use crate::ui::manage_folders::Check;
             let close = cx.entity().downgrade();
+            let account = self
+                .accounts
+                .iter()
+                .find(|account| account.id == page.account_id);
+            let title = match account {
+                Some(account) => fill(
+                    &gettext("Folders of {account}"),
+                    &[("account", &account.email)],
+                ),
+                None => gettext("Folders"),
+            };
+            let query = page.search.read(cx).value().to_string();
+            let found = crate::ui::manage_folders::lines(&page.folders, &query, &page.expanded);
+            let muted = cx.theme().colors.muted_foreground;
             let mut list = div().v_flex().gap_1().max_h(px(360.)).overflow_y_scrollbar();
-            if page.folders.is_empty() {
+            if page.loading {
+                list = list.child(UiLabel::new(gettext("Loading…")).id("folders-loading"));
+            } else if let Some(problem) = &page.problem {
+                list = list
+                    .child(
+                        UiLabel::new(gettext("Could Not List the Folders"))
+                            .id("folders-problem"),
+                    )
+                    .child(UiLabel::new(problem.clone()).id("folders-reason"));
+            } else if found.is_empty() {
                 list = list.child(
-                    UiLabel::new(gettext("This account lists no folders here."))
-                        .id("folders-empty"),
+                    UiLabel::new(gettext("No Matching Folders")).id("folders-empty"),
                 );
             }
-            for (at, folder) in page.folders.iter().enumerate() {
-                let tick = match folder.subscribed {
-                    true => "✓ ",
-                    false => "  ",
-                };
-                let mut note = String::new();
-                if folder.parent_only {
-                    note.push_str(&gettext(" (holds no mail)"));
-                }
-                if folder.always_shown {
-                    note.push_str(&gettext(" (always shown)"));
-                }
-                let id = folder.id.clone();
-                let on = !folder.subscribed;
+            for (at, line) in found.iter().enumerate() {
                 let mut row = div()
                     .h_flex()
                     .items_center()
                     .gap_2()
                     .id(format!("folder-row-{at}"))
-                    .child(
-                        Button::new(format!("folder-toggle-{at}"))
+                    .pl(px(line.depth as f32 * 18.));
+                if line.children {
+                    let said = match line.expanded {
+                        true => fill(
+                            &gettext("Hide the folders in {folder}"),
+                            &[("folder", &line.path)],
+                        ),
+                        false => fill(
+                            &gettext("Show the folders in {folder}"),
+                            &[("folder", &line.path)],
+                        ),
+                    };
+                    let path = line.path.clone();
+                    row = row.child(
+                        Button::new(format!("folder-fold-{at}"))
                             .ghost()
                             .compact()
-                            .label(format!("{tick}{}{note}", folder.name))
+                            .label(match line.expanded {
+                                true => "▾",
+                                false => "▸",
+                            })
+                            .accessibility_label(said)
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_folder_subscribed(id.clone(), on, cx);
+                                this.flip_folder(path.clone(), cx);
                             })),
                     );
-                let _ = &mut row;
-                list = list.child(row);
+                } else {
+                    // A folder with nothing under it keeps the arrow's
+                    // room, so the names line up.
+                    row = row.child(div().w(px(24.)));
+                }
+                match line.check {
+                    Check::Toggle(on) => {
+                        let id = line.id.clone();
+                        let path = line.path.clone();
+                        row = row.child(
+                            Checkbox::new(format!("folder-check-{at}"))
+                                .checked(on)
+                                .accessibility_label(path)
+                                .on_change(cx.listener(move |this, on, _, cx| {
+                                    this.set_folder_subscribed(id.clone(), *on, cx);
+                                })),
+                        );
+                    }
+                    Check::AlwaysShown => {
+                        let said = fill(
+                            &gettext("{folder}, always shown"),
+                            &[("folder", &line.path)],
+                        );
+                        row = row.child(
+                            Checkbox::new(format!("folder-check-{at}"))
+                                .checked(true)
+                                .disabled(true)
+                                .accessibility_label(said),
+                        );
+                    }
+                    Check::None => {
+                        // A parent that holds no mail keeps the box's
+                        // room, so the names under it line up.
+                        row = row.child(div().w(px(24.)));
+                    }
+                }
+                let mut name = UiLabel::new(line.label.clone()).id(format!("folder-name-{at}"));
+                if line.check == Check::None {
+                    name = name.text_color(muted);
+                }
+                list = list.child(row.child(name));
             }
+            let mut servers = div().h_flex().flex_wrap().gap_1();
+            let imap: Vec<_> = self
+                .accounts
+                .iter()
+                .filter(|account| account.provider == mailrs_domain::Provider::Imap)
+                .cloned()
+                .collect();
+            if imap.len() > 1 {
+                for account in imap {
+                    let mut button = Button::new(format!("folders-account-{}", account.email))
+                        .ghost()
+                        .compact()
+                        .label(account.email.clone());
+                    if account.id == page.account_id {
+                        button = button.primary();
+                    }
+                    let id = account.id;
+                    servers = servers.child(button.on_click(cx.listener(
+                        move |this, _, _, cx| this.pick_folder_account(id, cx),
+                    )));
+                }
+            }
+            let body = div()
+                .v_flex()
+                .gap_2()
+                .child(
+                    UiLabel::new(gettext(
+                        "The sidebar shows the folders you subscribe to. Inbox and the folders mail is filed into always show.",
+                    ))
+                    .id("folders-about"),
+                )
+                .child(servers)
+                .child(Input::new(&page.search).cleanable(true).id("folders-search"))
+                .child(list);
             return panes.child(
                 dialog_layer()
                     .child(
@@ -12758,8 +12960,8 @@ impl Render for MailShell {
                             .confirm()
                             .show_cancel(false)
                             .width(px(520.))
-                            .title(UiLabel::new(gettext("Folders")).id("folders-heading"))
-                            .description(list)
+                            .title(UiLabel::new(title).id("folders-heading"))
+                            .description(body)
                             .ok_text(gettext("Close"))
                             .on_ok(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
