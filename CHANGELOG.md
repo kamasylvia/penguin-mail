@@ -24,6 +24,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- The experimental window's first run offers to add your first account, with the provider tiles and the row for typing a server's settings, each opening Add Account on its own step.
+
 - The experimental window checks for updates in Preferences, as the main window does, installs a release it finds, and restarts into it when nothing is in the way.
 
 - The experimental window puts up calendar event reminders, with Open Event, Join and Snooze acting from the notice.

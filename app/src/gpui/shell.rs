@@ -330,6 +330,16 @@ pub struct MailShell {
     /// a snooze has scheduled another sees the newer number and stops.
     reminder_wake: u64,
     accounts: Vec<Account>,
+    /// Whether the accounts were read once, so a store with none shows
+    /// GTK's first-run page rather than the panes with nothing in them.
+    accounts_read: bool,
+    /// Whether the demo was asked to show the first-run page for
+    /// screenshots, which GTK's window reads from `MAILRS_DEMO_FIRST_RUN`
+    /// too.
+    first_run_demo: bool,
+    /// Whether Add Account offers Microsoft, read as GTK reads it when
+    /// its window is built rather than once a frame.
+    microsoft_sign_in: bool,
     scope: Scope,
     mailboxes: Vec<Mailbox>,
     selected_mailbox: usize,
@@ -755,6 +765,19 @@ enum AddStep {
     },
     /// The lookup is out.
     Asking,
+}
+
+/// Where the first-run page opens Add Account: at the address step, the
+/// browser step, or Server Settings.
+#[derive(Clone, Copy)]
+enum Opening {
+    /// The address step, for a tile whose provider signs in with a
+    /// password.
+    Address,
+    /// The browser step, for a provider that signs in on its own page.
+    Browser(mailrs_sync::sign_in::Browser),
+    /// Server Settings, typed by hand.
+    Manual,
 }
 
 /// GTK's smart-mailbox editor, while it is up: the saved mailboxes and
@@ -1275,6 +1298,8 @@ impl MailShell {
         let text_size = bridge.text_size();
         let sidebar_width = bridge.column_width(crate::settings::MailColumn::Mailboxes);
         let list_width = bridge.column_width(crate::settings::MailColumn::Messages);
+        let first_run_demo = bridge.demo() && std::env::var_os("MAILRS_DEMO_FIRST_RUN").is_some();
+        let microsoft_sign_in = crate::ui::add_account::signs_in_to_microsoft(bridge.core());
         #[cfg(target_os = "macos")]
         let inline = Arc::new(super::inline::Inline::new(Arc::clone(&bridge)));
         #[cfg(target_os = "macos")]
@@ -1348,6 +1373,9 @@ impl MailShell {
             reminders_running: false,
             reminder_wake: 0,
             accounts: Vec::new(),
+            accounts_read: false,
+            first_run_demo,
+            microsoft_sign_in,
             scope: Scope::default(),
             mailboxes: Vec::new(),
             selected_mailbox: 0,
@@ -2955,6 +2983,241 @@ impl MailShell {
         cx.notify();
     }
 
+    /// Opens Add Account on one of the first-run page's doors, with the
+    /// step that door leads to already up.
+    fn open_add_account_at(
+        &mut self,
+        opening: Opening,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_add_account(window, cx);
+        match opening {
+            Opening::Address => {}
+            Opening::Browser(browser) => {
+                if let Some(form) = self.add_account.as_mut() {
+                    form.step = AddStep::Browser {
+                        browser,
+                        note: browser_note(browser),
+                    };
+                }
+            }
+            Opening::Manual => self.open_server_settings(window, cx),
+        }
+        cx.notify();
+    }
+
+    /// Whether the window shows GTK's first-run page: a store with no
+    /// account, or the demo asked for it for screenshots, which GTK's
+    /// window reads from `MAILRS_DEMO_FIRST_RUN` too.
+    fn shows_first_run(&self) -> bool {
+        self.first_run_demo || (self.accounts_read && self.accounts.is_empty())
+    }
+
+    /// GTK's first-run page: the band, its title and lede, the provider
+    /// tiles with the line that explains the globe, and the row that types
+    /// a server's settings. A tile opens Add Account on the step its
+    /// provider signs in at.
+    ///
+    /// GTK's row that adds a calendar without mail is left out: the shell
+    /// signs in no account that holds only a calendar, so the row would
+    /// open nothing.
+    fn first_account_page(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        let colors = cx.theme().colors;
+        let microsoft = self.microsoft_sign_in;
+        let mut page = div()
+            .v_flex()
+            .size_full()
+            .items_center()
+            .gap_4()
+            .py_4()
+            .overflow_y_scrollbar();
+        // GTK's band art is an envelope drawn across the window; here the
+        // band is a plain field a step off the window's own colour, with
+        // the inbox mark centred.
+        page = page.child(
+            div()
+                .w_full()
+                .h(px(150.))
+                .rounded(px(16.))
+                .bg(colors.muted)
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(
+                    gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Inbox)
+                        .size(px(64.))
+                        .text_color(colors.muted_foreground),
+                ),
+        );
+        page = page.child(
+            UiLabel::new(gettext("Add your first account"))
+                .id("first-account-title")
+                .text_size(rems(1.6))
+                .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+        );
+        page = page.child(
+            div().max_w(px(520.)).child(
+                UiLabel::new(gettext(
+                    "Choose where your mail lives. You can add more later from the main menu.",
+                ))
+                .id("first-account-lede")
+                .text_size(rems(1.0))
+                .text_center()
+                .text_color(colors.muted_foreground),
+            ),
+        );
+        // Three tiles to a row, one 8 point gap apart, as GTK's grid lays
+        // them out; a narrow window pairs them instead. The tiles take a
+        // little more width than GTK's 136 so the longest subtitle,
+        // "Custom domains too", reads whole in the shell's font.
+        let mut grid = div()
+            .h_flex()
+            .flex_wrap()
+            .justify_center()
+            .gap_2()
+            .max_w(px(460.));
+        for tile in crate::add_account::post::tiles(microsoft) {
+            grid = grid.child(self.tile_button(tile, cx));
+        }
+        page = page.child(grid);
+        // The globe marks the tiles that sign in through the browser, as
+        // it does under the tiles in Add Account.
+        page = page.child(
+            div()
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .child(
+                    gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Globe)
+                        .size(px(14.))
+                        .text_color(colors.muted_foreground),
+                )
+                .child(
+                    UiLabel::new(gettext("Signs in through your browser"))
+                        .id("first-account-legend")
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                ),
+        );
+        // The row under the rule sits in a centred column as wide as two
+        // tiles, the narrowest the grid gets, as on GTK's page. It is a
+        // plain div rather than a kit button, whose own content box would
+        // leave the text painted below the part the pointer lands on.
+        let by_hand_label = gettext("Enter server settings by hand");
+        let by_hand = div()
+            .id("first-account-by-hand")
+            .role(Role::Button)
+            .aria_label(by_hand_label.clone())
+            .h_flex()
+            .items_center()
+            .gap_2()
+            .h(px(44.))
+            .w_full()
+            .px_3()
+            .rounded(px(10.))
+            .cursor_pointer()
+            .hover(|style| style.bg(colors.list_active))
+            .child(
+                gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Settings)
+                    .size(px(16.))
+                    .text_color(colors.muted_foreground),
+            )
+            .child(
+                UiLabel::new(by_hand_label)
+                    .id("first-account-by-hand-label")
+                    .text_size(rems(0.9)),
+            )
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.open_add_account_at(Opening::Manual, window, cx);
+            }));
+        page = page.child(
+            div()
+                .v_flex()
+                .items_center()
+                .gap_3()
+                .w(px(300.))
+                .child(div().h(px(1.)).w_full().bg(colors.border))
+                .child(by_hand),
+        );
+        page.into_any_element()
+    }
+
+    /// One provider tile: the stamp's colour and letter, the name and what
+    /// it serves, and the globe where the provider signs in through the
+    /// browser. A press opens Add Account on that provider's step.
+    fn tile_button(
+        &self,
+        tile: crate::add_account::post::Tile,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let colors = cx.theme().colors;
+        let stamp = tile.stamp();
+        // Any server grey, the stamp's own when the colour parses.
+        let tint =
+            u32::from_str_radix(stamp.colour.trim_start_matches('#'), 16).unwrap_or(0x504945);
+        let mut top = div()
+            .h_flex()
+            .w_full()
+            .items_start()
+            .justify_between()
+            .child(
+                div()
+                    .size(px(38.))
+                    .rounded_full()
+                    .bg(gpui_kit::rgb(tint))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        UiLabel::new(stamp.letter.to_string())
+                            .id(format!("first-tile-mark-{tile:?}"))
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .text_color(gpui_kit::white()),
+                    ),
+            );
+        if tile.in_browser() {
+            top = top.child(
+                gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Globe)
+                    .size(px(14.))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        Button::new(format!("first-tile-{tile:?}"))
+            .w(px(148.))
+            .min_h(px(112.))
+            .rounded(px(10.))
+            .accessibility_label(tile.described())
+            .child(
+                div()
+                    .v_flex()
+                    .w_full()
+                    .items_start()
+                    .gap_1()
+                    .child(top)
+                    .child(
+                        UiLabel::new(tile.title())
+                            .id(format!("first-tile-name-{tile:?}"))
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+                    )
+                    .child(
+                        UiLabel::new(tile.subtitle())
+                            .id(format!("first-tile-sub-{tile:?}"))
+                            .text_size(rems(0.75))
+                            .text_color(colors.muted_foreground),
+                    ),
+            )
+            .on_click(cx.listener(move |this, _, window, cx| {
+                let opening = match tile.browser() {
+                    Some(browser) => Opening::Browser(browser),
+                    None => Opening::Address,
+                };
+                this.open_add_account_at(opening, window, cx);
+            }))
+            .into_any_element()
+    }
+
     /// Starts the browser sign-in the discovery asked for, and keeps the
     /// cancel side on the form.
     fn sign_in_in_browser(&mut self, cx: &mut Context<Self>) {
@@ -3203,16 +3466,16 @@ impl MailShell {
                                     Next::Google => {
                                         form.step = AddStep::Browser {
                                             browser: mailrs_sync::sign_in::Browser::Google,
-                                            note: gettext(
-                                                "Google signs you in on its own page, which opens in your browser.",
+                                            note: browser_note(
+                                                mailrs_sync::sign_in::Browser::Google,
                                             ),
                                         };
                                     }
                                     Next::Microsoft => {
                                         form.step = AddStep::Browser {
                                             browser: mailrs_sync::sign_in::Browser::Microsoft,
-                                            note: gettext(
-                                                "Microsoft signs you in on its own page, which opens in your browser.",
+                                            note: browser_note(
+                                                mailrs_sync::sign_in::Browser::Microsoft,
                                             ),
                                         };
                                     }
@@ -3716,6 +3979,7 @@ impl MailShell {
             let _ = this.update(cx, |this, cx| {
                 this.scope = Scope::of_mail_accounts(&accounts);
                 this.accounts = accounts;
+                this.accounts_read = true;
                 this.sidebar = mailbox.entries;
                 this.counts = mailbox.counts;
                 this.mailboxes = this
@@ -12165,6 +12429,12 @@ impl Render for MailShell {
                 (false, false, true) => Some(self.calendar_view(cx).into_any_element()),
                 _ => None,
             };
+        // GTK's first-run page takes the window until the store holds an
+        // account; a window of its own never shows it. Built here, where
+        // the context can still be borrowed mutably, as the dividers below
+        // hold it.
+        let first_run = !self.detached && self.shows_first_run();
+        let first_page = first_run.then(|| self.first_account_page(cx));
         // The dividers between the columns: dragging one widens the
         // column before it, inside the bounds MailColumn keeps, and the
         // width is saved when the button comes up.
@@ -12232,23 +12502,27 @@ impl Render for MailShell {
         // `narrow_reader` only decides the layout in a narrow window; a row
         // opened in a wide one keeps the three columns.
         let one_screen = narrow && self.narrow_reader;
-        let show_sidebar = !self.detached && !one_screen && !very_narrow && !self.sidebar_hidden;
+        let show_sidebar =
+            !first_run && !self.detached && !one_screen && !very_narrow && !self.sidebar_hidden;
         let mut content = div().h_flex().size_full().gap_2();
-        content = match (narrow, self.narrow_reader) {
-            // The contacts or calendar page takes the room the list and
-            // reader had.
-            (_, _) if page.is_some() => content.child(page.expect("just checked")),
-            // A window of its own shows the conversation and nothing else.
-            (_, _) if self.detached => content.child(reader_pane),
-            (true, true) => content.child(reader_pane),
-            // Very narrow: the mailbox list would leave the rows a strip,
-            // so the list stands alone and the sidebar waits for Back.
-            (true, false) if very_narrow => content.child(message_pane),
-            (true, false) => content.child(message_pane),
-            (false, _) => content
-                .child(message_pane)
-                .child(divider(crate::settings::MailColumn::Messages))
-                .child(reader_pane),
+        content = match first_page {
+            Some(first) => content.child(first),
+            None => match (narrow, self.narrow_reader) {
+                // The contacts or calendar page takes the room the list and
+                // reader had.
+                (_, _) if page.is_some() => content.child(page.expect("just checked")),
+                // A window of its own shows the conversation and nothing else.
+                (_, _) if self.detached => content.child(reader_pane),
+                (true, true) => content.child(reader_pane),
+                // Very narrow: the mailbox list would leave the rows a strip,
+                // so the list stands alone and the sidebar waits for Back.
+                (true, false) if very_narrow => content.child(message_pane),
+                (true, false) => content.child(message_pane),
+                (false, _) => content
+                    .child(message_pane)
+                    .child(divider(crate::settings::MailColumn::Messages))
+                    .child(reader_pane),
+            },
         };
         // A different id per shape: the panes' children change when the
         // sidebar comes and goes, and a fresh element keeps the layout from
@@ -17250,6 +17524,19 @@ fn shift_month(day: chrono::NaiveDate, months: i32) -> chrono::NaiveDate {
         year += 1;
     }
     chrono::NaiveDate::from_ymd_opt(year, month as u32, 1).unwrap_or(day)
+}
+
+/// What the browser step says for a provider, whether discovery found it
+/// or a tile on the first-run page asked for it.
+fn browser_note(browser: mailrs_sync::sign_in::Browser) -> String {
+    match browser {
+        mailrs_sync::sign_in::Browser::Google => {
+            gettext("Google signs you in on its own page, which opens in your browser.")
+        }
+        mailrs_sync::sign_in::Browser::Microsoft => {
+            gettext("Microsoft signs you in on its own page, which opens in your browser.")
+        }
+    }
 }
 
 /// The colour a flag's name stands for, the values GTK's stylesheet
