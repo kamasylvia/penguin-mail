@@ -53,6 +53,20 @@ const COALESCE: Duration = Duration::from_millis(150);
 use super::bridge::{Bridge, ReaderBody, SendOutcome};
 use super::find::{count_matches, plain_text, Find, FindPlace};
 
+/// What the Startup page's update check found, in GTK's words.
+#[cfg(target_os = "macos")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum UpdateFound {
+    /// No check ran yet this run.
+    Unchecked,
+    /// The last check found nothing newer than this copy.
+    Current,
+    /// The last check the person asked for could not reach GitHub.
+    Unreachable,
+    /// A release this install method can take, by version.
+    Available(String),
+}
+
 /// Mail, message list, and reader over one [`Bridge`].
 pub struct MailShell {
     bridge: Arc<Bridge>,
@@ -110,6 +124,7 @@ pub struct MailShell {
     shortcuts: bool,
     /// Whether the About dialog is up.
     about: bool,
+
     /// The Remind Me dialog, when it is asking for a time.
     remind_form: Option<RemindForm>,
     /// The stored search the list is showing, when it is showing one.
@@ -120,6 +135,12 @@ pub struct MailShell {
     /// Whether the login item starts the app at login, read when
     /// Preferences opens; `None` where no login item exists.
     startup_login: Option<bool>,
+    /// What the Startup page's update check found: nothing checked yet,
+    /// the running copy is current, GitHub did not answer, or a release
+    /// this install method can take. macOS only, where the shell updates
+    /// the same way the GTK window does.
+    #[cfg(target_os = "macos")]
+    update_found: UpdateFound,
     /// The send-as form, while an account is getting another address.
     pref_sender_form: Option<SenderForm>,
     /// The account the dialog is asking whether to remove.
@@ -1083,6 +1104,8 @@ impl MailShell {
             search_query: None,
             pref_page: 0,
             startup_login: None,
+            #[cfg(target_os = "macos")]
+            update_found: UpdateFound::Unchecked,
             pref_sender_form: None,
             pref_remove: None,
             add_account: None,
@@ -1673,8 +1696,165 @@ impl MailShell {
         .detach();
     }
 
+    /// The Startup page's update section: the daily-check switch in GTK's
+    /// words, and a Check for Updates row that answers in GTK's words. A
+    /// release this install takes names its version; anything else says
+    /// what the last check found. macOS only, where the shell checks the
+    /// same way the GTK window does.
+    #[cfg(target_os = "macos")]
+    fn check_row(&self, cx: &mut Context<Self>, rows: Div) -> Div {
+        use crate::settings::Change;
+        let colors = cx.theme().colors;
+        let on = self.bridge.settings().check_for_updates;
+        let toggle = cx.entity().downgrade();
+        let check = cx.entity().downgrade();
+        let state: String = match &self.update_found {
+            UpdateFound::Unchecked => String::new(),
+            UpdateFound::Current => fill(
+                &gettext("Penguin Mail {version} is up to date"),
+                &[(
+                    "version",
+                    &crate::update::version::Version::running().to_string(),
+                )],
+            ),
+            UpdateFound::Unreachable => {
+                gettext("Could not reach GitHub to check for updates")
+            }
+            UpdateFound::Available(version) => fill(
+                &gettext("Penguin Mail {version} is available"),
+                &[("version", version)],
+            ),
+        };
+        let mut rows = rows.child(
+            div()
+                .id("pref-row-update-check".to_string())
+                .h_flex()
+                .justify_between()
+                .items_center()
+                .gap_3()
+                .child(
+                    div()
+                        .v_flex()
+                        .child(
+                            UiLabel::new(gettext("Check for Updates"))
+                                .id("pref-row-update-check-label"),
+                        )
+                        .child(
+                            UiLabel::new(gettext("Look for a new release once a day"))
+                                .id("pref-row-update-check-sub")
+                                .text_size(rems(0.8))
+                                .text_color(colors.muted_foreground),
+                        ),
+                )
+                .child(
+                    Switch::new("pref-update-check")
+                        .checked(on)
+                        .accessibility_label(gettext("Check for Updates"))
+                        .on_click(cx.listener(move |_this, checked: &bool, _, cx| {
+                            let _ = toggle.update(cx, |this, cx| {
+                                this.apply_preference(Change::CheckForUpdates(*checked), cx);
+                            });
+                        })),
+                ),
+        );
+        rows = rows.child(
+            div()
+                .h_flex()
+                .justify_between()
+                .items_center()
+                .gap_3()
+                .child(
+                    Button::new("pref-update-now")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Check for Updates"))
+                        .on_click(move |_, _, cx| {
+                            let _ = check.update(cx, |this, cx| {
+                                // The daily check answers behind its own
+                                // timer; an asked check always answers.
+                                this.check_for_updates(true, cx);
+                            });
+                        }),
+                )
+                .child(
+                    UiLabel::new(state)
+                        .id("pref-update-state")
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                ),
+        );
+        rows
+    }
+
+    /// Asks GitHub for the latest release, the way the GTK window's check
+    /// does: an asked check always runs and always answers, recording
+    /// when it ran. Newer than this copy and installable here names its
+    /// version; anything else says the copy is current, or that GitHub
+    /// did not answer. Updates install from the GTK window for now.
+    #[cfg(target_os = "macos")]
+    fn check_for_updates(&mut self, asked: bool, cx: &mut Context<Self>) {
+        use crate::settings::Change;
+        use crate::update::{due, version};
+        let settings = self.bridge.settings();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or_default();
+        if !asked && !(settings.check_for_updates && due(settings.last_update_check, now)) {
+            return;
+        }
+        if self.bridge.change_settings(Change::UpdateChecked(now)).is_err() {
+            return;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let found = bridge.latest_release().await;
+            let _ = this.update(cx, |this, cx| {
+                let running = version::Version::running();
+                match found {
+                    Ok(Some(release)) if release.version > running => {
+                        let installable = version::pick(&release, &Self::update_method()).is_some();
+                        if installable {
+                            this.bridge
+                                .change_settings(Change::UpdateAnnounced(
+                                    release.version.to_string(),
+                                ))
+                                .ok();
+                            this.update_found =
+                                UpdateFound::Available(release.version.to_string());
+                        } else {
+                            tracing::info!(version = %release.version, "the release has no file for this install");
+                            this.update_found = UpdateFound::Current;
+                        }
+                    }
+                    Ok(_) => {
+                        this.update_found = UpdateFound::Current;
+                    }
+                    Err(err) => {
+                        tracing::info!(error = %err, "could not check for updates");
+                        if asked {
+                            this.update_found = UpdateFound::Unreachable;
+                        }
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// How this copy was installed, which decides what an update
+    /// fetches: the same answer the GTK updater starts from.
+    #[cfg(target_os = "macos")]
+    fn update_method() -> crate::update::version::Method {
+        crate::update::install::method_for(
+            crate::packaging::BUILT_FOR,
+            &crate::exe::path().unwrap_or_else(|_| "penguin-mail".into()),
+        )
+        .unwrap_or(crate::update::version::Method::Deb)
+    }
+
     /// Flips the login item and shows what stuck: a failure leaves the
-    /// switch where the item is, the way the GTK switch answers.
     fn set_startup_login(&mut self, on: bool, cx: &mut Context<Self>) {
         if let Some(path) = crate::autostart::path()
             && crate::autostart::apply(&path, on).is_err()
@@ -11985,6 +12165,10 @@ impl Render for MailShell {
                             .text_size(rems(0.85)),
                     );
                 }
+            }
+            #[cfg(target_os = "macos")]
+            {
+                startup_rows = self.check_row(cx, startup_rows);
             }
             let mut server_rows = div().v_flex().gap_2();
             server_rows = server_rows.child(

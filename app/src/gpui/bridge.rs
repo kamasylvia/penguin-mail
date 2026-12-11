@@ -397,6 +397,21 @@ impl Bridge {
             .await
     }
 
+    /// Asks GitHub for the latest release, the way the GTK window's check
+    /// does: `None` when this copy is current or unreachable. Callers
+    /// record the check and announce what they show.
+    #[cfg(target_os = "macos")]
+    pub async fn latest_release(
+        &self,
+    ) -> Result<Option<crate::update::version::Release>> {
+        let core = Arc::clone(&self.core);
+        core.call(async move {
+            let client = crate::update::github::client();
+            crate::update::github::latest(&client).await
+        })
+        .await
+    }
+
     /// Runs one mail action over targets and answers what changed,
     /// recording it for Undo when `history` asks.
     pub async fn act(

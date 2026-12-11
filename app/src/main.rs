@@ -65,7 +65,7 @@ mod ui;
 mod unread;
 mod unsubscribe;
 mod unsubscribe_page;
-mod update;
+pub(crate) mod update;
 mod wanted;
 mod web;
 
