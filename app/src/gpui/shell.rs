@@ -40,6 +40,7 @@ use mailrs_sync::{
     View, now_millis,
 };
 use crate::settings::Choice as _;
+use crate::update::{self, Blockers, Restart, State, Updater};
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
 use crate::ui::window::done_message;
 use crate::ui::window::message_menu::{self, Item};
@@ -66,18 +67,88 @@ static REMINDERS_STARTED: std::sync::atomic::AtomicBool =
 use super::bridge::{Bridge, ReaderBody, SendOutcome};
 use super::find::{count_matches, plain_text, Find, FindPlace};
 
-/// What the Startup page's update check found, in GTK's words.
-#[cfg(target_os = "macos")]
+/// How long an installed update waits for sync or Undo Send before it
+/// looks again, as GTK's window does.
+const RETRY_RESTART: Duration = Duration::from_secs(10);
+
+/// The first timed update check waits for the app to settle after it
+/// starts, as GTK's window does.
+const FIRST_UPDATE_CHECK: Duration = Duration::from_secs(5 * 60);
+/// How often the timer looks at the clock. The check itself runs once a
+/// day; see `update::due`.
+const UPDATE_TICK: Duration = Duration::from_secs(60 * 60);
+
+/// Runs the daily update check once for the process: a detached window
+/// builds a second shell, and two timers would ask GitHub twice.
+static UPDATE_CHECKS_STARTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// What the Startup page offers for one update state: the button's words,
+/// whether it acts, the line beside it, and a failure's log.
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum UpdateFound {
-    /// No check ran yet this run.
-    Unchecked,
-    /// The last check found nothing newer than this copy.
-    Current,
-    /// The last check the person asked for could not reach GitHub.
-    Unreachable,
-    /// A release this install method can take, by version.
-    Available(String),
+struct UpdateEntry {
+    label: String,
+    enabled: bool,
+    status: String,
+    log: Option<std::path::PathBuf>,
+}
+
+fn update_entry(state: &State) -> UpdateEntry {
+    use crate::update::version::Version;
+    let shown = update::shown(state);
+    let banner = shown
+        .banner
+        .as_ref()
+        .map(|banner| banner.title.clone())
+        .unwrap_or_default();
+    let (status, log) = match state {
+        State::Current => (
+            fill(
+                &gettext("Penguin Mail {version} is up to date"),
+                &[("version", &Version::running().to_string())],
+            ),
+            None,
+        ),
+        State::Unreachable => (
+            gettext("Could not reach GitHub to check for updates"),
+            None,
+        ),
+        State::Failed { log, .. } => (banner, Some(log.clone())),
+        _ => (banner, None),
+    };
+    UpdateEntry {
+        label: shown.menu.label,
+        enabled: shown.menu.action.is_some(),
+        status,
+        log,
+    }
+}
+
+/// What to do about an installed update now, and whether the person asked
+/// for the restart: one they asked for under an open composer waits for
+/// it to close rather than asking again.
+fn restart_decision(blockers: Blockers, asked: bool) -> Restart {
+    match update::when_to_restart(blockers) {
+        Restart::Ask if asked => Restart::Later,
+        decision => decision,
+    }
+}
+
+/// Where an update is unpacked and installed: the cache folder GTK's
+/// installer uses, so both windows leave one work directory.
+fn update_work_dir(version: crate::update::version::Version) -> std::path::PathBuf {
+    dirs::cache_dir()
+        .unwrap_or_else(std::env::temp_dir)
+        .join(mailrs_sync::config::DIR_NAME)
+        .join("update")
+        .join(version.to_string())
+}
+
+fn now_seconds() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs() as i64)
+        .unwrap_or_default()
 }
 
 /// Mail, message list, and reader over one [`Bridge`].
@@ -150,12 +221,9 @@ pub struct MailShell {
     /// Preferences opens; `None` where no login item exists or the demo
     /// is running, where GTK's switch is disabled.
     startup_login: Option<bool>,
-    /// What the Startup page's update check found: nothing checked yet,
-    /// the running copy is current, GitHub did not answer, or a release
-    /// this install method can take. macOS only, where the shell updates
-    /// the same way the GTK window does.
-    #[cfg(target_os = "macos")]
-    update_found: UpdateFound,
+    /// Finds and installs newer releases. `None` in the demo, in a cargo
+    /// build, and in the packages dnf or a store updates, as in GTK.
+    updater: Option<Updater>,
     /// The send-as form, while an account is getting another address.
     pref_sender_form: Option<SenderForm>,
     /// The account the dialog is asking whether to remove.
@@ -1188,6 +1256,7 @@ impl MailShell {
         #[cfg(target_os = "macos")]
         let (heights, measured) = async_channel::unbounded::<(usize, f32)>();
         let mut shell = MailShell {
+            updater: Updater::for_this_copy(bridge.demo()),
             bridge,
             sidebar: Vec::new(),
             calendar: None,
@@ -1216,8 +1285,6 @@ impl MailShell {
             search_query: None,
             pref_page: 0,
             startup_login: None,
-            #[cfg(target_os = "macos")]
-            update_found: UpdateFound::Unchecked,
             pref_sender_form: None,
             pref_remove: None,
             add_account: None,
@@ -1352,6 +1419,7 @@ impl MailShell {
         shell.watch_notifications(cx);
         shell.follow_events(cx);
         shell.start_event_reminders(cx);
+        shell.start_update_checks(cx);
         // The senders the person already allowed keep their pictures on
         // the first frame, not after a round trip.
         shell.reload_image_senders(cx);
@@ -2211,35 +2279,35 @@ impl MailShell {
         .detach();
     }
 
-    /// The Startup page's update section: the daily-check switch in GTK's
-    /// words, and a Check for Updates row that answers in GTK's words. A
-    /// release this install takes names its version; anything else says
-    /// what the last check found. macOS only, where the shell checks the
-    /// same way the GTK window does.
-    #[cfg(target_os = "macos")]
-    fn check_row(&self, cx: &mut Context<Self>, rows: Div) -> Div {
+    /// The Startup page's update section: GTK's daily-check switch and
+    /// Check for Updates row, and the same row's install, restart and log
+    /// entries as the state moves. A copy that does not update itself
+    /// names who does, or shows nothing, as GTK's page does.
+    fn update_rows(&self, cx: &mut Context<Self>, rows: Div) -> Div {
         use crate::settings::Change;
         let colors = cx.theme().colors;
-        let on = self.bridge.settings().check_for_updates;
-        let toggle = cx.entity().downgrade();
-        let check = cx.entity().downgrade();
-        let state: String = match &self.update_found {
-            UpdateFound::Unchecked => String::new(),
-            UpdateFound::Current => fill(
-                &gettext("Penguin Mail {version} is up to date"),
-                &[(
-                    "version",
-                    &crate::update::version::Version::running().to_string(),
-                )],
-            ),
-            UpdateFound::Unreachable => {
-                gettext("Could not reach GitHub to check for updates")
-            }
-            UpdateFound::Available(version) => fill(
-                &gettext("Penguin Mail {version} is available"),
-                &[("version", version)],
-            ),
+        let Some(updater) = self.updater.as_ref() else {
+            let Some(updated_by) = crate::packaging::BUILT_FOR.updated_by() else {
+                return rows;
+            };
+            return rows.child(
+                div()
+                    .id("pref-row-updates")
+                    .v_flex()
+                    .gap_1()
+                    .child(UiLabel::new(gettext("Updates")).id("pref-row-updates-label"))
+                    .child(
+                        UiLabel::new(updated_by.line())
+                            .id("pref-row-updates-note")
+                            .text_size(rems(0.85))
+                            .text_color(colors.muted_foreground),
+                    ),
+            );
         };
+        let on = self.bridge.settings().check_for_updates;
+        let entry = update_entry(&updater.state());
+        let toggle = cx.entity().downgrade();
+        let run = cx.entity().downgrade();
         let mut rows = rows.child(
             div()
                 .id("pref-row-update-check".to_string())
@@ -2274,6 +2342,7 @@ impl MailShell {
         );
         rows = rows.child(
             div()
+                .id("pref-row-update-now".to_string())
                 .h_flex()
                 .justify_between()
                 .items_center()
@@ -2282,91 +2351,321 @@ impl MailShell {
                     Button::new("pref-update-now")
                         .ghost()
                         .compact()
-                        .label(gettext("Check for Updates"))
+                        .label(entry.label)
+                        .disabled(!entry.enabled)
                         .on_click(move |_, _, cx| {
-                            let _ = check.update(cx, |this, cx| {
-                                // The daily check answers behind its own
-                                // timer; an asked check always answers.
-                                this.check_for_updates(true, cx);
-                            });
+                            let _ = run.update(cx, |this, cx| this.run_update_entry(cx));
                         }),
                 )
                 .child(
-                    UiLabel::new(state)
+                    UiLabel::new(entry.status)
                         .id("pref-update-state")
                         .text_size(rems(0.85))
                         .text_color(colors.muted_foreground),
                 ),
         );
+        // The path has no spaces to break at, so it gets the row's whole
+        // width rather than sharing it with the button above.
+        if let Some(log) = entry.log {
+            rows = rows.child(
+                UiLabel::new(fill(
+                    &gettext("The installer's log is at {path}"),
+                    &[("path", &log.display().to_string())],
+                ))
+                .id("pref-update-log")
+                .text_size(rems(0.85))
+                .text_color(colors.muted_foreground)
+                .w_full()
+                .min_w_0(),
+            );
+        }
         rows
     }
 
-    /// Asks GitHub for the latest release, the way the GTK window's check
-    /// does: an asked check always runs and always answers, recording
-    /// when it ran. Newer than this copy and installable here names its
-    /// version; anything else says the copy is current, or that GitHub
-    /// did not answer. Updates install from the GTK window for now.
-    #[cfg(target_os = "macos")]
+    /// Runs the update row's one button for the state on screen.
+    fn run_update_entry(&mut self, cx: &mut Context<Self>) {
+        match self.updater.as_ref().map(Updater::state) {
+            Some(State::Available(_)) => self.install_update(cx),
+            Some(State::Installed(_)) => self.restart_for_update(true, cx),
+            Some(State::Failed { log, .. }) => open_external(&log.display().to_string()),
+            Some(State::Idle | State::Current | State::Unreachable) => {
+                self.check_for_updates(true, cx);
+            }
+            Some(State::Checking | State::Installing(_)) | None => {}
+        }
+    }
+
+    /// Puts one update state in the updater and on screen.
+    fn set_update_state(&mut self, state: State, cx: &mut Context<Self>) {
+        if let Some(updater) = &self.updater {
+            updater.set(state);
+        }
+        cx.notify();
+    }
+
+    /// Starts the daily check once the app has settled, as GTK's window
+    /// does, so the check-for-updates switch means what it says. A copy
+    /// that never updates itself starts no timer.
+    fn start_update_checks(&mut self, cx: &mut Context<Self>) {
+        if self.updater.is_none()
+            || UPDATE_CHECKS_STARTED.swap(true, std::sync::atomic::Ordering::SeqCst)
+        {
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(FIRST_UPDATE_CHECK).await;
+            loop {
+                if this
+                    .update(cx, |this, cx| this.check_for_updates(false, cx))
+                    .is_err()
+                {
+                    break;
+                }
+                cx.background_executor().timer(UPDATE_TICK).await;
+            }
+        })
+        .detach();
+    }
+
+    /// Asks GitHub for the latest release through the updater's own
+    /// client, as GTK's check does: an asked check always answers,
+    /// recording when it ran; a timed one is due once a day, and a
+    /// failure leaves whatever was on offer.
     fn check_for_updates(&mut self, asked: bool, cx: &mut Context<Self>) {
         use crate::settings::Change;
-        use crate::update::{due, version};
+        use crate::update::version;
+        let Some(updater) = self.updater.as_ref() else {
+            return;
+        };
+        if matches!(updater.state(), State::Installing(_) | State::Installed(_)) {
+            return;
+        }
         let settings = self.bridge.settings();
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs() as i64)
-            .unwrap_or_default();
-        if !asked && !(settings.check_for_updates && due(settings.last_update_check, now)) {
+        let now = now_seconds();
+        if !asked && !(settings.check_for_updates && update::due(settings.last_update_check, now)) {
             return;
         }
         if self.bridge.change_settings(Change::UpdateChecked(now)).is_err() {
             return;
         }
+        let before = updater.state();
+        let method = updater.method().clone();
+        let client = updater.client();
+        if asked {
+            self.set_update_state(State::Checking, cx);
+        }
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let found = bridge.latest_release().await;
+            let found = bridge
+                .core()
+                .call(async move { update::github::latest(&client).await })
+                .await;
             let _ = this.update(cx, |this, cx| {
                 let running = version::Version::running();
                 match found {
                     Ok(Some(release)) if release.version > running => {
-                        let installable = version::pick(&release, &Self::update_method()).is_some();
-                        if installable {
-                            this.bridge
-                                .change_settings(Change::UpdateAnnounced(
-                                    release.version.to_string(),
-                                ))
-                                .ok();
-                            this.update_found =
-                                UpdateFound::Available(release.version.to_string());
-                        } else {
-                            tracing::info!(version = %release.version, "the release has no file for this install");
-                            this.update_found = UpdateFound::Current;
+                        if version::pick(&release, &method).is_none() {
+                            tracing::info!(
+                                version = %release.version,
+                                "the release has no file for this install"
+                            );
+                            this.set_update_state(State::Current, cx);
+                            return;
                         }
+                        let shown = release.version.to_string();
+                        let new = this.bridge.settings().announced_update.as_deref()
+                            != Some(shown.as_str());
+                        if new || asked {
+                            this.bridge
+                                .change_settings(Change::UpdateAnnounced(shown))
+                                .ok();
+                            let (install, clicked) = async_channel::bounded(1);
+                            update::announce(release.version, install);
+                            cx.spawn(async move |this, cx| {
+                                if clicked.recv().await.is_ok() {
+                                    let _ = this.update(cx, |this, cx| this.install_update(cx));
+                                }
+                            })
+                            .detach();
+                        }
+                        this.set_update_state(State::Available(release), cx);
                     }
-                    Ok(_) => {
-                        this.update_found = UpdateFound::Current;
-                    }
+                    Ok(_) => this.set_update_state(State::Current, cx),
                     Err(err) => {
                         tracing::info!(error = %err, "could not check for updates");
                         if asked {
-                            this.update_found = UpdateFound::Unreachable;
+                            this.set_update_state(State::Unreachable, cx);
+                        } else {
+                            this.set_update_state(before, cx);
                         }
                     }
                 }
-                cx.notify();
             });
         })
         .detach();
     }
 
-    /// How this copy was installed, which decides what an update
-    /// fetches: the same answer the GTK updater starts from.
-    #[cfg(target_os = "macos")]
-    fn update_method() -> crate::update::version::Method {
-        crate::update::install::method_for(
-            crate::packaging::BUILT_FOR,
-            &crate::exe::path().unwrap_or_else(|_| "penguin-mail".into()),
-        )
-        .unwrap_or(crate::update::version::Method::Deb)
+    /// Downloads the release this copy can take, checks its sums against
+    /// the project's key, and installs it the way GTK's window does. The
+    /// work directory is GTK's, so a leftover from either window is
+    /// unpacked over.
+    fn install_update(&mut self, cx: &mut Context<Self>) {
+        use crate::update::{install, signature, version};
+        let Some(updater) = self.updater.as_ref() else {
+            return;
+        };
+        let State::Available(release) = updater.state() else {
+            return;
+        };
+        let Some(files) = version::pick(&release, updater.method()) else {
+            return;
+        };
+        let version = release.version;
+        let (package_name, package_asset, sums_asset, signature_asset) = (
+            files.package.name.clone(),
+            files.package.clone(),
+            files.sums.clone(),
+            files.signature.cloned(),
+        );
+        let work = update_work_dir(version);
+        let method = updater.method().clone();
+        let client = updater.client();
+        self.set_update_state(State::Installing(version), cx);
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let outcome = bridge
+                .core()
+                .call(async move {
+                    // A leftover from an earlier try would be unpacked over.
+                    let _ = tokio::fs::remove_dir_all(&work).await;
+                    tokio::fs::create_dir_all(&work).await?;
+                    let log = work.join("install.log");
+                    let failed = |reason: String| install::Failed {
+                        reason,
+                        log: log.clone(),
+                    };
+                    let package = work.join(&package_name);
+                    // The sums count only once the project's key has
+                    // signed them, and the package counts only once it
+                    // matches them, so both checks come before apt or
+                    // install-files.sh sees anything.
+                    let result = async {
+                        let fetch_failed = |err: anyhow::Error| failed(err.to_string());
+                        let sums = update::github::text(&client, &sums_asset)
+                            .await
+                            .map_err(fetch_failed)?;
+                        let signature = match &signature_asset {
+                            Some(asset) => Some(
+                                update::github::text(&client, asset)
+                                    .await
+                                    .map_err(fetch_failed)?,
+                            ),
+                            None => None,
+                        };
+                        let sums = signature::signed_sums(
+                            &work,
+                            &sums,
+                            signature.as_deref(),
+                            signature::RELEASE_KEY,
+                        )
+                        .await
+                        .map_err(failed)?;
+                        update::github::download(&client, &package_asset, &package)
+                            .await
+                            .map_err(fetch_failed)?;
+                        install::verify(&package, &sums, &package_name).map_err(failed)?;
+                        install::run(&method, version, &package, &work).await
+                    }
+                    .await;
+                    if let Err(failed) = &result {
+                        // The log says why even when the installer never ran.
+                        let _ =
+                            tokio::fs::write(&failed.log, format!("{}\n", failed.reason)).await;
+                    }
+                    anyhow::Ok(result)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| match outcome {
+                Ok(Ok(())) => {
+                    tracing::info!(%version, "installed the update");
+                    this.set_update_state(State::Installed(version), cx);
+                    this.restart_for_update(false, cx);
+                }
+                Ok(Err(failed)) => {
+                    tracing::warn!(%version, reason = %failed.reason, "the update failed");
+                    this.set_update_state(
+                        State::Failed {
+                            version,
+                            log: failed.log,
+                        },
+                        cx,
+                    );
+                }
+                Err(err) => {
+                    tracing::warn!(%version, error = %err, "the update failed");
+                    this.set_update_state(State::Available(release), cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Starts the new binary in this process's place once nothing in the
+    /// way is still running, as GTK's window does: sync and Undo Send
+    /// finish first, and an open composer waits for the person, since
+    /// drafts save only when they ask. `asked` means they clicked
+    /// Restart.
+    fn restart_for_update(&mut self, asked: bool, cx: &mut Context<Self>) {
+        use std::os::unix::process::CommandExt;
+        let Some(updater) = self.updater.as_ref() else {
+            return;
+        };
+        if !matches!(updater.state(), State::Installed(_)) {
+            return;
+        }
+        let blockers = Blockers {
+            syncing: self.bridge.core().busy(),
+            sending: self.pending_send.is_some(),
+            composing: self.compose.is_some(),
+        };
+        match restart_decision(blockers, asked) {
+            Restart::Ask => {}
+            Restart::Later => {
+                cx.spawn(async move |this, cx| {
+                    cx.background_executor().timer(RETRY_RESTART).await;
+                    let _ = this.update(cx, |this, cx| this.restart_for_update(asked, cx));
+                })
+                .detach();
+            }
+            Restart::Now => {
+                let Ok(exe) = crate::exe::launcher() else {
+                    return;
+                };
+                let mut command = std::process::Command::new(exe);
+                if !self.window_open() {
+                    command.arg("--background");
+                }
+                tracing::info!("restarting into the update");
+                // exec keeps the process, so the new copy takes over the
+                // app's D-Bus name without racing the old one for it.
+                let err = command.exec();
+                tracing::warn!(error = %err, "could not restart into the update");
+            }
+        }
+    }
+
+    /// Whether this shell has a window up. A copy whose window has closed
+    /// while another shell keeps the app alive restarts in the
+    /// background.
+    fn window_open(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            self.window_handle.is_some()
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            true
+        }
     }
 
     /// Flips the login item and shows what stuck: a failure leaves the
@@ -13180,10 +13479,7 @@ impl Render for MailShell {
                             })),
                     ),
             );
-            #[cfg(target_os = "macos")]
-            {
-                startup_rows = self.check_row(cx, startup_rows);
-            }
+            startup_rows = self.update_rows(cx, startup_rows);
             let mut server_rows = div().v_flex().gap_2();
             server_rows = server_rows.child(
                 UiLabel::new(gettext("Space on the Server"))
@@ -17766,6 +18062,81 @@ mod tests {
         assert_eq!(shown.buttons, vec![Button::Join, Button::Snooze]);
         assert_eq!(shown.id, plan::notification_id(&plan.post[0].key));
         assert_eq!(shown.target, notice::target(&plan.post[0].key));
+    }
+
+    #[::core::prelude::v1::test]
+    fn an_update_moves_from_offer_to_install_to_restart_or_a_log() {
+        use crate::update::version::{Method, Release, Version};
+        let version = Version::parse("0.2.0").unwrap();
+        let updater = Updater::new(Method::Deb);
+        updater.set(State::Available(Release {
+            version,
+            page: String::new(),
+            assets: Vec::new(),
+        }));
+        let entry = update_entry(&updater.state());
+        assert_eq!(entry.label, "Install Update 0.2.0");
+        assert!(entry.enabled);
+        assert_eq!(entry.status, "Penguin Mail 0.2.0 is available");
+        assert_eq!(entry.log, None);
+
+        updater.set(State::Installing(version));
+        let entry = update_entry(&updater.state());
+        assert_eq!(entry.label, "Installing Update…");
+        assert!(!entry.enabled);
+        assert_eq!(entry.status, "Installing Penguin Mail 0.2.0");
+
+        updater.set(State::Installed(version));
+        let entry = update_entry(&updater.state());
+        assert_eq!(entry.label, "Restart to Update");
+        assert!(entry.enabled);
+        assert_eq!(entry.status, "Restart to finish updating");
+
+        let log = std::path::PathBuf::from("/tmp/install.log");
+        updater.set(State::Failed {
+            version,
+            log: log.clone(),
+        });
+        let entry = update_entry(&updater.state());
+        assert_eq!(entry.label, "Show Update Log");
+        assert!(entry.enabled);
+        assert_eq!(entry.status, "The update to 0.2.0 failed");
+        assert_eq!(entry.log, Some(log));
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_restart_waits_for_sync_and_asks_under_a_composer() {
+        let blockers = |syncing, sending, composing| Blockers {
+            syncing,
+            sending,
+            composing,
+        };
+        assert_eq!(
+            restart_decision(blockers(false, false, false), false),
+            Restart::Now
+        );
+        assert_eq!(
+            restart_decision(blockers(true, false, false), false),
+            Restart::Later
+        );
+        assert_eq!(
+            restart_decision(blockers(false, true, false), false),
+            Restart::Later
+        );
+        assert_eq!(
+            restart_decision(blockers(false, false, true), false),
+            Restart::Ask
+        );
+        assert_eq!(
+            restart_decision(blockers(false, false, true), true),
+            Restart::Later
+        );
+    }
+
+    #[::core::prelude::v1::test]
+    fn an_update_unpacks_under_the_cache_folder() {
+        let version = crate::update::version::Version::parse("0.2.0").unwrap();
+        assert!(update_work_dir(version).ends_with("penguin-mail/update/0.2.0"));
     }
 }
 

@@ -53,6 +53,9 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 - Remove Account asks one line in the Preferences panel and removes at
   once; GTK first calls back the Send Later mail waiting on the account's
   server and, when some will not come back, asks again before removing.
+- The experimental window's Startup page installs and restarts, but the
+  window's More menu and the Linux tray menu have no update entries; the
+  tray never says a release is waiting.
 
 ## 4. Platform pieces with no GPUI surface
 

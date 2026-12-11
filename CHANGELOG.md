@@ -24,7 +24,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
-- The experimental window checks for updates in Preferences, as the main window does, and says whether the copy is current.
+- The experimental window checks for updates in Preferences, as the main window does, installs a release it finds, and restarts into it when nothing is in the way.
 
 - The experimental window puts up calendar event reminders, with Open Event, Join and Snooze acting from the notice.
 - The experimental window on Linux puts up new-mail notices and event reminders from the desktop's notification service, with the same buttons as the main window.
