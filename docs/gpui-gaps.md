@@ -63,8 +63,11 @@ The first three are done: the key table, Mute and Remind Me, and
 Preferences. What is left, largest first:
 
 1. The accounts pages behind Preferences (Add Account, identity, servers).
-2. Customize Toolbar and Customize Mailboxes, and smart mailboxes' arrange
-   and colour pages — the shell's toolbar and sidebar are fixed until then.
+2. Customize Mailboxes' Favorites and per-account rows, smart mailboxes'
+   arrange and colour pages, and the toolbar's remaining differences: a
+   draft keeps the reply capsule beside Edit Draft, an unsaved layout draws
+   thirteen slots where GTK draws ten, and below 900 points Block Sender…
+   and Categorize Sender have no door.
 3. Link previews: `LinkTip` is still a stub.
 4. In-flight rows, continued: toasts land on finish instead of at once, and
    undo-during-flight, joined toasts and aftermath pruning are still GTK-only.
