@@ -53,7 +53,7 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 
 ## 4. Platform pieces with no GPUI surface
 
-Tray icon, notifications, dock badge, autostart, update checks, OpenPGP and
+Tray icon, notifications on Linux, dock badge, autostart, update checks, OpenPGP and
 S/MIME key import, and the permission prompts that GTK's permission.rs raises.
 All are marked `missing` in the parity doc; none has a GPUI entry point.
 

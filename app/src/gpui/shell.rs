@@ -45,10 +45,22 @@ use crate::ui::window::done_message;
 use crate::ui::window::message_menu::{self, Item};
 use std::time::Duration;
 use chrono::{Datelike as _, Timelike as _, TimeZone as _};
+#[cfg(target_os = "macos")]
+use crate::event_reminders::notice;
+#[cfg(target_os = "macos")]
+use crate::event_reminders::plan::{self, Due, SNOOZE};
+#[cfg(target_os = "macos")]
+use mailrs_store::event_reminders::Key;
 
 /// Waits for a burst of change events before refreshing, the way the GTK
 /// listing run does.
 const COALESCE: Duration = Duration::from_millis(150);
+
+/// Runs the reminder check once for the process: a detached window
+/// builds a second shell, and two loops would post and record twice.
+#[cfg(target_os = "macos")]
+static REMINDERS_STARTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 use super::bridge::{Bridge, ReaderBody, SendOutcome};
 use super::find::{count_matches, plain_text, Find, FindPlace};
@@ -200,6 +212,14 @@ pub struct MailShell {
     /// Counts the shell's notifications, so every token is fresh.
     #[cfg(target_os = "macos")]
     notice_serial: u64,
+    /// Whether a reminder check is in flight. A call during one is
+    /// dropped; the running check sets the next timer.
+    #[cfg(target_os = "macos")]
+    reminders_running: bool,
+    /// The serial of the newest reminder timer. A timer that wakes after
+    /// a snooze has scheduled another sees the newer number and stops.
+    #[cfg(target_os = "macos")]
+    reminder_wake: u64,
     accounts: Vec<Account>,
     scope: Scope,
     mailboxes: Vec<Mailbox>,
@@ -535,6 +555,9 @@ struct CalendarPage {
     kind: CalendarKind,
     range: crate::ui::calendar::range::Range,
     occurrences: Vec<mailrs_domain::calendar::Occurrence>,
+    /// The occurrence a reminder's Open Event asked for, opened once the
+    /// read for its range lands.
+    focus: Option<mailrs_store::event_reminders::Key>,
 }
 
 /// The editor's four fields, made when the dialog opens: for a new event,
@@ -1182,6 +1205,10 @@ impl MailShell {
             issued: crate::notify::Issued::default(),
             #[cfg(target_os = "macos")]
             notice_serial: 0,
+            #[cfg(target_os = "macos")]
+            reminders_running: false,
+            #[cfg(target_os = "macos")]
+            reminder_wake: 0,
             accounts: Vec::new(),
             scope: Scope::default(),
             mailboxes: Vec::new(),
@@ -1284,6 +1311,8 @@ impl MailShell {
         shell.follow_feed(cx);
         #[cfg(target_os = "macos")]
         shell.watch_notifications(cx);
+        #[cfg(target_os = "macos")]
+        shell.start_event_reminders(cx);
         // The senders the person already allowed keep their pictures on
         // the first frame, not after a round trip.
         shell.reload_image_senders(cx);
@@ -1450,6 +1479,138 @@ impl MailShell {
             }
         })
         .detach();
+    }
+
+    /// Starts the event reminder check, the way the GTK window does when
+    /// it opens: one check, then a timer for the next. The demo posts
+    /// nothing, as its new-mail notices post nothing.
+    #[cfg(target_os = "macos")]
+    fn start_event_reminders(&mut self, cx: &mut Context<Self>) {
+        if self.bridge.demo()
+            || REMINDERS_STARTED.swap(true, std::sync::atomic::Ordering::SeqCst)
+        {
+            return;
+        }
+        self.check_event_reminders(cx);
+    }
+
+    /// Reads the store, posts what is due, records it, and sets the
+    /// timer, the way the GTK window's check does. A call while a check
+    /// runs is dropped: the running one sets the timer when it ends.
+    #[cfg(target_os = "macos")]
+    fn check_event_reminders(&mut self, cx: &mut Context<Self>) {
+        if self.reminders_running {
+            return;
+        }
+        self.reminders_running = true;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let now = now_millis();
+            let read = bridge.event_reminders(now).await;
+            let next = match read {
+                Ok(read) => {
+                    let enabled = bridge.settings().event_reminders;
+                    let plan = plan::plan(
+                        &read.occurrences,
+                        &read.calendars,
+                        &read.log,
+                        now,
+                        enabled,
+                    );
+                    let done: Vec<(Key, mailrs_domain::EpochMillis)> = plan
+                        .post
+                        .iter()
+                        .chain(&plan.quiet)
+                        .map(|due| (due.key.clone(), due.ends))
+                        .collect();
+                    // Posting touches the notification center, so it runs
+                    // on this thread; the record waits its turn on the
+                    // store before the next check is set.
+                    let posted = this.update(cx, |this, _| {
+                        for due in &plan.post {
+                            this.post_reminder(due, now);
+                        }
+                    });
+                    if posted.is_err() {
+                        return;
+                    }
+                    if let Err(err) = bridge.mark_event_reminders_shown(done, now).await {
+                        tracing::warn!(
+                            error = %err,
+                            "could not record the event reminders shown"
+                        );
+                    }
+                    plan.next
+                }
+                Err(err) => {
+                    tracing::warn!(error = %err, "could not read the calendar for reminders");
+                    None
+                }
+            };
+            let _ = this.update(cx, |this, cx| {
+                this.reminders_running = false;
+                this.wake_reminders_at(next, now, cx);
+            });
+        })
+        .detach();
+    }
+
+    /// Puts a timer in place for the next check, leaving any timer an
+    /// earlier check set to stop when it wakes.
+    #[cfg(target_os = "macos")]
+    fn wake_reminders_at(
+        &mut self,
+        next: Option<mailrs_domain::EpochMillis>,
+        now: mailrs_domain::EpochMillis,
+        cx: &mut Context<Self>,
+    ) {
+        self.reminder_wake = self.reminder_wake.wrapping_add(1);
+        let serial = self.reminder_wake;
+        let wait = plan::wait(next, now);
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(wait).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.reminder_wake == serial {
+                    this.check_event_reminders(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Posts one reminder through the same macOS delivery as the GTK
+    /// window, with the words and buttons `event_reminders::notice`
+    /// builds.
+    #[cfg(target_os = "macos")]
+    fn post_reminder(&self, due: &Due, now: mailrs_domain::EpochMillis) {
+        use crate::app::notifications::{Action, Actions};
+        let Some(notifier) = self.notifier.as_ref() else {
+            return;
+        };
+        let shown = notice::notice(due, now, &chrono::Local);
+        notifier.post(
+            &shown.id,
+            &shown.title,
+            "",
+            &shown.body,
+            Actions {
+                open: Some(Action::OpenEvent),
+                target: shown.target.clone(),
+                buttons: shown
+                    .buttons
+                    .iter()
+                    .map(|button| match button {
+                        notice::Button::Join => Action::Join,
+                        notice::Button::Snooze => Action::Snooze,
+                    })
+                    .collect(),
+            },
+        );
+        tracing::info!(
+            event = %due.key.event,
+            minutes = due.key.minutes,
+            "posted an event reminder"
+        );
     }
 
     /// Reads the mail behind new arrivals and announces what deserves
@@ -1635,6 +1796,12 @@ impl MailShell {
         cx: &mut Context<Self>,
     ) -> bool {
         use crate::notify;
+        use crate::app::notifications::Action;
+        if let Some(Some(choice)) = actions.chosen(key)
+            && matches!(choice, Action::OpenEvent | Action::Join | Action::Snooze)
+        {
+            return self.reminder_click(choice, &actions.target, cx);
+        }
         let parameter = notify::parameter(&actions.target, key);
         let Some(request) = self.issued.request(&parameter) else {
             return true;
@@ -1674,6 +1841,114 @@ impl MailShell {
             }
         }
         true
+    }
+
+    /// Carries out a reminder's click: Open Event shows it on the
+    /// calendar, Join opens its call, and Snooze puts it off. The target
+    /// is the reminder's key, as GTK's reminder actions take it.
+    #[cfg(target_os = "macos")]
+    fn reminder_click(
+        &mut self,
+        action: crate::app::notifications::Action,
+        target: &str,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        use crate::app::notifications::Action;
+        let Some(key) = notice::key_of(target) else {
+            return true;
+        };
+        match action {
+            Action::OpenEvent => self.show_reminder_event(key, cx),
+            Action::Join => self.join_reminder(key, cx),
+            Action::Snooze => self.snooze_reminder(key, cx),
+            Action::OpenMail | Action::Mail(_) => {}
+        }
+        true
+    }
+
+    /// Brings the window forward and opens the reminder's occurrence on
+    /// the calendar page, the way GTK's `show-event` does.
+    #[cfg(target_os = "macos")]
+    fn show_reminder_event(&mut self, key: Key, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let all_day = bridge
+                .calendar_event(key.account_id, key.calendar.clone(), key.event.clone())
+                .await
+                .ok()
+                .flatten()
+                .is_some_and(|event| event.all_day);
+            let day = crate::ui::calendar::run::date_of(key.start, all_day);
+            let _ = this.update(cx, |this, cx| {
+                cx.activate(true);
+                this.views.clear();
+                if this.calendar.is_none() {
+                    this.calendar = Some(CalendarPage {
+                        kind: CalendarKind::Month,
+                        range: crate::ui::calendar::range::Range::around(
+                            crate::ui::calendar::range::ViewKind::Month,
+                            chrono::Local::now().date_naive(),
+                        ),
+                        occurrences: Vec::new(),
+                        focus: None,
+                    });
+                }
+                this.calendar_open = true;
+                if let Some(page) = this.calendar.as_mut() {
+                    page.kind = CalendarKind::Day;
+                    page.range = crate::ui::calendar::range::Range::around(
+                        crate::ui::calendar::range::ViewKind::Day,
+                        day,
+                    );
+                    page.focus = Some(key);
+                }
+                this.load_calendar(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Opens the event's call, reading the link from the stored event
+    /// rather than the notification, the way GTK's `join-event` does.
+    #[cfg(target_os = "macos")]
+    fn join_reminder(&mut self, key: Key, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |_, _| {
+            let found = bridge
+                .calendar_event(key.account_id, key.calendar.clone(), key.event.clone())
+                .await;
+            let Some(link) = found
+                .ok()
+                .flatten()
+                .and_then(|event| event.conference)
+                .filter(|link| notice::joinable(link))
+            else {
+                return;
+            };
+            bridge.open_url(&link);
+        })
+        .detach();
+    }
+
+    /// Puts the reminder off by [`SNOOZE`], records the new time under
+    /// the same key GTK uses, and checks again at once.
+    #[cfg(target_os = "macos")]
+    fn snooze_reminder(&mut self, key: Key, cx: &mut Context<Self>) {
+        // Some notification servers keep a notification after a button
+        // is pressed; this one comes back later instead.
+        if let Some(notifier) = self.notifier.as_ref() {
+            notifier.withdraw(&plan::notification_id(&key));
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let now = now_millis();
+            if let Err(err) = bridge.snooze_event_reminder(key, now, now + SNOOZE).await {
+                tracing::warn!(error = %err, "could not snooze the event reminder");
+            }
+            let _ = this.update(cx, |this, cx| this.check_event_reminders(cx));
+        })
+        .detach();
     }
 
     /// Rebuilds the sidebar rows and rereads their counts, without moving
@@ -5375,6 +5650,7 @@ impl MailShell {
                         chrono::Local::now().date_naive(),
                     ),
                     occurrences: Vec::new(),
+                    focus: None,
                 });
             }
             self.load_calendar(cx);
@@ -7838,6 +8114,18 @@ impl MailShell {
                 page.occurrences = found.unwrap_or_default();
                 if let Ok(listed) = listed {
                     this.calendar_list = listed;
+                }
+                let focus = page.focus.take();
+                if let Some(key) = focus {
+                    let index = page.occurrences.iter().position(|occurrence| {
+                        occurrence.account_id == key.account_id
+                            && occurrence.event.calendar == key.calendar
+                            && occurrence.event.id == key.event
+                            && occurrence.start == key.start
+                    });
+                    if let Some(index) = index {
+                        this.open_calendar_event(index, cx);
+                    }
                 }
                 cx.notify();
             });
@@ -17085,5 +17373,64 @@ mod tests {
         assert_eq!(external_target("about:blank"), None);
     }
 
+    #[::core::prelude::v1::test]
+    fn a_due_reminder_posts_the_gtk_words_and_buttons() {
+        use crate::event_reminders::notice::{self, Button};
+        use crate::event_reminders::plan;
+        use mailrs_domain::calendar::{
+            Access, Calendar, Event, Occurrence, Reminder, ReminderMethod,
+        };
+        use mailrs_store::event_reminders::{Key, Logged};
+        use std::sync::Arc;
+
+        const MIN: mailrs_domain::EpochMillis = 60_000;
+        const HOUR: mailrs_domain::EpochMillis = 60 * MIN;
+        // Wednesday 23 September 2026, 14:00 in Lisbon.
+        const TWO_PM: mailrs_domain::EpochMillis = 1_790_168_400_000;
+
+        mailrs_domain::translate::set_date_locale("en_US");
+        let event = Event {
+            calendar: "work".into(),
+            id: "review".into(),
+            title: "Design review".into(),
+            start: TWO_PM,
+            end: TWO_PM + HOUR,
+            zone: "Europe/Lisbon".into(),
+            conference: Some("https://meet.google.com/abc-defg-hij".into()),
+            ..Event::default()
+        };
+        let occurrence = Occurrence {
+            account_id: 1,
+            event: Arc::new(event),
+            start: TWO_PM,
+            end: TWO_PM + HOUR,
+        };
+        let calendar = Calendar {
+            id: "work".into(),
+            name: "Work".into(),
+            color: "#e8660c".into(),
+            access: Access::Owner,
+            zone: "Europe/Lisbon".into(),
+            primary: true,
+            shown: true,
+            hidden: false,
+            reminders: vec![Reminder {
+                minutes: 10,
+                method: ReminderMethod::Notification,
+            }],
+            all_day_reminders: None,
+        };
+        let calendars = std::collections::HashMap::from([((1, "work".to_string()), calendar)]);
+        let log: std::collections::HashMap<Key, Logged> = std::collections::HashMap::new();
+        let now = TWO_PM - 10 * MIN;
+        let plan = plan::plan(std::slice::from_ref(&occurrence), &calendars, &log, now, true);
+        assert_eq!(plan.post.len(), 1, "the reminder's time has come");
+        let shown = notice::notice(&plan.post[0], now, &chrono_tz::Europe::Lisbon);
+        assert_eq!(shown.title, "Design review");
+        assert_eq!(shown.body, "In 10 minutes, 14:00 to 15:00");
+        assert_eq!(shown.buttons, vec![Button::Join, Button::Snooze]);
+        assert_eq!(shown.id, plan::notification_id(&plan.post[0].key));
+        assert_eq!(shown.target, notice::target(&plan.post[0].key));
+    }
 }
 

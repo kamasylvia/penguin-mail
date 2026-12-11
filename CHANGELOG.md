@@ -25,6 +25,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 - The experimental window checks for updates in Preferences, as the main window does, and says whether the copy is current.
 
+- The experimental window puts up calendar event reminders, with Open Event, Join and Snooze acting from the notice.
 - Notifications can show a message preview with a choice of length, and macOS can show the subject in bold, when enabled in Preferences.
 - The new experimental window answers mail: Reply, Reply All and Forward from a message's menu open a small composer and send through the Outbox.
 

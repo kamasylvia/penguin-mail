@@ -87,6 +87,21 @@ pub enum SendOutcome {
     Sent,
     Waiting(i64),
 }
+/// What one event reminder check reads, in one trip through the store:
+/// the occurrences of the shown calendars around `now`, those calendars
+/// by account and id, and the reminders already put up. The shell's
+/// check runs on macOS; the read stays compiled for the checks on every
+/// platform.
+#[cfg(any(target_os = "macos", test))]
+pub struct EventReminders {
+    pub occurrences: Vec<mailrs_domain::calendar::Occurrence>,
+    pub calendars:
+        std::collections::HashMap<(AccountId, String), mailrs_domain::calendar::Calendar>,
+    pub log: std::collections::HashMap<
+        mailrs_store::event_reminders::Key,
+        mailrs_store::event_reminders::Logged,
+    >,
+}
 
 /// GTK's toast for a draft the composer could not open.
 fn could_not_open(reason: &impl std::fmt::Display) -> String {
@@ -1465,6 +1480,103 @@ impl Bridge {
             })
             .await
             .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Everything the reminder scheduler needs, read over the same range
+    /// and scope the GTK window's check reads.
+    #[cfg(any(target_os = "macos", test))]
+    pub async fn event_reminders(
+        &self,
+        now: mailrs_domain::EpochMillis,
+    ) -> Result<EventReminders> {
+        use crate::event_reminders::plan::{LOOK_AHEAD, LOOK_BACK};
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.read(move |conn| {
+                let ids: Vec<AccountId> = accounts::list_accounts(conn)?
+                    .into_iter()
+                    .map(|account| account.id)
+                    .collect();
+                let occurrences = mailrs_store::calendar::occurrences(
+                    conn,
+                    &ids,
+                    now - LOOK_BACK,
+                    now + LOOK_AHEAD,
+                    mailrs_store::calendar::CalendarScope::Shown,
+                )?;
+                let mut calendars = std::collections::HashMap::new();
+                for &id in &ids {
+                    for calendar in mailrs_store::calendar::calendars(conn, id)? {
+                        calendars.insert((id, calendar.id.clone()), calendar);
+                    }
+                }
+                Ok(EventReminders {
+                    occurrences,
+                    calendars,
+                    log: mailrs_store::event_reminders::log(conn)?,
+                })
+            })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Records the reminders a check put up, or kept down, under the
+    /// occurrence's end, the way the GTK check does.
+    #[cfg(target_os = "macos")]
+    pub async fn mark_event_reminders_shown(
+        &self,
+        shown: Vec<(mailrs_store::event_reminders::Key, mailrs_domain::EpochMillis)>,
+        now: mailrs_domain::EpochMillis,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.write(move |conn| mailrs_store::event_reminders::mark_shown(conn, &shown, now))
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Brings a snoozed reminder back at `until`.
+    #[cfg(target_os = "macos")]
+    pub async fn snooze_event_reminder(
+        &self,
+        key: mailrs_store::event_reminders::Key,
+        now: mailrs_domain::EpochMillis,
+        until: mailrs_domain::EpochMillis,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.write(move |conn| {
+                mailrs_store::event_reminders::snooze(conn, &key, now, until)
+            })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// One event as the store holds it, for a reminder's Join button.
+    #[cfg(target_os = "macos")]
+    pub async fn calendar_event(
+        &self,
+        account_id: AccountId,
+        calendar: String,
+        id: String,
+    ) -> Result<Option<mailrs_domain::calendar::Event>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.read(move |conn| mailrs_store::calendar::event(conn, account_id, &calendar, &id))
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
         })
         .await
     }
@@ -2865,5 +2977,36 @@ mod tests {
         ))
         .expect("polled");
         assert!(sent, "no row waits under an unknown id");
+    }
+    #[::core::prelude::v1::test]
+    fn the_demo_holds_what_a_reminder_check_reads() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let bridge = Arc::new(Bridge::open(true).expect("the demo opens"));
+        let now = mailrs_sync::now_millis();
+        let read =
+            futures::executor::block_on(bridge.event_reminders(now)).expect("the reminder read");
+        assert!(
+            !read.occurrences.is_empty(),
+            "the demo's shown calendars hold events around now"
+        );
+        let accounts: std::collections::HashSet<AccountId> =
+            read.calendars.keys().map(|(account, _)| *account).collect();
+        assert!(
+            accounts.len() >= 2,
+            "every demo mail account's calendars ride along"
+        );
+        for occurrence in &read.occurrences {
+            assert!(
+                read.calendars
+                    .contains_key(&(occurrence.account_id, occurrence.event.calendar.clone())),
+                "each occurrence's calendar is one the read brought"
+            );
+        }
+        assert!(
+            read.log.is_empty(),
+            "a fresh demo has put no reminder up yet"
+        );
     }
 }
