@@ -160,6 +160,9 @@ pub struct MailShell {
     scope_question: Option<ScopeAsk>,
     /// Unread counts by mailbox, read with each sidebar build.
     counts: Counts,
+    /// The unread count on the app icon, on macOS and on Linux docks:
+    /// the same number the sidebar badges count.
+    dock_badge: crate::app::dock_badge::Badge,
     accounts: Vec<Account>,
     scope: Scope,
     mailboxes: Vec<Mailbox>,
@@ -994,6 +997,27 @@ fn labeled_for(
         .collect()
 }
 
+/// The unread total a Dock badge shows for `counts`: the unified inbox
+/// while it has unread mail, else every account's inbox added up.
+fn dock_total(counts: &Counts) -> i64 {
+    let unified = counts
+        .mailboxes
+        .get(&Mailbox::Unified(Standard::Inbox))
+        .copied()
+        .unwrap_or(0);
+    if unified > 0 {
+        return unified;
+    }
+    counts
+        .mailboxes
+        .iter()
+        .filter(|(mailbox, _)| {
+            matches!(mailbox, Mailbox::Standard { which: Standard::Inbox, .. })
+        })
+        .map(|(_, count)| *count)
+        .sum()
+}
+
 impl MailShell {
     /// Opens over `bridge` and loads the unified inbox on a background
     /// task, with the feed following behind it.
@@ -1055,6 +1079,7 @@ impl MailShell {
             hidden_page: None,
             scope_question: None,
             counts: Counts::default(),
+            dock_badge: crate::app::dock_badge::Badge::new(crate::APP_ID),
             accounts: Vec::new(),
             scope: Scope::default(),
             mailboxes: Vec::new(),
@@ -1252,6 +1277,18 @@ impl MailShell {
         self.load_search_page(query, cx);
     }
 
+    /// The unread total the Dock badge shows: every account's inbox, the
+    /// way the tray and the Dock count where the sidebar shows its own.
+    fn dock_total(&self) -> i64 {
+        dock_total(&self.counts)
+    }
+
+    /// Draws the unread total on the app icon: the badge counts what the
+    /// list counts.
+    fn show_dock_badge(&self) {
+        self.dock_badge.show(self.dock_total());
+    }
+
     /// Rebuilds the sidebar rows and rereads their counts, without moving
     /// the selection: a change event leaves the open mailbox alone.
     fn refresh_sidebar(&mut self, cx: &mut Context<Self>) {
@@ -1279,6 +1316,7 @@ impl MailShell {
                         .and_then(|mailbox| this.mailboxes.iter().position(|m| *m == mailbox))
                         .unwrap_or(0);
                 }
+                this.show_dock_badge();
                 cx.notify();
             });
         })
@@ -2163,6 +2201,7 @@ impl MailShell {
                 // The sidebar changed under any page on its way.
                 let ticket = this.feed.shown();
                 this.load_first_page(ticket, cx);
+                this.show_dock_badge();
                 cx.notify();
             });
         })
@@ -8397,6 +8436,14 @@ fn gate_remote_images(html: &str) -> String {
         }
     }
     gated
+}
+
+impl Drop for MailShell {
+    /// Takes the count off the app icon before the process ends, the way
+    /// the GTK shutdown does: a Linux dock keeps the last count it heard.
+    fn drop(&mut self) {
+        self.dock_badge.hide_now();
+    }
 }
 
 impl Render for MailShell {
@@ -15474,6 +15521,26 @@ mod tests {
 
     fn t0() -> std::time::Instant {
         std::time::Instant::now()
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_dock_badge_counts_every_inbox() {
+        let mut counts = Counts::default();
+        counts
+            .mailboxes
+            .insert(Mailbox::Unified(Standard::Inbox), 7);
+        counts.mailboxes.insert(
+            Mailbox::Standard { account_id: 1, which: Standard::Inbox },
+            4,
+        );
+        counts.mailboxes.insert(
+            Mailbox::Standard { account_id: 2, which: Standard::Inbox },
+            3,
+        );
+        assert_eq!(dock_total(&counts), 7);
+        counts.mailboxes.insert(Mailbox::Unified(Standard::Inbox), 0);
+        assert_eq!(dock_total(&counts), 7);
+        assert_eq!(dock_total(&Counts::default()), 0);
     }
 
     #[::core::prelude::v1::test]

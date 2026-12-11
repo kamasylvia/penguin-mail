@@ -4,9 +4,9 @@
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
-pub(super) use macos::Badge;
+pub(crate) use macos::Badge;
 
 #[cfg(not(target_os = "macos"))]
 mod linux;
 #[cfg(not(target_os = "macos"))]
-pub(super) use linux::Badge;
+pub(crate) use linux::Badge;

@@ -71,8 +71,8 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 
 | Screen | GTK source | Status | Notes |
 | --- | --- | --- | --- |
-| Tray icon | `app/src/tray.rs`, `app/src/app/tray_feed.rs` | missing | Unread counts, menus. |
-| Dock badge | `app/src/app/dock_badge.rs` | missing | macOS badge and Linux launcher entry. |
+| Tray icon | `app/src/tray.rs`, `app/src/app/tray_feed.rs` | partial | The shell draws the unread total on the app icon, the tray's macOS twin: the unified inbox while it has unread mail, else every account's inbox added up, reread with each sidebar build. The Linux tray's menus stay GTK-only: GPUI has no tray surface. |
+| Dock badge | `app/src/app/dock_badge.rs` | parity | The shell draws through the same badge boundary as GTK: the unread total on the app icon, reread with each sidebar build, and taken off when the shell closes. |
 | Notifications | `app/src/notify.rs`, `app/src/app/notifications.rs` | missing | New mail, invitations, reminders. |
 | Autostart | `app/src/autostart.rs` | missing | Login items. |
 | Updates | `app/src/update.rs`, `app/src/app/updates.rs` | missing | Release checks and install. |

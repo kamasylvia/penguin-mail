@@ -10,7 +10,7 @@ use gtk::{gio, glib};
 
 const INTERFACE: &str = "com.canonical.Unity.LauncherEntry";
 
-pub(in crate::app) struct Badge {
+pub(crate) struct Badge {
     /// The id the application registered, which names the desktop file
     /// the dock matches to the icon. The demo registers its own, so its
     /// sample count names a desktop file no dock has.
@@ -23,7 +23,7 @@ pub(in crate::app) struct Badge {
 }
 
 impl Badge {
-    pub(in crate::app) fn new(app_id: &str) -> Badge {
+    pub(crate) fn new(app_id: &str) -> Badge {
         Badge {
             app_id: app_id.to_string(),
             shown: Cell::new(None),
@@ -33,7 +33,7 @@ impl Badge {
 
     /// Sends `unread` to the dock, hidden at zero, when it differs from
     /// the count last sent.
-    pub(in crate::app) fn show(&self, unread: i64) {
+    pub(crate) fn show(&self, unread: i64) {
         if self.due(unread) {
             self.send(unread);
         }
@@ -42,7 +42,7 @@ impl Badge {
     /// Hides the badge before the process ends. A signal only queues for
     /// the bus thread, so without the flush the zero would be lost and
     /// the dock would keep the last count.
-    pub(in crate::app) fn hide_now(&self) {
+    pub(crate) fn hide_now(&self) {
         if !self.due(0) {
             return;
         }

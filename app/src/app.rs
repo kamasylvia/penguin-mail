@@ -39,7 +39,7 @@ mod announce;
 mod calendar_file;
 mod composing;
 mod dictionaries;
-mod dock_badge;
+pub(crate) mod dock_badge;
 mod hidden;
 mod mail_file;
 mod notifications;
