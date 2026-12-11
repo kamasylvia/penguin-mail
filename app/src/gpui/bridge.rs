@@ -321,10 +321,46 @@ impl Bridge {
         action: MailAction,
         history: History,
     ) -> Result<Outcome> {
+        self.act_from(targets, action, history, &mailrs_sync::MovedFrom::nowhere())
+            .await
+    }
+
+    /// Runs one mail action as [`Self::act`] does, on mail the person
+    /// picked from `from`: the trashing a smart mailbox's question
+    /// approved, carrying the matching sent messages with it.
+    pub async fn act_from(
+        &self,
+        targets: &[Target],
+        action: MailAction,
+        history: History,
+        from: &mailrs_sync::MovedFrom,
+    ) -> Result<Outcome> {
         let core = Arc::clone(&self.core);
         let actions = core.actions();
-        let (targets, action) = (targets.to_vec(), action);
-        core.call(async move { Ok::<_, anyhow::Error>(actions.run(&targets, action, history).await) })
+        let (targets, action, from) = (targets.to_vec(), action, from.clone());
+        core.call(async move {
+            Ok::<_, anyhow::Error>(actions.run_from(&targets, action, history, &from).await)
+        })
+        .await
+    }
+
+    /// The sent messages a Trash of `targets` from `smart` would leave
+    /// behind, the way the window's consent question finds them: thread
+    /// targets bound to the messages seen before asking.
+    pub async fn sent_in_smart(
+        &self,
+        targets: &[Target],
+        smart: &mailrs_domain::SmartMailbox,
+    ) -> Result<Vec<Target>> {
+        let core = Arc::clone(&self.core);
+        let actions = core.actions();
+        let (targets, smart) = (targets.to_vec(), smart.clone());
+        core.call(async move {
+            actions
+                .sent_in_smart(&targets, &smart)
+                .await
+                .map_err(anyhow::Error::from)
+        })
         .await
     }
 

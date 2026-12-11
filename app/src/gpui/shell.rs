@@ -35,8 +35,8 @@ use mailrs_domain::{
 use mailrs_mcp::MailId;
 use mailrs_sync::mailbox::Standard;
 use mailrs_sync::{
-    Counts, History, Loaded, MailAction, Mailbox, Offers, Scope, Stop, TriageAction, View,
-    now_millis,
+    Counts, History, Loaded, MailAction, Mailbox, MovedFrom, Offers, Scope, Stop, TriageAction,
+    View, now_millis,
 };
 use crate::settings::Choice as _;
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
@@ -281,6 +281,12 @@ pub struct MailShell {
     /// The unsubscribe the question is asking about: the message's index
     /// and the way out, or nothing when no question is open.
     pending_unsubscribe: Option<(usize, mailrs_sync::Unsubscribe)>,
+    /// A Trash from a smart mailbox, waiting on the sent-messages
+    /// question, or nothing when no question is open.
+    smart_trash: Option<SmartTrash>,
+    /// Whether the sent-messages question remembers its answer on the
+    /// smart mailbox.
+    smart_trash_remember: bool,
     /// A message that promises a file it does not carry, waiting on
     /// GTK's question: the draft and the sentence that made the promise.
     pending_missing_file: Option<(crate::compose::Draft, String)>,
@@ -635,6 +641,16 @@ enum SidebarEntry {
         /// Nesting depth under an account heading, for label trees.
         depth: u32,
     },
+}
+
+/// A Trash from a smart mailbox, held while the sent messages it would
+/// leave behind are asked about: the threads, the mailbox, and the sent
+/// messages the store bound before asking.
+#[derive(Debug, Clone)]
+struct SmartTrash {
+    targets: Vec<mailrs_domain::Target>,
+    smart: mailrs_domain::SmartMailbox,
+    sent: Vec<mailrs_domain::Target>,
 }
 
 /// A permission the account left out, waiting on Grant Access: whose
@@ -1089,6 +1105,8 @@ impl MailShell {
             permission_grant_cancel: None,
             asked_permissions: std::collections::HashSet::new(),
             pending_unsubscribe: None,
+            smart_trash: None,
+            smart_trash_remember: false,
             pending_missing_file: None,
             pending_send: None,
             send_serial: 0,
@@ -3114,6 +3132,123 @@ impl MailShell {
         .detach();
     }
 
+    /// The smart mailbox on screen, when the list shows one's matches.
+    fn showing_smart(&self) -> Option<mailrs_domain::SmartMailbox> {
+        match self.showing() {
+            Some(Mailbox::Smart(smart)) => Some(smart.clone()),
+            _ => None,
+        }
+    }
+
+    /// Counts down a Trash from a smart mailbox: the sent messages it
+    /// would leave behind are read first, then GTK's question decides
+    /// whether they go along, remembers Don't Ask Again, or calls the
+    /// whole Trash off. Nothing moves before the answer.
+    fn prepare_smart_trash(
+        &mut self,
+        targets: Vec<mailrs_domain::Target>,
+        smart: mailrs_domain::SmartMailbox,
+        cx: &mut Context<Self>,
+    ) {
+        if targets.iter().all(|t| t.message_id.is_some()) {
+            self.run_targets(targets, MailAction::Triage(TriageAction::Trash), cx);
+            return;
+        }
+        let saved = self
+            .bridge
+            .settings()
+            .smart_mailboxes
+            .iter()
+            .find(|m| m.id == smart.id)
+            .cloned();
+        // No saved row left: GTK calls the Trash off rather than guess.
+        let Some(saved) = saved else {
+            return;
+        };
+        // A remembered answer still carries the matching sent messages
+        // along, the way the saved question's answer does.
+        if saved.trash_sent_without_asking {
+            let bridge = Arc::clone(&self.bridge);
+            cx.spawn(async move |this, cx| {
+                let sent = bridge.sent_in_smart(&targets, &smart).await;
+                let _ = this.update(cx, |this, cx| match sent {
+                    Ok(sent) => this.trash_smart_sent(targets, sent, cx),
+                    Err(err) => {
+                        this.error = Some(mailrs_domain::translate::with_reason(
+                            &gettext("Could not check sent messages: {reason}"),
+                            &err,
+                            &[],
+                        ));
+                    }
+                });
+            })
+            .detach();
+            return;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let sent = bridge.sent_in_smart(&targets, &smart).await;
+            let _ = this.update(cx, |this, cx| {
+                match sent {
+                    Ok(sent) if sent.is_empty() => this.trash_smart_sent(targets, sent, cx),
+                    Ok(sent) => {
+                        this.smart_trash = Some(SmartTrash { targets, smart, sent });
+                        cx.notify();
+                    }
+                    Err(err) => {
+                        this.error = Some(mailrs_domain::translate::with_reason(
+                            &gettext("Could not check sent messages: {reason}"),
+                            &err,
+                            &[],
+                        ));
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Calls off the Trash the sent-messages question held: Cancel
+    /// answers no, and the mail stays where it is.
+    fn forget_smart_trash(&mut self, cx: &mut Context<Self>) {
+        self.smart_trash = None;
+        self.smart_trash_remember = false;
+        cx.notify();
+    }
+
+    /// Trashes `targets` carrying `sent` along, for an answer nothing
+    /// asks about: a remembered Don't Ask Again, or no sent messages to
+    /// ask over. Empty `sent` trashes the threads alone.
+    fn trash_smart_sent(
+        &mut self,
+        targets: Vec<mailrs_domain::Target>,
+        sent: Vec<mailrs_domain::Target>,
+        cx: &mut Context<Self>,
+    ) {
+        let from = MovedFrom::nowhere().including_sent(sent);
+        self.run_targets_from(targets, MailAction::Triage(TriageAction::Trash), from, cx);
+    }
+
+    /// Trashes what the sent-messages question held, carrying the
+    /// matching sent messages along when `with_sent` says so, and
+    /// remembers Don't Ask Again on the smart mailbox when ticked.
+    fn trash_smart(&mut self, with_sent: bool, remember: bool, cx: &mut Context<Self>) {
+        let Some(held) = self.smart_trash.take() else {
+            return;
+        };
+        if remember {
+            let mut mailbox = held.smart.clone();
+            mailbox.trash_sent_without_asking = true;
+            let _ = self
+                .bridge
+                .change_settings(crate::settings::Change::SaveSmartMailbox(Box::new(mailbox)));
+        }
+        match with_sent {
+            true => self.trash_smart_sent(held.targets, held.sent, cx),
+            false => self.run_targets(held.targets, MailAction::Triage(TriageAction::Trash), cx),
+        }
+    }
+
     /// Runs `action` on the selected threads and records it for Undo.
     fn run_action(&mut self, action: MailAction, cx: &mut Context<Self>) {
         let mut targets: Vec<mailrs_domain::Target> = self
@@ -3129,6 +3264,14 @@ impl MailShell {
         {
             targets.push(mailrs_domain::Target::thread(account_id, thread_id));
         }
+        // Trashing from a smart mailbox asks about the matching sent
+        // messages first, the way GTK asks before anything moves.
+        if action == MailAction::Triage(TriageAction::Trash)
+            && let Some(smart) = self.showing_smart()
+        {
+            self.prepare_smart_trash(targets, smart, cx);
+            return;
+        }
         self.run_targets(targets, action, cx);
     }
 
@@ -3139,6 +3282,19 @@ impl MailShell {
         &mut self,
         targets: Vec<mailrs_domain::Target>,
         action: MailAction,
+        cx: &mut Context<Self>,
+    ) {
+        self.run_targets_from(targets, action, MovedFrom::nowhere(), cx);
+    }
+
+    /// Runs `action` on `targets` picked from `from`, as [`Self::run_targets`]
+    /// does on mail picked from nowhere: the trashing a smart mailbox's
+    /// question approved, carrying the matching sent messages with it.
+    fn run_targets_from(
+        &mut self,
+        targets: Vec<mailrs_domain::Target>,
+        action: MailAction,
+        from: MovedFrom,
         cx: &mut Context<Self>,
     ) {
         if targets.is_empty() {
@@ -3173,7 +3329,8 @@ impl MailShell {
         let threading = self.bridge.settings().threading;
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let outcome = bridge.act(&targets, action.clone(), History::Record).await;
+            let outcome =
+                bridge.act_from(&targets, action.clone(), History::Record, &from).await;
             let _ = this.update(cx, |this, cx| {
                 let held_any = !held.is_empty();
                 for key in held {
@@ -14401,6 +14558,70 @@ impl Render for MailShell {
                                         .on_click(move |_, _, cx| {
                                             let _ = grant.update(cx, |this, cx| {
                                                 this.grant_access(cx);
+                                            });
+                                        }),
+                                ),
+                        ),
+                ),
+            );
+        }
+        if let Some(held) = self.smart_trash.clone() {
+            // Trashing from a smart mailbox would leave sent messages
+            // behind: GTK's question, answered here. Move to Trash
+            // carries them along in red, Cancel calls the Trash off, and
+            // the tick remembers the answer on the smart mailbox.
+            let trash = cx.entity().downgrade();
+            let close = cx.entity().downgrade();
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .width(px(440.))
+                        .title(
+                            UiLabel::new(gettext("Also Move Sent Messages to Trash?"))
+                                .id("smart-trash-heading"),
+                        )
+                        .description(
+                            UiLabel::new(fill(
+                                &gettext(
+                                    "Sent messages keep these conversations in “{mailbox}”. Move the matching sent messages to Trash too? You can undo this action.",
+                                ),
+                                &[("mailbox", &held.smart.name)],
+                            ))
+                            .id("smart-trash-body"),
+                        )
+                        .footer(
+                            DialogFooter::new()
+                                .child(
+                                    Checkbox::new("smart-trash-remember")
+                                        .label(gettext("Don't Ask Again for This Smart Mailbox"))
+                                        .checked(self.smart_trash_remember)
+                                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                                            this.smart_trash_remember = *checked;
+                                            cx.notify();
+                                        })),
+                                )
+                                .child(
+                                    Button::new("smart-trash-cancel")
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Cancel"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = close.update(cx, |this, cx| {
+                                                this.forget_smart_trash(cx);
+                                            });
+                                        }),
+                                )
+                                .child(
+                                    Button::new("smart-trash-yes")
+                                        .compact()
+                                        .danger()
+                                        .label(gettext("Move to Trash"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = trash.update(cx, |this, cx| {
+                                                let remember = this.smart_trash_remember;
+                                                this.smart_trash_remember = false;
+                                                this.trash_smart(true, remember, cx);
                                             });
                                         }),
                                 ),

@@ -19,6 +19,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - Favorites stay visible when their account is collapsed, and folder moves respect the customized order.
 - In the experimental window, the Block, Erase, Replace and Remove Account answers show in red as in the main window, and the Inbox fold arrow names its folders for the screen reader.
 - In the experimental window, erasing without the delete permission asks for Grant Access as in the main window, instead of only saying the permission is missing.
+- In the experimental window, trashing from a smart mailbox asks whether to move the matching sent messages too, with Don't Ask Again as in the main window.
 
 ### New
 
