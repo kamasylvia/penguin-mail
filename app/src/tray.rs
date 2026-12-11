@@ -202,6 +202,14 @@ impl ksni::Tray for MailTray {
         self.send(TrayCommand::Toggle);
     }
 
+    /// The panel's watcher went offline. ksni keeps its connection and
+    /// registers again when the watcher returns, so the icon comes back
+    /// with the panel; GTK's window notes the same moment through its own
+    /// bus watch.
+    fn watcher_offline(&self, _reason: ksni::OfflineReason) -> bool {
+        tracing::info!("the tray host went away; the icon returns when it does");
+        true
+    }
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         use ksni::menu::{MenuItem, StandardItem};
         let mut items: Vec<MenuItem<Self>> = account_lines(&self.accounts)

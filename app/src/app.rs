@@ -46,7 +46,7 @@ pub(crate) mod notifications;
 mod reminders;
 pub(crate) mod sending;
 mod storage;
-mod tray_feed;
+pub(crate) mod tray_feed;
 
 pub use composing::Signature;
 mod updates;

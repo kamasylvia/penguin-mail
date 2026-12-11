@@ -43,6 +43,11 @@ use crate::settings::Choice as _;
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
 use crate::ui::window::done_message;
 use crate::ui::window::message_menu::{self, Item};
+use crate::tray::AccountUnread;
+#[cfg(target_os = "linux")]
+use crate::tray::{MailTray, TrayCommand};
+#[cfg(target_os = "linux")]
+use ksni::TrayMethods as _;
 use std::time::Duration;
 use chrono::{Datelike as _, Timelike as _, TimeZone as _};
 use crate::event_reminders::notice;
@@ -196,6 +201,22 @@ pub struct MailShell {
     /// The unread count on the app icon, on macOS and on Linux docks:
     /// the same number the sidebar badges count.
     dock_badge: crate::app::dock_badge::Badge,
+    /// The newest unread figures for the tray, All Inboxes and each
+    /// account's inbox, handed over by the same sidebar build that sets
+    /// [`Self::counts`], so the icon and the sidebar never differ. Only
+    /// the Linux tray reads them, as in GTK, where only Linux starts one.
+    tray_counts: tokio::sync::watch::Sender<(i64, Vec<AccountUnread>)>,
+    /// The StatusNotifierItem's handle while it is up. Dropped with the
+    /// window, so the icon goes when the window does.
+    #[cfg(target_os = "linux")]
+    tray: Option<ksni::Handle<MailTray>>,
+    /// The window this shell is the root of, kept on every frame so a
+    /// tray command can bring it back from the panel.
+    #[cfg(target_os = "linux")]
+    window_handle: Option<AnyWindowHandle>,
+    /// Whether the tray was started, so later frames leave it alone.
+    #[cfg(target_os = "linux")]
+    tray_started: bool,
     /// The desktop's notification delivery, posting new-mail notices and
     /// event reminders through the same words the GTK window uses.
     notifier: Option<crate::app::notifications::Headless>,
@@ -1072,6 +1093,28 @@ fn dock_total(counts: &Counts) -> i64 {
         .sum()
 }
 
+/// The tray's figures for `counts` and `accounts`: the Dock badge's
+/// total, and each mail account's inbox count in the accounts' order,
+/// named the way GTK's tray line names it.
+fn tray_unread(counts: &Counts, accounts: &[Account]) -> (i64, Vec<AccountUnread>) {
+    let accounts = mailrs_domain::mail_accounts(accounts)
+        .into_iter()
+        .map(|account| AccountUnread {
+            id: account.id,
+            email: account.email,
+            unread: counts
+                .mailboxes
+                .get(&Mailbox::Standard {
+                    account_id: account.id,
+                    which: Standard::Inbox,
+                })
+                .copied()
+                .unwrap_or(0),
+        })
+        .collect();
+    (dock_total(counts), accounts)
+}
+
 /// Whether the login item starts the app at login, or `None` where no
 /// login item exists: the demo, the way the GTK switch goes quiet there.
 fn read_startup_login() -> Option<bool> {
@@ -1188,6 +1231,13 @@ impl MailShell {
             hidden_page: None,
             scope_question: None,
             counts: Counts::default(),
+            tray_counts: tokio::sync::watch::Sender::new((0, Vec::new())),
+            #[cfg(target_os = "linux")]
+            tray: None,
+            #[cfg(target_os = "linux")]
+            window_handle: None,
+            #[cfg(target_os = "linux")]
+            tray_started: false,
             dock_badge: crate::app::dock_badge::Badge::new(crate::APP_ID),
             notifier: None,
             issued: crate::notify::Issued::default(),
@@ -1404,6 +1454,193 @@ impl MailShell {
     /// list counts.
     fn show_dock_badge(&self) {
         self.dock_badge.show(self.dock_total());
+    }
+
+    /// Hands the tray the figures the sidebar just built, so the icon's
+    /// count and its account lines are the ones on screen.
+    fn show_tray_unread(&self) {
+        self.tray_counts
+            .send_replace(tray_unread(&self.counts, &self.accounts));
+    }
+
+    /// Remembers the window this shell is the root of, and starts the
+    /// Linux tray on the first frame, when the window at hand is the main
+    /// one: a detached conversation's tray would act on a window with no
+    /// list, and the demo starts none, as GTK's tray starts none.
+    #[cfg(target_os = "linux")]
+    fn note_window(&mut self, window: &Window, cx: &mut Context<Self>) {
+        self.window_handle = Some(window.window_handle());
+        if !self.tray_started && !self.detached && !self.bridge.demo() {
+            self.tray_started = true;
+            self.start_tray(cx);
+        }
+    }
+
+    /// Registers the StatusNotifierItem GTK shows, on the core's runtime
+    /// the way GTK does, and carries its menu's commands into this
+    /// shell's own actions. The icon takes each count as it comes, in
+    /// order, through the same follow the GTK window uses.
+    #[cfg(target_os = "linux")]
+    fn start_tray(&mut self, cx: &mut Context<Self>) {
+        let (commands, received) = async_channel::unbounded();
+        let tray = MailTray {
+            unread: 0,
+            accounts: Vec::new(),
+            commands,
+            // Installing an update stays with the GTK window, so the menu
+            // offers none of the update items, as a GTK copy without an
+            // updater offers none.
+            can_update: false,
+            update: None,
+            icon_theme_path: crate::tray::installed_icons(),
+        };
+        let counts = self.tray_counts.subscribe();
+        let core = Arc::clone(self.bridge.core());
+        let (handles, arrived) = async_channel::bounded(1);
+        core.spawn(async move {
+            match tray.disable_dbus_name(true).spawn().await {
+                Ok(handle) => {
+                    let _ = handles.try_send(handle.clone());
+                    crate::app::tray_feed::follow(counts, move |(total, accounts)| {
+                        let handle = handle.clone();
+                        async move {
+                            handle
+                                .update(move |tray: &mut MailTray| {
+                                    tray.unread = total;
+                                    tray.accounts = accounts;
+                                })
+                                .await;
+                        }
+                    })
+                    .await;
+                }
+                Err(err) => tracing::warn!(error = %err, "could not add the tray icon"),
+            }
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(handle) = arrived.recv().await else {
+                return;
+            };
+            // The window can close while the icon is still coming up;
+            // then nothing would ever take the icon down.
+            if this
+                .update(cx, |this, _| this.tray = Some(handle.clone()))
+                .is_err()
+            {
+                handle.shutdown();
+                return;
+            }
+            while let Ok(command) = received.recv().await {
+                if this
+                    .update(cx, |this, cx| this.carry_tray_command(command, cx))
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// Carries out one command from the tray's menu, the way the GTK
+    /// window carries the same command from its own.
+    #[cfg(target_os = "linux")]
+    fn carry_tray_command(&mut self, command: TrayCommand, cx: &mut Context<Self>) {
+        match command {
+            TrayCommand::ReadAll => self.read_all(cx),
+            TrayCommand::Toggle => self.toggle_window(cx),
+            TrayCommand::Open => self.raise_window(cx),
+            TrayCommand::OpenInbox(account_id) => self.show_inbox_of(account_id, cx),
+            TrayCommand::Compose => {
+                self.raise_window(cx);
+                self.new_message(cx);
+            }
+            TrayCommand::Check => self.check_for_mail(cx),
+            // The menu offers none of these: installing an update stays
+            // with the GTK window.
+            TrayCommand::CheckForUpdates | TrayCommand::InstallUpdate | TrayCommand::WhatsNew => {}
+            TrayCommand::Quit => cx.quit(),
+        }
+    }
+
+    /// The panel's click: a window in front steps aside, and one behind
+    /// another window comes back. GTK closes its window here and keeps
+    /// running in the tray; GPUI quits with its last window, so the window
+    /// minimizes instead and the app stays up.
+    #[cfg(target_os = "linux")]
+    fn toggle_window(&mut self, cx: &mut Context<Self>) {
+        let Some(handle) = self.window_handle else {
+            return;
+        };
+        let _ = handle.update(cx, |_, window, cx| {
+            if window.is_window_active() {
+                window.minimize_window();
+            } else {
+                cx.activate(true);
+                window.activate_window();
+            }
+        });
+    }
+
+    /// Brings the window back from wherever the panel put it.
+    #[cfg(target_os = "linux")]
+    fn raise_window(&mut self, cx: &mut Context<Self>) {
+        let Some(handle) = self.window_handle else {
+            return;
+        };
+        let _ = handle.update(cx, |_, window, cx| {
+            cx.activate(true);
+            window.activate_window();
+        });
+    }
+
+    /// Shows the window on `account_id`'s inbox, as the sidebar's Inbox
+    /// row under that account does. A tray line can outlive its account,
+    /// and then the window opens as it is.
+    #[cfg(target_os = "linux")]
+    fn show_inbox_of(&mut self, account_id: AccountId, cx: &mut Context<Self>) {
+        self.raise_window(cx);
+        let inbox = Mailbox::Standard {
+            account_id,
+            which: Standard::Inbox,
+        };
+        if self.mailboxes.contains(&inbox) {
+            self.select_sidebar(inbox, cx);
+        }
+    }
+
+    /// Marks the unread mail in every account's inbox read, the tray's
+    /// Mark All as Read, as the GTK window does: each page asks its
+    /// server, the list and the sidebar are read again when anything went
+    /// read, and a failure comes back as the window's toast.
+    #[cfg(target_os = "linux")]
+    fn read_all(&mut self, cx: &mut Context<Self>) {
+        let ids: Vec<AccountId> = mailrs_domain::mail_accounts(&self.accounts)
+            .into_iter()
+            .map(|account| account.id)
+            .collect();
+        let core = Arc::clone(self.bridge.core());
+        cx.spawn(async move |this, cx| {
+            let read = core.read_inboxes(ids).await;
+            let toast = read.failed.first().map(|(_, reason)| {
+                fill(
+                    &gettext("Could not mark all mail as read: {reason}"),
+                    &[("reason", reason)],
+                )
+            });
+            let went_read = read.read > 0;
+            let _ = this.update(cx, |this, cx| {
+                if let Some(toast) = toast {
+                    this.toast = Some(toast);
+                }
+                if went_read {
+                    this.request_listing(cx);
+                    this.refresh_sidebar(cx);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Opens the desktop's notification delivery and carries out the
@@ -1924,6 +2161,7 @@ impl MailShell {
                         .unwrap_or(0);
                 }
                 this.show_dock_badge();
+                this.show_tray_unread();
                 cx.notify();
             });
         })
@@ -3001,6 +3239,7 @@ impl MailShell {
                 let ticket = this.feed.shown();
                 this.load_first_page(ticket, cx);
                 this.show_dock_badge();
+                this.show_tray_unread();
                 cx.notify();
             });
         })
@@ -9499,11 +9738,22 @@ impl Drop for MailShell {
     /// the GTK shutdown does: a Linux dock keeps the last count it heard.
     fn drop(&mut self) {
         self.dock_badge.hide_now();
+        // The icon belongs to this window: closing it takes the tray
+        // down, since its menu acts on a window that is no longer there.
+        #[cfg(target_os = "linux")]
+        if let Some(tray) = self.tray.take() {
+            tray.shutdown();
+        }
     }
 }
 
 impl Render for MailShell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The first frame is the first place with both the window and
+        // the app context at hand, which is what the tray's window
+        // commands need.
+        #[cfg(target_os = "linux")]
+        self.note_window(window, cx);
         // macOS builds each message's web view once, here, where both the
         // window and the app context are at hand. A view built while the
         // find bar is open highlights at once; later keystrokes go
@@ -16950,6 +17200,45 @@ mod tests {
         counts.mailboxes.insert(Mailbox::Unified(Standard::Inbox), 0);
         assert_eq!(dock_total(&counts), 7);
         assert_eq!(dock_total(&Counts::default()), 0);
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_tray_lists_mail_accounts_with_the_sidebar_counts() {
+        let account = |id, provider| mailrs_domain::Account {
+            id,
+            email: format!("{id}@example.org"),
+            state: mailrs_domain::AccountState::Ok,
+            provider,
+            provider_name: None,
+        };
+        let accounts = [
+            account(1, mailrs_domain::Provider::Imap),
+            account(2, mailrs_domain::Provider::CalDav),
+            account(3, mailrs_domain::Provider::Gmail),
+        ];
+        let mut counts = Counts::default();
+        counts
+            .mailboxes
+            .insert(Mailbox::Unified(Standard::Inbox), 7);
+        counts.mailboxes.insert(
+            Mailbox::Standard { account_id: 1, which: Standard::Inbox },
+            4,
+        );
+        counts.mailboxes.insert(
+            Mailbox::Standard { account_id: 2, which: Standard::Inbox },
+            9,
+        );
+        let (total, rows) = tray_unread(&counts, &accounts);
+        assert_eq!(total, 7);
+        let rows: Vec<(AccountId, String, i64)> =
+            rows.into_iter().map(|row| (row.id, row.email, row.unread)).collect();
+        assert_eq!(
+            rows,
+            [
+                (1, "1@example.org".to_string(), 4),
+                (3, "3@example.org".to_string(), 0),
+            ]
+        );
     }
 
     #[::core::prelude::v1::test]

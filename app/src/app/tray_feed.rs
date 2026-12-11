@@ -8,7 +8,7 @@ use tokio::sync::watch;
 /// now, then again each time it changes, one at a time. An older value
 /// never lands after a newer one, and the values that come while one is
 /// applied give way to the last of them. Ends when the sender goes.
-pub(super) async fn follow<T: Clone, F: Future<Output = ()>>(
+pub(crate) async fn follow<T: Clone, F: Future<Output = ()>>(
     mut values: watch::Receiver<T>,
     mut apply: impl FnMut(T) -> F,
 ) {
