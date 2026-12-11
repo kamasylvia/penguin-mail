@@ -44,7 +44,7 @@ use crate::update::{self, Blockers, Restart, State, Updater};
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
 use crate::ui::window::done_message;
 use crate::ui::window::message_menu::{self, Item};
-use crate::tray::AccountUnread;
+use crate::tray::{AccountUnread, release_notes_label};
 #[cfg(target_os = "linux")]
 use crate::tray::{MailTray, TrayCommand};
 #[cfg(target_os = "linux")]
@@ -121,6 +121,16 @@ fn update_entry(state: &State) -> UpdateEntry {
         enabled: shown.menu.action.is_some(),
         status,
         log,
+    }
+}
+
+/// The version the tray's menu offers to install, as GTK's tray takes it:
+/// a release on offer names one, and a check, an install in flight or an
+/// installed update leave the menu its check.
+fn offered_version(state: &State) -> Option<String> {
+    match state {
+        State::Available(release) => Some(release.version.to_string()),
+        _ => None,
     }
 }
 
@@ -1557,15 +1567,18 @@ impl MailShell {
     #[cfg(target_os = "linux")]
     fn start_tray(&mut self, cx: &mut Context<Self>) {
         let (commands, received) = async_channel::unbounded();
+        // The menu offers the release the moment one is on offer, and a
+        // check only while this copy updates itself, as GTK's tray does.
+        let update = self
+            .updater
+            .as_ref()
+            .and_then(|updater| offered_version(&updater.state()));
         let tray = MailTray {
             unread: 0,
             accounts: Vec::new(),
             commands,
-            // Installing an update stays with the GTK window, so the menu
-            // offers none of the update items, as a GTK copy without an
-            // updater offers none.
-            can_update: false,
-            update: None,
+            can_update: self.updater.is_some(),
+            update,
             icon_theme_path: crate::tray::installed_icons(),
         };
         let counts = self.tray_counts.subscribe();
@@ -1630,9 +1643,9 @@ impl MailShell {
                 self.new_message(cx);
             }
             TrayCommand::Check => self.check_for_mail(cx),
-            // The menu offers none of these: installing an update stays
-            // with the GTK window.
-            TrayCommand::CheckForUpdates | TrayCommand::InstallUpdate | TrayCommand::WhatsNew => {}
+            TrayCommand::CheckForUpdates => self.check_for_updates(true, cx),
+            TrayCommand::InstallUpdate => self.install_update(cx),
+            TrayCommand::WhatsNew => self.open_release_notes(),
             TrayCommand::Quit => cx.quit(),
         }
     }
@@ -2395,12 +2408,39 @@ impl MailShell {
         }
     }
 
-    /// Puts one update state in the updater and on screen.
+    /// Opens the page the release on offer names, as the tray's What's New
+    /// line does.
+    fn open_release_notes(&self) {
+        if let Some(State::Available(release)) = self.updater.as_ref().map(Updater::state) {
+            open_external(&release.page);
+        }
+    }
+
+    /// Puts one update state in the updater, on screen and in the tray's
+    /// menu.
     fn set_update_state(&mut self, state: State, cx: &mut Context<Self>) {
+        #[cfg(target_os = "linux")]
+        let update = offered_version(&state);
         if let Some(updater) = &self.updater {
             updater.set(state);
         }
+        #[cfg(target_os = "linux")]
+        self.show_tray_update(update);
         cx.notify();
+    }
+
+    /// Hands the tray the version its menu offers, the way GTK's window
+    /// hands over each state.
+    #[cfg(target_os = "linux")]
+    fn show_tray_update(&self, update: Option<String>) {
+        let Some(handle) = self.tray.clone() else {
+            return;
+        };
+        Arc::clone(self.bridge.core()).spawn(async move {
+            handle
+                .update(move |tray: &mut MailTray| tray.update = update)
+                .await;
+        });
     }
 
     /// Starts the daily check once the app has settled, as GTK's window
@@ -10373,6 +10413,12 @@ impl Render for MailShell {
                                     .accounts
                                     .iter()
                                     .any(|account| account.provider == mailrs_domain::Provider::Imap);
+                                // The window's More menu carries GTK's update
+                                // entry, worded by where the update stands,
+                                // with the offer's notes beside a release on
+                                // offer.
+                                let update_state =
+                                    self.updater.as_ref().map(|updater| updater.state());
                                 Button::new("show-settings")
                                     .ghost()
                                     .compact()
@@ -10388,6 +10434,37 @@ impl Render for MailShell {
                                         let smart_weak = weak.clone();
                                         let vacation = weak.clone();
                                         let hidden = weak.clone();
+                                        // The update section sits before the
+                                        // window's dialogs, as GTK's main menu
+                                        // puts it.
+                                        let mut menu = menu;
+                                        if let Some(state) = &update_state {
+                                            let shown = update::shown(state);
+                                            let run = weak.clone();
+                                            menu = menu.item(
+                                                PopupMenuItem::new(shown.menu.label)
+                                                    .disabled(shown.menu.action.is_none())
+                                                    .on_click(move |_, _, cx| {
+                                                        let _ = run.update(cx, |this, cx| {
+                                                            this.run_update_entry(cx);
+                                                        });
+                                                    }),
+                                            );
+                                            if let Some(version) = offered_version(state) {
+                                                let notes = weak.clone();
+                                                menu = menu.item(
+                                                    PopupMenuItem::new(release_notes_label(
+                                                        &version,
+                                                    ))
+                                                    .on_click(move |_, _, cx| {
+                                                        let _ = notes.update(cx, |this, _| {
+                                                            this.open_release_notes();
+                                                        });
+                                                    }),
+                                                );
+                                            }
+                                            menu = menu.separator();
+                                        }
                                         menu.item(
                                             PopupMenuItem::new(gettext("Rules…")).on_click(
                                                 move |_, _, cx| {
@@ -18102,6 +18179,34 @@ mod tests {
         assert!(entry.enabled);
         assert_eq!(entry.status, "The update to 0.2.0 failed");
         assert_eq!(entry.log, Some(log));
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_tray_names_only_a_release_on_offer() {
+        use crate::update::version::{Method, Release, Version};
+        let version = Version::parse("0.2.0").unwrap();
+        assert_eq!(
+            offered_version(&State::Available(Release {
+                version: version.clone(),
+                page: String::new(),
+                assets: Vec::new(),
+            })),
+            Some("0.2.0".to_string())
+        );
+        for state in [
+            State::Idle,
+            State::Checking,
+            State::Current,
+            State::Unreachable,
+            State::Installing(version.clone()),
+            State::Installed(version.clone()),
+            State::Failed {
+                version: version.clone(),
+                log: std::path::PathBuf::from("/tmp/install.log"),
+            },
+        ] {
+            assert_eq!(offered_version(&state), None, "{state:?}");
+        }
     }
 
     #[::core::prelude::v1::test]

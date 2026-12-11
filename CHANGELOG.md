@@ -29,6 +29,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - The experimental window puts up calendar event reminders, with Open Event, Join and Snooze acting from the notice.
 - The experimental window on Linux puts up new-mail notices and event reminders from the desktop's notification service, with the same buttons as the main window.
 - The experimental window on Linux shows the tray icon, with each account's unread line, Mark All as Read, Open Penguin Mail, New Message, Check for Mail and Quit.
+- The experimental window's More menu and, on Linux, its tray icon offer to install a release that is waiting, open its notes, or check for a new one when nothing is.
 - Notifications can show a message preview with a choice of length, and macOS can show the subject in bold, when enabled in Preferences.
 - The new experimental window answers mail: Reply, Reply All and Forward from a message's menu open a small composer and send through the Outbox.
 

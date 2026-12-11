@@ -128,6 +128,12 @@ fn label(unread: i64) -> String {
     }
 }
 
+/// The line that opens a release's notes, worded the same in the window's
+/// More menu and in the tray.
+pub fn release_notes_label(version: &str) -> String {
+    fill(&gettext("What's New in {version}"), &[("version", version)])
+}
+
 impl MailTray {
     fn send(&self, command: TrayCommand) {
         let _ = self.commands.try_send(command);
@@ -262,7 +268,7 @@ impl ksni::Tray for MailTray {
                 &gettext("Install Update {version}"),
                 &[("version", version)],
             );
-            let notes = fill(&gettext("What's New in {version}"), &[("version", version)]);
+            let notes = release_notes_label(version);
             items.push(item(&install, || TrayCommand::InstallUpdate));
             items.push(item(&notes, || TrayCommand::WhatsNew));
         } else if self.can_update {
@@ -290,6 +296,19 @@ mod tests {
             update: None,
             icon_theme_path: String::new(),
         }
+    }
+
+    /// The menu's standard lines, in order, as a person reads them.
+    fn labels(tray: &mut super::MailTray) -> Vec<String> {
+        use ksni::Tray;
+        use ksni::menu::MenuItem;
+        tray.menu()
+            .into_iter()
+            .filter_map(|item| match item {
+                MenuItem::Standard(item) => Some(item.label),
+                _ => None,
+            })
+            .collect()
     }
 
     #[test]
@@ -557,5 +576,105 @@ mod tests {
             Ok(super::TrayCommand::ReadAll)
         ));
         assert!(received.try_recv().is_err(), "one click sends one command");
+    }
+
+    /// A release on offer adds the two lines that name its version; a copy
+    /// that updates itself with nothing waiting offers its check; a copy
+    /// that does not update itself shows neither.
+    #[test]
+    fn the_update_lines_follow_the_release_on_offer() {
+        let mut offered = tray(0);
+        offered.can_update = true;
+        offered.update = Some("0.2.0".into());
+        let lines = labels(&mut offered);
+        assert!(
+            lines.contains(&"Install Update 0.2.0".to_string()),
+            "{lines:?}"
+        );
+        assert!(
+            lines.contains(&"What's New in 0.2.0".to_string()),
+            "{lines:?}"
+        );
+        assert!(
+            !lines.contains(&"Check for Updates".to_string()),
+            "{lines:?}"
+        );
+
+        let mut waiting = tray(0);
+        waiting.can_update = true;
+        let lines = labels(&mut waiting);
+        assert!(
+            lines.contains(&"Check for Updates".to_string()),
+            "{lines:?}"
+        );
+        assert!(
+            !lines.iter().any(|line| line.starts_with("Install Update")),
+            "{lines:?}"
+        );
+
+        let mut never = tray(0);
+        let lines = labels(&mut never);
+        assert!(
+            !lines.iter().any(|line| line.contains("Update")),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn choosing_the_release_lines_asks_to_install_and_to_open_its_notes() {
+        use ksni::Tray;
+        use ksni::menu::MenuItem;
+
+        let (commands, received) = async_channel::unbounded();
+        let mut tray = tray(0);
+        tray.commands = commands;
+        tray.can_update = true;
+        tray.update = Some("0.2.0".into());
+        let menu = tray.menu();
+        let item = |label: &str| {
+            menu.iter()
+                .find_map(|item| match item {
+                    MenuItem::Standard(item) if item.label == label => Some(item),
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("the menu offers {label}"))
+        };
+        let install = item("Install Update 0.2.0");
+        (install.activate)(&mut tray);
+        assert!(matches!(
+            received.try_recv(),
+            Ok(super::TrayCommand::InstallUpdate)
+        ));
+        let notes = item("What's New in 0.2.0");
+        (notes.activate)(&mut tray);
+        assert!(matches!(
+            received.try_recv(),
+            Ok(super::TrayCommand::WhatsNew)
+        ));
+        assert!(received.try_recv().is_err(), "one click sends one command");
+    }
+
+    #[test]
+    fn choosing_check_for_updates_sends_one_check_command() {
+        use ksni::Tray;
+        use ksni::menu::MenuItem;
+
+        let (commands, received) = async_channel::unbounded();
+        let mut tray = tray(0);
+        tray.commands = commands;
+        tray.can_update = true;
+        let menu = tray.menu();
+        let item = menu
+            .iter()
+            .find_map(|item| match item {
+                MenuItem::Standard(item) if item.label == "Check for Updates" => Some(item),
+                _ => None,
+            })
+            .expect("a copy that updates itself offers a check");
+        (item.activate)(&mut tray);
+        assert!(matches!(
+            received.try_recv(),
+            Ok(super::TrayCommand::CheckForUpdates)
+        ));
     }
 }
