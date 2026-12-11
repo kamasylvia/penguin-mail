@@ -13,8 +13,8 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Mute / Unmute (`Shift+M`)~~ | `app/src/ui/window/shortcuts.rs`, sync's `MailAction::Mute` | Done: the key runs the sync action, with GTK's toast. |
 | ~~Remind Me… (`remind-custom`)~~ | `app/src/ui/window/reminders.rs`, `MailAction::Remind` | Done: GTK's presets, a month grid and a time picker of one's own, and Remind Me's Delete cancels. |
 | ~~Keyboard Shortcuts dialog~~ | `app/src/ui/window/shortcuts.rs` (`SHORTCUTS`) | Done: Cmd+? lists what the window binds. |
-| ~~Preferences (`Cmd+,`)~~ | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Done for the reading switches and four menus; the accounts pages are not. |
-| Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Spike: the dialog discovers an address and signs in over IMAP, typed servers, Google/Microsoft browser, or JMAP password/token with its browser offer and Use IMAP Instead. Routes, own project, Online Accounts and app passwords follow. |
+| Preferences | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Partial: More… Preferences… or Cmd+, opens one modal whose tabs carry Reading, Accounts, Signatures, Addresses, Servers, Startup and Encryption, as the parity table says. Writing's compose format, signing switches, spelling languages and templates editor, the Notifications, Calendar and Appearance pages, Sync's checking and storage rows, and GTK's search, sidebar and phone layout follow. |
+| Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Spike: the dialog discovers an address and signs in over IMAP or POP3, typed servers, Google/Microsoft browser, or JMAP password/token with its browser offer and Use IMAP Instead. Missing: the pick page's tiles and its by-hand and calendar rows, the did-you-mean and advice card, the full Server Settings form (protocol, user names, outgoing password, POP3 removal), Gmail app passwords, Online Accounts, own project, the Google route page, calendar accounts, the Account Added page, sign-in again, and the Gmail calendar and contacts consent. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots in the header's order, with the tick, the drag handle, the arrows and Restore Defaults; the header draws the shared default of ten or the saved order, and the buttons GTK's list has no name for follow it. |
 | ~~Customize Mailboxes~~ | `app/src/ui/window/customize_mailboxes.rs` | Done for the rows under Mailboxes: More… opens a dialog over them with the tick, the arrows and Restore Defaults, and the sidebar draws the saved order. Favorites and per-account folders follow. |
@@ -56,22 +56,30 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 
 ## 4. Platform pieces with no GPUI surface
 
-The accounts pages behind Preferences, and the permission prompts that
-GTK's permission.rs raises. The parity doc marks each `partial` or
-`missing`. Notifications now have a surface on both platforms, and the
-Linux tray has one in GPUI. One limit belongs to the desktop: a Linux
-notification service that sends no `ActionInvoked` leaves the notice a
-plain banner, and its body click opens the conversation only where the
-service delivers the `default` action.
+The first-run window, and the Preferences pages and account rows the
+parity doc still marks `partial`: Writing, Notifications, Calendar,
+Appearance, Sync's checking and storage rows, the Gmail route rows, shared
+mailboxes and the per-address signature editor. Permission prompts have a
+twin now, as the Permissions row says. Notifications now have a surface on
+both platforms, and the Linux tray has one in GPUI. One limit belongs to
+the desktop: a Linux notification service that sends no `ActionInvoked`
+leaves the notice a plain banner, and its body click opens the conversation
+only where the service delivers the `default` action.
 
 ## Suggested order
 
-The first three are done: the key table, Mute and Remind Me, and
-Preferences. What is left, largest first:
+The first three are done: the key table, Mute and Remind Me. What is left,
+largest first:
 
-1. The accounts pages behind Preferences (Add Account, identity, servers).
-2. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
+1. Add Account's remaining pages: the pick tiles, Gmail app passwords,
+   Online Accounts, own project, the Google route page, calendar accounts,
+   the full Server Settings form, the Account Added page, sign-in again and
+   the Gmail calendar and contacts consent.
+2. The Preferences pages with no twin: Writing's compose format, signing
+   switches, spelling languages and templates, Notifications, Calendar,
+   Appearance, Sync's checking and storage rows, and the first-run window.
+3. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
    arrange and colour pages.
-3. Link previews: `LinkTip` is still a stub.
-4. In-flight rows, continued: toasts land on finish instead of at once, and
+4. Link previews: `LinkTip` is still a stub.
+5. In-flight rows, continued: toasts land on finish instead of at once, and
    undo-during-flight, joined toasts and aftermath pruning are still GTK-only.
