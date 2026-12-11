@@ -107,6 +107,7 @@ pub(crate) struct Actions {
 impl Actions {
     /// Which action `key` chose on this notification: the body opens it,
     /// a button acts, and anything else answers nothing.
+    #[cfg(any(target_os = "macos", test))]
     pub(crate) fn chosen(&self, key: &str) -> Option<Option<Action>> {
         if key == "default" {
             Some(self.open)
