@@ -1,5 +1,7 @@
 //! Desktop delivery. Both platforms use the same app actions and their
-//! validation; only macOS uses UserNotifications instead of GIO.
+//! validation, and the GPUI shell's headless delivery takes the same
+//! notice words and [`Actions`] on either platform; only the transport
+//! behind them and the way clicks come back differ.
 
 use gtk::gio;
 use serde::{Deserialize, Serialize};
@@ -15,6 +17,16 @@ use macos::Desktop;
 mod linux;
 #[cfg(not(target_os = "macos"))]
 use linux::Desktop;
+
+#[cfg(all(feature = "gpui", not(target_os = "macos")))]
+pub(crate) use linux::Headless;
+#[cfg(all(feature = "gpui", target_os = "macos"))]
+pub(crate) use macos::Headless;
+
+/// Work the delivery must do on the shell's main thread once it opens.
+/// macOS retires its posting queue there; Linux needs no such step.
+#[cfg(feature = "gpui")]
+pub(crate) type Retire = std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
 pub(crate) struct Notifications(Desktop);
 
@@ -106,8 +118,10 @@ pub(crate) struct Actions {
 
 impl Actions {
     /// Which action `key` chose on this notification: the body opens it,
-    /// a button acts, and anything else answers nothing.
-    #[cfg(target_os = "macos")]
+    /// a button acts, and anything else answers nothing. macOS hands back
+    /// the delegate's key and Linux the service's action id; both name
+    /// the body or a button by position, so the shell reads them alike.
+    #[cfg(feature = "gpui")]
     pub(crate) fn chosen(&self, key: &str) -> Option<Option<Action>> {
         if key == "default" {
             Some(self.open)

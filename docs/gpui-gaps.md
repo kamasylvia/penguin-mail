@@ -53,9 +53,13 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 
 ## 4. Platform pieces with no GPUI surface
 
-Tray icon, notifications on Linux, dock badge, autostart, update checks, OpenPGP and
-S/MIME key import, and the permission prompts that GTK's permission.rs raises.
-All are marked `missing` in the parity doc; none has a GPUI entry point.
+Tray icon menus, OpenPGP and S/MIME key import, the accounts pages behind
+Preferences, and the permission prompts that GTK's permission.rs raises. The
+parity doc marks each `partial` or `missing`. Notifications now have a surface
+on both platforms. One limit belongs to the desktop: a Linux notification
+service that sends no `ActionInvoked` leaves the notice a plain banner, and
+its body click opens the conversation only where the service delivers the
+`default` action.
 
 ## Suggested order
 

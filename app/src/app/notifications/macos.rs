@@ -33,18 +33,41 @@ struct Native {
     pending: RefCell<Pending>,
 }
 
-/// What `Desktop::new_headless` hands the GPUI shell: the center, the
-/// clicks to carry out, and the posting queue with the center that
-/// retires it on the main thread.
+/// What [`Headless::new`] hands the GPUI shell: the delivery, the clicks
+/// to carry out, and the posting queue with the center that retires it
+/// on the main thread.
 #[cfg(feature = "gpui")]
-pub(crate) type Headless = (
-    Desktop,
-    async_channel::Receiver<(Actions, String)>,
-    Option<(
+pub(crate) struct Headless {
+    native: Desktop,
+    posts: Option<(
         async_channel::Receiver<Post>,
         Retained<UNUserNotificationCenter>,
     )>,
-);
+}
+
+#[cfg(feature = "gpui")]
+impl Headless {
+    pub(crate) fn new(demo: bool) -> (Self, async_channel::Receiver<(Actions, String)>) {
+        let (native, clicks, posts) = Desktop::new_headless(demo);
+        (Self { native, posts }, clicks)
+    }
+
+    /// The posting queue: permission, delivery and withdrawal run on the
+    /// main thread, since the shell has no GLib main loop.
+    pub(crate) fn take_retire(&mut self) -> Option<super::Retire> {
+        let (posts, sending) = self.posts.take()?;
+        Some(Box::pin(retire(posts, sending)))
+    }
+
+    pub(crate) fn post(&self, id: &str, title: &str, subtitle: &str, body: &str, actions: Actions) {
+        self.native.post(id, title, subtitle, body, actions);
+    }
+
+    pub(crate) fn withdraw(&self, id: &str) {
+        self.native.withdraw(id);
+    }
+}
+
 pub(crate) struct Post {
     request: Retained<UNNotificationRequest>,
     wanted: Rc<Cell<bool>>,
@@ -99,7 +122,16 @@ impl Desktop {
     /// The queue retires on the main thread, since the shell has no GLib
     /// main loop; the demo posts nothing, the way the window's does not.
     #[cfg(feature = "gpui")]
-    pub(crate) fn new_headless(demo: bool) -> Headless {
+    pub(crate) fn new_headless(
+        demo: bool,
+    ) -> (
+        Desktop,
+        async_channel::Receiver<(Actions, String)>,
+        Option<(
+            async_channel::Receiver<Post>,
+            Retained<UNUserNotificationCenter>,
+        )>,
+    ) {
         // Calling currentNotificationCenter outside an app bundle raises
         // an Objective-C exception. The demo must not ask for permission.
         if demo || NSBundle::mainBundle().bundleIdentifier().is_none() {

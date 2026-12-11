@@ -45,11 +45,8 @@ use crate::ui::window::done_message;
 use crate::ui::window::message_menu::{self, Item};
 use std::time::Duration;
 use chrono::{Datelike as _, Timelike as _, TimeZone as _};
-#[cfg(target_os = "macos")]
 use crate::event_reminders::notice;
-#[cfg(target_os = "macos")]
 use crate::event_reminders::plan::{self, Due, SNOOZE};
-#[cfg(target_os = "macos")]
 use mailrs_store::event_reminders::Key;
 
 /// Waits for a burst of change events before refreshing, the way the GTK
@@ -58,7 +55,6 @@ const COALESCE: Duration = Duration::from_millis(150);
 
 /// Runs the reminder check once for the process: a detached window
 /// builds a second shell, and two loops would post and record twice.
-#[cfg(target_os = "macos")]
 static REMINDERS_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
@@ -200,25 +196,19 @@ pub struct MailShell {
     /// The unread count on the app icon, on macOS and on Linux docks:
     /// the same number the sidebar badges count.
     dock_badge: crate::app::dock_badge::Badge,
-    /// The macOS notification center, posting new-mail notices through
-    /// the same delivery as the GTK window. Linux has no shell surface
-    /// yet, the way its reader is still pending.
-    #[cfg(target_os = "macos")]
-    notifier: Option<crate::app::notifications::macos::Desktop>,
+    /// The desktop's notification delivery, posting new-mail notices and
+    /// event reminders through the same words the GTK window uses.
+    notifier: Option<crate::app::notifications::Headless>,
     /// The tokens the shell's notifications were posted with, so a click
     /// acts on the message the notice named, never on the caller's word.
-    #[cfg(target_os = "macos")]
     issued: crate::notify::Issued,
     /// Counts the shell's notifications, so every token is fresh.
-    #[cfg(target_os = "macos")]
     notice_serial: u64,
     /// Whether a reminder check is in flight. A call during one is
     /// dropped; the running check sets the next timer.
-    #[cfg(target_os = "macos")]
     reminders_running: bool,
     /// The serial of the newest reminder timer. A timer that wakes after
     /// a snooze has scheduled another sees the newer number and stops.
-    #[cfg(target_os = "macos")]
     reminder_wake: u64,
     accounts: Vec<Account>,
     scope: Scope,
@@ -1199,15 +1189,10 @@ impl MailShell {
             scope_question: None,
             counts: Counts::default(),
             dock_badge: crate::app::dock_badge::Badge::new(crate::APP_ID),
-            #[cfg(target_os = "macos")]
             notifier: None,
-            #[cfg(target_os = "macos")]
             issued: crate::notify::Issued::default(),
-            #[cfg(target_os = "macos")]
             notice_serial: 0,
-            #[cfg(target_os = "macos")]
             reminders_running: false,
-            #[cfg(target_os = "macos")]
             reminder_wake: 0,
             accounts: Vec::new(),
             scope: Scope::default(),
@@ -1308,10 +1293,8 @@ impl MailShell {
             }
         })
         .detach();
-        shell.follow_feed(cx);
-        #[cfg(target_os = "macos")]
         shell.watch_notifications(cx);
-        #[cfg(target_os = "macos")]
+        shell.follow_events(cx);
         shell.start_event_reminders(cx);
         // The senders the person already allowed keep their pictures on
         // the first frame, not after a round trip.
@@ -1423,22 +1406,21 @@ impl MailShell {
         self.dock_badge.show(self.dock_total());
     }
 
-    /// Posts new-mail notices through the macOS notification center, the
-    /// way the GTK window does: new mail arrives on the engine's watch,
-    /// rules run first, and clicks come back to be carried out. Reminders
-    /// and invitations stay with the GTK window for now.
-    #[cfg(target_os = "macos")]
+    /// Opens the desktop's notification delivery and carries out the
+    /// clicks it hands back, the way the GTK window does. The events
+    /// themselves arrive on [`Self::follow_events`], so one reader sees
+    /// each change and none is lost to a second one.
     fn watch_notifications(&mut self, cx: &mut Context<Self>) {
-        use crate::app::notifications::macos;
-        let demo = self.bridge.demo();
-        let (notifier, clicks, queue) = macos::Desktop::new_headless(demo);
+        use crate::app::notifications::Headless;
+        let (mut notifier, clicks) = Headless::new(self.bridge.demo());
+        // macOS retires its posting queue on the main thread; Linux's
+        // worker is a thread of its own.
+        if let Some(retire) = notifier.take_retire() {
+            let retiring = cx.foreground_executor().spawn(retire);
+            retiring.detach();
+        }
         self.notifier = Some(notifier);
         cx.notify();
-        if let Some((posts, sending)) = queue {
-            let retire = cx.foreground_executor().spawn(macos::retire(posts, sending));
-            retire.detach();
-        }
-        let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             while let Ok((actions, key)) = clicks.recv().await {
                 let carried = this
@@ -1450,41 +1432,11 @@ impl MailShell {
             }
         })
         .detach();
-        cx.spawn(async move |this, cx| loop {
-            let Some(event) = bridge.next_event().await else {
-                return;
-            };
-            match event {
-                mailrs_domain::ChangeEvent::NewMail { account_id, message_ids } => {
-                    let announced = this
-                        .update(cx, |this, cx| {
-                            this.announce_found(account_id, message_ids, cx);
-                        })
-                        .is_ok();
-                    if !announced {
-                        return;
-                    }
-                }
-                mailrs_domain::ChangeEvent::ThreadsChanged { account_id, thread_ids } => {
-                    let settled = this
-                        .update(cx, |this, cx| {
-                            this.settle_notifications(account_id, &thread_ids, cx);
-                        })
-                        .is_ok();
-                    if !settled {
-                        return;
-                    }
-                }
-                _ => {}
-            }
-        })
-        .detach();
     }
 
     /// Starts the event reminder check, the way the GTK window does when
     /// it opens: one check, then a timer for the next. The demo posts
     /// nothing, as its new-mail notices post nothing.
-    #[cfg(target_os = "macos")]
     fn start_event_reminders(&mut self, cx: &mut Context<Self>) {
         if self.bridge.demo()
             || REMINDERS_STARTED.swap(true, std::sync::atomic::Ordering::SeqCst)
@@ -1497,7 +1449,6 @@ impl MailShell {
     /// Reads the store, posts what is due, records it, and sets the
     /// timer, the way the GTK window's check does. A call while a check
     /// runs is dropped: the running one sets the timer when it ends.
-    #[cfg(target_os = "macos")]
     fn check_event_reminders(&mut self, cx: &mut Context<Self>) {
         if self.reminders_running {
             return;
@@ -1523,9 +1474,9 @@ impl MailShell {
                         .chain(&plan.quiet)
                         .map(|due| (due.key.clone(), due.ends))
                         .collect();
-                    // Posting touches the notification center, so it runs
-                    // on this thread; the record waits its turn on the
-                    // store before the next check is set.
+                    // Posting is the shell's own step, so it runs on this
+                    // thread; the record waits its turn on the store
+                    // before the next check is set.
                     let posted = this.update(cx, |this, _| {
                         for due in &plan.post {
                             this.post_reminder(due, now);
@@ -1557,7 +1508,6 @@ impl MailShell {
 
     /// Puts a timer in place for the next check, leaving any timer an
     /// earlier check set to stop when it wakes.
-    #[cfg(target_os = "macos")]
     fn wake_reminders_at(
         &mut self,
         next: Option<mailrs_domain::EpochMillis>,
@@ -1578,10 +1528,8 @@ impl MailShell {
         .detach();
     }
 
-    /// Posts one reminder through the same macOS delivery as the GTK
-    /// window, with the words and buttons `event_reminders::notice`
-    /// builds.
-    #[cfg(target_os = "macos")]
+    /// Posts one reminder through the same delivery as the GTK window,
+    /// with the words and buttons `event_reminders::notice` builds.
     fn post_reminder(&self, due: &Due, now: mailrs_domain::EpochMillis) {
         use crate::app::notifications::{Action, Actions};
         let Some(notifier) = self.notifier.as_ref() else {
@@ -1617,7 +1565,6 @@ impl MailShell {
     /// it, the way the GTK window does: rules run first, the open
     /// conversation is skipped, and the person who turned previews off
     /// hears only how much mail arrived.
-    #[cfg(target_os = "macos")]
     fn announce_found(
         &mut self,
         account_id: mailrs_domain::AccountId,
@@ -1650,7 +1597,6 @@ impl MailShell {
     /// Announces the new mail the store holds, fetching longer snippets
     /// where the settings show them, and withdraws the notices whose
     /// mail was read elsewhere meanwhile.
-    #[cfg(target_os = "macos")]
     fn announce_ready(
         &mut self,
         account_id: mailrs_domain::AccountId,
@@ -1695,9 +1641,8 @@ impl MailShell {
         .detach();
     }
 
-    /// Posts the notices for `found` through the notification center,
+    /// Posts the notices for `found` through the desktop's delivery,
     /// each under a fresh token, the way the GTK window posts them.
-    #[cfg(target_os = "macos")]
     fn post_notices(
         &mut self,
         found: Vec<mailrs_domain::MessageMeta>,
@@ -1749,7 +1694,6 @@ impl MailShell {
     /// Withdraws the notices whose counted mail no longer counts: read,
     /// filed elsewhere, or no longer held, the way the GTK window
     /// settles read mail.
-    #[cfg(target_os = "macos")]
     fn settle_notifications(
         &mut self,
         account_id: mailrs_domain::AccountId,
@@ -1788,7 +1732,6 @@ impl MailShell {
     /// Carries out a notification click: the body opens the conversation,
     /// a button acts on its message, and Reply opens the composer on it.
     /// False when the shell is gone.
-    #[cfg(target_os = "macos")]
     fn carry_click(
         &mut self,
         actions: &crate::app::notifications::Actions,
@@ -1797,11 +1740,16 @@ impl MailShell {
     ) -> bool {
         use crate::notify;
         use crate::app::notifications::Action;
-        if let Some(Some(choice)) = actions.chosen(key)
-            && matches!(choice, Action::OpenEvent | Action::Join | Action::Snooze)
-        {
-            return self.reminder_click(choice, &actions.target, cx);
-        }
+        // Both deliveries name the body and the buttons by position. A
+        // button is carried out by the key `Issued` recorded for it, so
+        // a token no copy handed out still asks for nothing.
+        let key = match actions.chosen(key) {
+            Some(Some(choice @ (Action::OpenEvent | Action::Join | Action::Snooze))) => {
+                return self.reminder_click(choice, &actions.target, cx);
+            }
+            Some(Some(Action::Mail(button))) => button.key(),
+            _ => key,
+        };
         let parameter = notify::parameter(&actions.target, key);
         let Some(request) = self.issued.request(&parameter) else {
             return true;
@@ -1846,7 +1794,6 @@ impl MailShell {
     /// Carries out a reminder's click: Open Event shows it on the
     /// calendar, Join opens its call, and Snooze puts it off. The target
     /// is the reminder's key, as GTK's reminder actions take it.
-    #[cfg(target_os = "macos")]
     fn reminder_click(
         &mut self,
         action: crate::app::notifications::Action,
@@ -1868,7 +1815,6 @@ impl MailShell {
 
     /// Brings the window forward and opens the reminder's occurrence on
     /// the calendar page, the way GTK's `show-event` does.
-    #[cfg(target_os = "macos")]
     fn show_reminder_event(&mut self, key: Key, cx: &mut Context<Self>) {
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
@@ -1881,6 +1827,7 @@ impl MailShell {
             let day = crate::ui::calendar::run::date_of(key.start, all_day);
             let _ = this.update(cx, |this, cx| {
                 cx.activate(true);
+                #[cfg(target_os = "macos")]
                 this.views.clear();
                 if this.calendar.is_none() {
                     this.calendar = Some(CalendarPage {
@@ -1911,7 +1858,6 @@ impl MailShell {
 
     /// Opens the event's call, reading the link from the stored event
     /// rather than the notification, the way GTK's `join-event` does.
-    #[cfg(target_os = "macos")]
     fn join_reminder(&mut self, key: Key, cx: &mut Context<Self>) {
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |_, _| {
@@ -1933,7 +1879,6 @@ impl MailShell {
 
     /// Puts the reminder off by [`SNOOZE`], records the new time under
     /// the same key GTK uses, and checks again at once.
-    #[cfg(target_os = "macos")]
     fn snooze_reminder(&mut self, key: Key, cx: &mut Context<Self>) {
         // Some notification servers keep a notification after a button
         // is pressed; this one comes back later instead.
@@ -3062,19 +3007,49 @@ impl MailShell {
         .detach();
     }
 
-    /// Relists the mailbox on screen whenever the engine says mail
-    /// changed, and rebuilds the mailbox list when an account starts,
-    /// until the window closes.
-    fn follow_feed(&self, cx: &mut Context<Self>) {
+    /// Follows the engine's change feed: relists the mailbox on screen,
+    /// announces new mail, and settles the notices for mail that moved
+    /// on. One loop reads the feed, so no event is lost to a second
+    /// reader, and the mailbox list is rebuilt when an account starts.
+    fn follow_events(&self, cx: &mut Context<Self>) {
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| loop {
-            let changed = match bridge.next_changed().await {
-                Ok(changed) => changed,
-                Err(_) => return,
+            let Some(event) = bridge.next_event().await else {
+                return;
             };
             let coalesced = this
-                .update(cx, |this, _| this.feed.changed(changed))
-                .unwrap_or(Coalesce::Joined);
+                .update(cx, |this, cx| {
+                    this.heard(&event, cx);
+                    let named = match &event {
+                        mailrs_domain::ChangeEvent::ThreadsChanged {
+                            account_id,
+                            thread_ids,
+                        } => Some(
+                            thread_ids
+                                .iter()
+                                .map(|id| (*account_id, id.clone()))
+                                .collect(),
+                        ),
+                        // Labels moving, mail arriving, or an account
+                        // starting all need a whole rebuild, which names
+                        // no threads.
+                        mailrs_domain::ChangeEvent::LabelsChanged { .. }
+                        | mailrs_domain::ChangeEvent::LabelsPlaced { .. }
+                        | mailrs_domain::ChangeEvent::NewMail { .. }
+                        | mailrs_domain::ChangeEvent::AccountStateChanged { .. } => {
+                            Some(Vec::new())
+                        }
+                        // The rest changes nothing the list shows.
+                        _ => None,
+                    };
+                    named.map(|named| this.feed.changed(named))
+                });
+            let Ok(coalesced) = coalesced else {
+                return;
+            };
+            let Some(coalesced) = coalesced else {
+                continue;
+            };
             if coalesced == Coalesce::Joined {
                 continue;
             }
@@ -3122,6 +3097,25 @@ impl MailShell {
         })
         .detach();
     }
+
+    /// Hands one change to the notifications: new mail is announced, and
+    /// threads that moved on settle their notices. Everything else is
+    /// the feed's business.
+    fn heard(&mut self, event: &mailrs_domain::ChangeEvent, cx: &mut Context<Self>) {
+        use mailrs_domain::ChangeEvent;
+        match event {
+            ChangeEvent::NewMail {
+                account_id,
+                message_ids,
+            } => self.announce_found(*account_id, message_ids.clone(), cx),
+            ChangeEvent::ThreadsChanged {
+                account_id,
+                thread_ids,
+            } => self.settle_notifications(*account_id, thread_ids, cx),
+            _ => {}
+        }
+    }
+
     /// Lists the mailbox on screen again from its first page, leaving
     /// its rows up until the new ones land. A typed query lists the
     /// stored matches for it instead, the way the GTK search does.

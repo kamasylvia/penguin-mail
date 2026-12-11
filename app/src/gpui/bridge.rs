@@ -90,9 +90,7 @@ pub enum SendOutcome {
 /// What one event reminder check reads, in one trip through the store:
 /// the occurrences of the shown calendars around `now`, those calendars
 /// by account and id, and the reminders already put up. The shell's
-/// check runs on macOS; the read stays compiled for the checks on every
-/// platform.
-#[cfg(any(target_os = "macos", test))]
+/// check and the GTK window's read it the same way.
 pub struct EventReminders {
     pub occurrences: Vec<mailrs_domain::calendar::Occurrence>,
     pub calendars:
@@ -336,14 +334,12 @@ impl Bridge {
     }
 
     /// Whether this core is the throwaway demo, which never notifies.
-    #[cfg(target_os = "macos")]
     pub fn demo(&self) -> bool {
         self.core.demo
     }
 
     /// The message behind a notification click, as the store holds it
     /// now: a click on mail that moved on acts on nothing.
-    #[cfg(target_os = "macos")]
     pub async fn message_now(
         &self,
         account_id: AccountId,
@@ -361,16 +357,14 @@ impl Bridge {
         .await
     }
 
-    /// The next engine event for the notification watch: new mail as it
-    /// arrives, settled thread ids, or nothing the watch names.
-    #[cfg(target_os = "macos")]
-    pub async fn next_event(&self) -> Option<mailrs_domain::ChangeEvent> {
+    /// The next engine event, for the shell's one feed reader: new mail
+    /// as it arrives, settled thread ids, or any other change.
+    pub async fn next_event(&self) -> Option<ChangeEvent> {
         self.core.events.recv().await.ok()
     }
 
     /// Which of `ids` are still unread and in the Inbox: what a new-mail
     /// notification waits on.
-    #[cfg(target_os = "macos")]
     pub async fn still_unread(
         &self,
         account_id: AccountId,
@@ -388,7 +382,6 @@ impl Bridge {
     }
 
     /// The new messages behind `message_ids`, as the store holds them.
-    #[cfg(target_os = "macos")]
     pub async fn announced_messages(
         &self,
         account_id: AccountId,
@@ -407,7 +400,6 @@ impl Bridge {
 
     /// More of a notification's snippet, up to `characters`, from the
     /// stored preview. `None` when the server never sent that much.
-    #[cfg(target_os = "macos")]
     pub async fn preview_up_to(
         &self,
         target: Target,
@@ -1486,7 +1478,6 @@ impl Bridge {
 
     /// Everything the reminder scheduler needs, read over the same range
     /// and scope the GTK window's check reads.
-    #[cfg(any(target_os = "macos", test))]
     pub async fn event_reminders(
         &self,
         now: mailrs_domain::EpochMillis,
@@ -1527,7 +1518,6 @@ impl Bridge {
 
     /// Records the reminders a check put up, or kept down, under the
     /// occurrence's end, the way the GTK check does.
-    #[cfg(target_os = "macos")]
     pub async fn mark_event_reminders_shown(
         &self,
         shown: Vec<(mailrs_store::event_reminders::Key, mailrs_domain::EpochMillis)>,
@@ -1544,7 +1534,6 @@ impl Bridge {
     }
 
     /// Brings a snoozed reminder back at `until`.
-    #[cfg(target_os = "macos")]
     pub async fn snooze_event_reminder(
         &self,
         key: mailrs_store::event_reminders::Key,
@@ -1564,7 +1553,6 @@ impl Bridge {
     }
 
     /// One event as the store holds it, for a reminder's Join button.
-    #[cfg(target_os = "macos")]
     pub async fn calendar_event(
         &self,
         account_id: AccountId,
@@ -2336,32 +2324,6 @@ impl Bridge {
             Ok(false)
         })
         .await
-    }
-
-    /// The next change event, with threads as the feed names them: the
-    /// threads a change touched, or nothing when the change cannot say.
-    pub async fn next_changed(&self) -> Result<Vec<(AccountId, String)>, async_channel::RecvError> {
-        loop {
-            match self.core.events.recv().await? {
-                ChangeEvent::ThreadsChanged {
-                    account_id,
-                    thread_ids,
-                } => {
-                    return Ok(thread_ids
-                        .into_iter()
-                        .map(|id| (account_id, id))
-                        .collect());
-                }
-                // Labels moving, mail arriving, or an account starting
-                // all need a whole rebuild, which names no threads.
-                ChangeEvent::LabelsChanged { .. }
-                | ChangeEvent::LabelsPlaced { .. }
-                | ChangeEvent::NewMail { .. }
-                | ChangeEvent::AccountStateChanged { .. } => return Ok(Vec::new()),
-                // The rest changes nothing the list shows.
-                _ => {}
-            }
-        }
     }
 
     /// The next account whose sync started, for the window's feed listener.
