@@ -55,9 +55,11 @@ Poll both every five minutes until one has room; the first with room runs the
 gate and nothing else starts meanwhile. Record which machine ran it, the
 commit it ran, and the result, in the same place as the outcome.
 
-- **Local**: the `pm-linux` container (Ubuntu 26.04, `scripts/ci-deps.sh`), with
-  `CARGO_BUILD_JOBS=2 RUSTFLAGS="-C link-arg=-fuse-ld=lld -C debuginfo=0"`.
-  An incremental run takes about ten minutes.
+- **Local**: a `pm-linux` container, recreated when it is not there:
+  `docker run -d --name pm-linux -v "$PWD":/src -w /src ubuntu:26.04 sleep infinity`,
+  then `scripts/ci-deps.sh` inside it, with `CARGO_BUILD_JOBS=2
+  RUSTFLAGS="-C link-arg=-fuse-ld=lld -C debuginfo=0"`. An incremental run
+  takes about ten minutes.
 - **QNAP**: `exec` into `pm-ci` (4 CPUs, 36 GiB) through the Portainer API, with
   `RUSTUP_HOME=/opt/rs CARGO_HOME=/opt/rs/cargo` and the 1.100 toolchain, and
   the same two flags. Keep `/mnt/gpui/penguin-mail/target` between runs: an
