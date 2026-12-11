@@ -362,6 +362,10 @@ pub struct MailShell {
     /// The server mailboxes the open thread's messages sit in, read with
     /// the labels: what the picker ticks. Empty until the picker opens.
     applied_labels: std::collections::HashSet<String>,
+    /// The tags the open thread's mail carries, read with the labels:
+    /// what the Tags menus tick, whether the account files in labels or
+    /// in folders. Empty until the picker opens.
+    applied_tags: std::collections::HashSet<String>,
     /// The New Label dialog's entry, built once the window is at hand.
     new_label_entry: Option<Entity<InputState>>,
     error: Option<String>,
@@ -1244,6 +1248,7 @@ impl MailShell {
             tag_rows: Vec::new(),
             new_label_in: None,
             applied_labels: std::collections::HashSet::new(),
+            applied_tags: std::collections::HashSet::new(),
             new_label_entry: None,
             error: None,
             compose: None,
@@ -4001,6 +4006,7 @@ impl MailShell {
             self.label_rows.clear();
             self.tag_rows.clear();
             self.applied_labels.clear();
+            self.applied_tags.clear();
             return;
         };
         let account_id = *account_id;
@@ -4037,10 +4043,12 @@ impl MailShell {
                             .collect();
                         tags.sort_by_key(|l| l.name.to_lowercase());
                         this.tag_rows = tags;
+                        // Tags tick from the same mailboxes whichever
+                        // way the picker files, since a tag is applied
+                        // whether the account moves mail or not.
+                        this.applied_tags = memberships.into_values().flatten().collect();
                         this.applied_labels = match filing {
-                            crate::offered::Filing::Labels => {
-                                memberships.into_values().flatten().collect()
-                            }
+                            crate::offered::Filing::Labels => this.applied_tags.clone(),
                             crate::offered::Filing::Folders => {
                                 std::collections::HashSet::new()
                             }
@@ -8390,14 +8398,14 @@ impl MailShell {
                             }));
                         }
                         if matches!(item, Item::Label | Item::MoveToFolder | Item::Tags) {
-                            let rows = match item {
-                                Item::Tags => self.tag_rows.clone(),
-                                _ => self.label_rows.clone(),
+                            let (rows, applied) = match item {
+                                Item::Tags => (self.tag_rows.clone(), self.applied_tags.clone()),
+                                _ => (self.label_rows.clone(), self.applied_labels.clone()),
                             };
                             return Some((item, MessageOp::File {
                                 target: target.clone(),
                                 rows,
-                                applied: self.applied_labels.clone(),
+                                applied,
                             }));
                         }
                         if matches!(item, Item::Reply | Item::ReplyAll | Item::Forward) {
@@ -9924,6 +9932,22 @@ impl Render for MailShell {
             _ => Vec::new(),
         };
         let cached_applied = self.applied_labels.clone();
+        // GTK shows Tags only where the mail on screen comes from one
+        // account that keeps tags. With no row picked, the mailbox on
+        // screen speaks for the account, as GTK's reach does.
+        let tag_reached: Vec<AccountId> = match reached.is_empty() {
+            true => match self.showing().and_then(|mailbox| mailbox.account()) {
+                Some(account_id) => vec![account_id],
+                None => self
+                    .accounts
+                    .iter()
+                    .filter(|account| account.provider.serves_mail())
+                    .map(|account| account.id)
+                    .collect(),
+            },
+            false => reached.clone(),
+        };
+        let keeps_tags = crate::offered::tags_on(&tag_reached, |id| self.bridge.offers(id));
         let cached_empty = self.selected.is_empty();
         let cached_single = matches!(reached.as_slice(), [_]);
         let cached_account = match reached.as_slice() {
@@ -9960,6 +9984,51 @@ impl Render for MailShell {
                     }
                     for row in &cached_rows {
                         let applied = cached_applied.contains(&row.id);
+                        let (weak, id) = (weak.clone(), row.id.clone());
+                        let tick = match applied {
+                            true => "\u{2713} ",
+                            false => "",
+                        };
+                        let name = format!("{tick}{}", shown_label_name(&row.name));
+                        menu = menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
+                            let (id, weak) = (id.clone(), weak.clone());
+                            let _ = weak.update(cx, |this, cx| {
+                                this.toggle_label(id, applied, cx);
+                            });
+                        }));
+                    }
+                    menu
+                }
+            });
+        // Tags sit beside Labels, as GTK's header puts them: the one
+        // account's tags, ticked where the mail carries them. Outlook
+        // makes tags, so the menu offers no New item. Over a
+        // multi-selection the ticks would speak for one thread's mail,
+        // so none show, the way GTK drops them when it reaches many.
+        let tag_applied = match self.selected.len() {
+            0 | 1 => self.applied_tags.clone(),
+            _ => std::collections::HashSet::new(),
+        };
+        let cached_tags = self.tag_rows.clone();
+        let tags = Button::new("toolbar-tags")
+            .ghost()
+            .compact()
+            .label(gettext("Tags"))
+            .dropdown_menu({
+                let weak = cx.entity().downgrade();
+                move |mut menu, _, _| {
+                    if !cached_single {
+                        return menu.item(PopupMenuItem::new(gettext(
+                            "Select mail from one account to tag it.",
+                        )));
+                    }
+                    if cached_tags.is_empty() {
+                        return menu.item(PopupMenuItem::new(gettext(
+                            "This account has no tags yet. Make one in Outlook.",
+                        )));
+                    }
+                    for row in &cached_tags {
+                        let applied = tag_applied.contains(&row.id);
                         let (weak, id) = (weak.clone(), row.id.clone());
                         let tick = match applied {
                             true => "\u{2713} ",
@@ -10050,7 +10119,7 @@ impl Render for MailShell {
         // ones, as they did before customization could move them.
         let mut extra = div().h_flex().flex_wrap().gap_1();
         // GTK's Customize Toolbar decides which buttons show and in what
-        // order; the ones this window cannot offer are left out.
+        // order; every slot now has a button to place.
         let mut placed: Vec<(crate::settings::ToolbarSlot, gpui_kit::AnyElement)> = replies
             .into_iter()
             .map(|(slot, button)| (slot, button.into_any_element()))
@@ -10113,6 +10182,9 @@ impl Render for MailShell {
             // own does not have.
             if !self.detached {
                 placed.push((crate::settings::ToolbarSlot::Labels, labels.into_any_element()));
+                if keeps_tags {
+                    placed.push((crate::settings::ToolbarSlot::Tags, tags.into_any_element()));
+                }
             }
             placed.push((crate::settings::ToolbarSlot::Read, read.into_any_element()));
             placed.push((crate::settings::ToolbarSlot::Flag, flag.into_any_element()));
@@ -12084,11 +12156,7 @@ impl Render for MailShell {
             let save = cx.entity().downgrade();
             let reset = cx.entity().downgrade();
             let mut list = div().v_flex().gap_1();
-            let offered: Vec<crate::settings::ToolbarSlot> =
-                crate::settings::ToolbarSlot::ALL
-                    .into_iter()
-                    .filter(|slot| slot_offered(*slot))
-                    .collect();
+            let offered = crate::settings::ToolbarSlot::ALL;
             for slot in &offered {
                 let shown = order.contains(slot);
                 let weak = cx.entity().downgrade();
@@ -12180,12 +12248,8 @@ impl Render for MailShell {
                                         .label(gettext("Restore Defaults"))
                                         .on_click(move |_, _, cx| {
                                             let _ = reset.update(cx, |this, cx| {
-                                                this.customize_toolbar = Some(
-                                                    crate::settings::ToolbarSlot::ALL
-                                                        .into_iter()
-                                                        .filter(|slot| slot_offered(*slot))
-                                                        .collect(),
-                                                );
+                                                this.customize_toolbar =
+                                                    Some(crate::settings::ToolbarSlot::ALL.to_vec());
                                                 cx.notify();
                                             });
                                         }),
@@ -15834,14 +15898,6 @@ fn place_by_default(place: crate::ui::sidebar::sections::Place) -> bool {
         Place::Unified(mailrs_sync::mailbox::Standard::Inbox | mailrs_sync::mailbox::Standard::Flagged)
             | Place::FollowUp
     )
-}
-
-/// Whether this window can draw a button for `slot`. Tags live in the
-/// message menu; the rest have a button, and Edit Draft shows over a
-/// draft.
-fn slot_offered(slot: crate::settings::ToolbarSlot) -> bool {
-    use crate::settings::ToolbarSlot as Slot;
-    !matches!(slot, Slot::Tags)
 }
 
 /// The layer a dialog sits on: the whole window, dimmed, so the dialog
