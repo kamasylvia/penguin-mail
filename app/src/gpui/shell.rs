@@ -118,8 +118,9 @@ pub struct MailShell {
     /// New recipients a sent draft went to that the account's address
     /// book lacks, waiting for the person to save them.
     save_offer: Option<(mailrs_domain::AccountId, Vec<mailrs_domain::Address>)>,
-    /// The sender a Block Sender click is about, and their account.
-    block_question: Option<(mailrs_domain::AccountId, String)>,
+    /// The account a Block Sender click is about, the address the rule
+    /// blocks, and the sender as the message shows them.
+    block_question: Option<(mailrs_domain::AccountId, String, String)>,
     /// The automatic reply editor, while it is open.
     vacation: Option<VacationForm>,
     /// The reply the server gave, waiting for a frame with the window to
@@ -146,7 +147,8 @@ pub struct MailShell {
     /// Addresses, Servers, or Startup.
     pref_page: usize,
     /// Whether the login item starts the app at login, read when
-    /// Preferences opens; `None` where no login item exists.
+    /// Preferences opens; `None` where no login item exists or the demo
+    /// is running, where GTK's switch is disabled.
     startup_login: Option<bool>,
     /// What the Startup page's update check found: nothing checked yet,
     /// the running copy is current, GitHub did not answer, or a release
@@ -1116,8 +1118,12 @@ fn tray_unread(counts: &Counts, accounts: &[Account]) -> (i64, Vec<AccountUnread
 }
 
 /// Whether the login item starts the app at login, or `None` where no
-/// login item exists: the demo, the way the GTK switch goes quiet there.
-fn read_startup_login() -> Option<bool> {
+/// login item exists or the demo is running: the demo goes quiet, the way
+/// GTK's switch does there, and never reads the person's own item.
+fn read_startup_login(demo: bool) -> Option<bool> {
+    if demo {
+        return None;
+    }
     crate::autostart::path().map(|path| crate::autostart::is_enabled(&path))
 }
 
@@ -2174,7 +2180,7 @@ impl MailShell {
     /// mailbox is as the dialog comes up, the way GTK's page does.
     fn open_preferences(&mut self, cx: &mut Context<Self>) {
         self.preferences = true;
-        self.startup_login = read_startup_login();
+        self.startup_login = read_startup_login(self.bridge.demo());
         self.pref_space_asked = true;
         self.pref_space.clear();
         let bridge = Arc::clone(&self.bridge);
@@ -2364,13 +2370,18 @@ impl MailShell {
     }
 
     /// Flips the login item and shows what stuck: a failure leaves the
+    /// switch where the item is.
     fn set_startup_login(&mut self, on: bool, cx: &mut Context<Self>) {
-        if let Some(path) = crate::autostart::path()
+        // The demo's Startup page shows the unavailable line instead of a
+        // switch, so a toggle that arrives anyway must not write the
+        // person's real login item.
+        if !self.bridge.demo()
+            && let Some(path) = crate::autostart::path()
             && crate::autostart::apply(&path, on).is_err()
         {
             tracing::warn!("could not change the login item");
         }
-        self.startup_login = read_startup_login();
+        self.startup_login = read_startup_login(self.bridge.demo());
         cx.notify();
     }
 
@@ -2409,7 +2420,7 @@ impl MailShell {
                 .masked(true)
         });
         self.preferences = true;
-        self.startup_login = read_startup_login();
+        self.startup_login = read_startup_login(self.bridge.demo());
         self.add_account = Some(AddAccountForm {
             address,
             password,
@@ -5175,8 +5186,16 @@ impl MailShell {
 
     /// Asks GTK's Block Sender question about `sender`, which the
     /// toolbar's button and the narrow window's More menu both open.
-    fn ask_block(&mut self, account_id: AccountId, sender: String, cx: &mut Context<Self>) {
-        self.block_question = Some((account_id, sender));
+    /// `email` is the address the rule blocks; `sender` is who the
+    /// question names, as GTK's `Address::display` names them.
+    fn ask_block(
+        &mut self,
+        account_id: AccountId,
+        email: String,
+        sender: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.block_question = Some((account_id, email, sender));
         cx.notify();
     }
 
@@ -6587,7 +6606,7 @@ impl MailShell {
     /// to the Trash from now on, the open thread moves there too, and the
     /// reader says so.
     fn block_sender_now(&mut self, cx: &mut Context<Self>) {
-        let Some((account_id, email)) = self.block_question.take() else {
+        let Some((account_id, email, _)) = self.block_question.take() else {
             return;
         };
         let open = self.open.clone();
@@ -10615,18 +10634,25 @@ impl Render for MailShell {
         // buttons, as GTK's phone-width header does. GTK puts them in More
         // Actions there, and this menu is that door: the same buttons,
         // the same words, the same actions.
-        let blockable = self.open.as_ref().map(|(account_id, _)| *account_id).and_then(
-            |account_id| {
-                self.bodies
-                    .first()
-                    .and_then(|body| body.sender.clone())
-                    .map(|sender| (account_id, sender))
-            },
-        );
+        let blockable =
+            self.open
+                .as_ref()
+                .map(|(account_id, _)| *account_id)
+                .and_then(|account_id| {
+                    let body = self.bodies.first()?;
+                    let email = body.sender.clone()?;
+                    // GTK's `Address::display` names the sender, falling
+                    // back to the address.
+                    let sender = match body.from.trim() {
+                        "" => email.clone(),
+                        shown => shown.to_string(),
+                    };
+                    Some((account_id, email, sender))
+                });
         // GTK's More always lists Categorize Sender and turns its rows
         // off where the account sorts nothing, so the door stays in the
         // same place for every account.
-        let categorize_from = blockable.clone().map(|(account_id, sender)| {
+        let categorize_from = blockable.clone().map(|(account_id, sender, _)| {
             let offers = self.bridge.offers(account_id);
             (
                 account_id,
@@ -10733,7 +10759,7 @@ impl Render for MailShell {
                                 });
                             }),
                     );
-                    let Some((account_id, sender)) = blockable.clone() else {
+                    let Some((account_id, sender, shown)) = blockable.clone() else {
                         return menu;
                     };
                     menu = menu.separator();
@@ -10741,9 +10767,10 @@ impl Render for MailShell {
                     menu = menu.item(
                         PopupMenuItem::new(gettext("Block Sender…")).on_click(
                             move |_, _, cx| {
-                                let (block_weak, sender) = (block_weak.clone(), sender.clone());
+                                let (block_weak, sender, shown) =
+                                    (block_weak.clone(), sender.clone(), shown.clone());
                                 let _ = block_weak.update(cx, move |this, cx| {
-                                    this.ask_block(account_id, sender, cx);
+                                    this.ask_block(account_id, sender, shown, cx);
                                 });
                             },
                         ),
@@ -10788,12 +10815,11 @@ impl Render for MailShell {
         placed.push((crate::settings::ToolbarSlot::Trash, trash.into_any_element()));
         if !reader_narrow {
             placed.push((crate::settings::ToolbarSlot::Junk, junk.into_any_element()));
-            if let Some((account_id, sender)) = blockable.clone() {
-                let blocker = sender.clone();
+            if let Some((account_id, sender, shown)) = blockable.clone() {
                 let block = Button::new("toolbar-block")
                     .label(gettext("Block Sender…"))
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        this.ask_block(account_id, blocker.clone(), cx);
+                        this.ask_block(account_id, sender.clone(), shown.clone(), cx);
                     }));
                 extra = extra.child(block);
                 if let Some((account_id, from, choices, true)) = categorize_from.clone() {
@@ -13114,29 +13140,46 @@ impl Render for MailShell {
                     .id("pref-startup-heading")
                     .text_size(rems(0.95)),
             );
-            match self.startup_login {
-                Some(on) => {
-                    startup_rows = startup_rows.child(pref_row(
-                        "pref-row-login",
-                        gettext("Start in the Tray at Login"),
-                        Switch::new("pref-startup-login")
-                            .checked(on)
-                            .accessibility_label(gettext("Start in the Tray at Login"))
-                            .on_click(cx.listener(
-                                move |this, checked: &bool, _, cx| {
-                                    this.set_startup_login(*checked, cx);
-                                },
-                            )),
-                    ));
-                }
-                None => {
-                    startup_rows = startup_rows.child(
-                        UiLabel::new(gettext("Not available in demo mode"))
-                            .id("pref-startup-unavailable")
-                            .text_size(rems(0.85)),
-                    );
-                }
+            // GTK keeps the row on screen in the demo, its switch
+            // insensitive, and says why under it.
+            let login = match self.startup_login {
+                Some(on) => Switch::new("pref-startup-login").checked(on),
+                None => Switch::new("pref-startup-login")
+                    .checked(false)
+                    .disabled(true),
+            };
+            let mut login_words = div()
+                .v_flex()
+                .gap_1()
+                .child(UiLabel::new(gettext("Start in the Tray at Login")).id("pref-row-login-label"))
+                .child(
+                    UiLabel::new(gettext("Penguin Mail keeps syncing with no window open"))
+                        .id("pref-row-login-note")
+                        .text_size(rems(0.85)),
+                );
+            if self.startup_login.is_none() {
+                login_words = login_words.child(
+                    UiLabel::new(gettext("Not available in demo mode"))
+                        .id("pref-startup-unavailable")
+                        .text_size(rems(0.85)),
+                );
             }
+            startup_rows = startup_rows.child(
+                div()
+                    .id("pref-row-login")
+                    .h_flex()
+                    .justify_between()
+                    .items_center()
+                    .gap_3()
+                    .child(login_words)
+                    .child(
+                        login
+                            .accessibility_label(gettext("Start in the Tray at Login"))
+                            .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                                this.set_startup_login(*checked, cx);
+                            })),
+                    ),
+            );
             #[cfg(target_os = "macos")]
             {
                 startup_rows = self.check_row(cx, startup_rows);
@@ -14498,8 +14541,11 @@ impl Render for MailShell {
                 .iter()
                 .find(|account| Some(account.id) == self.rules_page.as_ref().map(|page| page.account_id))
                 .cloned();
-            let name = account
-                .map(|account| account.email.clone())
+            let provider = account
+                .as_ref()
+                .map(|account| {
+                    mailrs_discover::resolved_provider_name(account.provider_name())
+                })
                 .unwrap_or_default();
             return panes.child(
                 dialog_layer()
@@ -14519,7 +14565,7 @@ impl Render for MailShell {
                                     &gettext(
                                         "{provider} runs one set of rules at a time, and it runs “{script}” now. Penguin Mail's rules would take its place; “{script}” stays on the server, switched off.",
                                     ),
-                                    &[("provider", &name), ("script", &script)],
+                                    &[("provider", &provider), ("script", &script)],
                                 ))
                                 .id("rule-takeover-body"),
                             )
@@ -14946,7 +14992,7 @@ impl Render for MailShell {
                 );
             }
         }
-        if let Some((_, email)) = self.block_question.clone() {
+        if let Some((_, email, sender)) = self.block_question.clone() {
             let cancel = cx.entity().downgrade();
             let block = cx.entity().downgrade();
             return panes.child(
@@ -14955,11 +15001,17 @@ impl Render for MailShell {
                         AlertDialog::new(cx)
                             .confirm()
                             .width(px(440.))
-                            .title(UiLabel::new(gettext("Block Sender?")).id("block-heading"))
+                            .title(
+                                UiLabel::new(fill(
+                                    &gettext("Block {sender}?"),
+                                    &[("sender", &sender)],
+                                ))
+                                .id("block-heading"),
+                            )
                             .description(
                                 UiLabel::new(fill(
                                     &gettext(
-                                        "Mail from {email} goes to the Trash from now on. Remove the rule under Rules to unblock.",
+                                        "New mail from {email} goes straight to the Trash. This conversation moves there now. Remove the rule under Rules to unblock.",
                                     ),
                                     &[("email", &email)],
                                 ))

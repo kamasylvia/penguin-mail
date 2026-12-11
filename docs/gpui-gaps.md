@@ -53,9 +53,6 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 - Remove Account asks one line in the Preferences panel and removes at
   once; GTK first calls back the Send Later mail waiting on the account's
   server and, when some will not come back, asks again before removing.
-- The Startup switch does not know about the demo: GTK disables it there,
-  while the shell reads and writes the person's real login item, so a demo
-  run can turn it on.
 
 ## 4. Platform pieces with no GPUI surface
 
