@@ -79,26 +79,13 @@ pub fn more_shows(on: On) -> bool {
 /// Saved layouts keep the first occurrence of each button.
 pub fn layout(saved: Option<&[Slot]>) -> Vec<Slot> {
     let mut slots = Vec::new();
-    for &slot in saved.unwrap_or(DEFAULT) {
+    for &slot in saved.unwrap_or(&Slot::DEFAULT) {
         if !slots.contains(&slot) {
             slots.push(slot);
         }
     }
     slots
 }
-
-pub const DEFAULT: &[Slot] = &[
-    Slot::Reply,
-    Slot::ReplyAll,
-    Slot::Forward,
-    Slot::Edit,
-    Slot::Archive,
-    Slot::Trash,
-    Slot::Junk,
-    Slot::Labels,
-    Slot::Tags,
-    Slot::Flag,
-];
 
 /// Adjacent buttons from the same family share a capsule.
 pub fn capsules(saved: Option<&[Slot]>) -> Vec<Vec<Slot>> {
@@ -256,7 +243,7 @@ mod tests {
             [Print, Read, Source]
         );
         assert!(layout(Some(&[])).is_empty());
-        assert_eq!(layout(None), DEFAULT);
+        assert_eq!(layout(None), Slot::DEFAULT);
         for slot in [Print, Source] {
             assert!(shows(slot, on(Holds::Message)));
             assert!(shows(slot, on(Holds::Loose { answerable: false })));

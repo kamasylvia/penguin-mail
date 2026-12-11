@@ -16,7 +16,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Preferences (`Cmd+,`)~~ | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Done for the reading switches and four menus; the accounts pages are not. |
 | Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Spike: the dialog discovers an address and signs in over IMAP, typed servers, Google/Microsoft browser, or JMAP password/token with its browser offer and Use IMAP Instead. Routes, own project, Online Accounts and app passwords follow. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
-| ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots with the tick, the arrows and Restore Defaults; the header draws the saved order, and the buttons GTK's list has no name for follow it. |
+| ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots in the header's order, with the tick, the drag handle, the arrows and Restore Defaults; the header draws the shared default of ten or the saved order, and the buttons GTK's list has no name for follow it. |
 | ~~Customize Mailboxes~~ | `app/src/ui/window/customize_mailboxes.rs` | Done for the rows under Mailboxes: More… opens a dialog over them with the tick, the arrows and Restore Defaults, and the sidebar draws the saved order. Favorites and per-account folders follow. |
 | Smart mailboxes | `app/src/ui/window/arrange.rs` | Partial: Smart Mailboxes… in More… lists the saved ones with Edit, ↑, ↓ and Delete, and a form writes a new or changed one (name, From contains, Subject contains, match every/any). GTK's account, label and count rows, its colour and its drag handle follow. |
 | ~~Save the sent message's new recipients to Contacts~~ | `app/src/ui/window/save_contacts.rs` | Done: the shell asks after sending to someone new (bridge's `new_recipients`/`save_recipients`). |
@@ -63,11 +63,8 @@ The first three are done: the key table, Mute and Remind Me, and
 Preferences. What is left, largest first:
 
 1. The accounts pages behind Preferences (Add Account, identity, servers).
-2. Customize Mailboxes' Favorites and per-account rows, smart mailboxes'
-   arrange and colour pages, and the toolbar's remaining differences: a
-   draft keeps the reply capsule beside Edit Draft, an unsaved layout draws
-   thirteen slots where GTK draws ten, and below 900 points Block Sender…
-   and Categorize Sender have no door.
+2. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
+   arrange and colour pages.
 3. Link previews: `LinkTip` is still a stub.
 4. In-flight rows, continued: toasts land on finish instead of at once, and
    undo-during-flight, joined toasts and aftermath pruning are still GTK-only.

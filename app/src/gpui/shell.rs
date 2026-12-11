@@ -25,7 +25,7 @@ use gpui_kit::component::Disableable;
 use gpui_kit::component::IconName;
 use gpui_kit::component::StyledExt;
 use gpui_kit::component::dialog::{AlertDialog, DialogFooter};
-use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
+use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
 #[cfg(target_os = "macos")]
 use gpui_webview::WebView;
 
@@ -2419,16 +2419,14 @@ impl MailShell {
         }
     }
 
-    /// GTK's own name for a slot, as Customize Toolbar lists it.
-    ///
-    /// The header's slots in the order the settings keep, GTK's own list
-    /// until someone customizes them.
+    /// The header's slots in the order the settings keep, GTK's own
+    /// default until someone customizes them.
     fn toolbar_slots(&self) -> Vec<crate::settings::ToolbarSlot> {
         self.bridge
             .settings()
             .toolbar
             .clone()
-            .unwrap_or_else(|| crate::settings::ToolbarSlot::ALL.to_vec())
+            .unwrap_or_else(|| crate::settings::ToolbarSlot::DEFAULT.to_vec())
     }
 
     /// Opens GTK's Customize Toolbar over the saved order.
@@ -2616,12 +2614,35 @@ impl MailShell {
         order.swap(at, to as usize);
     }
 
+    /// Puts the dragged slot where `target` sits, as GTK's drop target
+    /// does when the pointer comes down on a row.
+    fn drop_toolbar_slot(
+        &mut self,
+        slot: crate::settings::ToolbarSlot,
+        target: crate::settings::ToolbarSlot,
+    ) {
+        let Some(order) = self.customize_toolbar.as_mut() else {
+            return;
+        };
+        if slot == target {
+            return;
+        }
+        let (Some(from), Some(to)) = (
+            order.iter().position(|s| *s == slot),
+            order.iter().position(|s| *s == target),
+        ) else {
+            return;
+        };
+        let moved = order.remove(from);
+        order.insert(to, moved);
+    }
+
     /// Saves the dialog's order and closes it.
     fn save_customize_toolbar(&mut self, cx: &mut Context<Self>) {
         let Some(order) = self.customize_toolbar.take() else {
             return;
         };
-        let saved = match order == crate::settings::ToolbarSlot::ALL.to_vec() {
+        let saved = match order == crate::settings::ToolbarSlot::DEFAULT.to_vec() {
             true => None,
             false => Some(order),
         };
@@ -4641,6 +4662,13 @@ impl MailShell {
             false => TriageAction::Junk,
         };
         self.run_action(MailAction::Triage(triage), cx);
+        cx.notify();
+    }
+
+    /// Asks GTK's Block Sender question about `sender`, which the
+    /// toolbar's button and the narrow window's More menu both open.
+    fn ask_block(&mut self, account_id: AccountId, sender: String, cx: &mut Context<Self>) {
+        self.block_question = Some((account_id, sender));
         cx.notify();
     }
 
@@ -9749,10 +9777,13 @@ impl Render for MailShell {
         let state = selection_state(&self.rows, &self.selected);
         let empty = self.selected.is_empty();
         // The reply capsule GTK puts first answers the newest message of
-        // the open thread; a narrow window keeps only Reply.
+        // the open thread; a narrow window keeps only Reply, and a draft
+        // has nobody to answer, so GTK's header carries Edit Draft alone.
+        let showing_draft = self.bodies.last().is_some_and(|body| body.draft);
         let mut replies: Vec<(crate::settings::ToolbarSlot, Button)> = Vec::new();
-        if let (Some((account_id, thread_id)), Some(body)) =
-            (self.open.clone(), self.bodies.last())
+        if !showing_draft
+            && let (Some((account_id, thread_id)), Some(body)) =
+                (self.open.clone(), self.bodies.last())
         {
             let target = mailrs_domain::Target {
                 account_id,
@@ -9954,52 +9985,22 @@ impl Render for MailShell {
             [account] => Some(*account),
             _ => None,
         };
-        // The popover opens on mouse-down, which a button on_click would
+        // The menu opens on mouse-down, which a button on_click would
         // swallow: open_labels() fills the rows from the picker's first
-        // update instead.
+        // update instead. A narrow window opens the same rows from
+        // More's Labels item.
+        let menu_weak = cx.entity().downgrade();
         let labels = Button::new("toolbar-labels")
             .label(filing.shortcut_line())
-            .dropdown_menu({
-                let weak = cx.entity().downgrade();
-                move |mut menu, _, _| {
-                    menu = menu.label(filing.shortcut_line());
-                    if cached_empty {
-                        return menu.item(PopupMenuItem::new(filing.nothing_picked()));
-                    }
-                    if !cached_single {
-                        return menu.item(PopupMenuItem::new(filing.one_account_only()));
-                    }
-                    if cached_rows.is_empty() {
-                        menu = menu.item(PopupMenuItem::new(filing.none_yet()));
-                    }
-                    if let Some(account) = cached_account {
-                        let weak = weak.clone();
-                        menu = menu.item(
-                            PopupMenuItem::new(filing.new_item()).on_click(move |_, _, cx| {
-                                let _ = weak.update(cx, |this, cx| {
-                                    this.ask_new_label(account, cx);
-                                });
-                            }),
-                        );
-                    }
-                    for row in &cached_rows {
-                        let applied = cached_applied.contains(&row.id);
-                        let (weak, id) = (weak.clone(), row.id.clone());
-                        let tick = match applied {
-                            true => "\u{2713} ",
-                            false => "",
-                        };
-                        let name = format!("{tick}{}", shown_label_name(&row.name));
-                        menu = menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
-                            let (id, weak) = (id.clone(), weak.clone());
-                            let _ = weak.update(cx, |this, cx| {
-                                this.toggle_label(id, applied, cx);
-                            });
-                        }));
-                    }
-                    menu
-                }
-            });
+            .dropdown_menu(labels_menu_builder(
+                menu_weak.clone(),
+                filing,
+                cached_rows.clone(),
+                cached_applied.clone(),
+                cached_account,
+                cached_single,
+                cached_empty,
+            ));
         // Tags sit beside Labels, as GTK's header puts them: the one
         // account's tags, ticked where the mail carries them. Outlook
         // makes tags, so the menu offers no New item. Over a
@@ -10014,37 +10015,12 @@ impl Render for MailShell {
             .ghost()
             .compact()
             .label(gettext("Tags"))
-            .dropdown_menu({
-                let weak = cx.entity().downgrade();
-                move |mut menu, _, _| {
-                    if !cached_single {
-                        return menu.item(PopupMenuItem::new(gettext(
-                            "Select mail from one account to tag it.",
-                        )));
-                    }
-                    if cached_tags.is_empty() {
-                        return menu.item(PopupMenuItem::new(gettext(
-                            "This account has no tags yet. Make one in Outlook.",
-                        )));
-                    }
-                    for row in &cached_tags {
-                        let applied = tag_applied.contains(&row.id);
-                        let (weak, id) = (weak.clone(), row.id.clone());
-                        let tick = match applied {
-                            true => "\u{2713} ",
-                            false => "",
-                        };
-                        let name = format!("{tick}{}", shown_label_name(&row.name));
-                        menu = menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
-                            let (id, weak) = (id.clone(), weak.clone());
-                            let _ = weak.update(cx, |this, cx| {
-                                this.toggle_label(id, applied, cx);
-                            });
-                        }));
-                    }
-                    menu
-                }
-            });
+            .dropdown_menu(tags_menu_builder(
+                menu_weak.clone(),
+                cached_tags.clone(),
+                tag_applied.clone(),
+                cached_single,
+            ));
         let undo = Button::new("toolbar-undo")
             .ghost()
             .compact()
@@ -10104,8 +10080,9 @@ impl Render for MailShell {
             });
 
         // A narrow window keeps the filing pair and drops the secondary
-        // buttons, as GTK's phone-width header does; their actions stay
-        // in each message's ⋯ menu.
+        // buttons, as GTK's phone-width header does. GTK puts them in More
+        // Actions there, and this menu is that door: the same buttons,
+        // the same words, the same actions.
         let blockable = self.open.as_ref().map(|(account_id, _)| *account_id).and_then(
             |account_id| {
                 self.bodies
@@ -10114,6 +10091,145 @@ impl Render for MailShell {
                     .map(|sender| (account_id, sender))
             },
         );
+        // GTK's More always lists Categorize Sender and turns its rows
+        // off where the account sorts nothing, so the door stays in the
+        // same place for every account.
+        let categorize_from = blockable.clone().map(|(account_id, sender)| {
+            let offers = self.bridge.offers(account_id);
+            (
+                account_id,
+                sender,
+                crate::offered::categorize_choices(offers),
+                (offers.categories || offers.focused) && offers.rules,
+            )
+        });
+        let more_actions = (reader_narrow && self.open.is_some() && !showing_draft).then(|| {
+            let weak = menu_weak.clone();
+            let blockable = blockable.clone();
+            let categorize_from = categorize_from.clone();
+            let detached = self.detached;
+            Button::new("toolbar-more-actions")
+                .ghost()
+                .compact()
+                .icon(IconName::Ellipsis)
+                .accessibility_label(gettext("More Actions"))
+                .dropdown_menu(move |mut menu, window, cx| {
+                    let junk_label = match in_junk {
+                        true => gettext("Not Junk"),
+                        false => gettext("Junk"),
+                    };
+                    let junk_weak = weak.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(junk_label)
+                            .disabled(empty)
+                            .on_click(move |_, _, cx| {
+                                let _ = junk_weak.update(cx, |this, cx| {
+                                    this.junk_from_keyboard(cx);
+                                });
+                            }),
+                    );
+                    menu = menu.separator();
+                    let flag_weak = weak.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(gettext("Flag or Unflag"))
+                            .disabled(empty)
+                            .on_click(move |_, _, cx| {
+                                let _ = flag_weak.update(cx, |this, cx| {
+                                    this.star_from_keyboard(cx);
+                                });
+                            }),
+                    );
+                    let read_weak = weak.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(gettext("Mark Read or Unread"))
+                            .disabled(empty)
+                            .on_click(move |_, _, cx| {
+                                let _ = read_weak.update(cx, |this, cx| {
+                                    this.read_from_keyboard(cx);
+                                });
+                            }),
+                    );
+                    // Labels work on the list's selection, which a window
+                    // of its own does not have.
+                    if !detached {
+                        menu = menu.submenu(
+                            filing.menu_item(),
+                            window,
+                            cx,
+                            labels_menu_builder(
+                                weak.clone(),
+                                filing,
+                                cached_rows.clone(),
+                                cached_applied.clone(),
+                                cached_account,
+                                cached_single,
+                                cached_empty,
+                            ),
+                        );
+                        if keeps_tags {
+                            menu = menu.submenu(
+                                gettext("Tags…"),
+                                window,
+                                cx,
+                                tags_menu_builder(
+                                    weak.clone(),
+                                    cached_tags.clone(),
+                                    tag_applied.clone(),
+                                    cached_single,
+                                ),
+                            );
+                        }
+                    }
+                    menu = menu.separator();
+                    let print_weak = weak.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(gettext("Print…"))
+                            .disabled(empty)
+                            .on_click(move |_, _, cx| {
+                                let _ = print_weak.update(cx, |this, cx| {
+                                    this.print_open(cx);
+                                });
+                            }),
+                    );
+                    let source_weak = weak.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(gettext("View Source"))
+                            .disabled(empty)
+                            .on_click(move |_, _, cx| {
+                                let _ = source_weak.update(cx, |this, cx| {
+                                    this.open_source_window(cx);
+                                });
+                            }),
+                    );
+                    let Some((account_id, sender)) = blockable.clone() else {
+                        return menu;
+                    };
+                    menu = menu.separator();
+                    let block_weak = weak.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(gettext("Block Sender…")).on_click(
+                            move |_, _, cx| {
+                                let (block_weak, sender) = (block_weak.clone(), sender.clone());
+                                let _ = block_weak.update(cx, move |this, cx| {
+                                    this.ask_block(account_id, sender, cx);
+                                });
+                            },
+                        ),
+                    );
+                    if let Some((account_id, from, choices, enabled)) = categorize_from.clone() {
+                        let submenu = PopupMenu::build(
+                            window,
+                            cx,
+                            categorize_menu_builder(weak.clone(), account_id, from, choices),
+                        );
+                        menu = menu.item(
+                            PopupMenuItem::submenu(gettext("Categorize Sender"), submenu)
+                                .disabled(!enabled),
+                        );
+                    }
+                    menu
+                })
+        });
         let mut toolbar = div().h_flex().flex_wrap().gap_1().id("toolbar");
         // Buttons GTK's slot list has no name for ride after the ordered
         // ones, as they did before customization could move them.
@@ -10126,7 +10242,7 @@ impl Render for MailShell {
             .collect();
         // Edit Draft takes the replies' place over a draft: a draft has
         // nobody to answer, only itself to open.
-        if self.open.is_some() && self.bodies.last().is_some_and(|body| body.draft) {
+        if self.open.is_some() && showing_draft {
             placed.push((
                 crate::settings::ToolbarSlot::Edit,
                 Button::new("toolbar-edit")
@@ -10145,36 +10261,16 @@ impl Render for MailShell {
                 let block = Button::new("toolbar-block")
                     .label(gettext("Block Sender…"))
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        this.block_question = Some((account_id, blocker.clone()));
-                        cx.notify();
+                        this.ask_block(account_id, blocker.clone(), cx);
                     }));
                 extra = extra.child(block);
-                let offers = self.bridge.offers(account_id);
-                if (offers.categories || offers.focused) && offers.rules {
-                    let choices = crate::offered::categorize_choices(offers);
+                if let Some((account_id, from, choices, true)) = categorize_from.clone() {
                     let weak = cx.entity().downgrade();
-                    let from = sender.clone();
                     let categorize = Button::new("toolbar-categorize")
                         .label(gettext("Categorize Sender"))
-                        .dropdown_menu(move |mut menu, _, _| {
-                            for category in choices.clone() {
-                                let weak = weak.clone();
-                                let mail = (account_id, from.clone());
-                                menu = menu.item(
-                                    PopupMenuItem::new(category.name()).on_click(
-                                        move |_, _, cx| {
-                                            let (mid, mfrom) = mail.clone();
-                                            let _ = weak.update(cx, move |this, cx| {
-                                                this.categorize_sender(
-                                                    mid, mfrom, category, cx,
-                                                );
-                                            });
-                                        },
-                                    ),
-                                );
-                            }
-                            menu
-                        });
+                        .dropdown_menu(categorize_menu_builder(
+                            weak, account_id, from, choices,
+                        ));
                     extra = extra.child(categorize);
                 }
             }
@@ -10204,7 +10300,15 @@ impl Render for MailShell {
             .child(undo)
             .child(find_button)
             .child(text_size_button);
-        reader_pane = reader_pane.child(toolbar);
+        let toolbar = match more_actions {
+            Some(more) => toolbar.child(more),
+            None => toolbar,
+        };
+        // A pane that holds no conversation draws no buttons, as GTK's
+        // header empties with nothing open.
+        if self.open.is_some() || !empty {
+            reader_pane = reader_pane.child(toolbar);
+        }
         // GTK's bar over a message whose pictures were held back.
         let blocked = self.bridge.settings().remote_images
             == crate::settings::RemoteImages::Ask
@@ -12156,15 +12260,43 @@ impl Render for MailShell {
             let save = cx.entity().downgrade();
             let reset = cx.entity().downgrade();
             let mut list = div().v_flex().gap_1();
-            let offered = crate::settings::ToolbarSlot::ALL;
-            for slot in &offered {
+            // GTK's list puts the header's buttons first, in their order,
+            // and the ones left out after them, so a drag and an arrow
+            // move a row where the person sees it.
+            let mut rows = order.clone();
+            rows.extend(
+                crate::settings::ToolbarSlot::ALL
+                    .into_iter()
+                    .filter(|slot| !order.contains(slot)),
+            );
+            for slot in &rows {
                 let shown = order.contains(slot);
                 let weak = cx.entity().downgrade();
                 let toggle = *slot;
+                // The handle drags the row anywhere in the list, as
+                // GTK's list-drag-handle does; a drop puts the row where
+                // the one under the pointer sits.
+                let handle = div()
+                    .id(SharedString::from(format!("toolbar-slot-handle-{slot:?}")))
+                    .role(Role::Button)
+                    .aria_label(gettext("Drag to Reorder Buttons"))
+                    .cursor_pointer()
+                    .child(UiLabel::new("⠿"))
+                    .on_drag(ToolbarDrag(*slot), |drag, _, _, cx| {
+                        cx.stop_propagation();
+                        cx.new(|_| drag.clone())
+                    });
+                let drop_slot = *slot;
                 let mut row = div()
+                    .id(SharedString::from(format!("toolbar-slot-row-{slot:?}")))
                     .h_flex()
                     .items_center()
                     .gap_2()
+                    .on_drop(cx.listener(move |this, drag: &ToolbarDrag, _, cx| {
+                        this.drop_toolbar_slot(drag.0, drop_slot);
+                        cx.notify();
+                    }))
+                    .child(handle)
                     .child(
                         Checkbox::new(SharedString::from(format!("toolbar-slot-{slot:?}")))
                             .checked(shown)
@@ -12231,7 +12363,7 @@ impl Render for MailShell {
                                 .gap_2()
                                 .child(
                                     UiLabel::new(gettext(
-                                        "Choose buttons, then use the arrows to change their order.",
+                                        "Choose buttons, then drag them or use the arrows to change their order.",
                                     ))
                                     .id("customize-toolbar-hint")
                                     .text_size(rems(0.85))
@@ -12248,8 +12380,9 @@ impl Render for MailShell {
                                         .label(gettext("Restore Defaults"))
                                         .on_click(move |_, _, cx| {
                                             let _ = reset.update(cx, |this, cx| {
-                                                this.customize_toolbar =
-                                                    Some(crate::settings::ToolbarSlot::ALL.to_vec());
+                                                this.customize_toolbar = Some(
+                                                    crate::settings::ToolbarSlot::DEFAULT.to_vec(),
+                                                );
                                                 cx.notify();
                                             });
                                         }),
@@ -15855,6 +15988,139 @@ fn slot_label(slot: crate::settings::ToolbarSlot) -> String {
         Slot::Tags => gettext("Tags"),
         Slot::Print => gettext("Print…"),
         Slot::Source => gettext("View Source"),
+    }
+}
+
+/// The Labels picker's rows, the account's labels ticked where the mail
+/// carries them, with its New item. The toolbar's Labels button opens
+/// them, and so does the More menu of a window too narrow for it.
+fn labels_menu_builder(
+    weak: WeakEntity<MailShell>,
+    filing: crate::offered::Filing,
+    rows: Vec<Label>,
+    applied: std::collections::HashSet<String>,
+    account: Option<AccountId>,
+    single: bool,
+    empty: bool,
+) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
+    move |mut menu, _, _| {
+        menu = menu.label(filing.shortcut_line());
+        if empty {
+            return menu.item(PopupMenuItem::new(filing.nothing_picked()));
+        }
+        if !single {
+            return menu.item(PopupMenuItem::new(filing.one_account_only()));
+        }
+        if rows.is_empty() {
+            menu = menu.item(PopupMenuItem::new(filing.none_yet()));
+        }
+        if let Some(account) = account {
+            let weak = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(filing.new_item()).on_click(move |_, _, cx| {
+                    let _ = weak.update(cx, |this, cx| {
+                        this.ask_new_label(account, cx);
+                    });
+                }),
+            );
+        }
+        for row in &rows {
+            let applied = applied.contains(&row.id);
+            let (weak, id) = (weak.clone(), row.id.clone());
+            let tick = match applied {
+                true => "\u{2713} ",
+                false => "",
+            };
+            let name = format!("{tick}{}", shown_label_name(&row.name));
+            menu = menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
+                let (id, weak) = (id.clone(), weak.clone());
+                let _ = weak.update(cx, |this, cx| {
+                    this.toggle_label(id, applied, cx);
+                });
+            }));
+        }
+        menu
+    }
+}
+
+/// The Tags menu's rows, the account's tags ticked where the mail
+/// carries them. Outlook makes tags, so there is no New item.
+fn tags_menu_builder(
+    weak: WeakEntity<MailShell>,
+    rows: Vec<Label>,
+    applied: std::collections::HashSet<String>,
+    single: bool,
+) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
+    move |mut menu, _, _| {
+        if !single {
+            return menu.item(PopupMenuItem::new(gettext(
+                "Select mail from one account to tag it.",
+            )));
+        }
+        if rows.is_empty() {
+            return menu.item(PopupMenuItem::new(gettext(
+                "This account has no tags yet. Make one in Outlook.",
+            )));
+        }
+        for row in &rows {
+            let applied = applied.contains(&row.id);
+            let (weak, id) = (weak.clone(), row.id.clone());
+            let tick = match applied {
+                true => "\u{2713} ",
+                false => "",
+            };
+            let name = format!("{tick}{}", shown_label_name(&row.name));
+            menu = menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
+                let (id, weak) = (id.clone(), weak.clone());
+                let _ = weak.update(cx, |this, cx| {
+                    this.toggle_label(id, applied, cx);
+                });
+            }));
+        }
+        menu
+    }
+}
+
+/// GTK's Categorize Sender submenu: one item per category the account
+/// sorts mail into, each moving the sender's mail there.
+fn categorize_menu_builder(
+    weak: WeakEntity<MailShell>,
+    account_id: AccountId,
+    from: String,
+    choices: Vec<Category>,
+) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
+    move |mut menu, _, _| {
+        for category in &choices {
+            let weak = weak.clone();
+            let mail = (account_id, from.clone());
+            let label = category.name();
+            let choice = category.clone();
+            menu = menu.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
+                let (account_id, from) = mail.clone();
+                let category = choice.clone();
+                let _ = weak.update(cx, move |this, cx| {
+                    this.categorize_sender(account_id, from, category, cx);
+                });
+            }));
+        }
+        menu
+    }
+}
+
+/// A row being dragged in Customize Toolbar, drawn under the pointer
+/// while the drag runs, as GTK's own drag icon follows it.
+#[derive(Clone)]
+struct ToolbarDrag(crate::settings::ToolbarSlot);
+
+impl Render for ToolbarDrag {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px_2()
+            .py_1()
+            .rounded_md()
+            .bg(cx.theme().colors.accent)
+            .text_color(cx.theme().colors.accent_foreground)
+            .child(UiLabel::new(slot_label(self.0)))
     }
 }
 
