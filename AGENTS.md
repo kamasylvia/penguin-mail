@@ -30,6 +30,11 @@ Any edit to a file holding translatable strings moves line numbers in
 `po/penguin-mail.pot`, so `--check` goes stale from edits that change no
 words. Run it last.
 
+Run `update-po.sh` inside the gate container (gettext 0.23.2), never on the
+Mac: gettext 0.21 there falls back to an old ITS rule, so it reads the
+AppStream keywords out of `app/data` differently and reports a stale
+template that the container calls current.
+
 Read exit statuses from the command itself. `cargo test | tail` reports
 `tail`'s status; use `${pipestatus[1]}` in zsh, or send the output to a
 file and check `$?`. Never pipe `scripts/a11y-names.sh`: its Xvfb child
