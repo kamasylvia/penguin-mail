@@ -17,6 +17,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 - The smart mailbox folder picker shows readable folder names in a wider list.
 - Favorites stay visible when their account is collapsed, and folder moves respect the customized order.
+- In the experimental window, the Block, Erase, Replace and Remove Account answers show in red as in the main window, and the Inbox fold arrow names its folders for the screen reader.
 
 ### New
 

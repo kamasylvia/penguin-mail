@@ -77,7 +77,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 | Autostart | `app/src/autostart.rs` | missing | Login items. |
 | Updates | `app/src/update.rs`, `app/src/app/updates.rs` | missing | Release checks and install. |
 | Key import | `app/src/ui/key_import.rs` | missing | OpenPGP and S/MIME file import. |
-| Confirm and disclosure | `app/src/ui/confirm.rs`, `app/src/ui/disclosure.rs`, `app/src/ui/post_band.rs` | missing | Shared dialogs and banners. |
+| Confirm and disclosure | `app/src/ui/confirm.rs`, `app/src/ui/disclosure.rs`, `app/src/ui/post_band.rs` | partial | The shell asks through the kit's confirm dialog in GTK's words: Block, Erase and Replace answer in the danger style the way GTK answers them in red, Remove Account too, and the Inbox fold arrow carries the folders dialog's Show/Hide words for the screen reader, as GTK's chevrons do. The taupe Add Account band follows the account pages, which stay missing. |
 
 ## Out of scope
 

@@ -8350,10 +8350,23 @@ impl Render for MailShell {
                             true => "▸",
                             false => "▾",
                         };
+                        // The folders dialog names its arrows for the
+                        // screen reader; this one says whose folders it folds.
+                        let said = match folded {
+                            true => fill(
+                                &gettext("Show the folders in {folder}"),
+                                &[("folder", &name)],
+                            ),
+                            false => fill(
+                                &gettext("Hide the folders in {folder}"),
+                                &[("folder", &name)],
+                            ),
+                        };
                         let mut fold = Button::new(format!("sidebar-fold-{position}"))
                             .ghost()
                             .compact()
-                            .label(arrow);
+                            .label(arrow)
+                            .accessibility_label(said);
                         if let Some(account) = account {
                             fold = fold.on_click(cx.listener(move |this, _, _, cx| {
                                 if !this.folded.remove(&account) {
@@ -12424,7 +12437,9 @@ impl Render for MailShell {
                                         .child(
                                             Button::new("remove-account-yes")
                                                 .compact()
-                                                .primary()
+                                                // GTK removes in red; the danger
+                                                // style is its twin.
+                                                .danger()
                                                 .label(gettext("Remove"))
                                                 .on_click(move |_, _, cx| {
                                                     let _ = remove.update(cx, |this, cx| {
@@ -12682,13 +12697,15 @@ impl Render for MailShell {
                             .description(
                                 UiLabel::new(fill(
                                     &gettext(
-                                        "{provider} runs one set of rules at a time. Penguin Mail's rules would take its place; the script stays on the server, switched off.",
+                                        "{provider} runs one set of rules at a time, and it runs “{script}” now. Penguin Mail's rules would take its place; “{script}” stays on the server, switched off.",
                                     ),
-                                    &[("provider", &name)],
+                                    &[("provider", &name), ("script", &script)],
                                 ))
                                 .id("rule-takeover-body"),
                             )
                             .ok_text(gettext("Replace"))
+                            // GTK replaces in red; the danger style is its twin.
+                            .ok_variant(ButtonVariant::Danger)
                             .cancel_text(gettext("Cancel"))
                             .on_ok(move |_, _, cx| {
                                 let _ = take.update(cx, |this, cx| this.take_over_rules(cx));
@@ -13129,6 +13146,9 @@ impl Render for MailShell {
                                 .id("block-body"),
                             )
                             .ok_text(gettext("Block"))
+                            // GTK answers this question in red; the danger
+                            // style is its twin.
+                            .ok_variant(ButtonVariant::Danger)
                             .cancel_text(gettext("Cancel"))
                             .on_ok(move |_, _, cx| {
                                 let _ = block.update(cx, |this, cx| this.block_sender_now(cx));
@@ -14277,6 +14297,8 @@ impl Render for MailShell {
                         .title(UiLabel::new(question.heading).id("erase-heading"))
                         .description(UiLabel::new(question.body).id("erase-body"))
                         .ok_text(question.verb)
+                        // GTK erases in red; the danger style is its twin.
+                        .ok_variant(ButtonVariant::Danger)
                         .on_ok(move |_, _, cx| {
                             let _ = weak.update(cx, |this, cx| this.erase_pending(cx));
                             true
