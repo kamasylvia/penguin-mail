@@ -23,7 +23,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
-- The experimental window shows new-mail notifications on macOS as the main window does, with its buttons, and withdraws them once the mail is read.
+- The experimental window has a Startup page in Preferences that starts the app at login, as the main window does.
 
 - Notifications can show a message preview with a choice of length, and macOS can show the subject in bold, when enabled in Preferences.
 - The new experimental window answers mail: Reply, Reply All and Forward from a message's menu open a small composer and send through the Outbox.

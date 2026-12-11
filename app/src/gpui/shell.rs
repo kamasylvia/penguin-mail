@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use gpui_kit::component::button::*;
+use gpui_kit::component::switch::Switch;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::list::{List, ListDelegate, ListItem, ListState};
@@ -113,9 +114,12 @@ pub struct MailShell {
     remind_form: Option<RemindForm>,
     /// The stored search the list is showing, when it is showing one.
     search_query: Option<String>,
-    /// The Preferences page on screen: the reading switches, the
-    /// accounts, the signatures, or the addresses one sends from.
+    /// The Preferences page on screen: Reading, Accounts, Signatures,
+    /// Addresses, Servers, or Startup.
     pref_page: usize,
+    /// Whether the login item starts the app at login, read when
+    /// Preferences opens; `None` where no login item exists.
+    startup_login: Option<bool>,
     /// The send-as form, while an account is getting another address.
     pref_sender_form: Option<SenderForm>,
     /// The account the dialog is asking whether to remove.
@@ -1030,6 +1034,12 @@ fn dock_total(counts: &Counts) -> i64 {
         .sum()
 }
 
+/// Whether the login item starts the app at login, or `None` where no
+/// login item exists: the demo, the way the GTK switch goes quiet there.
+fn read_startup_login() -> Option<bool> {
+    crate::autostart::path().map(|path| crate::autostart::is_enabled(&path))
+}
+
 impl MailShell {
     /// Opens over `bridge` and loads the unified inbox on a background
     /// task, with the feed following behind it.
@@ -1072,6 +1082,7 @@ impl MailShell {
             remind_form: None,
             search_query: None,
             pref_page: 0,
+            startup_login: None,
             pref_sender_form: None,
             pref_remove: None,
             add_account: None,
@@ -1631,6 +1642,7 @@ impl MailShell {
     /// mailbox is as the dialog comes up, the way GTK's page does.
     fn open_preferences(&mut self, cx: &mut Context<Self>) {
         self.preferences = true;
+        self.startup_login = read_startup_login();
         self.pref_space_asked = true;
         self.pref_space.clear();
         let bridge = Arc::clone(&self.bridge);
@@ -1659,6 +1671,18 @@ impl MailShell {
             }
         })
         .detach();
+    }
+
+    /// Flips the login item and shows what stuck: a failure leaves the
+    /// switch where the item is, the way the GTK switch answers.
+    fn set_startup_login(&mut self, on: bool, cx: &mut Context<Self>) {
+        if let Some(path) = crate::autostart::path()
+            && crate::autostart::apply(&path, on).is_err()
+        {
+            tracing::warn!("could not change the login item");
+        }
+        self.startup_login = read_startup_login();
+        cx.notify();
     }
 
     /// Saves whether the IMAP account shows every folder, and starts it
@@ -1696,6 +1720,7 @@ impl MailShell {
                 .masked(true)
         });
         self.preferences = true;
+        self.startup_login = read_startup_login();
         self.add_account = Some(AddAccountForm {
             address,
             password,
@@ -11933,6 +11958,34 @@ impl Render for MailShell {
             rows = rows.child(pref_row("pref-row-text", gettext("Text size"), text));
             let mut account_rows = div().v_flex().gap_2();
             let mut signature_rows = div().v_flex().gap_2();
+            let mut startup_rows = div().v_flex().gap_2().child(
+                UiLabel::new(gettext("Startup"))
+                    .id("pref-startup-heading")
+                    .text_size(rems(0.95)),
+            );
+            match self.startup_login {
+                Some(on) => {
+                    startup_rows = startup_rows.child(pref_row(
+                        "pref-row-login",
+                        gettext("Start in the Tray at Login"),
+                        Switch::new("pref-startup-login")
+                            .checked(on)
+                            .accessibility_label(gettext("Start in the Tray at Login"))
+                            .on_click(cx.listener(
+                                move |this, checked: &bool, _, cx| {
+                                    this.set_startup_login(*checked, cx);
+                                },
+                            )),
+                    ));
+                }
+                None => {
+                    startup_rows = startup_rows.child(
+                        UiLabel::new(gettext("Not available in demo mode"))
+                            .id("pref-startup-unavailable")
+                            .text_size(rems(0.85)),
+                    );
+                }
+            }
             let mut server_rows = div().v_flex().gap_2();
             server_rows = server_rows.child(
                 UiLabel::new(gettext("Space on the Server"))
@@ -12459,6 +12512,16 @@ impl Render for MailShell {
                                             cx.notify();
                                         });
                                     });
+                                let startup = cx.entity().downgrade();
+                                let mut startup_tab = Button::new("pref-tab-startup")
+                                    .compact()
+                                    .label(gettext("Startup"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = startup.update(cx, |this, cx| {
+                                            this.pref_page = 5;
+                                            cx.notify();
+                                        });
+                                    });
                                 if self.pref_page == 0 {
                                     reading = reading.primary();
                                 } else if self.pref_page == 1 {
@@ -12467,6 +12530,8 @@ impl Render for MailShell {
                                     signatures_tab = signatures_tab.primary();
                                 } else if self.pref_page == 3 {
                                     addresses_tab = addresses_tab.primary();
+                                } else if self.pref_page == 5 {
+                                    startup_tab = startup_tab.primary();
                                 } else {
                                     server_tab = server_tab.primary();
                                 }
@@ -12906,14 +12971,16 @@ impl Render for MailShell {
                                                 .child(accounts_tab)
                                                 .child(signatures_tab)
                                                 .child(addresses_tab)
-                                                .child(server_tab),
+                                                .child(server_tab)
+                                                .child(startup_tab),
                                         )
                                         .child(match self.pref_page {
                                             0 => rows,
                                             1 => account_rows,
                                             2 => signature_rows,
                                             3 => address_rows,
-                                            _ => server_rows,
+                                            4 => server_rows,
+                                            _ => startup_rows,
                                         })
                                         .child(
                                             UiLabel::new(gettext(

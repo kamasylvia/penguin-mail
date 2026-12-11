@@ -36,6 +36,7 @@ struct Native {
 /// What `Desktop::new_headless` hands the GPUI shell: the center, the
 /// clicks to carry out, and the posting queue with the center that
 /// retires it on the main thread.
+#[cfg(feature = "gpui")]
 pub(crate) type Headless = (
     Desktop,
     async_channel::Receiver<(Actions, String)>,
@@ -97,6 +98,7 @@ impl Desktop {
     /// returned channel for the caller — the GPUI shell — to carry out.
     /// The queue retires on the main thread, since the shell has no GLib
     /// main loop; the demo posts nothing, the way the window's does not.
+    #[cfg(feature = "gpui")]
     pub(crate) fn new_headless(demo: bool) -> Headless {
         // Calling currentNotificationCenter outside an app bundle raises
         // an Objective-C exception. The demo must not ask for permission.
