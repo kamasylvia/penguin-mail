@@ -267,6 +267,17 @@ pub struct MailShell {
     /// The erase the delete question is asking about: one message and the
     /// target erasing it, or nothing when no question is open.
     pending_erase: Option<mailrs_domain::Target>,
+    /// A permission the account left out, waiting on Grant Access, or
+    /// nothing when no question is open.
+    permission_ask: Option<PermissionAsk>,
+    /// The wait a Grant Access answer started; dropping it tells the
+    /// browser's wait to stop, the way closing the Add Account dialog
+    /// stops its sign-in.
+    permission_grant_cancel: Option<async_channel::Sender<()>>,
+    /// The offers this run has made, so closing the window to the tray
+    /// does not bring an answered offer back, the way GTK's run-long
+    /// rule does.
+    asked_permissions: std::collections::HashSet<(AccountId, crate::permission::Permission)>,
     /// The unsubscribe the question is asking about: the message's index
     /// and the way out, or nothing when no question is open.
     pending_unsubscribe: Option<(usize, mailrs_sync::Unsubscribe)>,
@@ -626,6 +637,18 @@ enum SidebarEntry {
     },
 }
 
+/// A permission the account left out, waiting on Grant Access: whose
+/// account, which permission, and how often GTK would ask, in GTK's
+/// words. Grant Access runs the provider's consent in the browser again;
+/// Not Now puts the question away without asking twice this run.
+#[derive(Debug, Clone)]
+struct PermissionAsk {
+    email: String,
+    provider: mailrs_domain::Provider,
+    permission: crate::permission::Permission,
+    occasion: crate::permission::Occasion,
+}
+
 /// One sidebar row with the count its badge shows, or a heading.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum SidebarRow {
@@ -637,7 +660,6 @@ enum SidebarRow {
         count: i64,
     },
 }
-
 /// The sidebar's rows and the counts their badges show, built together
 /// so the counts can never belong to older rows.
 struct BuiltSidebar {
@@ -1063,6 +1085,9 @@ impl MailShell {
             seen_toast: None,
             toast_serial: 0,
             pending_erase: None,
+            permission_ask: None,
+            permission_grant_cancel: None,
+            asked_permissions: std::collections::HashSet::new(),
             pending_unsubscribe: None,
             pending_missing_file: None,
             pending_send: None,
@@ -7253,6 +7278,67 @@ impl MailShell {
         .detach();
     }
 
+    /// Puts up GTK's Grant Access question for a permission the account
+    /// left out, the way the window asks before touching the provider
+    /// again. Offers count once a run, the way GTK's run-long rule does;
+    /// a question the person said Not Now to stays answered this run.
+    fn ask_permission(
+        &mut self,
+        account_id: AccountId,
+        permission: crate::permission::Permission,
+        occasion: crate::permission::Occasion,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::permission::Occasion;
+        if occasion == Occasion::Offer
+            && !self.asked_permissions.insert((account_id, permission))
+        {
+            return;
+        }
+        let Some(account) = self.accounts.iter().find(|a| a.id == account_id) else {
+            return;
+        };
+        self.permission_ask = Some(PermissionAsk {
+            email: account.email.clone(),
+            provider: account.provider,
+            permission,
+            occasion,
+        });
+        cx.notify();
+    }
+
+    /// Runs the provider's consent in the browser again for the account
+    /// the Grant Access question names, the way the window's answer does:
+    /// the consent page opens in the browser and the wait takes its
+    /// answer. An IMAP, POP3 or JMAP account has no consent to run, so
+    /// its question only ever says Not Now.
+    fn grant_access(&mut self, cx: &mut Context<Self>) {
+        use mailrs_sync::sign_in::Browser;
+        let Some(ask) = self.permission_ask.take() else {
+            return;
+        };
+        cx.notify();
+        let Some(browser) = Browser::of(ask.provider) else {
+            return;
+        };
+        let wanted = mailrs_sync::sign_in::Wanted::Only(ask.email);
+        let (cancel, canceled) = async_channel::bounded::<()>(1);
+        self.permission_grant_cancel = Some(cancel);
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let signed = bridge.sign_in_browser(browser, wanted, canceled).await;
+            let _ = this.update(cx, |this, cx| {
+                this.permission_grant_cancel = None;
+                match signed {
+                    Ok(_) => this.reload_all(cx),
+                    Err(err) => this.error = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// Opens the delete question for `target`: one message, erased for
     /// good once the person says so. Nothing reverses this, so the dialog
     /// carries GTK's question and the toast offers no Undo.
@@ -7285,10 +7371,15 @@ impl MailShell {
                         cx.notify();
                     }
                     Ok(None) => {
-                        this.toast = Some(gettext(
-                            "Gmail wants the delete permission before it answers",
-                        ));
-                        cx.notify();
+                        // Gmail wants the delete permission first: GTK
+                        // asks for it, so the shell asks here instead of
+                        // toasting. Not Now puts the question away.
+                        this.ask_permission(
+                            target.account_id,
+                            crate::permission::Permission::Delete,
+                            crate::permission::Occasion::Needed,
+                            cx,
+                        );
                     }
                     Err(err) => {
                         this.error = Some(err.to_string());
@@ -14270,6 +14361,51 @@ impl Render for MailShell {
                                 true
                             }),
                     ),
+            );
+        }
+        if let Some(ask) = self.permission_ask.clone() {
+            // A permission the account left out: GTK's question, answered
+            // here. Grant Access runs the provider's consent in the
+            // browser again; Not Now puts the question away for this run.
+            let words = ask
+                .permission
+                .wording(ask.occasion, &ask.email, ask.provider);
+            let grant = cx.entity().downgrade();
+            let close = cx.entity().downgrade();
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .width(px(440.))
+                        .title(UiLabel::new(words.heading).id("permission-heading"))
+                        .description(UiLabel::new(words.body).id("permission-body"))
+                        .footer(
+                            DialogFooter::new()
+                                .child(
+                                    Button::new("permission-later")
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Not Now"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = close.update(cx, |this, cx| {
+                                                this.permission_ask = None;
+                                                cx.notify();
+                                            });
+                                        }),
+                                )
+                                .child(
+                                    Button::new("permission-grant")
+                                        .compact()
+                                        .primary()
+                                        .label(gettext("Grant Access"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = grant.update(cx, |this, cx| {
+                                                this.grant_access(cx);
+                                            });
+                                        }),
+                                ),
+                        ),
+                ),
             );
         }
         let Some(target) = self.pending_erase.clone() else {

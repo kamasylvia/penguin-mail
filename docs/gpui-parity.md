@@ -65,7 +65,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 | Shortcuts | `app/src/ui/window/shortcuts.rs` | partial | Cmd+? opens a dialog over the keys the shell answers, grouped as GTK groups them. GTK draws the same table as keycaps from its accelerator syntax; the shell's list is written out by hand and covers what it binds. |
 | Welcome | `app/src/ui/welcome.rs` | missing | First-run window. |
 | Add account | `app/src/ui/add_account.rs`, `app/src/ui/route_page.rs`, `app/src/ui/own_project.rs`, `app/src/ui/goa_page.rs`, `app/src/ui/gmail_password_page.rs` | missing | Routes, own project, Online Accounts, app passwords. JMAP password/token sign-in is a spike: the session, the secret, the host confirm, the calendar password, the browser offer, Use IMAP Instead and GTK's failure words. |
-| Permissions | `app/src/ui/permission.rs`, `app/src/permission.rs` | missing | Grant Access prompts. |
+| Permissions | `app/src/ui/permission.rs`, `app/src/permission.rs` | partial | A permission the account left out puts up GTK's Grant Access question in GTK's words, with Not Now putting it away once a run; Grant Access runs the provider's consent in the browser again, the way the window's answer does. Erasing without the delete permission asks; other Needed and Offer sites still toast. |
 
 ## Platform
 
