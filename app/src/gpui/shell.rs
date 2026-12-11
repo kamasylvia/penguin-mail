@@ -5105,6 +5105,43 @@ impl MailShell {
         .detach();
     }
 
+    /// Opens the draft the open thread ends with in the composer, the
+    /// way GTK's Edit Draft does: the stored draft is called back when
+    /// Send Later holds it, then its words read into the composer.
+    fn edit_open_draft(&mut self, cx: &mut Context<Self>) {
+        let Some((account_id, _)) = self.open.clone() else {
+            return;
+        };
+        let Some(message_id) = self
+            .bodies
+            .iter()
+            .rev()
+            .find(|body| body.draft)
+            .map(|body| body.id.clone())
+        else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let draft = bridge.draft_for_edit(account_id, &message_id).await;
+            let _ = this.update(cx, |this, cx| match draft {
+                Ok(Some(draft)) => {
+                    this.open_draft(draft, gettext("Edit Draft"), cx);
+                }
+                // A message with no stored draft opens nothing, as GTK's
+                // Edit Draft does.
+                Ok(None) => {}
+                // GTK's words when the server already sent it, another
+                // app canceled it, or it would not open.
+                Err(err) => {
+                    this.toast = Some(err.to_string());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     /// Opens a blank message from the account the settings prefer,
     /// signed, as GTK's New Message does.
     fn new_message(&mut self, cx: &mut Context<Self>) {
@@ -10018,6 +10055,18 @@ impl Render for MailShell {
             .into_iter()
             .map(|(slot, button)| (slot, button.into_any_element()))
             .collect();
+        // Edit Draft takes the replies' place over a draft: a draft has
+        // nobody to answer, only itself to open.
+        if self.open.is_some() && self.bodies.last().is_some_and(|body| body.draft) {
+            placed.push((
+                crate::settings::ToolbarSlot::Edit,
+                Button::new("toolbar-edit")
+                    .primary()
+                    .label(gettext("Edit Draft"))
+                    .on_click(cx.listener(|this, _, _, cx| this.edit_open_draft(cx)))
+                    .into_any_element(),
+            ));
+        }
         placed.push((crate::settings::ToolbarSlot::Archive, archive.into_any_element()));
         placed.push((crate::settings::ToolbarSlot::Trash, trash.into_any_element()));
         if !reader_narrow {
@@ -15787,11 +15836,12 @@ fn place_by_default(place: crate::ui::sidebar::sections::Place) -> bool {
     )
 }
 
-/// Whether this window can draw a button for `slot`. A draft has an
-/// editor of its own and tags live in the message menu.
+/// Whether this window can draw a button for `slot`. Tags live in the
+/// message menu; the rest have a button, and Edit Draft shows over a
+/// draft.
 fn slot_offered(slot: crate::settings::ToolbarSlot) -> bool {
     use crate::settings::ToolbarSlot as Slot;
-    !matches!(slot, Slot::Edit | Slot::Tags)
+    !matches!(slot, Slot::Tags)
 }
 
 /// The layer a dialog sits on: the whole window, dimmed, so the dialog

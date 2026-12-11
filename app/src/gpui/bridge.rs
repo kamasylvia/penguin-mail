@@ -11,8 +11,10 @@ use mailrs_domain::{Account, AccountId, ChangeEvent, Label, MessageBody, Role, T
 use mailrs_store::{accounts, bodies, labels, messages};
 use mailrs_sync::{
     Changed, Counts, History, Leave, Listing, Loaded, MailAction, Mailbox, Offers, Outcome, Recorded,
-    Scope, Stop, Undone, Unsubscribe, View,
+    Reopened, Scope, Stop, Undone, Unsubscribe, View,
 };
+
+use mailrs_domain::translate::{gettext, with_reason};
 
 use crate::core::{CalendarCopy, Contacts, Core, Events, GmailSettings, RunningEngine, Waiting};
 
@@ -84,6 +86,11 @@ pub struct ReaderBody {
 pub enum SendOutcome {
     Sent,
     Waiting(i64),
+}
+
+/// GTK's toast for a draft the composer could not open.
+fn could_not_open(reason: &impl std::fmt::Display) -> String {
+    with_reason(&gettext("Could not open the draft: {reason}"), reason, &[])
 }
 
 impl Bridge {
@@ -1529,6 +1536,121 @@ impl Bridge {
         .await
     }
 
+    /// The draft behind `message_id`, the way GTK's Edit Draft reads it:
+    /// the Gmail draft the message belongs to, called back first when
+    /// Send Later holds it, then its bytes read into the composer's
+    /// fields. `None` when the message is not a draft or its account is
+    /// gone; the error is GTK's toast when the server already sent it,
+    /// another app canceled it, or it would not open.
+    pub async fn draft_for_edit(
+        &self,
+        account_id: AccountId,
+        message_id: &str,
+    ) -> Result<Option<crate::compose::Draft>> {
+        let core = Arc::clone(&self.core);
+        let Some(sync) = core.account(account_id) else {
+            return Ok(None);
+        };
+        // A thread's other messages have nothing to edit, and the address
+        // the draft is written from comes from its account.
+        let db = core.db.clone();
+        let id = message_id.to_string();
+        let found = core
+            .call(async move {
+                db.read(move |c| {
+                    let Some(meta) =
+                        messages::by_ids(c, account_id, std::slice::from_ref(&id))?.pop()
+                    else {
+                        return Ok(None);
+                    };
+                    if !meta.in_role(Role::Drafts) {
+                        return Ok(None);
+                    }
+                    let in_thread =
+                        messages::thread_messages(c, account_id, &meta.thread_id)?.len() > 1;
+                    let Some(account) = accounts::account(c, account_id)? else {
+                        return Ok(None);
+                    };
+                    Ok(Some((meta, in_thread, account.email)))
+                })
+                .await
+            })
+            .await?;
+        let Some((meta, in_thread, email)) = found else {
+            return Ok(None);
+        };
+        let (s, m) = (Arc::clone(&sync), meta.id.clone());
+        let mut draft_id = core
+            .call(async move { s.draft_id_for(&m).await })
+            .await
+            .ok()
+            .flatten();
+        let waiting = match draft_id.clone() {
+            Some(id) => {
+                let outbox = core.outbox();
+                core.call(async move { outbox.find_draft(account_id, &id).await })
+                    .await
+                    .ok()
+                    .flatten()
+            }
+            None => None,
+        };
+        // A copy the server holds for Send Later is called back before
+        // the composer may touch it, or the server would send it beside
+        // whatever the person does here.
+        let mut source = meta.id.clone();
+        let mut kept_bytes = None;
+        let send_at = waiting.as_ref().map(|row| row.send_at);
+        if let Some(row) = waiting.filter(|row| row.held.is_some()) {
+            let (outbox, id) = (core.outbox(), row.id);
+            match core.call(async move { outbox.reopen_held(id).await }).await {
+                Ok(Reopened::Free) => {}
+                Ok(Reopened::Draft(now)) => {
+                    draft_id = now.draft_id.clone();
+                    source = now.message_id.clone().unwrap_or(source);
+                    kept_bytes = now.raw;
+                }
+                Ok(Reopened::AlreadySent) => {
+                    anyhow::bail!(gettext("The server had already sent this message."));
+                }
+                Ok(Reopened::Gone) => {
+                    anyhow::bail!(gettext(
+                        "This message was canceled in another app and is no longer in Drafts."
+                    ));
+                }
+                Ok(Reopened::Locked { notice, .. }) => anyhow::bail!(notice),
+                Err(err) => anyhow::bail!(could_not_open(&err)),
+            }
+        }
+        let mut draft = crate::compose::Draft::new(
+            account_id,
+            mailrs_domain::Address {
+                name: None,
+                email,
+            },
+        );
+        // Only the message as Gmail holds it carries the Bcc, the reply
+        // headers and the bytes of the files, readable or encrypted.
+        let raw = match kept_bytes {
+            Some(raw) => raw,
+            None => {
+                let s = Arc::clone(&sync);
+                let source = source.clone();
+                match core.call(async move { s.raw_message(&source).await }).await {
+                    Ok(raw) => raw.as_ref().clone(),
+                    Err(err) => anyhow::bail!(could_not_open(&err)),
+                }
+            }
+        };
+        if let Err(problem) = crate::protection::draft::reopened(&core, raw, &mut draft).await {
+            anyhow::bail!(problem);
+        }
+        draft.thread_id = in_thread.then_some(meta.thread_id.clone());
+        draft.send_at = send_at;
+        draft.draft_id = draft_id;
+        Ok(Some(draft))
+    }
+
     /// What a reply to or a forward of a loose message starts from: the
     /// message is answered as the account the settings prefer, since no
     /// store holds the thread it came in.
@@ -2332,6 +2454,52 @@ mod tests {
             "the forward carries the original"
         );
         assert!(draft.to.is_empty(), "a forward starts with no recipients");
+    }
+
+    /// A draft's message opens as the draft Gmail holds: the people,
+    /// subject and words are the ones saved, and its draft id comes
+    /// along. A message outside Drafts opens nothing, as GTK's Edit
+    /// Draft offers nothing.
+    #[::core::prelude::v1::test]
+    fn a_draft_message_opens_as_the_draft_it_was_saved_as() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, _) = demo();
+        let account = futures::executor::block_on(bridge.accounts())
+            .expect("accounts")
+            .into_iter()
+            .find(|account| account.email == "dana@fernwood.example")
+            .expect("the demo's draft account")
+            .id;
+        for _ in 0..100 {
+            if bridge.core.account(account).is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        assert!(
+            bridge.core.account(account).is_some(),
+            "the account's sync started"
+        );
+        let draft = futures::executor::block_on(bridge.draft_for_edit(account, "draft-1"))
+            .expect("the draft opens")
+            .expect("a draft message opens");
+        assert_eq!(draft.account_id, account);
+        assert_eq!(
+            draft.to.iter().map(|a| a.email.as_str()).collect::<Vec<_>>(),
+            ["priya@fernwood.example"]
+        );
+        assert_eq!(draft.subject, "Estimate check");
+        assert!(
+            draft.markdown.contains("I went through Jonas's numbers"),
+            "{}",
+            draft.markdown
+        );
+        assert_eq!(draft.draft_id.as_deref(), Some("demo-draft"));
+        let nothing = futures::executor::block_on(bridge.draft_for_edit(account, "invoice-1"))
+            .expect("nothing goes wrong");
+        assert!(nothing.is_none(), "a sent message has no draft");
     }
 
     #[::core::prelude::v1::test]
