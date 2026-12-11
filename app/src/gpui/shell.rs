@@ -1061,6 +1061,52 @@ fn read_startup_login() -> Option<bool> {
     crate::autostart::path().map(|path| crate::autostart::is_enabled(&path))
 }
 
+/// Which permission `err` says the account left out, and how often GTK
+/// asks for it, when `err` is one of the bridge's words for a
+/// `Permitted::NeedsPermission` answer. Nothing else the bridge reports
+/// says "permission" or "granted contacts access", so nothing else
+/// matches; the pairing mirrors where the window asks for each one.
+fn denied_permission(
+    err: &anyhow::Error,
+) -> Option<(
+    crate::permission::Permission,
+    crate::permission::Occasion,
+)> {
+    use crate::permission::{Occasion, Permission};
+    let said = err.to_string();
+    if said.contains("to keep contacts") {
+        Some((Permission::ChangeContacts, Occasion::Needed))
+    } else if said.contains("granted contacts access") {
+        Some((Permission::Contacts, Occasion::Needed))
+    } else if said.contains("to change its calendar") {
+        Some((Permission::Calendar, Occasion::Needed))
+    } else if said.contains("to write its calendar") {
+        Some((Permission::Calendar, Occasion::Needed))
+    } else if said.contains("permission") {
+        Some((Permission::Settings, Occasion::Needed))
+    } else {
+        None
+    }
+}
+
+/// Asks for the permission `err` names, when it names one: the kit
+/// confirm dialog the Grant Access question uses, in GTK's words.
+/// Anything else keeps its old shape. Every `Err(err)` arm below that
+/// can carry a `Permitted::NeedsPermission` answer comes here instead
+/// of growing its own toast.
+fn ask_for_denied(
+    shell: &mut MailShell,
+    account_id: AccountId,
+    err: &anyhow::Error,
+    cx: &mut Context<MailShell>,
+) -> bool {
+    let Some((permission, occasion)) = denied_permission(err) else {
+        return false;
+    };
+    shell.ask_permission(account_id, permission, occasion, cx);
+    true
+}
+
 impl MailShell {
     /// Opens over `bridge` and loads the unified inbox on a background
     /// task, with the feed following behind it.
@@ -4997,6 +5043,21 @@ impl MailShell {
                             opened.answer = Some(answer);
                         }
                         this.toast = Some(said);
+                        // The answer went out as mail either way; the
+                        // permission is what puts the event on the
+                        // person's own calendar, so it comes as an
+                        // offer, the way the window asks after answering.
+                        if crate::permission::card_offers_calendar_access(
+                            this.bridge.offers(account_id),
+                            this.withheld(account_id),
+                        ) {
+                            this.ask_permission(
+                                account_id,
+                                crate::permission::Permission::Calendar,
+                                crate::permission::Occasion::Offer,
+                                cx,
+                            );
+                        }
                     }
                     Err(err) => {
                         this.toast = Some(fill(
@@ -5643,6 +5704,11 @@ impl MailShell {
         cx: &mut Context<Self>,
     ) {
         let bridge = Arc::clone(&self.bridge);
+        let account_id = match &write {
+            PendingWrite::New { account_id, .. }
+            | PendingWrite::Edit { account_id, .. }
+            | PendingWrite::Delete { account_id, .. } => *account_id,
+        };
         cx.spawn(async move |this, cx| {
             let written = match write {
                 PendingWrite::New { account_id, event } => {
@@ -5671,7 +5737,11 @@ impl MailShell {
                         this.toast = Some(gettext("The event was saved."));
                         this.load_calendar(cx);
                     }
-                    Err(err) => this.error = Some(err.to_string()),
+                    Err(err) => {
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            this.error = Some(err.to_string());
+                        }
+                    }
                 }
                 cx.notify();
             });
@@ -5777,9 +5847,23 @@ impl MailShell {
         });
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let reply = bridge.automatic_reply(account_id).await.ok();
+            let reply = bridge.automatic_reply(account_id).await;
             let _ = this.update(cx, |this, cx| {
-                this.pending_vacation = reply;
+                match reply {
+                    Ok(reply) => {
+                        this.pending_vacation = Some(reply);
+                    }
+                    // The window's Grant Access page for the settings
+                    // stands in for the form here: the same question,
+                    // in the same words, through the kit dialog.
+                    Err(err) => {
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            this.pending_vacation = None;
+                        } else {
+                            this.vacation = None;
+                        }
+                    }
+                }
                 cx.notify();
             });
         })
@@ -5820,7 +5904,11 @@ impl MailShell {
             let _ = this.update(cx, |this, cx| {
                 match written {
                     Ok(()) => this.toast = Some(gettext("The automatic reply was saved.")),
-                    Err(err) => this.error = Some(err.to_string()),
+                    Err(err) => {
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            this.error = Some(err.to_string());
+                        }
+                    }
                 }
                 cx.notify();
             });
@@ -5888,7 +5976,9 @@ impl MailShell {
                             Some(crate::contacts::failed_title(&done.failed, &label));
                     }
                     Err(err) => {
-                        this.error = Some(err.to_string());
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            this.error = Some(err.to_string());
+                        }
                     }
                 }
                 cx.notify();
@@ -5947,7 +6037,14 @@ impl MailShell {
                         ));
                         this.request_listing(cx);
                     }
-                    (Err(err), _) | (_, Err(err)) => this.error = Some(err.to_string()),
+                    // Blocking is the settings the window asks for; the
+                    // Trash half keeps its own error.
+                    (Err(err), _) => {
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            this.error = Some(err.to_string());
+                        }
+                    }
+                    (_, Err(err)) => this.error = Some(err.to_string()),
                 }
                 cx.notify();
             });
@@ -5992,13 +6089,18 @@ impl MailShell {
                                 ));
                             }
                             Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                                // The stored mail moved; only sorting
+                                // what comes next needs the settings.
                                 this.toast = Some(fill(
                                     &gettext("Moved mail from {sender} to {category}"),
                                     &values,
                                 ));
-                                this.error = Some(gettext(
-                                    "Penguin Mail has no permission to change the mail sorting. Allow it in Preferences.",
-                                ));
+                                this.ask_permission(
+                                    account_id,
+                                    crate::permission::Permission::Settings,
+                                    crate::permission::Occasion::Needed,
+                                    cx,
+                                );
                             }
                             Err(err) => {
                                 this.toast = Some(mailrs_domain::translate::with_reason(
@@ -6059,13 +6161,24 @@ impl MailShell {
 
     /// Turns an account's contacts on or off, then reads the page again.
     fn set_account_contacts(&mut self, email: String, on: bool, cx: &mut Context<Self>) {
+        let account_id = self
+            .accounts
+            .iter()
+            .find(|account| account.email.eq_ignore_ascii_case(&email))
+            .map(|account| account.id);
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let switched = bridge.set_account_contacts(email, on).await;
             let _ = this.update(cx, |this, cx| match switched {
                 Ok(_) => this.load_contacts(cx),
                 Err(err) => {
-                    this.error = Some(err.to_string());
+                    // Reading the address book back is what needs the
+                    // contacts; turning them off never does.
+                    let asked = account_id
+                        .is_some_and(|id| ask_for_denied(this, id, &err, cx));
+                    if !asked {
+                        this.error = Some(err.to_string());
+                    }
                     cx.notify();
                 }
             });
@@ -6233,12 +6346,23 @@ impl MailShell {
             .map(|note| note.read(cx).value().trim().to_string())
             .unwrap_or_default();
         let bridge = Arc::clone(&self.bridge);
+        let account_id = self
+            .accounts
+            .iter()
+            .find(|known| known.email.eq_ignore_ascii_case(&account))
+            .map(|known| known.id);
         cx.spawn(async move |this, cx| {
             let made = bridge.create_hidden_address(account, note).await;
             let _ = this.update(cx, |this, cx| {
                 match made {
                     Ok(_) => this.reload_hidden(cx),
-                    Err(err) => this.error = Some(err.to_string()),
+                    Err(err) => {
+                        let asked = account_id
+                            .is_some_and(|id| ask_for_denied(this, id, &err, cx));
+                        if !asked {
+                            this.error = Some(err.to_string());
+                        }
+                    }
                 }
                 cx.notify();
             });
@@ -6260,13 +6384,24 @@ impl MailShell {
             return;
         };
         let account = page.account.clone();
+        let account_id = self
+            .accounts
+            .iter()
+            .find(|known| known.email.eq_ignore_ascii_case(&account))
+            .map(|known| known.id);
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let changed = bridge.set_hidden_active(account, hidden, active).await;
             let _ = this.update(cx, |this, cx| {
                 match changed {
                     Ok(()) => this.reload_hidden(cx),
-                    Err(err) => this.error = Some(err.to_string()),
+                    Err(err) => {
+                        let asked = account_id
+                            .is_some_and(|id| ask_for_denied(this, id, &err, cx));
+                        if !asked {
+                            this.error = Some(err.to_string());
+                        }
+                    }
                 }
                 cx.notify();
             });
@@ -6288,13 +6423,24 @@ impl MailShell {
             return;
         };
         let account = page.account.clone();
+        let account_id = self
+            .accounts
+            .iter()
+            .find(|known| known.email.eq_ignore_ascii_case(&account))
+            .map(|known| known.id);
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let dropped = bridge.delete_hidden_address(account, hidden).await;
             let _ = this.update(cx, |this, cx| {
                 match dropped {
                     Ok(()) => this.reload_hidden(cx),
-                    Err(err) => this.error = Some(err.to_string()),
+                    Err(err) => {
+                        let asked = account_id
+                            .is_some_and(|id| ask_for_denied(this, id, &err, cx));
+                        if !asked {
+                            this.error = Some(err.to_string());
+                        }
+                    }
                 }
                 cx.notify();
             });
@@ -6336,7 +6482,11 @@ impl MailShell {
                             page.list = Some(list);
                         }
                     }
-                    Err(err) => this.error = Some(err.to_string()),
+                    Err(err) => {
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            this.error = Some(err.to_string());
+                        }
+                    }
                 }
                 cx.notify();
             });
@@ -6496,13 +6646,31 @@ impl MailShell {
             let _ = this.update(cx, |this, cx| {
                 match written {
                     Ok((_, Some(mailrs_sync::Replaced::Swapped(_)))) | Ok((_, None)) => {
-                        let said = match old.is_some() {
-                            true => gettext("Rule saved"),
-                            false => gettext("Rule added"),
-                        };
-                        this.rule_form = None;
-                        this.toast = Some(said);
-                        this.load_rules(account_id, cx);
+                        // `rule_add` reports `Ok` even when the account
+                        // left the settings out, so a withheld account's
+                        // new rule only looks saved: ask instead.
+                        let denied = old.is_none()
+                            && crate::permission::withheld_permissions(this.withheld(account_id))
+                                .contains(&crate::permission::Permission::Settings);
+                        if denied {
+                            if let Some(form) = form {
+                                this.rule_form = Some(form);
+                            }
+                            this.ask_permission(
+                                account_id,
+                                crate::permission::Permission::Settings,
+                                crate::permission::Occasion::Needed,
+                                cx,
+                            );
+                        } else {
+                            let said = match old.is_some() {
+                                true => gettext("Rule saved"),
+                                false => gettext("Rule added"),
+                            };
+                            this.rule_form = None;
+                            this.toast = Some(said);
+                            this.load_rules(account_id, cx);
+                        }
                     }
                     Ok((_, Some(mailrs_sync::Replaced::BothRun { error, .. }))) => {
                         this.rule_form = None;
@@ -6521,18 +6689,23 @@ impl MailShell {
                         if let Some(form) = form {
                             this.rule_form = Some(form);
                         }
-                        match would_replace_rule(&err) {
-                            Some(script) => {
-                                this.rule_takeover = Some((old, filter, script));
-                            }
-                            None => {
-                                this.error = Some(
-                                    mailrs_domain::translate::with_reason(
-                                        &gettext("Could not save the rule: {reason}"),
-                                        &err,
-                                        &[],
-                                    ),
-                                );
+                        // A missing permission asks in GTK's words; only
+                        // any other failure can be the foreign script.
+                        // The form stays, for the retry after Grant Access.
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            match would_replace_rule(&err) {
+                                Some(script) => {
+                                    this.rule_takeover = Some((old, filter, script));
+                                }
+                                None => {
+                                    this.error = Some(
+                                        mailrs_domain::translate::with_reason(
+                                            &gettext("Could not save the rule: {reason}"),
+                                            &err,
+                                            &[],
+                                        ),
+                                    );
+                                }
                             }
                         }
                     }
@@ -6586,7 +6759,11 @@ impl MailShell {
             let _ = this.update(cx, |this, cx| {
                 match deleted {
                     Ok(()) => this.load_rules(account_id, cx),
-                    Err(err) => this.error = Some(err.to_string()),
+                    Err(err) => {
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            this.error = Some(err.to_string());
+                        }
+                    }
                 }
                 cx.notify();
             });
@@ -6779,6 +6956,7 @@ impl MailShell {
         };
         let events = std::mem::take(&mut self.ics_invitations);
         let bridge = Arc::clone(&self.bridge);
+        let account_id = target.account_id;
         cx.spawn(async move |this, cx| {
             let added = bridge
                 .import_invitations(target.account_id, target.calendar.clone(), events)
@@ -6814,7 +6992,9 @@ impl MailShell {
                         }
                     }
                     Err(err) => {
-                        this.error = Some(err.to_string());
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            this.error = Some(err.to_string());
+                        }
                     }
                 }
                 cx.notify();
@@ -8008,6 +8188,19 @@ impl MailShell {
             occasion,
         });
         cx.notify();
+    }
+
+    /// What `account_id`'s own consent left out: the same grants the
+    /// window reads for its banner and its Grant Access rows. A
+    /// `Permitted::NeedsPermission` answer names one of these, so the
+    /// shell can tell a missing permission from any other failure
+    /// without the bridge changing shape.
+    fn withheld(&self, account_id: AccountId) -> mailrs_sync::Withheld {
+        self.bridge
+            .core()
+            .account(account_id)
+            .map(|sync| crate::offered::withheld_for(Some(sync.services())))
+            .unwrap_or(mailrs_sync::Withheld::NONE)
     }
 
     /// Runs the provider's consent in the browser again for the account
@@ -16103,6 +16296,46 @@ mod tests {
         counts.mailboxes.insert(Mailbox::Unified(Standard::Inbox), 0);
         assert_eq!(dock_total(&counts), 7);
         assert_eq!(dock_total(&Counts::default()), 0);
+    }
+
+    #[::core::prelude::v1::test]
+    fn denied_words_name_the_permission_gtk_asks_for() {
+        use crate::permission::{Occasion, Permission};
+        let denied = |words: &str| denied_permission(&anyhow::anyhow!(words.to_string()));
+        assert_eq!(
+            denied("the account has not given permission to change its settings"),
+            Some((Permission::Settings, Occasion::Needed))
+        );
+        assert_eq!(
+            denied("the account has not given permission to read its rules"),
+            Some((Permission::Settings, Occasion::Needed))
+        );
+        assert_eq!(
+            denied("the account has not given permission to change its rules"),
+            Some((Permission::Settings, Occasion::Needed))
+        );
+        assert_eq!(
+            denied("the account has not given permission to read its settings"),
+            Some((Permission::Settings, Occasion::Needed))
+        );
+        assert_eq!(
+            denied("the account has not granted contacts access"),
+            Some((Permission::Contacts, Occasion::Needed))
+        );
+        assert_eq!(
+            denied("the account has not given permission to change its calendar"),
+            Some((Permission::Calendar, Occasion::Needed))
+        );
+        assert_eq!(
+            denied("the account has not given permission to write its calendar"),
+            Some((Permission::Calendar, Occasion::Needed))
+        );
+        assert_eq!(
+            denied("the account has not given permission to keep contacts"),
+            Some((Permission::ChangeContacts, Occasion::Needed))
+        );
+        assert_eq!(denied("that account is not connected"), None);
+        assert_eq!(denied("the account is gone"), None);
     }
 
     #[::core::prelude::v1::test]
