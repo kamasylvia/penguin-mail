@@ -163,6 +163,18 @@ pub struct MailShell {
     /// The unread count on the app icon, on macOS and on Linux docks:
     /// the same number the sidebar badges count.
     dock_badge: crate::app::dock_badge::Badge,
+    /// The macOS notification center, posting new-mail notices through
+    /// the same delivery as the GTK window. Linux has no shell surface
+    /// yet, the way its reader is still pending.
+    #[cfg(target_os = "macos")]
+    notifier: Option<crate::app::notifications::macos::Desktop>,
+    /// The tokens the shell's notifications were posted with, so a click
+    /// acts on the message the notice named, never on the caller's word.
+    #[cfg(target_os = "macos")]
+    issued: crate::notify::Issued,
+    /// Counts the shell's notifications, so every token is fresh.
+    #[cfg(target_os = "macos")]
+    notice_serial: u64,
     accounts: Vec<Account>,
     scope: Scope,
     mailboxes: Vec<Mailbox>,
@@ -1080,6 +1092,12 @@ impl MailShell {
             scope_question: None,
             counts: Counts::default(),
             dock_badge: crate::app::dock_badge::Badge::new(crate::APP_ID),
+            #[cfg(target_os = "macos")]
+            notifier: None,
+            #[cfg(target_os = "macos")]
+            issued: crate::notify::Issued::default(),
+            #[cfg(target_os = "macos")]
+            notice_serial: 0,
             accounts: Vec::new(),
             scope: Scope::default(),
             mailboxes: Vec::new(),
@@ -1179,6 +1197,8 @@ impl MailShell {
         })
         .detach();
         shell.follow_feed(cx);
+        #[cfg(target_os = "macos")]
+        shell.watch_notifications(cx);
         // The senders the person already allowed keep their pictures on
         // the first frame, not after a round trip.
         shell.reload_image_senders(cx);
@@ -1287,6 +1307,288 @@ impl MailShell {
     /// list counts.
     fn show_dock_badge(&self) {
         self.dock_badge.show(self.dock_total());
+    }
+
+    /// Posts new-mail notices through the macOS notification center, the
+    /// way the GTK window does: new mail arrives on the engine's watch,
+    /// rules run first, and clicks come back to be carried out. Reminders
+    /// and invitations stay with the GTK window for now.
+    #[cfg(target_os = "macos")]
+    fn watch_notifications(&mut self, cx: &mut Context<Self>) {
+        use crate::app::notifications::macos;
+        let demo = self.bridge.demo();
+        let (notifier, clicks, queue) = macos::Desktop::new_headless(demo);
+        self.notifier = Some(notifier);
+        cx.notify();
+        if let Some((posts, sending)) = queue {
+            let retire = cx.foreground_executor().spawn(macos::retire(posts, sending));
+            retire.detach();
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            while let Ok((actions, key)) = clicks.recv().await {
+                let carried = this
+                    .update(cx, |this, cx| this.carry_click(&actions, &key, cx))
+                    .unwrap_or(false);
+                if !carried {
+                    break;
+                }
+            }
+        })
+        .detach();
+        cx.spawn(async move |this, cx| loop {
+            let Some(event) = bridge.next_event().await else {
+                return;
+            };
+            match event {
+                mailrs_domain::ChangeEvent::NewMail { account_id, message_ids } => {
+                    let announced = this
+                        .update(cx, |this, cx| {
+                            this.announce_found(account_id, message_ids, cx);
+                        })
+                        .is_ok();
+                    if !announced {
+                        return;
+                    }
+                }
+                mailrs_domain::ChangeEvent::ThreadsChanged { account_id, thread_ids } => {
+                    let settled = this
+                        .update(cx, |this, cx| {
+                            this.settle_notifications(account_id, &thread_ids, cx);
+                        })
+                        .is_ok();
+                    if !settled {
+                        return;
+                    }
+                }
+                _ => {}
+            }
+        })
+        .detach();
+    }
+
+    /// Reads the mail behind new arrivals and announces what deserves
+    /// it, the way the GTK window does: rules run first, the open
+    /// conversation is skipped, and the person who turned previews off
+    /// hears only how much mail arrived.
+    #[cfg(target_os = "macos")]
+    fn announce_found(
+        &mut self,
+        account_id: mailrs_domain::AccountId,
+        message_ids: Vec<String>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.bridge.demo() || !self.bridge.settings().notifications {
+            return;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            if bridge.rules_here(account_id)
+                && let Err(err) = bridge.run_rules(account_id).await
+            {
+                tracing::warn!(account = account_id, %err, "local rules did not run");
+                return;
+            }
+            let found = match bridge.announced_messages(account_id, message_ids).await {
+                Ok(found) => found,
+                Err(err) => {
+                    tracing::warn!(account = account_id, %err, "could not read the mail behind a notification");
+                    return;
+                }
+            };
+            let _ = this.update(cx, |this, cx| this.announce_ready(account_id, found, cx));
+        })
+        .detach();
+    }
+
+    /// Announces the new mail the store holds, fetching longer snippets
+    /// where the settings show them, and withdraws the notices whose
+    /// mail was read elsewhere meanwhile.
+    #[cfg(target_os = "macos")]
+    fn announce_ready(
+        &mut self,
+        account_id: mailrs_domain::AccountId,
+        mut found: Vec<mailrs_domain::MessageMeta>,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::app::announce;
+        let settings = self.bridge.settings();
+        let viewed = self.open.clone().map(|(account_id, thread_id)| {
+            mailrs_domain::Target { account_id, thread_id, message_id: None }
+        });
+        found.retain(|m| announce::eligible(m, &settings, viewed.as_ref()));
+        if found.is_empty() {
+            return;
+        }
+        let targets = announce::preview_targets(&found, &settings);
+        let bridge = Arc::clone(&self.bridge);
+        let length = settings.notification_preview_length.characters();
+        cx.spawn(async move |this, cx| {
+            let mut previews = std::collections::HashMap::new();
+            for target in targets {
+                match bridge.preview_up_to(target.clone(), length).await {
+                    Ok(Some(text)) => {
+                        previews.insert(target.message_id.clone().unwrap_or_default(), text);
+                    }
+                    Ok(None) => {}
+                    Err(err) => tracing::debug!(%err, "notification preview unavailable"),
+                }
+            }
+            let _ = this.update(cx, |this, cx| {
+                for message in &mut found {
+                    if let Some(preview) = previews.remove(&message.id) {
+                        message.snippet = preview;
+                    }
+                }
+                let threads: Vec<String> =
+                    found.iter().map(|m| m.thread_id.clone()).collect();
+                this.post_notices(found, &settings);
+                this.settle_notifications(account_id, &threads, cx);
+            });
+        })
+        .detach();
+    }
+
+    /// Posts the notices for `found` through the notification center,
+    /// each under a fresh token, the way the GTK window posts them.
+    #[cfg(target_os = "macos")]
+    fn post_notices(
+        &mut self,
+        found: Vec<mailrs_domain::MessageMeta>,
+        settings: &crate::settings::Settings,
+    ) {
+        use crate::notify;
+        let Some(notifier) = self.notifier.as_ref() else {
+            return;
+        };
+        for notice in notify::notices(
+            found.clone(),
+            settings.notification_previews,
+            settings.notification_message_preview,
+            settings.notification_bold_subject,
+            settings.notification_preview_length,
+            settings.notification_buttons.clone(),
+        ) {
+            self.notice_serial += 1;
+            let token = format!("gpui-{}", self.notice_serial);
+            let evicted = match &notice.target {
+                Some(target) => self.issued.issue(
+                    token.clone(),
+                    target.clone(),
+                    notice.buttons.clone(),
+                ),
+                None => self.issued.issue_summary(token.clone(), notice.counted.clone()),
+            };
+            if let Some(old) = evicted {
+                notifier.withdraw(&old);
+            }
+            notifier.post(
+                &token,
+                &notice.title,
+                &notice.subtitle,
+                &notice.body,
+                crate::app::notifications::Actions {
+                    open: notice.target.as_ref().map(|_| crate::app::notifications::Action::OpenMail),
+                    target: token.clone(),
+                    buttons: notice
+                        .buttons
+                        .iter()
+                        .map(|&button| crate::app::notifications::Action::Mail(button))
+                        .collect(),
+                },
+            );
+        }
+    }
+
+    /// Withdraws the notices whose counted mail no longer counts: read,
+    /// filed elsewhere, or no longer held, the way the GTK window
+    /// settles read mail.
+    #[cfg(target_os = "macos")]
+    fn settle_notifications(
+        &mut self,
+        account_id: mailrs_domain::AccountId,
+        thread_ids: &[String],
+        cx: &mut Context<Self>,
+    ) {
+        use crate::notify;
+        let asked = self.issued.in_threads(account_id, thread_ids);
+        if asked.is_empty() {
+            return;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let ids: Vec<String> = asked.iter().flat_map(|(_, ids)| ids.clone()).collect();
+            let still = match bridge.still_unread(account_id, &ids).await {
+                Ok(still) => still,
+                Err(err) => {
+                    tracing::warn!(error = %err, "could not read the mail behind a notification");
+                    return;
+                }
+            };
+            let _ = this.update(cx, |this, _| {
+                let Some(notifier) = this.notifier.as_ref() else {
+                    return;
+                };
+                for (token, ids) in asked {
+                    if this.issued.settle(&token, &notify::settled_among(&ids, &still)) {
+                        notifier.withdraw(&token);
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Carries out a notification click: the body opens the conversation,
+    /// a button acts on its message, and Reply opens the composer on it.
+    /// False when the shell is gone.
+    #[cfg(target_os = "macos")]
+    fn carry_click(
+        &mut self,
+        actions: &crate::app::notifications::Actions,
+        key: &str,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        use crate::notify;
+        let parameter = notify::parameter(&actions.target, key);
+        let Some(request) = self.issued.request(&parameter) else {
+            return true;
+        };
+        let notify::Request { target, choice } = request;
+        match choice {
+            notify::Choice::Open => {
+                self.open_thread((target.account_id, target.thread_id), cx);
+            }
+            notify::Choice::Button(notify::Button::Reply) => {
+                self.open_thread((target.account_id, target.thread_id.clone()), cx);
+                self.open_compose(
+                    target,
+                    crate::compose::ReplyKind::Reply,
+                    notify::Button::Reply.label(),
+                    cx,
+                );
+            }
+            notify::Choice::Button(button) => {
+                let Some(action) = button.action() else {
+                    return true;
+                };
+                let bridge = Arc::clone(&self.bridge);
+                cx.spawn(async move |this, cx| {
+                    let message = match target.message_id.clone() {
+                        Some(id) => bridge.message_now(target.account_id, &id).await.ok().flatten(),
+                        None => None,
+                    };
+                    let _ = this.update(cx, |this, cx| match message {
+                        Some(message) if notify::still_applies(button, &message) => {
+                            this.run_targets(vec![target], action, cx);
+                        }
+                        _ => {}
+                    });
+                })
+                .detach();
+            }
+        }
+        true
     }
 
     /// Rebuilds the sidebar rows and rereads their counts, without moving
@@ -7548,6 +7850,7 @@ impl MailShell {
         let Some(target) = self.pending_erase.take() else {
             return;
         };
+        let account_id = target.account_id;
         let threading = self.bridge.settings().threading;
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
@@ -7571,7 +7874,7 @@ impl MailShell {
                         // asks for it, so the shell asks here instead of
                         // toasting. Not Now puts the question away.
                         this.ask_permission(
-                            target.account_id,
+                            account_id,
                             crate::permission::Permission::Delete,
                             crate::permission::Occasion::Needed,
                             cx,
@@ -8605,7 +8908,7 @@ impl Render for MailShell {
                     let mut button = Button::new(format!("sidebar-row-{position}"))
                         .ghost()
                         .compact()
-                        .label(name);
+                        .label(name.clone());
                     // GTK puts the flag's own dot before its name.
                     if let Mailbox::Flag(color) = &mailbox {
                         button = button.child(

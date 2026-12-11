@@ -8,7 +8,7 @@ use crate::event_reminders::notice as reminder;
 use crate::notify;
 
 #[cfg(target_os = "macos")]
-mod macos;
+pub(crate) mod macos;
 #[cfg(target_os = "macos")]
 use macos::Desktop;
 #[cfg(not(target_os = "macos"))]
@@ -16,7 +16,7 @@ mod linux;
 #[cfg(not(target_os = "macos"))]
 use linux::Desktop;
 
-pub(super) struct Notifications(Desktop);
+pub(crate) struct Notifications(Desktop);
 
 impl Notifications {
     pub fn new(app: &gio::Application, demo: bool) -> Self {
@@ -68,7 +68,7 @@ impl Notifications {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-enum Action {
+pub(crate) enum Action {
     OpenMail,
     Mail(notify::Button),
     OpenEvent,
@@ -98,10 +98,25 @@ impl Action {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-struct Actions {
-    open: Option<Action>,
-    target: String,
-    buttons: Vec<Action>,
+pub(crate) struct Actions {
+    pub(crate) open: Option<Action>,
+    pub(crate) target: String,
+    pub(crate) buttons: Vec<Action>,
+}
+
+impl Actions {
+    /// Which action `key` chose on this notification: the body opens it,
+    /// a button acts, and anything else answers nothing.
+    pub(crate) fn chosen(&self, key: &str) -> Option<Option<Action>> {
+        if key == "default" {
+            Some(self.open)
+        } else {
+            key.parse::<usize>()
+                .ok()
+                .and_then(|index| self.buttons.get(index).copied())
+                .map(Some)
+        }
+    }
 }
 
 #[cfg(test)]

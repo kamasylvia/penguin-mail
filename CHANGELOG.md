@@ -20,9 +20,10 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - In the experimental window, the Block, Erase, Replace and Remove Account answers show in red as in the main window, and the Inbox fold arrow names its folders for the screen reader.
 - In the experimental window, erasing without the delete permission asks for Grant Access as in the main window, instead of only saying the permission is missing.
 - In the experimental window, trashing from a smart mailbox asks whether to move the matching sent messages too, with Don't Ask Again as in the main window.
-- The experimental window shows the unread count on the app icon, as the main window's Dock badge does.
 
 ### New
+
+- The experimental window shows new-mail notifications on macOS as the main window does, with its buttons, and withdraws them once the mail is read.
 
 - Notifications can show a message preview with a choice of length, and macOS can show the subject in bold, when enabled in Preferences.
 - The new experimental window answers mail: Reply, Reply All and Forward from a message's menu open a small composer and send through the Outbox.

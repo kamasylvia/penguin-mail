@@ -27,7 +27,7 @@ pub(crate) fn announced(
     mailrs_store::messages::by_ids(c, account_id, message_ids)
 }
 
-pub(super) fn eligible(
+pub(crate) fn eligible(
     message: &MessageMeta,
     settings: &crate::settings::Settings,
     viewed: Option<&Target>,
@@ -43,7 +43,7 @@ pub(super) fn eligible(
         && !in_view(message, viewed)
 }
 
-pub(super) fn preview_targets(
+pub(crate) fn preview_targets(
     messages: &[MessageMeta],
     settings: &crate::settings::Settings,
 ) -> Vec<Target> {
@@ -69,7 +69,7 @@ pub(super) fn preview_targets(
 }
 
 /// A slow server must not hold up the notification beyond this batch's deadline.
-pub(super) async fn fill_previews<F, Fut>(
+pub(crate) async fn fill_previews<F, Fut>(
     targets: Vec<Target>,
     mut fetch: F,
 ) -> std::collections::HashMap<String, String>

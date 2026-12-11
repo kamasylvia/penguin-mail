@@ -73,7 +73,7 @@ The port order follows the issue: mailbox, message, and reader first, then compo
 | --- | --- | --- | --- |
 | Tray icon | `app/src/tray.rs`, `app/src/app/tray_feed.rs` | partial | The shell draws the unread total on the app icon, the tray's macOS twin: the unified inbox while it has unread mail, else every account's inbox added up, reread with each sidebar build. The Linux tray's menus stay GTK-only: GPUI has no tray surface. |
 | Dock badge | `app/src/app/dock_badge.rs` | parity | The shell draws through the same badge boundary as GTK: the unread total on the app icon, reread with each sidebar build, and taken off when the shell closes. |
-| Notifications | `app/src/notify.rs`, `app/src/app/notifications.rs` | missing | New mail, invitations, reminders. |
+| Notifications | `app/src/notify.rs`, `app/src/app/notifications.rs` | partial | The shell posts new-mail notices through the same macOS delivery as GTK, in GTK's words: rules run first, the open conversation is skipped, previews follow the settings, and the body opens the conversation while buttons act on their message and Reply opens the composer. Read mail withdraws its notice. Reminders and invitations stay with the GTK window, and Linux has no shell surface yet. |
 | Autostart | `app/src/autostart.rs` | missing | Login items. |
 | Updates | `app/src/update.rs`, `app/src/app/updates.rs` | missing | Release checks and install. |
 | Key import | `app/src/ui/key_import.rs` | missing | OpenPGP and S/MIME file import. |

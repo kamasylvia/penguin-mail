@@ -313,6 +313,90 @@ impl Bridge {
             .await
     }
 
+    /// Whether this core is the throwaway demo, which never notifies.
+    #[cfg(target_os = "macos")]
+    pub fn demo(&self) -> bool {
+        self.core.demo
+    }
+
+    /// The message behind a notification click, as the store holds it
+    /// now: a click on mail that moved on acts on nothing.
+    #[cfg(target_os = "macos")]
+    pub async fn message_now(
+        &self,
+        account_id: AccountId,
+        message_id: &str,
+    ) -> Result<Option<mailrs_domain::MessageMeta>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        let id = message_id.to_string();
+        core.call(async move {
+            let mut found =
+                db.read(move |c| messages::by_ids(c, account_id, std::slice::from_ref(&id)))
+                    .await?;
+            Ok::<_, anyhow::Error>(found.pop())
+        })
+        .await
+    }
+
+    /// The next engine event for the notification watch: new mail as it
+    /// arrives, settled thread ids, or nothing the watch names.
+    #[cfg(target_os = "macos")]
+    pub async fn next_event(&self) -> Option<mailrs_domain::ChangeEvent> {
+        self.core.events.recv().await.ok()
+    }
+
+    /// Which of `ids` are still unread and in the Inbox: what a new-mail
+    /// notification waits on.
+    #[cfg(target_os = "macos")]
+    pub async fn still_unread(
+        &self,
+        account_id: AccountId,
+        ids: &[String],
+    ) -> Result<std::collections::HashSet<String>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        let ids = ids.to_vec();
+        core.call(async move {
+            Ok::<_, anyhow::Error>(
+                db.read(move |c| messages::unread_in_inbox(c, account_id, &ids)).await?,
+            )
+        })
+        .await
+    }
+
+    /// The new messages behind `message_ids`, as the store holds them.
+    #[cfg(target_os = "macos")]
+    pub async fn announced_messages(
+        &self,
+        account_id: AccountId,
+        message_ids: Vec<String>,
+    ) -> Result<Vec<mailrs_domain::MessageMeta>> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            Ok::<_, anyhow::Error>(
+                db.read(move |c| crate::app::announce::announced(c, account_id, &message_ids))
+                    .await?,
+            )
+        })
+        .await
+    }
+
+    /// More of a notification's snippet, up to `characters`, from the
+    /// stored preview. `None` when the server never sent that much.
+    #[cfg(target_os = "macos")]
+    pub async fn preview_up_to(
+        &self,
+        target: Target,
+        characters: usize,
+    ) -> Result<Option<String>> {
+        let lists = self.core.lists();
+        self.core
+            .call(async move { lists.preview_up_to(target, characters).await })
+            .await
+    }
+
     /// Runs one mail action over targets and answers what changed,
     /// recording it for Undo when `history` asks.
     pub async fn act(

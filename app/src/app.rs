@@ -35,14 +35,14 @@ const BLOCK_REMOTE_RULES: &str = r#"[
   {"trigger": {"url-filter": "^ftp:"}, "action": {"type": "block"}}
 ]"#;
 
-mod announce;
+pub(crate) mod announce;
 mod calendar_file;
 mod composing;
 mod dictionaries;
 pub(crate) mod dock_badge;
 mod hidden;
 mod mail_file;
-mod notifications;
+pub(crate) mod notifications;
 mod reminders;
 pub(crate) mod sending;
 mod storage;

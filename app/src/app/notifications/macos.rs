@@ -21,7 +21,7 @@ use objc2_user_notifications::*;
 use super::{Action, Actions};
 use crate::notify;
 
-pub(super) struct Desktop {
+pub(crate) struct Desktop {
     native: Option<Native>,
 }
 
@@ -33,7 +33,18 @@ struct Native {
     pending: RefCell<Pending>,
 }
 
-struct Post {
+/// What `Desktop::new_headless` hands the GPUI shell: the center, the
+/// clicks to carry out, and the posting queue with the center that
+/// retires it on the main thread.
+pub(crate) type Headless = (
+    Desktop,
+    async_channel::Receiver<(Actions, String)>,
+    Option<(
+        async_channel::Receiver<Post>,
+        Retained<UNUserNotificationCenter>,
+    )>,
+);
+pub(crate) struct Post {
     request: Retained<UNNotificationRequest>,
     wanted: Rc<Cell<bool>>,
 }
@@ -70,24 +81,7 @@ impl Desktop {
         let (posting, posts) = async_channel::unbounded::<Post>();
         let sending = center.clone();
         glib::spawn_future_local(async move {
-            while let Ok(post) = posts.recv().await {
-                if !post.wanted.get() || !authorized(&sending).await || !post.wanted.get() {
-                    continue;
-                }
-                let (done, answer) = async_channel::bounded(1);
-                let completion = RcBlock::new(move |error: *mut NSError| {
-                    report(error);
-                    let _ = done.try_send(());
-                });
-                sending
-                    .addNotificationRequest_withCompletionHandler(&post.request, Some(&completion));
-                let _ = answer.recv().await;
-                // Withdrawal may race permission or delivery. Serialize
-                // posting so a replaced reminder cannot be removed here.
-                if !post.wanted.get() {
-                    withdraw(&sending, &post.request.identifier().to_string());
-                }
-            }
+            retire(posts, sending).await;
         });
         Self {
             native: Some(Native {
@@ -97,6 +91,39 @@ impl Desktop {
                 pending: RefCell::default(),
             }),
         }
+    }
+
+    /// Posts without a GTK application: the clicks come back on the
+    /// returned channel for the caller — the GPUI shell — to carry out.
+    /// The queue retires on the main thread, since the shell has no GLib
+    /// main loop; the demo posts nothing, the way the window's does not.
+    pub(crate) fn new_headless(demo: bool) -> Headless {
+        // Calling currentNotificationCenter outside an app bundle raises
+        // an Objective-C exception. The demo must not ask for permission.
+        if demo || NSBundle::mainBundle().bundleIdentifier().is_none() {
+            let (_, clicks) = async_channel::unbounded::<(Actions, String)>();
+            return (Self { native: None }, clicks, None);
+        }
+        let center = UNUserNotificationCenter::currentNotificationCenter();
+        let (clicked, clicks) = async_channel::unbounded::<(Actions, String)>();
+        let allocated = Delegate::alloc().set_ivars(clicked);
+        let delegate: Retained<Delegate> = unsafe { msg_send![super(allocated), init] };
+        center.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
+        center.setNotificationCategories(&NSSet::from_retained_slice(&categories()));
+        let (posting, posts) = async_channel::unbounded::<Post>();
+        let sending = center.clone();
+        (
+            Self {
+                native: Some(Native {
+                    center,
+                    _delegate: delegate,
+                    posting,
+                    pending: RefCell::default(),
+                }),
+            },
+            clicks,
+            Some((posts, sending)),
+        )
     }
 
     pub fn post(&self, id: &str, title: &str, subtitle: &str, body: &str, actions: Actions) {
@@ -129,6 +156,32 @@ impl Desktop {
         let Some(native) = &self.native else { return };
         native.pending.borrow_mut().cancel(id);
         withdraw(&native.center, id);
+    }
+}
+
+/// Retires the posting queue: permission, delivery, then withdrawal when
+/// a replacement or a withdrawal won the race. The GTK window runs this
+/// on its main loop; the GPUI shell runs it on the main thread.
+pub(crate) async fn retire(
+    posts: async_channel::Receiver<Post>,
+    sending: Retained<UNUserNotificationCenter>,
+) {
+    while let Ok(post) = posts.recv().await {
+        if !post.wanted.get() || !authorized(&sending).await || !post.wanted.get() {
+            continue;
+        }
+        let (done, answer) = async_channel::bounded(1);
+        let completion = RcBlock::new(move |error: *mut NSError| {
+            report(error);
+            let _ = done.try_send(());
+        });
+        sending.addNotificationRequest_withCompletionHandler(&post.request, Some(&completion));
+        let _ = answer.recv().await;
+        // Withdrawal may race permission or delivery. Serialize
+        // posting so a replaced reminder cannot be removed here.
+        if !post.wanted.get() {
+            withdraw(&sending, &post.request.identifier().to_string());
+        }
     }
 }
 
@@ -231,19 +284,6 @@ fn category(id: &str, buttons: &[Action]) -> Retained<UNNotificationCategory> {
         &NSArray::new(),
         UNNotificationCategoryOptions::empty(),
     )
-}
-
-impl Actions {
-    fn chosen(&self, key: &str) -> Option<Option<Action>> {
-        if key == "default" {
-            Some(self.open)
-        } else {
-            key.parse::<usize>()
-                .ok()
-                .and_then(|index| self.buttons.get(index).copied())
-                .map(Some)
-        }
-    }
 }
 
 define_class!(
