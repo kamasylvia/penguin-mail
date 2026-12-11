@@ -1547,37 +1547,45 @@ msgstr "このコンピューターのオンラインアカウントに接続で
 msgid "Open Online Accounts"
 msgstr "オンラインアカウントを開く"
 
-#: app/src/gpui/bridge.rs:106
+#: app/src/gpui/bridge.rs:120
 msgid "Could not open the draft: {reason}"
 msgstr "下書きを開けませんでした: {reason}"
 
-#: app/src/gpui/bridge.rs:757
+#: app/src/gpui/bridge.rs:771
 msgid "Replied Yes"
 msgstr "出席と返信しました"
 
-#: app/src/gpui/bridge.rs:758
+#: app/src/gpui/bridge.rs:772
 msgid "Replied No"
 msgstr "欠席と返信しました"
 
-#: app/src/gpui/bridge.rs:759
+#: app/src/gpui/bridge.rs:773
 msgid "Replied Maybe"
 msgstr "未定と返信しました"
 
-#: app/src/gpui/bridge.rs:762
+#: app/src/gpui/bridge.rs:776
 msgid "{answer}. The organizer has been told."
 msgstr "{answer}。主催者に通知しました。"
 
-#: app/src/gpui/bridge.rs:763
+#: app/src/gpui/bridge.rs:777
 msgid "{answer}. Your reply is on its way to the organizer."
 msgstr "{answer}。主催者に返信を送信中です。"
 
-#: app/src/gpui/bridge.rs:1699
+#: app/src/gpui/bridge.rs:1713
 msgid "The server had already sent this message."
 msgstr "サーバーはこのメッセージを送信済みでした。"
 
-#: app/src/gpui/bridge.rs:1703
+#: app/src/gpui/bridge.rs:1717
 msgid "This message was canceled in another app and is no longer in Drafts."
 msgstr "このメッセージは別のアプリでキャンセルされ、下書きにも残っていません。"
+
+#: app/src/gpui/bridge.rs:2431
+msgid "gpg could not be asked: {reason}"
+msgstr "gpgに問い合わせできませんでした: {reason}"
+
+#: app/src/gpui/bridge.rs:2453
+msgid "gpgsm could not be asked: {reason}"
+msgstr "gpgsmに問い合わせできませんでした: {reason}"
 
 #: app/src/gpui/find.rs:68
 msgid "No matches"
@@ -1588,201 +1596,221 @@ msgid "{position} of {total} match"
 msgid_plural "{position} of {total} matches"
 msgstr[0] "{total}件中{position}件目"
 
-#: app/src/gpui/mod.rs:58 app/src/gpui/shell.rs:12458
+#: app/src/gpui/mod.rs:58 app/src/gpui/shell.rs:12602
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:990 app/src/gpui/shell.rs:992
+#: app/src/gpui/shell.rs:1008 app/src/gpui/shell.rs:1010
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:1035 app/src/gpui/shell.rs:17101
+#: app/src/gpui/shell.rs:1053 app/src/gpui/shell.rs:17439
 msgid "Outbox"
 msgstr "送信トレイ"
 
-#: app/src/gpui/shell.rs:1040 app/src/gpui/shell.rs:17102
+#: app/src/gpui/shell.rs:1058 app/src/gpui/shell.rs:17440
 msgid "Send Later"
 msgstr "予約送信"
 
-#: app/src/gpui/shell.rs:1045 app/src/gpui/shell.rs:10811
-#: app/src/gpui/shell.rs:12783 app/src/gpui/shell.rs:12828
-#: app/src/gpui/shell.rs:17103
+#: app/src/gpui/shell.rs:1063 app/src/gpui/shell.rs:10955
+#: app/src/gpui/shell.rs:12927 app/src/gpui/shell.rs:12972
+#: app/src/gpui/shell.rs:17441
 msgid "Remind Me"
 msgstr "後で通知"
 
-#: app/src/gpui/shell.rs:1050 app/src/gpui/shell.rs:17104
+#: app/src/gpui/shell.rs:1068 app/src/gpui/shell.rs:17442
 msgid "Follow Up"
 msgstr "フォローアップ"
 
-#: app/src/gpui/shell.rs:1500
+#: app/src/gpui/shell.rs:1522
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "メールを検索、例: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:2311
+#: app/src/gpui/shell.rs:2370 app/src/gpui/shell.rs:13766
+msgid "Import OpenPGP Keys"
+msgstr "OpenPGP鍵をインポート"
+
+#: app/src/gpui/shell.rs:2371
+msgid "OpenPGP Keys"
+msgstr "OpenPGP鍵"
+
+#: app/src/gpui/shell.rs:2373 app/src/gpui/shell.rs:13782
+msgid "Import S/MIME Certificates"
+msgstr "S/MIME証明書をインポート"
+
+#: app/src/gpui/shell.rs:2374
+msgid "Certificates"
+msgstr "証明書"
+
+#: app/src/gpui/shell.rs:2376
+msgid "All Files"
+msgstr "すべてのファイル"
+
+#: app/src/gpui/shell.rs:2455
 msgid "Updates"
 msgstr "新着情報"
 
-#: app/src/gpui/shell.rs:2335 app/src/gpui/shell.rs:2348
+#: app/src/gpui/shell.rs:2479 app/src/gpui/shell.rs:2492
 msgid "Check for Updates"
 msgstr "更新を確認"
 
-#: app/src/gpui/shell.rs:2339
+#: app/src/gpui/shell.rs:2483
 msgid "Look for a new release once a day"
 msgstr "1日1回、新しいリリースを確認します"
 
-#: app/src/gpui/shell.rs:2385
+#: app/src/gpui/shell.rs:2529
 msgid "The installer's log is at {path}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2749
+#: app/src/gpui/shell.rs:2893
 #, fuzzy
 #| msgid "For example, user+shop@example.com"
 msgid "name@example.com"
 msgstr "例: user+shop@example.com"
 
-#: app/src/gpui/shell.rs:2758 app/src/gpui/shell.rs:14414
+#: app/src/gpui/shell.rs:2902 app/src/gpui/shell.rs:14660
 msgid "App Password for Calendar"
 msgstr "カレンダー用アプリパスワード"
 
-#: app/src/gpui/shell.rs:2839 app/src/gpui/shell.rs:2889
+#: app/src/gpui/shell.rs:2983 app/src/gpui/shell.rs:3033
 #, fuzzy
 #| msgid "Waiting for the model…"
 msgid "Waiting for the browser…"
 msgstr "モデルの応答待ち…"
 
-#: app/src/gpui/shell.rs:2935 app/src/gpui/shell.rs:3016
+#: app/src/gpui/shell.rs:3079 app/src/gpui/shell.rs:3160
 #, fuzzy
 #| msgid "“{address}” is not an email address."
 msgid "That is not an email address."
 msgstr "「{address}」はメールアドレスではありません。"
 
-#: app/src/gpui/shell.rs:2964
+#: app/src/gpui/shell.rs:3108
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "Each server needs a name and a port."
 msgstr "サーバーがメッセージを渡しませんでした。"
 
-#: app/src/gpui/shell.rs:3065
+#: app/src/gpui/shell.rs:3209
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Google signs you in on its own page, which opens in your browser."
 msgstr "ブラウザーの{provider}のページでログインを完了してください。"
 
-#: app/src/gpui/shell.rs:3073
+#: app/src/gpui/shell.rs:3217
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Microsoft signs you in on its own page, which opens in your browser."
 msgstr "ブラウザーの{provider}のページでログインを完了してください。"
 
-#: app/src/gpui/shell.rs:3466
+#: app/src/gpui/shell.rs:3610
 msgid "Checking for mail"
 msgstr "新着メールを確認中"
 
-#: app/src/gpui/shell.rs:4049 app/src/gpui/shell.rs:4115
-#: app/src/gpui/shell.rs:17480
+#: app/src/gpui/shell.rs:4193 app/src/gpui/shell.rs:4259
+#: app/src/gpui/shell.rs:17869
 msgid "Saved {file}"
 msgstr "{file}を保存しました"
 
-#: app/src/gpui/shell.rs:4054
+#: app/src/gpui/shell.rs:4198
 msgid "Could not export the mail: {reason}"
 msgstr "メールをエクスポートできませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:4077 app/src/gpui/shell.rs:4221
+#: app/src/gpui/shell.rs:4221 app/src/gpui/shell.rs:4365
 msgid "Downloading {file}…"
 msgstr "{file}をダウンロード中…"
 
-#: app/src/gpui/shell.rs:4088 app/src/gpui/shell.rs:4396
+#: app/src/gpui/shell.rs:4232 app/src/gpui/shell.rs:4540
 msgid "That account is not connected"
 msgstr "そのアカウントは接続していません"
 
-#: app/src/gpui/shell.rs:4097 app/src/gpui/shell.rs:4121
-#: app/src/gpui/shell.rs:17484
+#: app/src/gpui/shell.rs:4241 app/src/gpui/shell.rs:4265
+#: app/src/gpui/shell.rs:17873
 msgid "Could not save {file}: {reason}"
 msgstr "{file}を保存できませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:4144
+#: app/src/gpui/shell.rs:4288
 msgid "Saving {count} attachment…"
 msgid_plural "Saving {count} attachments…"
 msgstr[0] "{count}個の添付ファイルを保存中…"
 
-#: app/src/gpui/shell.rs:4185
+#: app/src/gpui/shell.rs:4329
 msgid "Saved {count} attachment to {folder}"
 msgid_plural "Saved {count} attachments to {folder}"
 msgstr[0] "{count}個の添付ファイルを{folder}に保存しました"
 
-#: app/src/gpui/shell.rs:4192
+#: app/src/gpui/shell.rs:4336
 msgid "Saved {count} to {folder}. Could not save {files}"
 msgstr "{folder}に{count}個保存しました。{files}は保存できませんでした"
 
-#: app/src/gpui/shell.rs:4234 app/src/gpui/shell.rs:4251
+#: app/src/gpui/shell.rs:4378 app/src/gpui/shell.rs:4395
 msgid "Could not open {file}"
 msgstr "{file}を開けませんでした"
 
-#: app/src/gpui/shell.rs:4306
+#: app/src/gpui/shell.rs:4450
 #, fuzzy
 #| msgid "{detail} {files}"
 msgid "Mail file"
 msgstr "{detail} {files}"
 
-#: app/src/gpui/shell.rs:4344
+#: app/src/gpui/shell.rs:4488
 msgid "Conversation"
 msgstr "会話"
 
-#: app/src/gpui/shell.rs:4373 app/src/gpui/shell.rs:4374
-#: app/src/gpui/shell.rs:10970
+#: app/src/gpui/shell.rs:4517 app/src/gpui/shell.rs:4518
+#: app/src/gpui/shell.rs:11114
 msgid "Message Source"
 msgstr "メッセージのソース"
 
-#: app/src/gpui/shell.rs:4654 app/src/gpui/shell.rs:4676
+#: app/src/gpui/shell.rs:4798 app/src/gpui/shell.rs:4820
 #, fuzzy
 #| msgid "Could not build the message: {reason}"
 msgid "Could not check sent messages: {reason}"
 msgstr "メッセージを作成できませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:4849
+#: app/src/gpui/shell.rs:4993
 msgid "Nothing to undo"
 msgstr "元に戻せる操作がありません"
 
-#: app/src/gpui/shell.rs:4858
+#: app/src/gpui/shell.rs:5002
 msgid "{action} undone"
 msgstr "{action}を元に戻しました"
 
-#: app/src/gpui/shell.rs:5037
+#: app/src/gpui/shell.rs:5181
 msgid "Find in the conversation"
 msgstr "スレッド内を検索"
 
-#: app/src/gpui/shell.rs:5437
+#: app/src/gpui/shell.rs:5581
 msgid "That time does not exist on this clock"
 msgstr ""
 
-#: app/src/gpui/shell.rs:5466
+#: app/src/gpui/shell.rs:5610
 msgid "Will remind you {when}"
 msgstr "{when}に通知します"
 
-#: app/src/gpui/shell.rs:5575 app/src/gpui/shell.rs:10721
-#: app/src/gpui/shell.rs:16935 app/src/gpui/shell.rs:17366
+#: app/src/gpui/shell.rs:5719 app/src/gpui/shell.rs:10865
+#: app/src/gpui/shell.rs:17273 app/src/gpui/shell.rs:17755
 msgid "Reply"
 msgstr "返信"
 
-#: app/src/gpui/shell.rs:5576 app/src/gpui/shell.rs:10724
-#: app/src/gpui/shell.rs:16936 app/src/gpui/shell.rs:17369
+#: app/src/gpui/shell.rs:5720 app/src/gpui/shell.rs:10868
+#: app/src/gpui/shell.rs:17274 app/src/gpui/shell.rs:17758
 msgid "Reply All"
 msgstr "全員に返信"
 
-#: app/src/gpui/shell.rs:5577 app/src/gpui/shell.rs:10729
-#: app/src/gpui/shell.rs:16937 app/src/gpui/shell.rs:17374
+#: app/src/gpui/shell.rs:5721 app/src/gpui/shell.rs:10873
+#: app/src/gpui/shell.rs:17275 app/src/gpui/shell.rs:17763
 msgid "Forward"
 msgstr "転送"
 
-#: app/src/gpui/shell.rs:5793 app/src/gpui/shell.rs:16430
+#: app/src/gpui/shell.rs:5937 app/src/gpui/shell.rs:16768
 msgid "this list"
 msgstr "この一覧"
 
-#: app/src/gpui/shell.rs:5825 app/src/gpui/shell.rs:5846
+#: app/src/gpui/shell.rs:5969 app/src/gpui/shell.rs:5990
 msgid "Unsubscribed from {sender}"
 msgstr "{sender}の配信を停止しました"
 
-#: app/src/gpui/shell.rs:5853
+#: app/src/gpui/shell.rs:5997
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1790,188 +1818,188 @@ msgstr ""
 "{sender}の配信停止リクエストは送信トレイで待機しています。送信可能になり次"
 "第、送ります。"
 
-#: app/src/gpui/shell.rs:5861 app/src/gpui/shell.rs:5878
+#: app/src/gpui/shell.rs:6005 app/src/gpui/shell.rs:6022
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "{sender}の配信を停止できませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:5875
+#: app/src/gpui/shell.rs:6019
 msgid "The page needs you to finish it"
 msgstr "ページで残りの操作を行ってください"
 
-#: app/src/gpui/shell.rs:5909
+#: app/src/gpui/shell.rs:6053
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "この招待には予定が指定されていないため、回答できません"
 
-#: app/src/gpui/shell.rs:5966
+#: app/src/gpui/shell.rs:6110
 msgid "Could not send your reply: {reason}"
 msgstr "返信を送信できませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:6031 app/src/gpui/shell.rs:11185
-#: app/src/gpui/shell.rs:16938
+#: app/src/gpui/shell.rs:6175 app/src/gpui/shell.rs:11329
+#: app/src/gpui/shell.rs:17276
 msgid "Edit Draft"
 msgstr "下書きを編集"
 
-#: app/src/gpui/shell.rs:6055 app/src/gpui/shell.rs:6082
-#: app/src/gpui/shell.rs:10380 app/src/gpui/shell.rs:15512
+#: app/src/gpui/shell.rs:6199 app/src/gpui/shell.rs:6226
+#: app/src/gpui/shell.rs:10524 app/src/gpui/shell.rs:15850
 msgid "New Message"
 msgstr "新規メッセージ"
 
-#: app/src/gpui/shell.rs:6058 app/src/gpui/shell.rs:6085
+#: app/src/gpui/shell.rs:6202 app/src/gpui/shell.rs:6229
 #, fuzzy
 #| msgid "Add an account to reply or forward"
 msgid "Add an account to write from"
 msgstr "返信や転送をするにはアカウントを追加してください"
 
-#: app/src/gpui/shell.rs:6105
+#: app/src/gpui/shell.rs:6249
 msgid "已将 {person} 标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6111
+#: app/src/gpui/shell.rs:6255
 msgid "已取消 {person} 的重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6399 app/src/gpui/shell.rs:15785
+#: app/src/gpui/shell.rs:6543 app/src/gpui/shell.rs:16123
 msgid "Title"
 msgstr "タイトル"
 
-#: app/src/gpui/shell.rs:6484
+#: app/src/gpui/shell.rs:6628
 #, fuzzy
 #| msgid "The command line does not read: {problem}"
 msgid "The date or time does not read as one."
 msgstr "コマンドラインを解析できません: {problem}"
 
-#: app/src/gpui/shell.rs:6489
+#: app/src/gpui/shell.rs:6633
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "The event would end before it starts."
 msgstr "サーバーがメッセージを渡しませんでした。"
 
-#: app/src/gpui/shell.rs:6572
+#: app/src/gpui/shell.rs:6716
 #, fuzzy
 #| msgid "The list did not give one address to write to."
 msgid "There is no calendar here you may write to."
 msgstr "メーリングリストの送信先アドレスを特定できませんでした。"
 
-#: app/src/gpui/shell.rs:6677
+#: app/src/gpui/shell.rs:6821
 #, fuzzy
 #| msgid "The servers you gave."
 msgid "The event was saved."
 msgstr "入力されたサーバーです。"
 
-#: app/src/gpui/shell.rs:6774
+#: app/src/gpui/shell.rs:6918
 msgid "Away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6775
+#: app/src/gpui/shell.rs:6919
 msgid "I am away until…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6846
+#: app/src/gpui/shell.rs:6990
 #, fuzzy
 #| msgid "Automatic reply is on"
 msgid "The automatic reply was saved."
 msgstr "自動返信は有効です"
 
-#: app/src/gpui/shell.rs:6975
+#: app/src/gpui/shell.rs:7119
 msgid "Blocked {sender}"
 msgstr "{sender}をブロックしました"
 
-#: app/src/gpui/shell.rs:7027
+#: app/src/gpui/shell.rs:7171
 msgid "Mail from {sender} now goes to {category}"
 msgstr "今後、{sender}からのメールを{category}に振り分けます"
 
-#: app/src/gpui/shell.rs:7035
+#: app/src/gpui/shell.rs:7179
 msgid "Moved mail from {sender} to {category}"
 msgstr "{sender}からのメールを{category}に移動しました"
 
-#: app/src/gpui/shell.rs:7048
+#: app/src/gpui/shell.rs:7192
 msgid ""
 "Moved mail from {sender} to {category}, but could not sort new mail: {reason}"
 msgstr ""
 "{sender}からのメールを{category}に移動しましたが、新着メールの振り分けを設定"
 "できませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:7078
+#: app/src/gpui/shell.rs:7222
 #, fuzzy
 #| msgid "Search models"
 msgid "Search People"
 msgstr "モデルを検索"
 
-#: app/src/gpui/shell.rs:7155
+#: app/src/gpui/shell.rs:7299
 #, fuzzy
 #| msgid "Not answered yet"
 msgid "No contacts here yet"
 msgstr "未回答"
 
-#: app/src/gpui/shell.rs:7193 app/src/gpui/shell.rs:8010
+#: app/src/gpui/shell.rs:7337 app/src/gpui/shell.rs:8154
 msgid "People"
 msgstr ""
 
-#: app/src/gpui/shell.rs:7455 app/src/gpui/shell.rs:11390
-#: app/src/gpui/shell.rs:14735 app/src/gpui/shell.rs:17343
+#: app/src/gpui/shell.rs:7599 app/src/gpui/shell.rs:11534
+#: app/src/gpui/shell.rs:15073 app/src/gpui/shell.rs:17732
 msgid "From"
 msgstr "差出人"
 
-#: app/src/gpui/shell.rs:7456 app/src/gpui/shell.rs:14736
-#: app/src/gpui/shell.rs:16037 app/src/gpui/shell.rs:17344
+#: app/src/gpui/shell.rs:7600 app/src/gpui/shell.rs:15074
+#: app/src/gpui/shell.rs:16375 app/src/gpui/shell.rs:17733
 msgid "To"
 msgstr "宛先"
 
-#: app/src/gpui/shell.rs:7457 app/src/gpui/shell.rs:11391
-#: app/src/gpui/shell.rs:14737 app/src/gpui/shell.rs:15322
-#: app/src/gpui/shell.rs:16082 app/src/gpui/shell.rs:17345
+#: app/src/gpui/shell.rs:7601 app/src/gpui/shell.rs:11535
+#: app/src/gpui/shell.rs:15075 app/src/gpui/shell.rs:15660
+#: app/src/gpui/shell.rs:16420 app/src/gpui/shell.rs:17734
 msgid "Subject"
 msgstr "件名"
 
-#: app/src/gpui/shell.rs:7458 app/src/gpui/shell.rs:14739
+#: app/src/gpui/shell.rs:7602 app/src/gpui/shell.rs:15077
 msgid "Has the Words"
 msgstr "含む語句"
 
-#: app/src/gpui/shell.rs:7459 app/src/gpui/shell.rs:14744
+#: app/src/gpui/shell.rs:7603 app/src/gpui/shell.rs:15082
 msgid "Doesn't Have"
 msgstr "含まない語句"
 
-#: app/src/gpui/shell.rs:7607
+#: app/src/gpui/shell.rs:7751
 msgid "Rule saved"
 msgstr "ルールを保存しました"
 
-#: app/src/gpui/shell.rs:7608
+#: app/src/gpui/shell.rs:7752
 msgid "Rule added"
 msgstr "ルールを追加しました"
 
-#: app/src/gpui/shell.rs:7620
+#: app/src/gpui/shell.rs:7764
 msgid "Saved, but Gmail kept the old rule too, so both run now: {reason}"
 msgstr ""
 "保存しましたが、Gmailに古いルールも残ったため、両方が実行されます: {reason}"
 
-#: app/src/gpui/shell.rs:7643 app/src/gpui/shell.rs:7677
+#: app/src/gpui/shell.rs:7787 app/src/gpui/shell.rs:7821
 msgid "Could not save the rule: {reason}"
 msgstr "ルールを保存できませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:7733
+#: app/src/gpui/shell.rs:7877
 #, fuzzy
 #| msgid "Search models"
 msgid "Search folders"
 msgstr "モデルを検索"
 
-#: app/src/gpui/shell.rs:7838
+#: app/src/gpui/shell.rs:7982
 #, fuzzy
 #| msgid "Could not change the color: {reason}"
 msgid "Could not change the subscription: {reason}"
 msgstr "色を変更できませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:7894
+#: app/src/gpui/shell.rs:8038
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to"
 msgstr "Outlookには追加できるほかのカレンダーがありません。"
 
-#: app/src/gpui/shell.rs:7908
+#: app/src/gpui/shell.rs:8052
 msgid ""
 "Nothing in this file can be added, since its events have no id or start time"
 msgstr "予定にIDまたは開始時刻がないため、追加できません"
 
-#: app/src/gpui/shell.rs:7914
+#: app/src/gpui/shell.rs:8058
 #, fuzzy
 #| msgid "Added {count} events to {calendar}"
 #| msgid_plural "Added {count} events to {calendar}"
@@ -1979,131 +2007,131 @@ msgid "Added {count} event to {calendar}"
 msgid_plural "Added {count} events to {calendar}"
 msgstr[0] "{calendar}に{count}件の予定を追加しました"
 
-#: app/src/gpui/shell.rs:7924
+#: app/src/gpui/shell.rs:8068
 msgid "Some events were left out, since they have no id or start time"
 msgstr "IDまたは開始時刻がない予定を除外しました"
 
-#: app/src/gpui/shell.rs:7967
+#: app/src/gpui/shell.rs:8111
 #, fuzzy
 #| msgid "Could not make the calendar: {reason}"
 msgid "Could not keep the calendar file: {reason}"
 msgstr "カレンダーを作成できませんでした: {reason}"
 
-#: app/src/gpui/shell.rs:8015 app/src/gpui/shell.rs:8092
-#: app/src/gpui/shell.rs:10224
+#: app/src/gpui/shell.rs:8159 app/src/gpui/shell.rs:8236
+#: app/src/gpui/shell.rs:10368
 msgid "Mailboxes"
 msgstr "メールボックス"
 
-#: app/src/gpui/shell.rs:8035
+#: app/src/gpui/shell.rs:8179
 msgid "Calendars"
 msgstr "カレンダー"
 
-#: app/src/gpui/shell.rs:8071
+#: app/src/gpui/shell.rs:8215
 msgid "hidden"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8085
+#: app/src/gpui/shell.rs:8229
 #, fuzzy
 #| msgid "Calendar File"
 msgid "Open Calendar File…"
 msgstr "カレンダーファイル"
 
-#: app/src/gpui/shell.rs:8171 app/src/gpui/shell.rs:15897
+#: app/src/gpui/shell.rs:8315 app/src/gpui/shell.rs:16235
 msgid "New Event"
 msgstr "新しい予定"
 
-#: app/src/gpui/shell.rs:8180
+#: app/src/gpui/shell.rs:8324
 msgid "Month"
 msgstr "月"
 
-#: app/src/gpui/shell.rs:8189
+#: app/src/gpui/shell.rs:8333
 msgid "Week"
 msgstr "週"
 
-#: app/src/gpui/shell.rs:8198 app/src/gpui/shell.rs:15812
+#: app/src/gpui/shell.rs:8342 app/src/gpui/shell.rs:16150
 msgid "Day"
 msgstr "日"
 
-#: app/src/gpui/shell.rs:8207
+#: app/src/gpui/shell.rs:8351
 msgid "Agenda"
 msgstr "予定リスト"
 
-#: app/src/gpui/shell.rs:8479
+#: app/src/gpui/shell.rs:8623
 #, fuzzy
 #| msgid "Listing the calendars"
 msgid "Nothing on the calendar"
 msgstr "カレンダーを一覧表示中"
 
-#: app/src/gpui/shell.rs:8733
+#: app/src/gpui/shell.rs:8877
 #, fuzzy
 #| msgid "Picture"
 msgid "Pictures"
 msgstr "画像"
 
-#: app/src/gpui/shell.rs:8748
+#: app/src/gpui/shell.rs:8892
 #, fuzzy
 #| msgid "Picture"
 msgid "picture"
 msgstr "画像"
 
-#: app/src/gpui/shell.rs:8842
+#: app/src/gpui/shell.rs:8986
 #, fuzzy
 #| msgid "Attachments"
 msgid "attachment"
 msgstr "添付ファイル"
 
-#: app/src/gpui/shell.rs:8938
+#: app/src/gpui/shell.rs:9082
 msgid "Draft saved"
 msgstr "下書きを保存しました"
 
-#: app/src/gpui/shell.rs:9340
+#: app/src/gpui/shell.rs:9484
 msgid "Copied {address}"
 msgstr "{address}をコピーしました"
 
-#: app/src/gpui/shell.rs:9349
+#: app/src/gpui/shell.rs:9493
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address}をコピーしました"
 
-#: app/src/gpui/shell.rs:9664
+#: app/src/gpui/shell.rs:9808
 msgid "Delete This Conversation Forever?"
 msgstr "このスレッドを完全に削除しますか？"
 
-#: app/src/gpui/shell.rs:9666
+#: app/src/gpui/shell.rs:9810
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "{count}件のスレッドを完全に削除しますか？"
 
-#: app/src/gpui/shell.rs:9671
+#: app/src/gpui/shell.rs:9815
 msgid "Delete This Message Forever?"
 msgstr "このメッセージを完全に削除しますか？"
 
-#: app/src/gpui/shell.rs:9673
+#: app/src/gpui/shell.rs:9817
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "{count}件のメッセージを完全に削除しますか？"
 
-#: app/src/gpui/shell.rs:9696
+#: app/src/gpui/shell.rs:9840
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider}はすべての端末から削除します。復元できません。"
 
-#: app/src/gpui/shell.rs:9700
+#: app/src/gpui/shell.rs:9844
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider}はすべての端末から削除します。いずれも復元できません。"
 
-#: app/src/gpui/shell.rs:9703
+#: app/src/gpui/shell.rs:9847
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "サーバーはすべての端末から削除します。復元できません。"
 
-#: app/src/gpui/shell.rs:9705
+#: app/src/gpui/shell.rs:9849
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr ""
 "各アカウントのサーバーはすべての端末から削除します。いずれも復元できません。"
 
-#: app/src/gpui/shell.rs:9713
+#: app/src/gpui/shell.rs:9857
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -2114,478 +2142,479 @@ msgstr[0] ""
 "{accounts}のメールは、サーバーが完全削除に対応していないため、ゴミ箱に残りま"
 "す。"
 
-#: app/src/gpui/shell.rs:9724
+#: app/src/gpui/shell.rs:9868
 msgid "Delete Forever"
 msgstr "完全に削除"
 
-#: app/src/gpui/shell.rs:9775
+#: app/src/gpui/shell.rs:9919
 msgid "from"
 msgstr "差出人"
 
-#: app/src/gpui/shell.rs:9776
+#: app/src/gpui/shell.rs:9920
 msgid "to"
 msgstr "宛先"
 
-#: app/src/gpui/shell.rs:9790
+#: app/src/gpui/shell.rs:9934
 msgid "delivered-to"
 msgstr "配信先"
 
-#: app/src/gpui/shell.rs:9791
+#: app/src/gpui/shell.rs:9935
 msgid "cc"
 msgstr "cc"
 
-#: app/src/gpui/shell.rs:9792
+#: app/src/gpui/shell.rs:9936
 msgid "date"
 msgstr "日付"
 
-#: app/src/gpui/shell.rs:9793
+#: app/src/gpui/shell.rs:9937
 msgid "subject"
 msgstr "件名"
 
-#: app/src/gpui/shell.rs:9795
+#: app/src/gpui/shell.rs:9939
 msgid "mailed-by"
 msgstr "送信元"
 
-#: app/src/gpui/shell.rs:9798
+#: app/src/gpui/shell.rs:9942
 msgid "signed-by"
 msgstr "署名元"
 
-#: app/src/gpui/shell.rs:9802
+#: app/src/gpui/shell.rs:9946
 msgid "security"
 msgstr "セキュリティ"
 
-#: app/src/gpui/shell.rs:9804
+#: app/src/gpui/shell.rs:9948
 msgid "Standard encryption (TLS)"
 msgstr "標準の暗号化（TLS）"
 
-#: app/src/gpui/shell.rs:9805
+#: app/src/gpui/shell.rs:9949
 msgid "Not encrypted in transit"
 msgstr "転送中の暗号化なし"
 
-#: app/src/gpui/shell.rs:9829
+#: app/src/gpui/shell.rs:9973
 msgid "The displayed address points to a different site."
 msgstr "表示されているアドレスとリンク先のサイトが異なります。"
 
-#: app/src/gpui/shell.rs:9832
+#: app/src/gpui/shell.rs:9976
 msgid "This address contains a username that can disguise the destination."
 msgstr "このアドレスには、リンク先を偽装できるユーザー名が含まれています。"
 
-#: app/src/gpui/shell.rs:9835
+#: app/src/gpui/shell.rs:9979
 msgid "This link contains hidden or direction-changing characters."
 msgstr "このリンクには、見えない文字や文字の方向を変える文字が含まれています。"
 
-#: app/src/gpui/shell.rs:9925
+#: app/src/gpui/shell.rs:10069
 msgid "Show trimmed content"
 msgstr "省略した内容を表示"
 
-#: app/src/gpui/shell.rs:9955
+#: app/src/gpui/shell.rs:10099
 msgid "Checked"
 msgstr "確認済み"
 
-#: app/src/gpui/shell.rs:9956
+#: app/src/gpui/shell.rs:10100
 msgid "Warning"
 msgstr "警告"
 
-#: app/src/gpui/shell.rs:9957
+#: app/src/gpui/shell.rs:10101
 msgid "Not checked"
 msgstr "未確認"
 
-#: app/src/gpui/shell.rs:10213
+#: app/src/gpui/shell.rs:10357
 #, fuzzy
 #| msgid "Open Gmail Filters"
 msgid "Open Mail File…"
 msgstr "Gmail のフィルターを開く"
 
-#: app/src/gpui/shell.rs:10316 app/src/gpui/shell.rs:15118
+#: app/src/gpui/shell.rs:10460 app/src/gpui/shell.rs:15456
 #, fuzzy
 #| msgid "Show the calendar"
 msgid "Show the folders in {folder}"
 msgstr "カレンダーを表示"
 
-#: app/src/gpui/shell.rs:10320 app/src/gpui/shell.rs:15114
+#: app/src/gpui/shell.rs:10464 app/src/gpui/shell.rs:15452
 msgid "Hide the folders in {folder}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:10356
+#: app/src/gpui/shell.rs:10500
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "メッセージ"
 
-#: app/src/gpui/shell.rs:10387 app/src/gpui/shell.rs:13771
+#: app/src/gpui/shell.rs:10531 app/src/gpui/shell.rs:14000
 msgid "Calendar"
 msgstr "カレンダー"
 
-#: app/src/gpui/shell.rs:10397
+#: app/src/gpui/shell.rs:10541
 msgid "Contacts"
 msgstr "連絡先"
 
-#: app/src/gpui/shell.rs:10425
+#: app/src/gpui/shell.rs:10569
 #, fuzzy
 #| msgid "More"
 msgid "More…"
 msgstr "その他"
 
-#: app/src/gpui/shell.rs:10469
+#: app/src/gpui/shell.rs:10613
 msgid "Rules…"
 msgstr "ルール…"
 
-#: app/src/gpui/shell.rs:10478
+#: app/src/gpui/shell.rs:10622
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Smart Mailboxes…"
 msgstr "スマートメールボックス"
 
-#: app/src/gpui/shell.rs:10486
+#: app/src/gpui/shell.rs:10630
 #, fuzzy
 #| msgid "Customize Toolbar…"
 msgid "Customize Mailboxes…"
 msgstr "ツールバーをカスタマイズ…"
 
-#: app/src/gpui/shell.rs:10494
+#: app/src/gpui/shell.rs:10638
 msgid "Customize Toolbar…"
 msgstr "ツールバーをカスタマイズ…"
 
-#: app/src/gpui/shell.rs:10502
+#: app/src/gpui/shell.rs:10646
 #, fuzzy
 #| msgid "New Folder…"
 msgid "Manage Folders…"
 msgstr "新しいフォルダー…"
 
-#: app/src/gpui/shell.rs:10511
+#: app/src/gpui/shell.rs:10655
 #, fuzzy
 #| msgid "Automatic Reply…"
 msgid "Auto Reply…"
 msgstr "自動返信…"
 
-#: app/src/gpui/shell.rs:10520
+#: app/src/gpui/shell.rs:10664
 msgid "About Penguin Mail"
 msgstr "Penguin Mail について"
 
-#: app/src/gpui/shell.rs:10529 app/src/gpui/shell.rs:12537
+#: app/src/gpui/shell.rs:10673 app/src/gpui/shell.rs:12681
 msgid "Keyboard Shortcuts"
 msgstr "キーボードショートカット"
 
-#: app/src/gpui/shell.rs:10541
+#: app/src/gpui/shell.rs:10685
 #, fuzzy
 #| msgid "Preferences"
 msgid "Preferences…"
 msgstr "設定"
 
-#: app/src/gpui/shell.rs:10551
+#: app/src/gpui/shell.rs:10695
 msgid "Hide My Email…"
 msgstr "メールアドレスを非公開…"
 
-#: app/src/gpui/shell.rs:10597
+#: app/src/gpui/shell.rs:10741
 msgid "Unread Only"
 msgstr "未読のみ"
 
-#: app/src/gpui/shell.rs:10604
+#: app/src/gpui/shell.rs:10748
 msgid "Flagged Only"
 msgstr "フラグ付きのみ"
 
-#: app/src/gpui/shell.rs:10611
+#: app/src/gpui/shell.rs:10755
 msgid "With Attachments"
 msgstr "添付ファイルあり"
 
-#: app/src/gpui/shell.rs:10672
+#: app/src/gpui/shell.rs:10816
 msgid "Show more"
 msgstr "もっと表示"
 
-#: app/src/gpui/shell.rs:10702
+#: app/src/gpui/shell.rs:10846
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "閲覧"
 
-#: app/src/gpui/shell.rs:10762 app/src/gpui/shell.rs:16939
+#: app/src/gpui/shell.rs:10906 app/src/gpui/shell.rs:17277
 msgid "Archive"
 msgstr "アーカイブ"
 
-#: app/src/gpui/shell.rs:10769
+#: app/src/gpui/shell.rs:10913
 msgid "Cancel Reminder"
 msgstr "リマインダーをキャンセル"
 
-#: app/src/gpui/shell.rs:10770 app/src/gpui/shell.rs:16616
-#: app/src/gpui/shell.rs:16940
+#: app/src/gpui/shell.rs:10914 app/src/gpui/shell.rs:16954
+#: app/src/gpui/shell.rs:17278
 msgid "Move to Trash"
 msgstr "ゴミ箱に移動"
 
-#: app/src/gpui/shell.rs:10786 app/src/gpui/shell.rs:11052
+#: app/src/gpui/shell.rs:10930 app/src/gpui/shell.rs:11196
 msgid "Not Junk"
 msgstr "迷惑メールではない"
 
-#: app/src/gpui/shell.rs:10787 app/src/gpui/shell.rs:11053
-#: app/src/gpui/shell.rs:16941
+#: app/src/gpui/shell.rs:10931 app/src/gpui/shell.rs:11197
+#: app/src/gpui/shell.rs:17279
 msgid "Junk"
 msgstr "迷惑メール"
 
-#: app/src/gpui/shell.rs:10829
+#: app/src/gpui/shell.rs:10973
 msgid "Choose a Time…"
 msgstr "日時を選択…"
 
-#: app/src/gpui/shell.rs:10843
+#: app/src/gpui/shell.rs:10987
 msgid "Mark as Unread"
 msgstr "未読にする"
 
-#: app/src/gpui/shell.rs:10861
+#: app/src/gpui/shell.rs:11005
 msgid "Unflag"
 msgstr "フラグを外す"
 
-#: app/src/gpui/shell.rs:10863 app/src/gpui/shell.rs:16943
+#: app/src/gpui/shell.rs:11007 app/src/gpui/shell.rs:17281
 msgid "Flag"
 msgstr "フラグ"
 
-#: app/src/gpui/shell.rs:10944 app/src/gpui/shell.rs:16945
+#: app/src/gpui/shell.rs:11088 app/src/gpui/shell.rs:17283
 msgid "Tags"
 msgstr "タグ"
 
-#: app/src/gpui/shell.rs:10954
+#: app/src/gpui/shell.rs:11098
 msgid "Undo"
 msgstr "元に戻す"
 
-#: app/src/gpui/shell.rs:10962
+#: app/src/gpui/shell.rs:11106
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:10978 app/src/gpui/shell.rs:11120
-#: app/src/gpui/shell.rs:16946
+#: app/src/gpui/shell.rs:11122 app/src/gpui/shell.rs:11264
+#: app/src/gpui/shell.rs:17284
 msgid "Print…"
 msgstr "印刷…"
 
-#: app/src/gpui/shell.rs:10989
+#: app/src/gpui/shell.rs:11133
 msgid "Text Size"
 msgstr "文字サイズ"
 
-#: app/src/gpui/shell.rs:11049 app/src/gpui/shell.rs:11441
+#: app/src/gpui/shell.rs:11193 app/src/gpui/shell.rs:11585
 msgid "More Actions"
 msgstr "その他の操作"
 
-#: app/src/gpui/shell.rs:11068
+#: app/src/gpui/shell.rs:11212
 msgid "Flag or Unflag"
 msgstr "フラグを付ける／外す"
 
-#: app/src/gpui/shell.rs:11078 app/src/gpui/shell.rs:16942
+#: app/src/gpui/shell.rs:11222 app/src/gpui/shell.rs:17280
 msgid "Mark Read or Unread"
 msgstr "既読／未読にする"
 
-#: app/src/gpui/shell.rs:11105
+#: app/src/gpui/shell.rs:11249
 msgid "Tags…"
 msgstr "タグ…"
 
-#: app/src/gpui/shell.rs:11130 app/src/gpui/shell.rs:16947
+#: app/src/gpui/shell.rs:11274 app/src/gpui/shell.rs:17285
 msgid "View Source"
 msgstr "ソースを表示"
 
-#: app/src/gpui/shell.rs:11144 app/src/gpui/shell.rs:11196
+#: app/src/gpui/shell.rs:11288 app/src/gpui/shell.rs:11340
 msgid "Block Sender…"
 msgstr "差出人をブロック…"
 
-#: app/src/gpui/shell.rs:11161 app/src/gpui/shell.rs:11204
+#: app/src/gpui/shell.rs:11305 app/src/gpui/shell.rs:11348
 msgid "Categorize Sender"
 msgstr "差出人のカテゴリを設定"
 
-#: app/src/gpui/shell.rs:11265
+#: app/src/gpui/shell.rs:11409
 msgid "Pictures from the network are held back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:11273
+#: app/src/gpui/shell.rs:11417
 msgid "Load Images"
 msgstr "画像を読み込む"
 
-#: app/src/gpui/shell.rs:11295
+#: app/src/gpui/shell.rs:11439
 msgid "Previous Match"
 msgstr "前の一致箇所"
 
-#: app/src/gpui/shell.rs:11300
+#: app/src/gpui/shell.rs:11444
 msgid "Next Match"
 msgstr "次の一致箇所"
 
-#: app/src/gpui/shell.rs:11305 app/src/gpui/shell.rs:12431
-#: app/src/gpui/shell.rs:12488 app/src/gpui/shell.rs:12553
-#: app/src/gpui/shell.rs:14692 app/src/gpui/shell.rs:15061
-#: app/src/gpui/shell.rs:15221 app/src/gpui/shell.rs:15556
-#: app/src/gpui/shell.rs:15748 app/src/gpui/shell.rs:15960
+#: app/src/gpui/shell.rs:11449 app/src/gpui/shell.rs:12575
+#: app/src/gpui/shell.rs:12632 app/src/gpui/shell.rs:12697
+#: app/src/gpui/shell.rs:14872 app/src/gpui/shell.rs:15030
+#: app/src/gpui/shell.rs:15399 app/src/gpui/shell.rs:15559
+#: app/src/gpui/shell.rs:15894 app/src/gpui/shell.rs:16086
+#: app/src/gpui/shell.rs:16298
 msgid "Close"
 msgstr "閉じる"
 
-#: app/src/gpui/shell.rs:11347
+#: app/src/gpui/shell.rs:11491
 msgid "Undo Send"
 msgstr "送信の取り消し"
 
-#: app/src/gpui/shell.rs:11360
+#: app/src/gpui/shell.rs:11504
 msgid "This message is from a mailing list"
 msgstr "このメッセージはメーリングリストから届きました"
 
-#: app/src/gpui/shell.rs:11365 app/src/gpui/shell.rs:16466
+#: app/src/gpui/shell.rs:11509 app/src/gpui/shell.rs:16804
 msgid "Unsubscribe"
 msgstr "購読を解除"
 
-#: app/src/gpui/shell.rs:11367
+#: app/src/gpui/shell.rs:11511
 msgid "Unsubscribe…"
 msgstr "購読を解除…"
 
-#: app/src/gpui/shell.rs:11385
+#: app/src/gpui/shell.rs:11529
 msgid "No Preview"
 msgstr "プレビューなし"
 
-#: app/src/gpui/shell.rs:11386
+#: app/src/gpui/shell.rs:11530
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "スレッドを選択していません"
 
-#: app/src/gpui/shell.rs:11486
+#: app/src/gpui/shell.rs:11630
 msgid "Clear Flag"
 msgstr "フラグを解除"
 
-#: app/src/gpui/shell.rs:11719
+#: app/src/gpui/shell.rs:11863
 msgid "Details"
 msgstr "詳細"
 
-#: app/src/gpui/shell.rs:11932 app/src/gpui/shell.rs:17456
-#: app/src/gpui/shell.rs:17535
+#: app/src/gpui/shell.rs:12076 app/src/gpui/shell.rs:17845
+#: app/src/gpui/shell.rs:17924
 msgid "Save As…"
 msgstr "名前を付けて保存…"
 
-#: app/src/gpui/shell.rs:11961
+#: app/src/gpui/shell.rs:12105
 #, fuzzy
 #| msgid "Save As…"
 msgid "Save All…"
 msgstr "名前を付けて保存…"
 
-#: app/src/gpui/shell.rs:12286
+#: app/src/gpui/shell.rs:12430
 msgid "Name, or Parent/Name to nest it"
 msgstr "名前、または入れ子にする場合は親/名前"
 
-#: app/src/gpui/shell.rs:12304
+#: app/src/gpui/shell.rs:12448
 msgid "Create"
 msgstr "作成"
 
-#: app/src/gpui/shell.rs:12326
+#: app/src/gpui/shell.rs:12470
 msgid "Note (where it was given out)"
 msgstr ""
 
-#: app/src/gpui/shell.rs:12337
+#: app/src/gpui/shell.rs:12481
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No hidden addresses here yet."
 msgstr "アドレスがありません"
 
-#: app/src/gpui/shell.rs:12365
+#: app/src/gpui/shell.rs:12509
 #, fuzzy
 #| msgid "Turn On IMAP"
 msgid "Turn Off"
 msgstr "IMAP を有効にする"
 
-#: app/src/gpui/shell.rs:12366
+#: app/src/gpui/shell.rs:12510
 #, fuzzy
 #| msgid "Turn On IMAP"
 msgid "Turn On"
 msgstr "IMAP を有効にする"
 
-#: app/src/gpui/shell.rs:12377 app/src/gpui/shell.rs:12934
-#: app/src/gpui/shell.rs:15036 app/src/gpui/shell.rs:15937
+#: app/src/gpui/shell.rs:12521 app/src/gpui/shell.rs:13078
+#: app/src/gpui/shell.rs:15374 app/src/gpui/shell.rs:16275
 msgid "Delete"
 msgstr "削除"
 
-#: app/src/gpui/shell.rs:12397
+#: app/src/gpui/shell.rs:12541
 msgid "Hide My Email"
 msgstr "メールアドレスを非公開"
 
-#: app/src/gpui/shell.rs:12422
+#: app/src/gpui/shell.rs:12566
 #, fuzzy
 #| msgid "Your New Address"
 msgid "New Address"
 msgstr "新しいアドレス"
 
-#: app/src/gpui/shell.rs:12448
+#: app/src/gpui/shell.rs:12592
 msgid "Donate"
 msgstr "寄付"
 
-#: app/src/gpui/shell.rs:12466
+#: app/src/gpui/shell.rs:12610
 msgid "Version {version}"
 msgstr "バージョン {version}"
 
-#: app/src/gpui/shell.rs:12475
+#: app/src/gpui/shell.rs:12619
 msgid "Mail and calendar for Linux. Your mail stays on your computer."
 msgstr ""
 "Linux 用のメールとカレンダー。メールはお使いのコンピューターに保存します。"
 
-#: app/src/gpui/shell.rs:12574 app/src/gpui/shell.rs:12816
-#: app/src/gpui/shell.rs:13034 app/src/gpui/shell.rs:13168
-#: app/src/gpui/shell.rs:13328 app/src/gpui/shell.rs:13964
-#: app/src/gpui/shell.rs:14589 app/src/gpui/shell.rs:14665
-#: app/src/gpui/shell.rs:14886 app/src/gpui/shell.rs:14948
-#: app/src/gpui/shell.rs:15352 app/src/gpui/shell.rs:15397
-#: app/src/gpui/shell.rs:15662 app/src/gpui/shell.rs:16605
+#: app/src/gpui/shell.rs:12718 app/src/gpui/shell.rs:12960
+#: app/src/gpui/shell.rs:13178 app/src/gpui/shell.rs:13312
+#: app/src/gpui/shell.rs:13472 app/src/gpui/shell.rs:14193
+#: app/src/gpui/shell.rs:14927 app/src/gpui/shell.rs:15003
+#: app/src/gpui/shell.rs:15224 app/src/gpui/shell.rs:15286
+#: app/src/gpui/shell.rs:15690 app/src/gpui/shell.rs:15735
+#: app/src/gpui/shell.rs:16000 app/src/gpui/shell.rs:16943
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: app/src/gpui/shell.rs:12587
+#: app/src/gpui/shell.rs:12731
 msgid "From {sender}"
 msgstr "{sender}から"
 
-#: app/src/gpui/shell.rs:12604
+#: app/src/gpui/shell.rs:12748
 msgid "From Anyone at {domain}"
 msgstr "{domain}の全員から"
 
-#: app/src/gpui/shell.rs:12622
+#: app/src/gpui/shell.rs:12766
 msgid "Always Load Images?"
 msgstr "常に画像を読み込みますか？"
 
-#: app/src/gpui/shell.rs:12627
+#: app/src/gpui/shell.rs:12771
 msgid "Loading a remote image tells the sender when you opened their mail."
 msgstr "外部画像を読み込むと、メールを開いた時点が送信者に伝わります。"
 
-#: app/src/gpui/shell.rs:12790
+#: app/src/gpui/shell.rs:12934
 msgid ""
 "The conversation leaves the inbox now and comes back at this time, marked "
 "unread."
 msgstr "スレッドを受信トレイから移し、指定した時刻に未読の状態で戻します。"
 
-#: app/src/gpui/shell.rs:12858
+#: app/src/gpui/shell.rs:13002
 #, fuzzy
 #| msgid "Reading smart mailboxes"
 msgid "No smart mailboxes yet."
 msgstr "スマートメールボックスを読み込み中"
 
-#: app/src/gpui/shell.rs:12884 app/src/gpui/shell.rs:15023
+#: app/src/gpui/shell.rs:13028 app/src/gpui/shell.rs:15361
 msgid "Edit"
 msgstr "編集"
 
-#: app/src/gpui/shell.rs:12952
+#: app/src/gpui/shell.rs:13096
 msgid "Smart Mailboxes"
 msgstr "スマートメールボックス"
 
-#: app/src/gpui/shell.rs:12961
+#: app/src/gpui/shell.rs:13105
 #, fuzzy
 #| msgid "Remove Condition"
 msgid "Name and conditions"
 msgstr "条件を削除"
 
-#: app/src/gpui/shell.rs:12971
+#: app/src/gpui/shell.rs:13115
 msgid "Name"
 msgstr "名前"
 
-#: app/src/gpui/shell.rs:13021
+#: app/src/gpui/shell.rs:13165
 msgid "Match every condition, not any one"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13046 app/src/gpui/shell.rs:13180
-#: app/src/gpui/shell.rs:13340 app/src/gpui/shell.rs:14898
-#: app/src/gpui/shell.rs:15351 app/src/gpui/shell.rs:15454
-#: app/src/gpui/shell.rs:15899
+#: app/src/gpui/shell.rs:13190 app/src/gpui/shell.rs:13324
+#: app/src/gpui/shell.rs:13484 app/src/gpui/shell.rs:15236
+#: app/src/gpui/shell.rs:15689 app/src/gpui/shell.rs:15792
+#: app/src/gpui/shell.rs:16237
 msgid "Save"
 msgstr "保存"
 
-#: app/src/gpui/shell.rs:13126
+#: app/src/gpui/shell.rs:13270
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Customize Mailboxes"
 msgstr "メールボックスを表示"
 
-#: app/src/gpui/shell.rs:13135
+#: app/src/gpui/shell.rs:13279
 #, fuzzy
 #| msgid ""
 #| "Choose buttons, then drag them or use the arrows to change their order."
@@ -2593,340 +2622,385 @@ msgid ""
 "Choose the rows under Mailboxes, then use the arrows to change their order."
 msgstr "ボタンを選び、ドラッグするか矢印を使って順序を変更します。"
 
-#: app/src/gpui/shell.rs:13149 app/src/gpui/shell.rs:13314
+#: app/src/gpui/shell.rs:13293 app/src/gpui/shell.rs:13458
 msgid "Restore Defaults"
 msgstr "初期設定に戻す"
 
-#: app/src/gpui/shell.rs:13216
+#: app/src/gpui/shell.rs:13360
 msgid "Drag to Reorder Buttons"
 msgstr "ドラッグしてボタンを並べ替え"
 
-#: app/src/gpui/shell.rs:13291
+#: app/src/gpui/shell.rs:13435
 msgid "Customize Toolbar"
 msgstr "ツールバーをカスタマイズ"
 
-#: app/src/gpui/shell.rs:13300
+#: app/src/gpui/shell.rs:13444
 msgid "Choose buttons, then drag them or use the arrows to change their order."
 msgstr "ボタンを選び、ドラッグするか矢印を使って順序を変更します。"
 
-#: app/src/gpui/shell.rs:13359
+#: app/src/gpui/shell.rs:13503
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "Show conversations as threads"
 msgstr "スレッドを選択していません"
 
-#: app/src/gpui/shell.rs:13371
+#: app/src/gpui/shell.rs:13515
 #, fuzzy
 #| msgid "Group Inbox into Categories"
 msgid "Split the inbox into categories"
 msgstr "受信トレイをカテゴリに分ける"
 
-#: app/src/gpui/shell.rs:13383
+#: app/src/gpui/shell.rs:13527
 msgid "Suggest Follow Up for mail nobody answered"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13395
+#: app/src/gpui/shell.rs:13539
 msgid "Check for mail when the list is pulled"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13407
+#: app/src/gpui/shell.rs:13551
 #, fuzzy
 #| msgid "Ask before sending a message that promises a file and carries none"
 msgid "Ask before a message that promises a file goes without one"
 msgstr "ファイルに言及しているのに添付がない場合、送信前に確認します"
 
-#: app/src/gpui/shell.rs:13459
+#: app/src/gpui/shell.rs:13603
 msgid "Mark as read"
 msgstr "既読にする"
 
-#: app/src/gpui/shell.rs:13477
+#: app/src/gpui/shell.rs:13621
 #, fuzzy
 #| msgid "Hide from the List"
 msgid "Pictures from the network"
 msgstr "一覧から隠す"
 
-#: app/src/gpui/shell.rs:13495
+#: app/src/gpui/shell.rs:13639
 #, fuzzy
 #| msgid "Undo Send"
 msgid "Undo Send waits"
 msgstr "送信の取り消し"
 
-#: app/src/gpui/shell.rs:13511
+#: app/src/gpui/shell.rs:13655
 #, fuzzy
 #| msgid "Text Size"
 msgid "Text size"
 msgstr "文字サイズ"
 
-#: app/src/gpui/shell.rs:13515 app/src/gpui/shell.rs:14089
+#: app/src/gpui/shell.rs:13659 app/src/gpui/shell.rs:14323
 msgid "Startup"
 msgstr "起動"
 
-#: app/src/gpui/shell.rs:13530 app/src/gpui/shell.rs:13553
+#: app/src/gpui/shell.rs:13674 app/src/gpui/shell.rs:13697
 msgid "Start in the Tray at Login"
 msgstr "ログイン時にトレイで起動"
 
-#: app/src/gpui/shell.rs:13538
+#: app/src/gpui/shell.rs:13682
 msgid "Not available in demo mode"
 msgstr "デモモードでは利用できません"
 
-#: app/src/gpui/shell.rs:13562
+#: app/src/gpui/shell.rs:13728
+msgid ""
+"Penguin Mail signs and encrypts through {programs}, which holds your keys "
+"and asks for your passphrase itself."
+msgid_plural ""
+"Penguin Mail signs and encrypts through {programs}, which hold your keys and "
+"ask for your passphrase themselves."
+msgstr[0] ""
+"Penguin Mailは{programs}で署名と暗号化を行います。これらのプログラムが鍵を管"
+"理し、パスフレーズを求めます。"
+
+#: app/src/gpui/shell.rs:13737
+msgid ""
+"Penguin Mail signs and encrypts through GnuPG, which holds your keys and "
+"asks for your passphrase itself."
+msgstr ""
+"Penguin MailはGnuPGで署名と暗号化を行います。GnuPGが鍵を管理し、パスフレーズ"
+"を求めます。"
+
+#: app/src/gpui/shell.rs:13745
+msgid "Signing and Encryption"
+msgstr "署名と暗号化"
+
+#: app/src/gpui/shell.rs:13760
+msgid "Asking gpg…"
+msgstr "gpgに問い合わせ中…"
+
+#: app/src/gpui/shell.rs:13764
+msgid "Your OpenPGP Keys"
+msgstr "自分のOpenPGP鍵"
+
+#: app/src/gpui/shell.rs:13776
+msgid "Asking gpgsm…"
+msgstr "gpgsmに問い合わせ中…"
+
+#: app/src/gpui/shell.rs:13780
+msgid "Your S/MIME Certificates"
+msgstr "自分のS/MIME証明書"
+
+#: app/src/gpui/shell.rs:13791
 msgid "Space on the Server"
 msgstr "サーバーの使用容量"
 
-#: app/src/gpui/shell.rs:13572
+#: app/src/gpui/shell.rs:13801
 msgid "Full"
 msgstr "空き容量なし"
 
-#: app/src/gpui/shell.rs:13581
+#: app/src/gpui/shell.rs:13810
 msgid "The server has not reported its storage usage."
 msgstr "サーバーが使用容量を報告していません。"
 
-#: app/src/gpui/shell.rs:13582
+#: app/src/gpui/shell.rs:13811
 #, fuzzy
 #| msgid "Asking for the model list…"
 msgid "Asking the server how full it is…"
 msgstr "モデル一覧を取得中…"
 
-#: app/src/gpui/shell.rs:13641
+#: app/src/gpui/shell.rs:13870
 msgid "Remove Account…"
 msgstr "アカウントを削除…"
 
-#: app/src/gpui/shell.rs:13661
+#: app/src/gpui/shell.rs:13890
 msgid "Show Only Subscribed Folders"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13717 app/src/gpui/shell.rs:14052
+#: app/src/gpui/shell.rs:13946 app/src/gpui/shell.rs:14286
 msgid "Accounts"
 msgstr "アカウント"
 
-#: app/src/gpui/shell.rs:13725
+#: app/src/gpui/shell.rs:13954
 msgid "Add Account…"
 msgstr "アカウントを追加…"
 
-#: app/src/gpui/shell.rs:13741 app/src/gpui/shell.rs:13749
+#: app/src/gpui/shell.rs:13970 app/src/gpui/shell.rs:13978
 #, fuzzy
 #| msgid "Account"
 msgid "First Account"
 msgstr "アカウント"
 
-#: app/src/gpui/shell.rs:13752 app/src/gpui/shell.rs:13778
-#: app/src/gpui/shell.rs:13787
+#: app/src/gpui/shell.rs:13981 app/src/gpui/shell.rs:14007
+#: app/src/gpui/shell.rs:14016
 msgid "Default Account"
 msgstr "既定のアカウント"
 
-#: app/src/gpui/shell.rs:13758
+#: app/src/gpui/shell.rs:13987
 msgid "Use Default Account for All Tasks"
 msgstr "すべての操作で既定のアカウントを使う"
 
-#: app/src/gpui/shell.rs:13768
+#: app/src/gpui/shell.rs:13997
 #, fuzzy
 #| msgid "New message"
 msgid "New messages"
 msgstr "新着メッセージ"
 
-#: app/src/gpui/shell.rs:13769
+#: app/src/gpui/shell.rs:13998
 msgid "Replies"
 msgstr "返信"
 
-#: app/src/gpui/shell.rs:13770
+#: app/src/gpui/shell.rs:13999
 msgid "Forwards"
 msgstr "転送"
 
-#: app/src/gpui/shell.rs:13772
+#: app/src/gpui/shell.rs:14001
 #, fuzzy
 #| msgid "Startup"
 msgid "On startup"
 msgstr "起動"
 
-#: app/src/gpui/shell.rs:13777 app/src/gpui/shell.rs:13782
+#: app/src/gpui/shell.rs:14006 app/src/gpui/shell.rs:14011
 msgid "Automatic"
 msgstr "自動"
 
-#: app/src/gpui/shell.rs:13806 app/src/gpui/shell.rs:14061
+#: app/src/gpui/shell.rs:14035 app/src/gpui/shell.rs:14295
 #, fuzzy
 #| msgid "Signature"
 msgid "Signatures"
 msgstr "署名"
 
-#: app/src/gpui/shell.rs:13824 app/src/gpui/shell.rs:13837
+#: app/src/gpui/shell.rs:14053 app/src/gpui/shell.rs:14066
 msgid "Use Account Signature"
 msgstr "アカウントの署名を使用"
 
-#: app/src/gpui/shell.rs:13827 app/src/gpui/shell.rs:13841
+#: app/src/gpui/shell.rs:14056 app/src/gpui/shell.rs:14070
 msgid "Custom Signature"
 msgstr "カスタム署名"
 
-#: app/src/gpui/shell.rs:13829 app/src/gpui/shell.rs:13844
+#: app/src/gpui/shell.rs:14058 app/src/gpui/shell.rs:14073
 msgid "No signature"
 msgstr "署名なし"
 
-#: app/src/gpui/shell.rs:13864
+#: app/src/gpui/shell.rs:14093
 msgid "Signature"
 msgstr "署名"
 
-#: app/src/gpui/shell.rs:13878
+#: app/src/gpui/shell.rs:14107
 msgid "Addresses You Send From"
 msgstr "差出人として使うアドレス"
 
-#: app/src/gpui/shell.rs:13927 app/src/gpui/shell.rs:14679
+#: app/src/gpui/shell.rs:14156 app/src/gpui/shell.rs:15017
 msgid "Remove"
 msgstr "削除"
 
-#: app/src/gpui/shell.rs:13976
+#: app/src/gpui/shell.rs:14205
 msgid "Add Address"
 msgstr "アドレスを追加"
 
-#: app/src/gpui/shell.rs:13991
+#: app/src/gpui/shell.rs:14220
 #, fuzzy
 #| msgid "Add Address"
 msgid "Add Address…"
 msgstr "アドレスを追加"
 
-#: app/src/gpui/shell.rs:14003
+#: app/src/gpui/shell.rs:14232
 #, fuzzy
 #| msgid "Add Address"
 msgid "Address"
 msgstr "アドレスを追加"
 
-#: app/src/gpui/shell.rs:14008
+#: app/src/gpui/shell.rs:14237
 #, fuzzy
 #| msgid "API Key (Optional)"
 msgid "Name (optional)"
 msgstr "API キー（任意）"
 
-#: app/src/gpui/shell.rs:14029
+#: app/src/gpui/shell.rs:14254
 msgid "Add Account"
 msgstr "アカウントを追加"
 
-#: app/src/gpui/shell.rs:14030
+#: app/src/gpui/shell.rs:14256
 #, fuzzy
 #| msgid "Remove Account…"
 msgid "Remove Account?"
 msgstr "アカウントを削除…"
 
-#: app/src/gpui/shell.rs:14031
+#: app/src/gpui/shell.rs:14258
 msgid "Preferences"
 msgstr "設定"
 
-#: app/src/gpui/shell.rs:14043 app/src/gpui/shell.rs:16848
+#: app/src/gpui/shell.rs:14277 app/src/gpui/shell.rs:17186
 msgid "Reading"
 msgstr "閲覧"
 
-#: app/src/gpui/shell.rs:14070
+#: app/src/gpui/shell.rs:14304
 msgid "Servers"
 msgstr "サーバー"
 
-#: app/src/gpui/shell.rs:14079
+#: app/src/gpui/shell.rs:14313
 #, fuzzy
 #| msgid "Add Address"
 msgid "Addresses"
 msgstr "アドレスを追加"
 
-#: app/src/gpui/shell.rs:14148
+#: app/src/gpui/shell.rs:14333
+#, fuzzy
+#| msgid "Encrypt"
+msgid "Encryption"
+msgstr "暗号化"
+
+#: app/src/gpui/shell.rs:14394
 msgid "Your email address"
 msgstr "メールアドレス"
 
-#: app/src/gpui/shell.rs:14189
+#: app/src/gpui/shell.rs:14435
 #, fuzzy
 #| msgid "Incoming User Name"
 msgid "Incoming server"
 msgstr "受信用ユーザー名"
 
-#: app/src/gpui/shell.rs:14220
+#: app/src/gpui/shell.rs:14466
 #, fuzzy
 #| msgid "Outgoing User Name"
 msgid "Outgoing server"
 msgstr "送信用ユーザー名"
 
-#: app/src/gpui/shell.rs:14344
+#: app/src/gpui/shell.rs:14590
 msgid "Sign In With Browser"
 msgstr "ブラウザーでログイン"
 
-#: app/src/gpui/shell.rs:14364
+#: app/src/gpui/shell.rs:14610
 msgid "Sign In With a Token"
 msgstr "トークンでログイン"
 
-#: app/src/gpui/shell.rs:14463
+#: app/src/gpui/shell.rs:14709
 msgid "Use IMAP Instead"
 msgstr "代わりに IMAP を使う"
 
-#: app/src/gpui/shell.rs:14527
+#: app/src/gpui/shell.rs:14773
 msgid "leaves this computer, and its mail with it."
 msgstr ""
 
-#: app/src/gpui/shell.rs:14558
+#: app/src/gpui/shell.rs:14858
 msgid ""
 "Both windows read this file, so a change here shows in the GTK window too."
 msgstr ""
 
-#: app/src/gpui/shell.rs:14581
+#: app/src/gpui/shell.rs:14919
 msgid "Sign In"
 msgstr "ログイン"
 
-#: app/src/gpui/shell.rs:14582
+#: app/src/gpui/shell.rs:14920
 #, fuzzy
 #| msgid "Looking Up…"
 msgid "Looking…"
 msgstr "検索中…"
 
-#: app/src/gpui/shell.rs:14583
+#: app/src/gpui/shell.rs:14921
 msgid "Continue"
 msgstr "続行"
 
-#: app/src/gpui/shell.rs:14612
+#: app/src/gpui/shell.rs:14950
 #, fuzzy
 #| msgid "Server Settings"
 msgid "Server Settings…"
 msgstr "サーバー設定"
 
-#: app/src/gpui/shell.rs:14751
+#: app/src/gpui/shell.rs:15089
 msgid "Has an Attachment"
 msgstr "添付ファイルあり"
 
-#: app/src/gpui/shell.rs:14752
+#: app/src/gpui/shell.rs:15090
 msgid "Skip the Inbox"
 msgstr "受信トレイをスキップ"
 
-#: app/src/gpui/shell.rs:14754
+#: app/src/gpui/shell.rs:15092
 msgid "Star It"
 msgstr "スターを付ける"
 
-#: app/src/gpui/shell.rs:14755
+#: app/src/gpui/shell.rs:15093
 msgid "Never Send to Spam"
 msgstr "迷惑メールにしない"
 
-#: app/src/gpui/shell.rs:14756
+#: app/src/gpui/shell.rs:15094
 msgid "Delete It"
 msgstr "削除する"
 
-#: app/src/gpui/shell.rs:14809 app/src/gpui/shell.rs:14810
-#: app/src/gpui/shell.rs:14819
+#: app/src/gpui/shell.rs:15147 app/src/gpui/shell.rs:15148
+#: app/src/gpui/shell.rs:15157
 msgid "Don't Apply a Label"
 msgstr "ラベルを付けない"
 
-#: app/src/gpui/shell.rs:14815
+#: app/src/gpui/shell.rs:15153
 msgid "Apply Label"
 msgstr "ラベルを付ける"
 
-#: app/src/gpui/shell.rs:14853
+#: app/src/gpui/shell.rs:15191
 msgid "This rule also does things this form can't show. Saving keeps them."
 msgstr ""
 "このルールには、この画面で表示できない操作もあります。保存時もその操作を維持"
 "します。"
 
-#: app/src/gpui/shell.rs:14859
+#: app/src/gpui/shell.rs:15197
 msgid "Edit Rule"
 msgstr "ルールを編集"
 
-#: app/src/gpui/shell.rs:14860 app/src/gpui/shell.rs:14970
+#: app/src/gpui/shell.rs:15198 app/src/gpui/shell.rs:15308
 msgid "New Rule"
 msgstr "新しいルール"
 
-#: app/src/gpui/shell.rs:14931
+#: app/src/gpui/shell.rs:15269
 msgid "Replace “{script}”?"
 msgstr "「{script}」を置き換えますか？"
 
-#: app/src/gpui/shell.rs:14939
+#: app/src/gpui/shell.rs:15277
 msgid ""
 "{provider} runs one set of rules at a time, and it runs “{script}” now. "
 "Penguin Mail's rules would take its place; “{script}” stays on the server, "
@@ -2936,107 +3010,107 @@ msgstr ""
 "Penguin Mailのルールに置き換えると、「{script}」はサーバーに無効の状態で残り"
 "ます。"
 
-#: app/src/gpui/shell.rs:14945
+#: app/src/gpui/shell.rs:15283
 msgid "Replace"
 msgstr "置き換える"
 
-#: app/src/gpui/shell.rs:14982
+#: app/src/gpui/shell.rs:15320
 #, fuzzy
 #| msgid "Reading the page…"
 msgid "Reading the rules…"
 msgstr "ページを読み取り中…"
 
-#: app/src/gpui/shell.rs:14987
+#: app/src/gpui/shell.rs:15325
 #, fuzzy
 #| msgid "This account has no labels yet."
 msgid "This account has no rules."
 msgstr "このアカウントにはまだラベルがありません。"
 
-#: app/src/gpui/shell.rs:15009
+#: app/src/gpui/shell.rs:15347
 msgid "Made elsewhere. Change it where you made it."
 msgstr "別の場所で作成したルールです。作成した場所で変更してください。"
 
-#: app/src/gpui/shell.rs:15059
+#: app/src/gpui/shell.rs:15397
 msgid "Rules"
 msgstr "ルール"
 
-#: app/src/gpui/shell.rs:15081
+#: app/src/gpui/shell.rs:15419
 #, fuzzy
 #| msgid "Rules for {account}"
 msgid "Folders of {account}"
 msgstr "{account}のルール"
 
-#: app/src/gpui/shell.rs:15084
+#: app/src/gpui/shell.rs:15422
 #, fuzzy
 #| msgid "New Folder"
 msgid "Folders"
 msgstr "新しいフォルダー"
 
-#: app/src/gpui/shell.rs:15091
+#: app/src/gpui/shell.rs:15429
 msgid "Loading…"
 msgstr "読み込み中…"
 
-#: app/src/gpui/shell.rs:15095
+#: app/src/gpui/shell.rs:15433
 #, fuzzy
 #| msgid "Could Not Load the Rules"
 msgid "Could Not List the Folders"
 msgstr "ルールを読み込めませんでした"
 
-#: app/src/gpui/shell.rs:15101
+#: app/src/gpui/shell.rs:15439
 #, fuzzy
 #| msgid "No Matching Mail"
 msgid "No Matching Folders"
 msgstr "一致するメールがありません"
 
-#: app/src/gpui/shell.rs:15156
+#: app/src/gpui/shell.rs:15494
 msgid "{folder}, always shown"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15205
+#: app/src/gpui/shell.rs:15543
 msgid ""
 "The sidebar shows the folders you subscribe to. Inbox and the folders mail "
 "is filed into always show."
 msgstr ""
 
-#: app/src/gpui/shell.rs:15279
+#: app/src/gpui/shell.rs:15617
 msgid "Answer while away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15294
+#: app/src/gpui/shell.rs:15632
 #, fuzzy
 #| msgid "read contacts"
 msgid "Only contacts"
 msgstr "連絡先を読み取る"
 
-#: app/src/gpui/shell.rs:15310
+#: app/src/gpui/shell.rs:15648
 msgid "Only the Workspace domain"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15323 app/src/gpui/shell.rs:17263
+#: app/src/gpui/shell.rs:15661 app/src/gpui/shell.rs:17652
 msgid "Message"
 msgstr "メッセージ"
 
-#: app/src/gpui/shell.rs:15329 app/src/gpui/shell.rs:15811
+#: app/src/gpui/shell.rs:15667 app/src/gpui/shell.rs:16149
 #, fuzzy
 #| msgid "First Day"
 msgid "First day"
 msgstr "開始日"
 
-#: app/src/gpui/shell.rs:15334 app/src/gpui/shell.rs:15818
+#: app/src/gpui/shell.rs:15672 app/src/gpui/shell.rs:16156
 #, fuzzy
 #| msgid "Last Day"
 msgid "Last day"
 msgstr "終了日"
 
-#: app/src/gpui/shell.rs:15347
+#: app/src/gpui/shell.rs:15685
 msgid "Automatic Reply"
 msgstr "自動返信"
 
-#: app/src/gpui/shell.rs:15379
+#: app/src/gpui/shell.rs:15717
 msgid "Block {sender}?"
 msgstr "{sender}をブロックしますか？"
 
-#: app/src/gpui/shell.rs:15387
+#: app/src/gpui/shell.rs:15725
 msgid ""
 "New mail from {email} goes straight to the Trash. This conversation moves "
 "there now. Remove the rule under Rules to unblock."
@@ -3044,281 +3118,285 @@ msgstr ""
 "{email}からの新着メールを直接ゴミ箱に移動します。このスレッドも今すぐ移動しま"
 "す。解除するには「ルール」で該当ルールを削除してください。"
 
-#: app/src/gpui/shell.rs:15393
+#: app/src/gpui/shell.rs:15731
 msgid "Block"
 msgstr "ブロック"
 
-#: app/src/gpui/shell.rs:15433
+#: app/src/gpui/shell.rs:15771
 msgid "Save them now, or turn the offer down and never hear of them again."
 msgstr ""
 
-#: app/src/gpui/shell.rs:15443 app/src/gpui/shell.rs:16542
+#: app/src/gpui/shell.rs:15781 app/src/gpui/shell.rs:16880
 msgid "Not Now"
 msgstr "後で"
 
-#: app/src/gpui/shell.rs:15498
+#: app/src/gpui/shell.rs:15836
 msgid "取消重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15499
+#: app/src/gpui/shell.rs:15837
 msgid "标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15534
+#: app/src/gpui/shell.rs:15872
 msgid "All Their Mail"
 msgstr "この人のすべてのメール"
 
-#: app/src/gpui/shell.rs:15575
+#: app/src/gpui/shell.rs:15913
 msgid "Tell the guests about this change?"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15584 app/src/gpui/shell.rs:15862
+#: app/src/gpui/shell.rs:15922 app/src/gpui/shell.rs:16200
 msgid "Guests"
 msgstr "ゲスト"
 
-#: app/src/gpui/shell.rs:15588
+#: app/src/gpui/shell.rs:15926
 #, fuzzy
 #| msgid "Guests"
 msgid "Tell Guests"
 msgstr "ゲスト"
 
-#: app/src/gpui/shell.rs:15589
+#: app/src/gpui/shell.rs:15927
 #, fuzzy
 #| msgid "Keep Old Time"
 msgid "Keep Quiet"
 msgstr "元の日時を維持"
 
-#: app/src/gpui/shell.rs:15635
+#: app/src/gpui/shell.rs:15973
 #, fuzzy
 #| msgid "What changes"
 msgid "Which events change?"
 msgstr "変わるもの"
 
-#: app/src/gpui/shell.rs:15644
+#: app/src/gpui/shell.rs:15982
 msgid "This Event"
 msgstr "この予定"
 
-#: app/src/gpui/shell.rs:15650
+#: app/src/gpui/shell.rs:15988
 #, fuzzy
 #| msgid "This and following events"
 msgid "This and Following"
 msgstr "この予定以降"
 
-#: app/src/gpui/shell.rs:15656
+#: app/src/gpui/shell.rs:15994
 msgid "All Events"
 msgstr "すべての予定"
 
-#: app/src/gpui/shell.rs:15694
+#: app/src/gpui/shell.rs:16032
 #, fuzzy
 #| msgid "This file holds no OpenPGP key."
 msgid "The file holds no events."
 msgstr "このファイルには OpenPGP 鍵がありません。"
 
-#: app/src/gpui/shell.rs:15715
+#: app/src/gpui/shell.rs:16053
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to."
 msgstr "Outlookには追加できるほかのカレンダーがありません。"
 
-#: app/src/gpui/shell.rs:15726
+#: app/src/gpui/shell.rs:16064
 msgid "Calendar File"
 msgstr "カレンダーファイル"
 
-#: app/src/gpui/shell.rs:15739
+#: app/src/gpui/shell.rs:16077
 #, fuzzy
 #| msgid "Show in Calendar"
 msgid "Open in Calendar App"
 msgstr "カレンダーで表示"
 
-#: app/src/gpui/shell.rs:15747
+#: app/src/gpui/shell.rs:16085
 msgid "Add to Calendar"
 msgstr "カレンダーに追加"
 
-#: app/src/gpui/shell.rs:15788
+#: app/src/gpui/shell.rs:16126
 msgid "All day"
 msgstr "終日"
 
-#: app/src/gpui/shell.rs:15823
+#: app/src/gpui/shell.rs:16161
 msgid "Starts"
 msgstr "開始"
 
-#: app/src/gpui/shell.rs:15824
+#: app/src/gpui/shell.rs:16162
 msgid "Ends"
 msgstr "終了"
 
-#: app/src/gpui/shell.rs:15865
+#: app/src/gpui/shell.rs:16203
 #, fuzzy
 #| msgid "{count} minute before"
 #| msgid_plural "{count} minutes before"
 msgid "Remind (minutes before)"
 msgstr "{count} 分前"
 
-#: app/src/gpui/shell.rs:15876
+#: app/src/gpui/shell.rs:16214
 msgid "Repeats"
 msgstr "繰り返し"
 
-#: app/src/gpui/shell.rs:15959
+#: app/src/gpui/shell.rs:16297
 msgid "Edit…"
 msgstr "編集…"
 
-#: app/src/gpui/shell.rs:15990
+#: app/src/gpui/shell.rs:16328
 msgid "Attachment Missing?"
 msgstr "添付ファイルを忘れていませんか？"
 
-#: app/src/gpui/shell.rs:15996
+#: app/src/gpui/shell.rs:16334
 msgid "The message says “{sentence}” and carries no file."
 msgstr "本文に「{sentence}」とありますが、ファイルを添付していません。"
 
-#: app/src/gpui/shell.rs:16002
+#: app/src/gpui/shell.rs:16340
 msgid "Send Anyway"
 msgstr "そのまま送信"
 
-#: app/src/gpui/shell.rs:16003
+#: app/src/gpui/shell.rs:16341
 msgid "Add Attachment"
 msgstr "添付ファイルを追加"
 
-#: app/src/gpui/shell.rs:16060 app/src/gpui/shell.rs:16180
+#: app/src/gpui/shell.rs:16398 app/src/gpui/shell.rs:16518
 msgid "Cc"
 msgstr "Cc"
 
-#: app/src/gpui/shell.rs:16074 app/src/gpui/shell.rs:16199
+#: app/src/gpui/shell.rs:16412 app/src/gpui/shell.rs:16537
 msgid "Bcc"
 msgstr "Bcc"
 
-#: app/src/gpui/shell.rs:16225
+#: app/src/gpui/shell.rs:16563
 msgid "Bold"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16226
+#: app/src/gpui/shell.rs:16564
 #, fuzzy
 #| msgid "Italian"
 msgid "Italic"
 msgstr "イタリア語"
 
-#: app/src/gpui/shell.rs:16227
+#: app/src/gpui/shell.rs:16565
 msgid "Code"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16228
+#: app/src/gpui/shell.rs:16566
 #, fuzzy
 #| msgid "Delete it"
 msgid "Bulleted List"
 msgstr "削除する"
 
-#: app/src/gpui/shell.rs:16229
+#: app/src/gpui/shell.rs:16567
 #, fuzzy
 #| msgid "Number of times"
 msgid "Numbered List"
 msgstr "繰り返す回数"
 
-#: app/src/gpui/shell.rs:16230
+#: app/src/gpui/shell.rs:16568
 msgid "Quote"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16258
+#: app/src/gpui/shell.rs:16596
 msgid "Attach Files…"
 msgstr "ファイルを添付…"
 
-#: app/src/gpui/shell.rs:16265
+#: app/src/gpui/shell.rs:16603
 #, fuzzy
 #| msgid "Describe Picture…"
 msgid "Insert Picture…"
 msgstr "画像の説明…"
 
-#: app/src/gpui/shell.rs:16275
+#: app/src/gpui/shell.rs:16613
 msgid "Templates"
 msgstr "テンプレート"
 
-#: app/src/gpui/shell.rs:16279
+#: app/src/gpui/shell.rs:16617
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No saved replies yet"
 msgstr "アドレスがありません"
 
-#: app/src/gpui/shell.rs:16337
+#: app/src/gpui/shell.rs:16675
 msgid "Save Draft"
 msgstr "下書きを保存"
 
-#: app/src/gpui/shell.rs:16408
+#: app/src/gpui/shell.rs:16746
 msgid "Send"
 msgstr "送信"
 
-#: app/src/gpui/shell.rs:16433
+#: app/src/gpui/shell.rs:16771
 msgid "ask the sender to take you off the list"
 msgstr "メーリングリストからの削除を差出人に依頼"
 
-#: app/src/gpui/shell.rs:16442
+#: app/src/gpui/shell.rs:16780
 msgid "send this request from {address}"
 msgstr "{address}からこのリクエストを送信"
 
-#: app/src/gpui/shell.rs:16459
+#: app/src/gpui/shell.rs:16797
 msgid "Unsubscribe from {sender}?"
 msgstr "{sender}の配信を停止しますか？"
 
-#: app/src/gpui/shell.rs:16554
+#: app/src/gpui/shell.rs:16892
 msgid "Grant Access"
 msgstr "アクセスを許可"
 
-#: app/src/gpui/shell.rs:16578
+#: app/src/gpui/shell.rs:16916
 #, fuzzy
 #| msgid "Moved {count} message to Trash"
 #| msgid_plural "Moved {count} messages to Trash"
 msgid "Also Move Sent Messages to Trash?"
 msgstr "{count}件のメッセージをゴミ箱に移動しました"
 
-#: app/src/gpui/shell.rs:16584
+#: app/src/gpui/shell.rs:16922
 msgid ""
 "Sent messages keep these conversations in “{mailbox}”. Move the matching "
 "sent messages to Trash too? You can undo this action."
 msgstr ""
 
-#: app/src/gpui/shell.rs:16594
+#: app/src/gpui/shell.rs:16932
 msgid "Don't Ask Again for This Smart Mailbox"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16870
+#: app/src/gpui/shell.rs:17208
 msgid "Organizing"
 msgstr "整理"
 
-#: app/src/gpui/shell.rs:16885
+#: app/src/gpui/shell.rs:17223
 msgid "Writing"
 msgstr "作成"
 
-#: app/src/gpui/shell.rs:16944
+#: app/src/gpui/shell.rs:17282
 msgid "Labels or Move to Folder"
 msgstr "ラベルまたはフォルダーに移動"
 
-#: app/src/gpui/shell.rs:17014
+#: app/src/gpui/shell.rs:17352
 msgid "Select mail from one account to tag it."
 msgstr "タグを付けるには、1つのアカウントのメールを選んでください。"
 
-#: app/src/gpui/shell.rs:17019
+#: app/src/gpui/shell.rs:17357
 msgid "This account has no tags yet. Make one in Outlook."
 msgstr "このアカウントにはタグがありません。Outlookで作成してください。"
 
-#: app/src/gpui/shell.rs:17099
+#: app/src/gpui/shell.rs:17437
 #, fuzzy
 #| msgid "read contacts"
 msgid "Important Contacts"
 msgstr "連絡先を読み取る"
 
-#: app/src/gpui/shell.rs:17100
+#: app/src/gpui/shell.rs:17438
 #, fuzzy
 #| msgid "Flag Color"
 msgid "Flag Colours"
 msgstr "フラグの色"
 
-#: app/src/gpui/shell.rs:17346
+#: app/src/gpui/shell.rs:17514
+msgid "Import…"
+msgstr "インポート…"
+
+#: app/src/gpui/shell.rs:17735
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "日付"
 
-#: app/src/gpui/shell.rs:17410 app/src/gpui/shell.rs:17416
+#: app/src/gpui/shell.rs:17799 app/src/gpui/shell.rs:17805
 msgid "Add an account to reply or forward"
 msgstr "返信や転送をするにはアカウントを追加してください"
 
-#: app/src/gpui/shell.rs:17548
+#: app/src/gpui/shell.rs:17937
 msgid "Open in Another Program"
 msgstr "別のプログラムで開く"
 
@@ -8453,30 +8531,6 @@ msgstr "主催者がこの会議をキャンセルしました"
 msgid "This meeting is canceled"
 msgstr "この会議はキャンセルされています"
 
-#: app/src/ui/key_import.rs:34
-msgid "Import…"
-msgstr "インポート…"
-
-#: app/src/ui/key_import.rs:43 app/src/ui/key_import.rs:83
-msgid "Import OpenPGP Keys"
-msgstr "OpenPGP鍵をインポート"
-
-#: app/src/ui/key_import.rs:44 app/src/ui/key_import.rs:88
-msgid "Import S/MIME Certificates"
-msgstr "S/MIME証明書をインポート"
-
-#: app/src/ui/key_import.rs:84
-msgid "OpenPGP Keys"
-msgstr "OpenPGP鍵"
-
-#: app/src/ui/key_import.rs:89
-msgid "Certificates"
-msgstr "証明書"
-
-#: app/src/ui/key_import.rs:99
-msgid "All Files"
-msgstr "すべてのファイル"
-
 #: app/src/ui/key_import.rs:279
 msgid "Key Not Imported"
 msgstr "鍵をインポートできませんでした"
@@ -8933,34 +8987,6 @@ msgstr "添付忘れを確認"
 msgid "Ask before sending a message that promises a file and carries none"
 msgstr "ファイルに言及しているのに添付がない場合、送信前に確認します"
 
-#: app/src/ui/preferences.rs:807
-msgid "Signing and Encryption"
-msgstr "署名と暗号化"
-
-#: app/src/ui/preferences.rs:809
-msgid ""
-"Penguin Mail signs and encrypts through GnuPG, which holds your keys and "
-"asks for your passphrase itself."
-msgstr ""
-"Penguin MailはGnuPGで署名と暗号化を行います。GnuPGが鍵を管理し、パスフレーズ"
-"を求めます。"
-
-#: app/src/ui/preferences.rs:814
-msgid "Your OpenPGP Keys"
-msgstr "自分のOpenPGP鍵"
-
-#: app/src/ui/preferences.rs:815
-msgid "Asking gpg…"
-msgstr "gpgに問い合わせ中…"
-
-#: app/src/ui/preferences.rs:819
-msgid "Your S/MIME Certificates"
-msgstr "自分のS/MIME証明書"
-
-#: app/src/ui/preferences.rs:820
-msgid "Asking gpgsm…"
-msgstr "gpgsmに問い合わせ中…"
-
 #: app/src/ui/preferences.rs:827
 msgid "Sign My Messages by Default"
 msgstr "標準でメッセージに署名"
@@ -8976,27 +9002,6 @@ msgstr "可能な場合は暗号化"
 #: app/src/ui/preferences.rs:836
 msgid "Turn Encrypt on as soon as every recipient has a key or a certificate"
 msgstr "すべての宛先に鍵または証明書がそろったら暗号化を有効にします"
-
-#: app/src/ui/preferences.rs:925
-msgid "gpg could not be asked: {reason}"
-msgstr "gpgに問い合わせできませんでした: {reason}"
-
-#: app/src/ui/preferences.rs:944
-msgid "gpgsm could not be asked: {reason}"
-msgstr "gpgsmに問い合わせできませんでした: {reason}"
-
-#. The verb agrees with the programs: "gpg, which holds" but "gpg and
-#. gpgsm, which hold".
-#: app/src/ui/preferences.rs:953
-msgid ""
-"Penguin Mail signs and encrypts through {programs}, which holds your keys "
-"and asks for your passphrase itself."
-msgid_plural ""
-"Penguin Mail signs and encrypts through {programs}, which hold your keys and "
-"ask for your passphrase themselves."
-msgstr[0] ""
-"Penguin Mailは{programs}で署名と暗号化を行います。これらのプログラムが鍵を管"
-"理し、パスフレーズを求めます。"
 
 #: app/src/ui/preferences.rs:985 app/src/ui/preferences.rs:998
 msgid "Spelling"

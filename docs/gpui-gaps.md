@@ -56,13 +56,13 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 
 ## 4. Platform pieces with no GPUI surface
 
-OpenPGP and S/MIME key import, the accounts pages behind Preferences, and
-the permission prompts that GTK's permission.rs raises. The parity doc marks
-each `partial` or `missing`. Notifications now have a surface on both
-platforms, and the Linux tray has one in GPUI. One limit belongs to the
-desktop: a Linux notification service that sends no `ActionInvoked` leaves
-the notice a plain banner, and its body click opens the conversation only
-where the service delivers the `default` action.
+The accounts pages behind Preferences, and the permission prompts that
+GTK's permission.rs raises. The parity doc marks each `partial` or
+`missing`. Notifications now have a surface on both platforms, and the
+Linux tray has one in GPUI. One limit belongs to the desktop: a Linux
+notification service that sends no `ActionInvoked` leaves the notice a
+plain banner, and its body click opens the conversation only where the
+service delivers the `default` action.
 
 ## Suggested order
 

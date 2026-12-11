@@ -8,15 +8,18 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use mailrs_domain::{Account, AccountId, ChangeEvent, Label, MessageBody, Role, Target};
+use mailrs_pgp::gnupg::Import;
+use mailrs_smime::SmimeError;
 use mailrs_store::{accounts, bodies, labels, messages};
 use mailrs_sync::{
     Changed, Counts, History, Leave, Listing, Loaded, MailAction, Mailbox, Offers, Outcome, Recorded,
     Reopened, Scope, Stop, Undone, Unsubscribe, View,
 };
 
-use mailrs_domain::translate::{gettext, with_reason};
+use mailrs_domain::translate::{fill, gettext, with_reason};
 
 use crate::core::{CalendarCopy, Contacts, Core, Events, GmailSettings, RunningEngine, Waiting};
+use crate::ui::key_import::{Failure, Kind};
 
 /// Hands a URL to the system's browser.
 fn open_in_browser(url: &str) {
@@ -99,6 +102,17 @@ pub struct EventReminders {
         mailrs_store::event_reminders::Key,
         mailrs_store::event_reminders::Logged,
     >,
+}
+
+/// What Preferences says about one GnuPG program: the version it
+/// reported, and what it holds for the addresses the person sends from,
+/// in GTK's words. A program that could not be asked says why in `held`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Keyring {
+    /// The version the program reported, or `None` when it would not say.
+    pub version: Option<String>,
+    /// The row's line: what it holds, or why it could not be asked.
+    pub held: String,
 }
 
 /// GTK's toast for a draft the composer could not open.
@@ -2401,6 +2415,78 @@ impl Bridge {
         self.core.has_gpgsm()
     }
 
+    /// What gpg says it is, and what it holds for the addresses the
+    /// person sends from, in Preferences' words. A read only: it never
+    /// writes the keyring.
+    pub async fn pgp_keyring(&self, addresses: Vec<String>) -> Keyring {
+        let version = self
+            .core
+            .gpg(|pgp| Ok(crate::pgp::version(pgp)))
+            .await
+            .ok()
+            .flatten();
+        let held = match self.core.gpg(move |pgp| pgp.keys_for(&addresses)).await {
+            Ok(held) => crate::pgp::own_keys(&held),
+            Err(err) => fill(
+                &gettext("gpg could not be asked: {reason}"),
+                &[("reason", &err.to_string())],
+            ),
+        };
+        Keyring { version, held }
+    }
+
+    /// The S/MIME half of [`Bridge::pgp_keyring`], through gpgsm.
+    pub async fn smime_keyring(&self, addresses: Vec<String>) -> Keyring {
+        let version = self
+            .core
+            .gpgsm(|smime| Ok(crate::smime::version(smime)))
+            .await
+            .ok()
+            .flatten();
+        let held = match self
+            .core
+            .gpgsm(move |smime| smime.signing_certificates(&addresses))
+            .await
+        {
+            Ok(held) => crate::smime::own_certificates(&held),
+            Err(err) => fill(
+                &gettext("gpgsm could not be asked: {reason}"),
+                &[("reason", &err.to_string())],
+            ),
+        };
+        Keyring { version, held }
+    }
+
+    /// Imports every key or certificate in `bytes` through the engine for
+    /// `kind`, the way GTK's Import… does. A failure comes back in GTK's
+    /// words, with a wrong passphrase kept apart so the dialog can offer
+    /// Try Again.
+    pub async fn import_keys(
+        &self,
+        kind: Kind,
+        bytes: Vec<u8>,
+    ) -> std::result::Result<Vec<Import>, Failure> {
+        match kind {
+            Kind::Pgp => self
+                .core
+                .gpg(move |pgp| Ok(pgp.import(&bytes)))
+                .await
+                .map_err(|err| Failure::Other(err.to_string()))?
+                .map_err(|err| Failure::Other(crate::pgp::explain(&err))),
+            Kind::Smime => self
+                .core
+                .gpgsm(move |smime| Ok(smime.import(&bytes)))
+                .await
+                .map_err(|err| Failure::Other(err.to_string()))?
+                .map_err(|err| match err {
+                    SmimeError::WrongPassphrase | SmimeError::NoPassphrase => {
+                        Failure::Passphrase(crate::smime::explain(&err))
+                    }
+                    other => Failure::Other(crate::smime::explain(&other)),
+                }),
+        }
+    }
+
     /// Checks every account now instead of at its next tick.
     pub fn poke_all(&self) {
         self.core.poke_all();
@@ -2955,5 +3041,136 @@ mod tests {
             read.log.is_empty(),
             "a fresh demo has put no reminder up yet"
         );
+    }
+
+    /// A GnuPG home under a temp directory, which the bridge's gpg and
+    /// gpgsm run against while it lives, so no test reads or writes the
+    /// keyring of whoever runs it. `GNUPGHOME` is process-wide; every
+    /// demo test holds `DEMO_TEST_LOCK`, and this puts back what it found
+    /// even after a panic.
+    struct Home {
+        dir: tempfile::TempDir,
+        previous: Option<std::ffi::OsString>,
+    }
+
+    impl Home {
+        fn new() -> Home {
+            let dir = tempfile::tempdir().expect("a temp directory");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700))
+                    .expect("chmod");
+            }
+            // gpg-agent asks through a pinentry, and a test must never put
+            // a window on somebody's screen.
+            std::fs::write(
+                dir.path().join("gpg-agent.conf"),
+                "pinentry-program /bin/false\n",
+            )
+            .expect("write");
+            let previous = std::env::var_os("GNUPGHOME");
+            // SAFETY: the demo tests take DEMO_TEST_LOCK, and every test
+            // here that runs gpg without a home of its own is one of them.
+            unsafe { std::env::set_var("GNUPGHOME", dir.path()) };
+            Home { dir, previous }
+        }
+    }
+
+    impl Drop for Home {
+        fn drop(&mut self) {
+            // SAFETY: as in `new`.
+            match &self.previous {
+                Some(value) => unsafe { std::env::set_var("GNUPGHOME", value) },
+                None => unsafe { std::env::remove_var("GNUPGHOME") },
+            }
+            // The agent gpg started holds sockets under the temp
+            // directory, and killing it leaves nothing running once it
+            // goes.
+            let _ = std::process::Command::new("gpgconf")
+                .arg("--homedir")
+                .arg(self.dir.path())
+                .args(["--kill", "all"])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status();
+        }
+    }
+
+    /// gpg's version and the addresses it holds keys for reach the
+    /// Encryption page in GTK's words.
+    #[::core::prelude::v1::test]
+    fn the_keyring_read_names_the_addresses_gpg_holds() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let Ok(gpg) = mailrs_pgp::Pgp::find() else {
+            eprintln!("skipping: no gpg on PATH, so no keyring can be read");
+            return;
+        };
+        let home = Home::new();
+        let made = std::process::Command::new(gpg.program())
+            .args(["--batch", "--no-tty", "--homedir"])
+            .arg(home.dir.path())
+            .args([
+                "--passphrase",
+                "",
+                "--quick-generate-key",
+                "Probe Key <probe@example.test>",
+                "future-default",
+                "default",
+                "0",
+            ])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .expect("gpg runs");
+        assert!(made.success(), "gpg could not make a test key");
+        let bridge = Arc::new(Bridge::open(true).expect("the demo opens"));
+        let ring = futures::executor::block_on(bridge.pgp_keyring(vec![
+            "probe@example.test".to_string(),
+            "absent@example.test".to_string(),
+        ]));
+        assert!(ring.version.is_some(), "gpg reports its version");
+        assert!(ring.held.contains("probe@example.test"), "{}", ring.held);
+        assert!(ring.held.contains("absent@example.test"), "{}", ring.held);
+    }
+
+    /// The release key in the repository imports into a keyring of the
+    /// test's own, reads back as already there the second time, and a
+    /// file that holds no key fails in GTK's words.
+    #[::core::prelude::v1::test]
+    fn a_key_import_reports_what_came_in() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        if mailrs_pgp::Pgp::find().is_err() {
+            eprintln!("skipping: no gpg on PATH, so nothing can be imported");
+            return;
+        }
+        let _home = Home::new();
+        let bridge = Arc::new(Bridge::open(true).expect("the demo opens"));
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../packaging/apt/penguin-mail-archive-keyring.asc");
+        let key = std::fs::read(path).expect("the repository's release key");
+        let first = futures::executor::block_on(bridge.import_keys(Kind::Pgp, key.clone()))
+            .expect("gpg takes the release key");
+        assert_eq!(first.len(), 1, "the file holds one key");
+        assert_eq!(first[0].change, mailrs_pgp::gnupg::Change::New);
+        assert!(!first[0].secret, "a public key");
+        let again = futures::executor::block_on(bridge.import_keys(Kind::Pgp, key))
+            .expect("gpg reads the same key again");
+        assert_eq!(again[0].change, mailrs_pgp::gnupg::Change::Unchanged);
+        let refused =
+            futures::executor::block_on(bridge.import_keys(Kind::Pgp, b"not a key".to_vec()))
+                .expect_err("garbage is not a key");
+        assert!(matches!(refused, Failure::Other(_)), "{refused:?}");
+        if bridge.has_gpgsm() {
+            let refused = futures::executor::block_on(
+                bridge.import_keys(Kind::Smime, b"not a certificate".to_vec()),
+            )
+            .expect_err("garbage is not a certificate");
+            assert!(matches!(refused, Failure::Other(_)), "{refused:?}");
+        }
     }
 }

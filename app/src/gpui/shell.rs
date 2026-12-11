@@ -64,8 +64,9 @@ const COALESCE: Duration = Duration::from_millis(150);
 static REMINDERS_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-use super::bridge::{Bridge, ReaderBody, SendOutcome};
+use super::bridge::{Bridge, Keyring, ReaderBody, SendOutcome};
 use super::find::{count_matches, plain_text, Find, FindPlace};
+use crate::ui::key_import::{self, Kind, Report};
 
 /// How long an installed update waits for sync or Undo Send before it
 /// looks again, as GTK's window does.
@@ -91,6 +92,15 @@ struct UpdateEntry {
     enabled: bool,
     status: String,
     log: Option<std::path::PathBuf>,
+}
+
+/// A key or certificate import whose dialog is up, with the bytes Try
+/// Again runs again. The bytes are `None` when the file itself could not
+/// be read, where picking another file is the only way on.
+struct KeyReport {
+    kind: Kind,
+    said: Report,
+    bytes: Option<Arc<Vec<u8>>>,
 }
 
 fn update_entry(state: &State) -> UpdateEntry {
@@ -258,6 +268,14 @@ pub struct MailShell {
     /// Whether the space reads were asked for, so opening the dialog
     /// again asks once more rather than once a frame.
     pref_space_asked: bool,
+    /// What the Encryption page says gpg and gpgsm hold, read when the
+    /// dialog opens and again after an import. `None` while asking.
+    pref_pgp: Option<Keyring>,
+    pref_smime: Option<Keyring>,
+    /// The Encryption page's import that is running, so its button waits,
+    /// and the dialog that says how an import went.
+    key_busy: Option<Kind>,
+    key_report: Option<KeyReport>,
     /// The signature editors Preferences shows, one per account, kept
     /// between frames so the person's typing is not lost.
     pref_signatures: std::collections::HashMap<String, Entity<TextareaState>>,
@@ -1306,6 +1324,10 @@ impl MailShell {
             pref_all_folders: std::collections::HashMap::new(),
             pref_space: std::collections::HashMap::new(),
             pref_space_asked: false,
+            pref_pgp: None,
+            pref_smime: None,
+            key_busy: None,
+            key_report: None,
             pref_signatures: std::collections::HashMap::new(),
             image_senders: Vec::new(),
             image_offer: None,
@@ -2264,6 +2286,7 @@ impl MailShell {
         self.startup_login = read_startup_login(self.bridge.demo());
         self.pref_space_asked = true;
         self.pref_space.clear();
+        self.read_keyrings(cx);
         let bridge = Arc::clone(&self.bridge);
         let accounts: Vec<mailrs_domain::AccountId> =
             self.accounts.iter().map(|account| account.id).collect();
@@ -2288,6 +2311,127 @@ impl MailShell {
                     cx.notify();
                 });
             }
+        })
+        .detach();
+    }
+
+    /// Reads what gpg and gpgsm hold for the Encryption page, the way
+    /// GTK's fill_protection reads its rows: when the dialog opens, and
+    /// again after an import.
+    fn read_keyrings(&mut self, cx: &mut Context<Self>) {
+        self.pref_pgp = None;
+        self.pref_smime = None;
+        let bridge = Arc::clone(&self.bridge);
+        let addresses = self.signing_addresses();
+        let (gpg, gpgsm) = (bridge.has_gpg(), bridge.has_gpgsm());
+        cx.spawn(async move |this, cx| {
+            if gpg {
+                let ring = bridge.pgp_keyring(addresses.clone()).await;
+                let _ = this.update(cx, |this, cx| {
+                    this.pref_pgp = Some(ring);
+                    cx.notify();
+                });
+            }
+            if gpgsm {
+                let ring = bridge.smime_keyring(addresses).await;
+                let _ = this.update(cx, |this, cx| {
+                    this.pref_smime = Some(ring);
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
+    /// Every address the person sends from, the list GTK's signing rows
+    /// ask gpg and gpgsm about.
+    fn signing_addresses(&self) -> Vec<String> {
+        let mut addresses: Vec<String> =
+            self.accounts.iter().map(|account| account.email.clone()).collect();
+        for alias in self.bridge.settings().send_as.values().flatten() {
+            addresses.push(alias.email.clone());
+        }
+        addresses.sort();
+        addresses.dedup();
+        addresses
+    }
+
+    /// Asks for the file that holds a key or a certificate for `kind`,
+    /// then imports it through the bridge.
+    fn pick_keys(&mut self, kind: Kind, cx: &mut Context<Self>) {
+        if self.key_busy.is_some() {
+            return;
+        }
+        self.key_busy = Some(kind);
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let chooser = match kind {
+                Kind::Pgp => rfd::AsyncFileDialog::new()
+                    .set_title(gettext("Import OpenPGP Keys"))
+                    .add_filter(gettext("OpenPGP Keys"), &["asc", "gpg", "pgp", "key"]),
+                Kind::Smime => rfd::AsyncFileDialog::new()
+                    .set_title(gettext("Import S/MIME Certificates"))
+                    .add_filter(gettext("Certificates"), &["p12", "pfx", "pem", "crt", "cer"]),
+            }
+            .add_filter(gettext("All Files"), &["*"]);
+            let Some(picked) = chooser.pick_file().await else {
+                let _ = this.update(cx, |this, cx| {
+                    this.key_busy = None;
+                    cx.notify();
+                });
+                return;
+            };
+            let named = picked.file_name();
+            let read = std::fs::read(picked.path());
+            let _ = this.update(cx, |this, cx| {
+                this.key_busy = None;
+                match read {
+                    Ok(bytes) => this.import_keys(kind, Arc::new(bytes), cx),
+                    Err(err) => {
+                        let said = key_import::report(
+                            kind,
+                            Err(key_import::unreadable(&named, &err.to_string())),
+                        );
+                        this.key_report = Some(KeyReport {
+                            kind,
+                            said,
+                            bytes: None,
+                        });
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Imports `bytes` for `kind`, then opens GTK's dialog over what came
+    /// in and reads the two rows again when anything did.
+    fn import_keys(&mut self, kind: Kind, bytes: Arc<Vec<u8>>, cx: &mut Context<Self>) {
+        self.key_busy = Some(kind);
+        self.key_report = None;
+        cx.notify();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let ran = bridge.import_keys(kind, bytes.as_ref().clone()).await;
+            let _ = this.update(cx, |this, cx| {
+                this.key_busy = None;
+                let said = key_import::report(
+                    kind,
+                    ran.as_ref()
+                        .map(|found| found.as_slice())
+                        .map_err(Clone::clone),
+                );
+                if ran.is_ok() {
+                    this.read_keyrings(cx);
+                }
+                this.key_report = Some(KeyReport {
+                    kind,
+                    said,
+                    bytes: Some(bytes),
+                });
+                cx.notify();
+            });
         })
         .detach();
     }
@@ -13557,6 +13701,91 @@ impl Render for MailShell {
                     ),
             );
             startup_rows = self.update_rows(cx, startup_rows);
+            let mut encryption_rows = div().v_flex().gap_2();
+            if self.bridge.has_gpg() || self.bridge.has_gpgsm() {
+                // GTK's group sentence, naming the versions once the rows
+                // have answered; before that it names GnuPG alone.
+                let answered = (!self.bridge.has_gpg() || self.pref_pgp.is_some())
+                    && (!self.bridge.has_gpgsm() || self.pref_smime.is_some());
+                let description = if answered {
+                    let mut programs = Vec::new();
+                    if self.bridge.has_gpg() {
+                        programs.push(named_program(
+                            "gpg",
+                            self.pref_pgp.as_ref().and_then(|ring| ring.version.clone()),
+                        ));
+                    }
+                    if self.bridge.has_gpgsm() {
+                        programs.push(named_program(
+                            "gpgsm",
+                            self.pref_smime.as_ref().and_then(|ring| ring.version.clone()),
+                        ));
+                    }
+                    let named = crate::protection::joined(
+                        &programs.iter().map(String::as_str).collect::<Vec<_>>(),
+                    );
+                    fill_plural(
+                        "Penguin Mail signs and encrypts through {programs}, which holds your \
+                         keys and asks for your passphrase itself.",
+                        "Penguin Mail signs and encrypts through {programs}, which hold your \
+                         keys and ask for your passphrase themselves.",
+                        programs.len(),
+                        &[("programs", &named)],
+                    )
+                } else {
+                    gettext(
+                        "Penguin Mail signs and encrypts through GnuPG, which holds your \
+                         keys and asks for your passphrase itself.",
+                    )
+                };
+                let mut group = div()
+                    .v_flex()
+                    .gap_1()
+                    .child(
+                        UiLabel::new(gettext("Signing and Encryption"))
+                            .id("pref-encryption-heading")
+                            .text_size(rems(0.95)),
+                    )
+                    .child(
+                        UiLabel::new(description)
+                            .id("pref-encryption-description")
+                            .text_size(rems(0.85))
+                            .text_color(colors.muted_foreground),
+                    );
+                if self.bridge.has_gpg() {
+                    let subtitle = self
+                        .pref_pgp
+                        .as_ref()
+                        .map(|ring| ring.held.clone())
+                        .unwrap_or_else(|| gettext("Asking gpg…"));
+                    group = group.child(key_row(
+                        cx,
+                        "pref-row-pgp",
+                        gettext("Your OpenPGP Keys"),
+                        subtitle,
+                        gettext("Import OpenPGP Keys"),
+                        Kind::Pgp,
+                        self.key_busy == Some(Kind::Pgp),
+                    ));
+                }
+                if self.bridge.has_gpgsm() {
+                    let subtitle = self
+                        .pref_smime
+                        .as_ref()
+                        .map(|ring| ring.held.clone())
+                        .unwrap_or_else(|| gettext("Asking gpgsm…"));
+                    group = group.child(key_row(
+                        cx,
+                        "pref-row-smime",
+                        gettext("Your S/MIME Certificates"),
+                        subtitle,
+                        gettext("Import S/MIME Certificates"),
+                        Kind::Smime,
+                        self.key_busy == Some(Kind::Smime),
+                    ));
+                }
+                encryption_rows = encryption_rows.child(group);
+            }
             let mut server_rows = div().v_flex().gap_2();
             server_rows = server_rows.child(
                 UiLabel::new(gettext("Space on the Server"))
@@ -14019,17 +14248,22 @@ impl Render for MailShell {
                 }
                 address_rows = address_rows.child(group);
             }
+            let heading = if let Some(pending) = self.key_report.as_ref() {
+                pending.said.heading.clone()
+            } else if self.add_account.is_some() {
+                gettext("Add Account")
+            } else if self.pref_remove.is_some() {
+                gettext("Remove Account?")
+            } else {
+                gettext("Preferences")
+            };
             let page = dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
-                            .width(px(560.))
+                            .width(px(660.))
                             .title(
-                                UiLabel::new(match (self.add_account.is_some(), self.pref_remove.is_some()) {
-                                    (true, _) => gettext("Add Account"),
-                                    (_, true) => gettext("Remove Account?"),
-                                    _ => gettext("Preferences"),
-                                })
+                                UiLabel::new(heading)
                                 .id("preferences-heading"),
                             )
                             .description({
@@ -14093,6 +14327,16 @@ impl Render for MailShell {
                                             cx.notify();
                                         });
                                     });
+                                let encryption = cx.entity().downgrade();
+                                let mut encryption_tab = Button::new("pref-tab-encryption")
+                                    .compact()
+                                    .label(gettext("Encryption"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = encryption.update(cx, |this, cx| {
+                                            this.pref_page = 6;
+                                            cx.notify();
+                                        });
+                                    });
                                 if self.pref_page == 0 {
                                     reading = reading.primary();
                                 } else if self.pref_page == 1 {
@@ -14103,6 +14347,8 @@ impl Render for MailShell {
                                     addresses_tab = addresses_tab.primary();
                                 } else if self.pref_page == 5 {
                                     startup_tab = startup_tab.primary();
+                                } else if self.pref_page == 6 {
+                                    encryption_tab = encryption_tab.primary();
                                 } else {
                                     server_tab = server_tab.primary();
                                 }
@@ -14530,28 +14776,82 @@ impl Render for MailShell {
                                             .id("remove-account-body")
                                             .text_size(rems(0.9)),
                                         )
+                                } else if let Some(pending) = self.key_report.as_ref() {
+                                    let said = &pending.said;
+                                    let mut body = div().v_flex().gap_2().child(
+                                        UiLabel::new(said.body.clone())
+                                            .id("key-import-body")
+                                            .text_size(rems(0.9)),
+                                    );
+                                    if !said.lines.is_empty() {
+                                        let mut lines = div().v_flex().gap_1();
+                                        for (at, line) in said.lines.iter().enumerate() {
+                                            let mut words = div().v_flex().gap_0p5().child(
+                                                UiLabel::new(line.title.clone())
+                                                    .id(format!("key-import-line-{at}-title")),
+                                            );
+                                            if let Some(subtitle) = &line.subtitle {
+                                                words = words.child(
+                                                    UiLabel::new(subtitle.clone())
+                                                        .id(format!("key-import-line-{at}-subtitle"))
+                                                        .text_size(rems(0.8))
+                                                        .text_color(colors.muted_foreground),
+                                                );
+                                            }
+                                            lines = lines.child(
+                                                div()
+                                                    .h_flex()
+                                                    .justify_between()
+                                                    .items_center()
+                                                    .gap_3()
+                                                    .child(words)
+                                                    .child(
+                                                        UiLabel::new(line.status.clone())
+                                                            .id(format!(
+                                                                "key-import-line-{at}-status"
+                                                            ))
+                                                            .text_size(rems(0.8))
+                                                            .text_color(colors.muted_foreground),
+                                                    ),
+                                            );
+                                        }
+                                        if said.more > 0 {
+                                            lines = lines.child(
+                                                UiLabel::new(key_import::more_text(said.more))
+                                                    .id("key-import-more")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.muted_foreground),
+                                            );
+                                        }
+                                        body = body.child(lines);
+                                    }
+                                    body
                                 } else {
+                                    let mut tabs = div()
+                                        .h_flex()
+                                        .flex_wrap()
+                                        .gap_2()
+                                        .child(reading)
+                                        .child(accounts_tab)
+                                        .child(signatures_tab)
+                                        .child(addresses_tab)
+                                        .child(server_tab)
+                                        .child(startup_tab);
+                                    if self.bridge.has_gpg() || self.bridge.has_gpgsm() {
+                                        tabs = tabs.child(encryption_tab);
+                                    }
                                     div()
                                         .v_flex()
                                         .gap_3()
-                                        .child(
-                                            div()
-                                                .h_flex()
-                                                .gap_2()
-                                                .child(reading)
-                                                .child(accounts_tab)
-                                                .child(signatures_tab)
-                                                .child(addresses_tab)
-                                                .child(server_tab)
-                                                .child(startup_tab),
-                                        )
+                                        .child(tabs)
                                         .child(match self.pref_page {
                                             0 => rows,
                                             1 => account_rows,
                                             2 => signature_rows,
                                             3 => address_rows,
                                             4 => server_rows,
-                                            _ => startup_rows,
+                                            5 => startup_rows,
+                                            _ => encryption_rows,
                                         })
                                         .child(
                                             UiLabel::new(gettext(
@@ -14563,7 +14863,45 @@ impl Render for MailShell {
                                         )
                                 }
                             })
-                            .footer(if self.add_account.is_some() {
+                            .footer(if self.key_report.is_some() {
+                                let close = cx.entity().downgrade();
+                                let mut footer = DialogFooter::new().child(
+                                    Button::new("key-import-close")
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Close"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = close.update(cx, |this, cx| {
+                                                this.key_report = None;
+                                                cx.notify();
+                                            });
+                                        }),
+                                );
+                                let retry = self
+                                    .key_report
+                                    .as_ref()
+                                    .filter(|pending| pending.said.retry)
+                                    .and_then(|pending| {
+                                        pending.bytes.clone().map(|bytes| (pending.kind, bytes))
+                                    });
+                                if let Some((kind, bytes)) = retry {
+                                    let again = cx.entity().downgrade();
+                                    footer = footer.child(
+                                        Button::new("key-import-retry")
+                                            .compact()
+                                            .primary()
+                                            .label(gettext("Try Again"))
+                                            .on_click(move |_, _, cx| {
+                                                let bytes = Arc::clone(&bytes);
+                                                let _ = again.update(cx, move |this, cx| {
+                                                    this.key_report = None;
+                                                    this.import_keys(kind, bytes, cx);
+                                                });
+                                            }),
+                                    );
+                                }
+                                footer
+                            } else if self.add_account.is_some() {
                                 let cancel = cx.entity().downgrade();
                                 let go = cx.entity().downgrade();
                                 let manual = matches!(
@@ -17146,6 +17484,57 @@ fn pref_row(id: &str, label: String, control: impl IntoElement) -> impl IntoElem
         .gap_3()
         .child(UiLabel::new(label).id(format!("{id}-label")))
         .child(control)
+}
+
+/// One program with the version it reported, for the Encryption page's
+/// sentence. A program that would not say leaves the number out rather
+/// than guessing at one, as GTK does.
+fn named_program(program: &str, version: Option<String>) -> String {
+    match version {
+        Some(version) => format!("{program} {version}"),
+        None => program.to_string(),
+    }
+}
+
+/// One Encryption page row: what gpg or gpgsm holds, and the Import…
+/// button at its end. Both buttons read "Import…", and each keeps its own
+/// accessible name, so a screen reader tells them apart.
+fn key_row(
+    cx: &mut Context<MailShell>,
+    id: &'static str,
+    title: String,
+    subtitle: String,
+    accessibility: String,
+    kind: Kind,
+    busy: bool,
+) -> impl IntoElement {
+    let colors = cx.theme().colors;
+    let button = Button::new(SharedString::from(format!("{id}-import")))
+        .compact()
+        .label(gettext("Import…"))
+        .accessibility_label(accessibility)
+        .disabled(busy)
+        .on_click(cx.listener(move |this, _, _, cx| this.pick_keys(kind, cx)));
+    div()
+        .id(id.to_string())
+        .h_flex()
+        .justify_between()
+        .items_center()
+        .gap_3()
+        .child(
+            div()
+                .v_flex()
+                .gap_1()
+                .flex_1()
+                .child(UiLabel::new(title).id(format!("{id}-title")))
+                .child(
+                    UiLabel::new(subtitle)
+                        .id(format!("{id}-subtitle"))
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                ),
+        )
+        .child(button)
 }
 
 /// `text` with the characters an HTML body would read as markup escaped,
