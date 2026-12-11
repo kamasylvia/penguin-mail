@@ -16,15 +16,21 @@ the code uses are in `CONTEXT.md`. Read both before changing behaviour.
 
 ## The gate
 
-A change is done when all four pass on the tree you are about to commit,
-run after your last edit:
+A change is done when all of these pass on the tree you are about to
+commit, run after your last edit:
 
 ```sh
 cargo test --workspace
+cargo test -p mailrs --features gpui
 cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy -p mailrs --features gpui --all-targets -- -D warnings
 scripts/update-po.sh --check      # stale? run scripts/update-po.sh, commit the result
 scripts/a11y-names.sh             # only when you touched the UI; exits 1 on an unnamed control
 ```
+
+The two `--features gpui` lines are the only build that compiles
+`app/src/gpui/`, so they are the gpui shell's only test and lint face:
+the plain commands leave that code unbuilt.
 
 Any edit to a file holding translatable strings moves line numbers in
 `po/penguin-mail.pot`, so `--check` goes stale from edits that change no

@@ -1518,11 +1518,11 @@ msgstr "伺服器已經寄出這封郵件。"
 msgid "This message was canceled in another app and is no longer in Drafts."
 msgstr "這封郵件已在其他應用程式中取消，且已不在草稿中。"
 
-#: app/src/gpui/bridge.rs:2431
+#: app/src/gpui/bridge.rs:2432
 msgid "gpg could not be asked: {reason}"
 msgstr "無法查詢 gpg：{reason}"
 
-#: app/src/gpui/bridge.rs:2453
+#: app/src/gpui/bridge.rs:2454
 msgid "gpgsm could not be asked: {reason}"
 msgstr "無法查詢 gpgsm：{reason}"
 
@@ -1561,379 +1561,379 @@ msgstr "提醒我"
 msgid "Follow Up"
 msgstr "追蹤"
 
-#: app/src/gpui/shell.rs:1522
+#: app/src/gpui/shell.rs:1520
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "搜尋郵件，例如 from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:2370 app/src/gpui/shell.rs:13766
+#: app/src/gpui/shell.rs:2368 app/src/gpui/shell.rs:13766
 msgid "Import OpenPGP Keys"
 msgstr "匯入 OpenPGP 金鑰"
 
-#: app/src/gpui/shell.rs:2371
+#: app/src/gpui/shell.rs:2369
 msgid "OpenPGP Keys"
 msgstr "OpenPGP 金鑰"
 
-#: app/src/gpui/shell.rs:2373 app/src/gpui/shell.rs:13782
+#: app/src/gpui/shell.rs:2371 app/src/gpui/shell.rs:13782
 msgid "Import S/MIME Certificates"
 msgstr "匯入 S/MIME 憑證"
 
-#: app/src/gpui/shell.rs:2374
+#: app/src/gpui/shell.rs:2372
 msgid "Certificates"
 msgstr "憑證"
 
-#: app/src/gpui/shell.rs:2376
+#: app/src/gpui/shell.rs:2374
 msgid "All Files"
 msgstr "所有檔案"
 
-#: app/src/gpui/shell.rs:2455
+#: app/src/gpui/shell.rs:2453
 msgid "Updates"
 msgstr "更新"
 
-#: app/src/gpui/shell.rs:2479 app/src/gpui/shell.rs:2492
+#: app/src/gpui/shell.rs:2477 app/src/gpui/shell.rs:2490
 msgid "Check for Updates"
 msgstr "檢查更新"
 
-#: app/src/gpui/shell.rs:2483
+#: app/src/gpui/shell.rs:2481
 msgid "Look for a new release once a day"
 msgstr "每天檢查一次新版本"
 
-#: app/src/gpui/shell.rs:2529
+#: app/src/gpui/shell.rs:2527
 msgid "The installer's log is at {path}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2893
+#: app/src/gpui/shell.rs:2891
 #, fuzzy
 #| msgid "For example, user+shop@example.com"
 msgid "name@example.com"
 msgstr "例如 user+shop@example.com"
 
-#: app/src/gpui/shell.rs:2902 app/src/gpui/shell.rs:14660
+#: app/src/gpui/shell.rs:2900 app/src/gpui/shell.rs:14660
 msgid "App Password for Calendar"
 msgstr "行事曆的應用程式密碼"
 
-#: app/src/gpui/shell.rs:2983 app/src/gpui/shell.rs:3033
+#: app/src/gpui/shell.rs:2981 app/src/gpui/shell.rs:3031
 #, fuzzy
 #| msgid "Waiting for the model…"
 msgid "Waiting for the browser…"
 msgstr "正在等候模型…"
 
-#: app/src/gpui/shell.rs:3079 app/src/gpui/shell.rs:3160
+#: app/src/gpui/shell.rs:3077 app/src/gpui/shell.rs:3158
 #, fuzzy
 #| msgid "“{address}” is not an email address."
 msgid "That is not an email address."
 msgstr "「{address}」不是電子郵件地址。"
 
-#: app/src/gpui/shell.rs:3108
+#: app/src/gpui/shell.rs:3106
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "Each server needs a name and a port."
 msgstr "伺服器拒絕提供郵件。"
 
-#: app/src/gpui/shell.rs:3209
+#: app/src/gpui/shell.rs:3207
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Google signs you in on its own page, which opens in your browser."
 msgstr "請在瀏覽器中的 {provider} 頁面完成登入。"
 
-#: app/src/gpui/shell.rs:3217
+#: app/src/gpui/shell.rs:3215
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Microsoft signs you in on its own page, which opens in your browser."
 msgstr "請在瀏覽器中的 {provider} 頁面完成登入。"
 
-#: app/src/gpui/shell.rs:3610
+#: app/src/gpui/shell.rs:3608
 msgid "Checking for mail"
 msgstr "正在檢查郵件"
 
-#: app/src/gpui/shell.rs:4193 app/src/gpui/shell.rs:4259
+#: app/src/gpui/shell.rs:4191 app/src/gpui/shell.rs:4257
 #: app/src/gpui/shell.rs:17869
 msgid "Saved {file}"
 msgstr "已儲存 {file}"
 
-#: app/src/gpui/shell.rs:4198
+#: app/src/gpui/shell.rs:4196
 msgid "Could not export the mail: {reason}"
 msgstr "無法匯出郵件：{reason}"
 
-#: app/src/gpui/shell.rs:4221 app/src/gpui/shell.rs:4365
+#: app/src/gpui/shell.rs:4219 app/src/gpui/shell.rs:4363
 msgid "Downloading {file}…"
 msgstr "正在下載 {file}…"
 
-#: app/src/gpui/shell.rs:4232 app/src/gpui/shell.rs:4540
+#: app/src/gpui/shell.rs:4230 app/src/gpui/shell.rs:4538
 msgid "That account is not connected"
 msgstr "此帳號尚未連線"
 
-#: app/src/gpui/shell.rs:4241 app/src/gpui/shell.rs:4265
+#: app/src/gpui/shell.rs:4239 app/src/gpui/shell.rs:4263
 #: app/src/gpui/shell.rs:17873
 msgid "Could not save {file}: {reason}"
 msgstr "無法儲存 {file}：{reason}"
 
-#: app/src/gpui/shell.rs:4288
+#: app/src/gpui/shell.rs:4286
 msgid "Saving {count} attachment…"
 msgid_plural "Saving {count} attachments…"
 msgstr[0] "正在儲存 {count} 個附件…"
 
-#: app/src/gpui/shell.rs:4329
+#: app/src/gpui/shell.rs:4327
 msgid "Saved {count} attachment to {folder}"
 msgid_plural "Saved {count} attachments to {folder}"
 msgstr[0] "已將 {count} 個附件儲存至 {folder}"
 
-#: app/src/gpui/shell.rs:4336
+#: app/src/gpui/shell.rs:4334
 msgid "Saved {count} to {folder}. Could not save {files}"
 msgstr "已將 {count} 個附件儲存至 {folder}。無法儲存 {files}"
 
-#: app/src/gpui/shell.rs:4378 app/src/gpui/shell.rs:4395
+#: app/src/gpui/shell.rs:4376 app/src/gpui/shell.rs:4393
 msgid "Could not open {file}"
 msgstr "無法開啟 {file}"
 
-#: app/src/gpui/shell.rs:4450
+#: app/src/gpui/shell.rs:4448
 #, fuzzy
 #| msgid "{detail} {files}"
 msgid "Mail file"
 msgstr "{detail} {files}"
 
-#: app/src/gpui/shell.rs:4488
+#: app/src/gpui/shell.rs:4486
 msgid "Conversation"
 msgstr "對話"
 
-#: app/src/gpui/shell.rs:4517 app/src/gpui/shell.rs:4518
+#: app/src/gpui/shell.rs:4515 app/src/gpui/shell.rs:4516
 #: app/src/gpui/shell.rs:11114
 msgid "Message Source"
 msgstr "郵件原始碼"
 
-#: app/src/gpui/shell.rs:4798 app/src/gpui/shell.rs:4820
+#: app/src/gpui/shell.rs:4796 app/src/gpui/shell.rs:4818
 #, fuzzy
 #| msgid "Could not build the message: {reason}"
 msgid "Could not check sent messages: {reason}"
 msgstr "無法組成郵件：{reason}"
 
-#: app/src/gpui/shell.rs:4993
+#: app/src/gpui/shell.rs:4991
 msgid "Nothing to undo"
 msgstr "沒有可復原的操作"
 
-#: app/src/gpui/shell.rs:5002
+#: app/src/gpui/shell.rs:5000
 msgid "{action} undone"
 msgstr "已復原 {action}"
 
-#: app/src/gpui/shell.rs:5181
+#: app/src/gpui/shell.rs:5179
 msgid "Find in the conversation"
 msgstr "在對話中尋找"
 
-#: app/src/gpui/shell.rs:5581
+#: app/src/gpui/shell.rs:5580
 msgid "That time does not exist on this clock"
 msgstr ""
 
-#: app/src/gpui/shell.rs:5610
+#: app/src/gpui/shell.rs:5609
 msgid "Will remind you {when}"
 msgstr "將於 {when} 提醒"
 
-#: app/src/gpui/shell.rs:5719 app/src/gpui/shell.rs:10865
+#: app/src/gpui/shell.rs:5718 app/src/gpui/shell.rs:10865
 #: app/src/gpui/shell.rs:17273 app/src/gpui/shell.rs:17755
 msgid "Reply"
 msgstr "回覆"
 
-#: app/src/gpui/shell.rs:5720 app/src/gpui/shell.rs:10868
+#: app/src/gpui/shell.rs:5719 app/src/gpui/shell.rs:10868
 #: app/src/gpui/shell.rs:17274 app/src/gpui/shell.rs:17758
 msgid "Reply All"
 msgstr "全部回覆"
 
-#: app/src/gpui/shell.rs:5721 app/src/gpui/shell.rs:10873
+#: app/src/gpui/shell.rs:5720 app/src/gpui/shell.rs:10873
 #: app/src/gpui/shell.rs:17275 app/src/gpui/shell.rs:17763
 msgid "Forward"
 msgstr "轉寄"
 
-#: app/src/gpui/shell.rs:5937 app/src/gpui/shell.rs:16768
+#: app/src/gpui/shell.rs:5936 app/src/gpui/shell.rs:16768
 msgid "this list"
 msgstr "此清單"
 
-#: app/src/gpui/shell.rs:5969 app/src/gpui/shell.rs:5990
+#: app/src/gpui/shell.rs:5968 app/src/gpui/shell.rs:5989
 msgid "Unsubscribed from {sender}"
 msgstr "已取消訂閱 {sender}"
 
-#: app/src/gpui/shell.rs:5997
+#: app/src/gpui/shell.rs:5996
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
 msgstr "取消訂閱 {sender} 的請求正在寄件匣中等候，能傳送時就會送出。"
 
-#: app/src/gpui/shell.rs:6005 app/src/gpui/shell.rs:6022
+#: app/src/gpui/shell.rs:6004 app/src/gpui/shell.rs:6021
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "無法取消訂閱 {sender}：{reason}"
 
-#: app/src/gpui/shell.rs:6019
+#: app/src/gpui/shell.rs:6018
 msgid "The page needs you to finish it"
 msgstr "此頁面需要手動完成"
 
-#: app/src/gpui/shell.rs:6053
+#: app/src/gpui/shell.rs:6052
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "此邀請未指定活動，因此無法回覆"
 
-#: app/src/gpui/shell.rs:6110
+#: app/src/gpui/shell.rs:6109
 msgid "Could not send your reply: {reason}"
 msgstr "無法傳送回覆：{reason}"
 
-#: app/src/gpui/shell.rs:6175 app/src/gpui/shell.rs:11329
+#: app/src/gpui/shell.rs:6174 app/src/gpui/shell.rs:11329
 #: app/src/gpui/shell.rs:17276
 msgid "Edit Draft"
 msgstr "編輯草稿"
 
-#: app/src/gpui/shell.rs:6199 app/src/gpui/shell.rs:6226
+#: app/src/gpui/shell.rs:6198 app/src/gpui/shell.rs:6225
 #: app/src/gpui/shell.rs:10524 app/src/gpui/shell.rs:15850
 msgid "New Message"
 msgstr "新增郵件"
 
-#: app/src/gpui/shell.rs:6202 app/src/gpui/shell.rs:6229
+#: app/src/gpui/shell.rs:6201 app/src/gpui/shell.rs:6228
 #, fuzzy
 #| msgid "Add an account to reply or forward"
 msgid "Add an account to write from"
 msgstr "新增帳號後即可回覆或轉寄"
 
-#: app/src/gpui/shell.rs:6249
+#: app/src/gpui/shell.rs:6248
 msgid "已将 {person} 标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6255
+#: app/src/gpui/shell.rs:6254
 msgid "已取消 {person} 的重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6543 app/src/gpui/shell.rs:16123
+#: app/src/gpui/shell.rs:6542 app/src/gpui/shell.rs:16123
 msgid "Title"
 msgstr "標題"
 
-#: app/src/gpui/shell.rs:6628
+#: app/src/gpui/shell.rs:6627
 #, fuzzy
 #| msgid "The command line does not read: {problem}"
 msgid "The date or time does not read as one."
 msgstr "無法解析指令列：{problem}"
 
-#: app/src/gpui/shell.rs:6633
+#: app/src/gpui/shell.rs:6632
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "The event would end before it starts."
 msgstr "伺服器拒絕提供郵件。"
 
-#: app/src/gpui/shell.rs:6716
+#: app/src/gpui/shell.rs:6715
 #, fuzzy
 #| msgid "The list did not give one address to write to."
 msgid "There is no calendar here you may write to."
 msgstr "此郵件群組未提供可寄信的單一地址。"
 
-#: app/src/gpui/shell.rs:6821
+#: app/src/gpui/shell.rs:6820
 #, fuzzy
 #| msgid "The servers you gave."
 msgid "The event was saved."
 msgstr "指定的伺服器。"
 
-#: app/src/gpui/shell.rs:6918
+#: app/src/gpui/shell.rs:6917
 msgid "Away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6919
+#: app/src/gpui/shell.rs:6918
 msgid "I am away until…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6990
+#: app/src/gpui/shell.rs:6989
 #, fuzzy
 #| msgid "Automatic reply is on"
 msgid "The automatic reply was saved."
 msgstr "已啟用自動回覆"
 
-#: app/src/gpui/shell.rs:7119
+#: app/src/gpui/shell.rs:7118
 msgid "Blocked {sender}"
 msgstr "已封鎖 {sender}"
 
-#: app/src/gpui/shell.rs:7171
+#: app/src/gpui/shell.rs:7170
 msgid "Mail from {sender} now goes to {category}"
 msgstr "{sender} 的郵件現在會移至 {category}"
 
-#: app/src/gpui/shell.rs:7179
+#: app/src/gpui/shell.rs:7178
 msgid "Moved mail from {sender} to {category}"
 msgstr "已將 {sender} 的郵件移至 {category}"
 
-#: app/src/gpui/shell.rs:7192
+#: app/src/gpui/shell.rs:7191
 msgid ""
 "Moved mail from {sender} to {category}, but could not sort new mail: {reason}"
 msgstr "已將 {sender} 的郵件移至 {category}，但無法為新郵件分類：{reason}"
 
-#: app/src/gpui/shell.rs:7222
+#: app/src/gpui/shell.rs:7221
 #, fuzzy
 #| msgid "Search models"
 msgid "Search People"
 msgstr "搜尋模型"
 
-#: app/src/gpui/shell.rs:7299
+#: app/src/gpui/shell.rs:7298
 #, fuzzy
 #| msgid "No accounts yet"
 msgid "No contacts here yet"
 msgstr "尚無帳號"
 
-#: app/src/gpui/shell.rs:7337 app/src/gpui/shell.rs:8154
+#: app/src/gpui/shell.rs:7336 app/src/gpui/shell.rs:8153
 msgid "People"
 msgstr ""
 
-#: app/src/gpui/shell.rs:7599 app/src/gpui/shell.rs:11534
+#: app/src/gpui/shell.rs:7598 app/src/gpui/shell.rs:11534
 #: app/src/gpui/shell.rs:15073 app/src/gpui/shell.rs:17732
 msgid "From"
 msgstr "寄件者"
 
-#: app/src/gpui/shell.rs:7600 app/src/gpui/shell.rs:15074
+#: app/src/gpui/shell.rs:7599 app/src/gpui/shell.rs:15074
 #: app/src/gpui/shell.rs:16375 app/src/gpui/shell.rs:17733
 msgid "To"
 msgstr "收件者"
 
-#: app/src/gpui/shell.rs:7601 app/src/gpui/shell.rs:11535
+#: app/src/gpui/shell.rs:7600 app/src/gpui/shell.rs:11535
 #: app/src/gpui/shell.rs:15075 app/src/gpui/shell.rs:15660
 #: app/src/gpui/shell.rs:16420 app/src/gpui/shell.rs:17734
 msgid "Subject"
 msgstr "主旨"
 
-#: app/src/gpui/shell.rs:7602 app/src/gpui/shell.rs:15077
+#: app/src/gpui/shell.rs:7601 app/src/gpui/shell.rs:15077
 msgid "Has the Words"
 msgstr "包含文字"
 
-#: app/src/gpui/shell.rs:7603 app/src/gpui/shell.rs:15082
+#: app/src/gpui/shell.rs:7602 app/src/gpui/shell.rs:15082
 msgid "Doesn't Have"
 msgstr "不包含"
 
-#: app/src/gpui/shell.rs:7751
+#: app/src/gpui/shell.rs:7750
 msgid "Rule saved"
 msgstr "已儲存規則"
 
-#: app/src/gpui/shell.rs:7752
+#: app/src/gpui/shell.rs:7751
 msgid "Rule added"
 msgstr "已新增規則"
 
-#: app/src/gpui/shell.rs:7764
+#: app/src/gpui/shell.rs:7763
 msgid "Saved, but Gmail kept the old rule too, so both run now: {reason}"
 msgstr "已儲存，但 Gmail 也保留了舊規則，因此兩項規則都會執行：{reason}"
 
-#: app/src/gpui/shell.rs:7787 app/src/gpui/shell.rs:7821
+#: app/src/gpui/shell.rs:7786 app/src/gpui/shell.rs:7820
 msgid "Could not save the rule: {reason}"
 msgstr "無法儲存規則：{reason}"
 
-#: app/src/gpui/shell.rs:7877
+#: app/src/gpui/shell.rs:7876
 #, fuzzy
 #| msgid "Search models"
 msgid "Search folders"
 msgstr "搜尋模型"
 
-#: app/src/gpui/shell.rs:7982
+#: app/src/gpui/shell.rs:7981
 #, fuzzy
 #| msgid "Could not change the color: {reason}"
 msgid "Could not change the subscription: {reason}"
 msgstr "無法變更顏色：{reason}"
 
-#: app/src/gpui/shell.rs:8038
+#: app/src/gpui/shell.rs:8037
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to"
 msgstr "Outlook 沒有可新增的其他行事曆。"
 
-#: app/src/gpui/shell.rs:8052
+#: app/src/gpui/shell.rs:8051
 msgid ""
 "Nothing in this file can be added, since its events have no id or start time"
 msgstr "此檔案的活動沒有識別碼或開始時間，因此無法新增"
 
-#: app/src/gpui/shell.rs:8058
+#: app/src/gpui/shell.rs:8057
 #, fuzzy
 #| msgid "Added {count} events to {calendar}"
 #| msgid_plural "Added {count} events to {calendar}"
@@ -1941,130 +1941,130 @@ msgid "Added {count} event to {calendar}"
 msgid_plural "Added {count} events to {calendar}"
 msgstr[0] "已將 {count} 個活動加入 {calendar}"
 
-#: app/src/gpui/shell.rs:8068
+#: app/src/gpui/shell.rs:8067
 msgid "Some events were left out, since they have no id or start time"
 msgstr "部分活動沒有識別碼或開始時間，已略過"
 
-#: app/src/gpui/shell.rs:8111
+#: app/src/gpui/shell.rs:8110
 #, fuzzy
 #| msgid "Could not make the calendar: {reason}"
 msgid "Could not keep the calendar file: {reason}"
 msgstr "無法建立行事曆：{reason}"
 
-#: app/src/gpui/shell.rs:8159 app/src/gpui/shell.rs:8236
+#: app/src/gpui/shell.rs:8158 app/src/gpui/shell.rs:8235
 #: app/src/gpui/shell.rs:10368
 msgid "Mailboxes"
 msgstr "信箱"
 
-#: app/src/gpui/shell.rs:8179
+#: app/src/gpui/shell.rs:8178
 msgid "Calendars"
 msgstr "行事曆"
 
-#: app/src/gpui/shell.rs:8215
+#: app/src/gpui/shell.rs:8214
 msgid "hidden"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8229
+#: app/src/gpui/shell.rs:8228
 #, fuzzy
 #| msgid "Calendar File"
 msgid "Open Calendar File…"
 msgstr "行事曆檔案"
 
-#: app/src/gpui/shell.rs:8315 app/src/gpui/shell.rs:16235
+#: app/src/gpui/shell.rs:8314 app/src/gpui/shell.rs:16235
 msgid "New Event"
 msgstr "新增活動"
 
-#: app/src/gpui/shell.rs:8324
+#: app/src/gpui/shell.rs:8323
 msgid "Month"
 msgstr "月"
 
-#: app/src/gpui/shell.rs:8333
+#: app/src/gpui/shell.rs:8332
 msgid "Week"
 msgstr "週"
 
-#: app/src/gpui/shell.rs:8342 app/src/gpui/shell.rs:16150
+#: app/src/gpui/shell.rs:8341 app/src/gpui/shell.rs:16150
 msgid "Day"
 msgstr "日"
 
-#: app/src/gpui/shell.rs:8351
+#: app/src/gpui/shell.rs:8350
 msgid "Agenda"
 msgstr "行程"
 
-#: app/src/gpui/shell.rs:8623
+#: app/src/gpui/shell.rs:8622
 #, fuzzy
 #| msgid "Listing the calendars"
 msgid "Nothing on the calendar"
 msgstr "正在列出行事曆"
 
-#: app/src/gpui/shell.rs:8877
+#: app/src/gpui/shell.rs:8876
 #, fuzzy
 #| msgid "Picture"
 msgid "Pictures"
 msgstr "圖片"
 
-#: app/src/gpui/shell.rs:8892
+#: app/src/gpui/shell.rs:8891
 #, fuzzy
 #| msgid "Picture"
 msgid "picture"
 msgstr "圖片"
 
-#: app/src/gpui/shell.rs:8986
+#: app/src/gpui/shell.rs:8985
 #, fuzzy
 #| msgid "Attachments"
 msgid "attachment"
 msgstr "附件"
 
-#: app/src/gpui/shell.rs:9082
+#: app/src/gpui/shell.rs:9081
 msgid "Draft saved"
 msgstr "已儲存草稿"
 
-#: app/src/gpui/shell.rs:9484
+#: app/src/gpui/shell.rs:9483
 msgid "Copied {address}"
 msgstr "已複製 {address}"
 
-#: app/src/gpui/shell.rs:9493
+#: app/src/gpui/shell.rs:9492
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "已複製 {address}"
 
-#: app/src/gpui/shell.rs:9808
+#: app/src/gpui/shell.rs:9807
 msgid "Delete This Conversation Forever?"
 msgstr "是否永久刪除此對話？"
 
-#: app/src/gpui/shell.rs:9810
+#: app/src/gpui/shell.rs:9809
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "是否永久刪除 {count} 個對話？"
 
-#: app/src/gpui/shell.rs:9815
+#: app/src/gpui/shell.rs:9814
 msgid "Delete This Message Forever?"
 msgstr "是否永久刪除此郵件？"
 
-#: app/src/gpui/shell.rs:9817
+#: app/src/gpui/shell.rs:9816
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "是否永久刪除 {count} 封郵件？"
 
-#: app/src/gpui/shell.rs:9840
+#: app/src/gpui/shell.rs:9839
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} 會從所有裝置刪除郵件，且無法還原。"
 
-#: app/src/gpui/shell.rs:9844
+#: app/src/gpui/shell.rs:9843
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} 會從所有裝置刪除這些郵件，且無法還原。"
 
-#: app/src/gpui/shell.rs:9847
+#: app/src/gpui/shell.rs:9846
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "伺服器會從所有裝置刪除郵件，且無法還原。"
 
-#: app/src/gpui/shell.rs:9849
+#: app/src/gpui/shell.rs:9848
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr "各帳號的伺服器會從所有裝置刪除這些郵件，且無法還原。"
 
-#: app/src/gpui/shell.rs:9857
+#: app/src/gpui/shell.rs:9856
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -2073,51 +2073,51 @@ msgid_plural ""
 "mail for good."
 msgstr[0] "{accounts} 的郵件會留在垃圾桶中，因為伺服器無法永久刪除郵件。"
 
-#: app/src/gpui/shell.rs:9868
+#: app/src/gpui/shell.rs:9867
 msgid "Delete Forever"
 msgstr "永久刪除"
 
-#: app/src/gpui/shell.rs:9919
+#: app/src/gpui/shell.rs:9918
 msgid "from"
 msgstr "寄件者"
 
-#: app/src/gpui/shell.rs:9920
+#: app/src/gpui/shell.rs:9919
 msgid "to"
 msgstr "收件者"
 
-#: app/src/gpui/shell.rs:9934
+#: app/src/gpui/shell.rs:9933
 msgid "delivered-to"
 msgstr "投遞位址"
 
-#: app/src/gpui/shell.rs:9935
+#: app/src/gpui/shell.rs:9934
 msgid "cc"
 msgstr "副本"
 
-#: app/src/gpui/shell.rs:9936
+#: app/src/gpui/shell.rs:9935
 msgid "date"
 msgstr "日期"
 
-#: app/src/gpui/shell.rs:9937
+#: app/src/gpui/shell.rs:9936
 msgid "subject"
 msgstr "主旨"
 
-#: app/src/gpui/shell.rs:9939
+#: app/src/gpui/shell.rs:9938
 msgid "mailed-by"
 msgstr "郵寄網域"
 
-#: app/src/gpui/shell.rs:9942
+#: app/src/gpui/shell.rs:9941
 msgid "signed-by"
 msgstr "簽署網域"
 
-#: app/src/gpui/shell.rs:9946
+#: app/src/gpui/shell.rs:9945
 msgid "security"
 msgstr "安全性"
 
-#: app/src/gpui/shell.rs:9948
+#: app/src/gpui/shell.rs:9947
 msgid "Standard encryption (TLS)"
 msgstr "標準加密（TLS）"
 
-#: app/src/gpui/shell.rs:9949
+#: app/src/gpui/shell.rs:9948
 msgid "Not encrypted in transit"
 msgstr "傳輸過程未加密"
 

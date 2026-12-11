@@ -2133,6 +2133,7 @@ impl Bridge {
 
     /// One attachment's bytes, fetched through the account's sync. The
     /// inline pictures and, later, Save As both read through here.
+    #[cfg(target_os = "macos")]
     pub async fn picture(
         &self,
         account_id: AccountId,

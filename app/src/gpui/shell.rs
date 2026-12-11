@@ -1240,9 +1240,7 @@ fn denied_permission(
         Some((Permission::ChangeContacts, Occasion::Needed))
     } else if said.contains("granted contacts access") {
         Some((Permission::Contacts, Occasion::Needed))
-    } else if said.contains("to change its calendar") {
-        Some((Permission::Calendar, Occasion::Needed))
-    } else if said.contains("to write its calendar") {
+    } else if said.contains("to change its calendar") || said.contains("to write its calendar") {
         Some((Permission::Calendar, Occasion::Needed))
     } else if said.contains("permission") {
         Some((Permission::Settings, Occasion::Needed))
@@ -5237,6 +5235,7 @@ impl MailShell {
 
     /// A page asked to leave for `url`. A link whose address can pass
     /// itself off asks first; every other one goes to the desktop.
+    #[cfg(target_os = "macos")]
     fn link_clicked(&mut self, url: String, cx: &mut Context<Self>) {
         match link_warning(&url) {
             Some(pending) => {
@@ -9965,6 +9964,7 @@ struct PendingLink {
 
 /// What the check says about a link with no words beside it: where it
 /// goes and, when the address is suspicious, the reason in GTK's words.
+#[cfg(any(target_os = "macos", test))]
 fn link_warning(url: &str) -> Option<PendingLink> {
     let link = crate::link_safety::inspect(url, "")?;
     let concern = link.concern?;
@@ -17389,10 +17389,10 @@ fn categorize_menu_builder(
             let weak = weak.clone();
             let mail = (account_id, from.clone());
             let label = category.name();
-            let choice = category.clone();
+            let choice = *category;
             menu = menu.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
                 let (account_id, from) = mail.clone();
-                let category = choice.clone();
+                let category = choice;
                 let _ = weak.update(cx, move |this, cx| {
                     this.categorize_sender(account_id, from, category, cx);
                 });
@@ -18572,11 +18572,11 @@ mod tests {
 
     #[::core::prelude::v1::test]
     fn the_tray_names_only_a_release_on_offer() {
-        use crate::update::version::{Method, Release, Version};
+        use crate::update::version::{Release, Version};
         let version = Version::parse("0.2.0").unwrap();
         assert_eq!(
             offered_version(&State::Available(Release {
-                version: version.clone(),
+                version,
                 page: String::new(),
                 assets: Vec::new(),
             })),
@@ -18587,10 +18587,10 @@ mod tests {
             State::Checking,
             State::Current,
             State::Unreachable,
-            State::Installing(version.clone()),
-            State::Installed(version.clone()),
+            State::Installing(version),
+            State::Installed(version),
             State::Failed {
-                version: version.clone(),
+                version,
                 log: std::path::PathBuf::from("/tmp/install.log"),
             },
         ] {
