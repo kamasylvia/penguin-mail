@@ -1679,103 +1679,109 @@ msgid_plural "{position} of {total} matches"
 msgstr[0] "{position} από {total} αποτέλεσμα"
 msgstr[1] "{position} από {total} αποτελέσματα"
 
-#: app/src/gpui/mod.rs:58 app/src/gpui/shell.rs:15799
+#: app/src/gpui/mod.rs:58 app/src/gpui/shell.rs:16058
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:1307
+#: app/src/gpui/shell.rs:991
+msgid "Add a recipient this computer can encrypt to."
+msgstr ""
+"Προσθέστε έναν παραλήπτη για τον οποίο αυτός ο υπολογιστής μπορεί να "
+"κρυπτογραφήσει."
+
+#: app/src/gpui/shell.rs:1492
 msgid "Moved to {mailbox}"
 msgstr "Μετακινήθηκε στο {mailbox}"
 
-#: app/src/gpui/shell.rs:1341 app/src/gpui/shell.rs:1359
-#: app/src/gpui/shell.rs:21915 app/src/gpui/shell.rs:21935
+#: app/src/gpui/shell.rs:1526 app/src/gpui/shell.rs:1544
+#: app/src/gpui/shell.rs:22391 app/src/gpui/shell.rs:22411
 msgid "Mail cannot go there"
 msgstr "Η αλληλογραφία δεν μπορεί να μετακινηθεί εκεί"
 
-#: app/src/gpui/shell.rs:1560 app/src/gpui/shell.rs:1562
+#: app/src/gpui/shell.rs:1745 app/src/gpui/shell.rs:1747
 msgid "VIPs"
 msgstr "Επαφές VIP"
 
-#: app/src/gpui/shell.rs:1605 app/src/gpui/shell.rs:20984
+#: app/src/gpui/shell.rs:1790 app/src/gpui/shell.rs:21322
 msgid "Outbox"
 msgstr "Εξερχόμενα"
 
-#: app/src/gpui/shell.rs:1610 app/src/gpui/shell.rs:20985
+#: app/src/gpui/shell.rs:1795 app/src/gpui/shell.rs:21323
 msgid "Send Later"
 msgstr "Αποστολή αργότερα"
 
-#: app/src/gpui/shell.rs:1615 app/src/gpui/shell.rs:14150
-#: app/src/gpui/shell.rs:16124 app/src/gpui/shell.rs:16169
-#: app/src/gpui/shell.rs:20986
+#: app/src/gpui/shell.rs:1800 app/src/gpui/shell.rs:14409
+#: app/src/gpui/shell.rs:16383 app/src/gpui/shell.rs:16428
+#: app/src/gpui/shell.rs:21324
 msgid "Remind Me"
 msgstr "Υπενθύμιση"
 
-#: app/src/gpui/shell.rs:1620 app/src/gpui/shell.rs:20987
+#: app/src/gpui/shell.rs:1805 app/src/gpui/shell.rs:21325
 msgid "Follow Up"
 msgstr "Για παρακολούθηση"
 
-#: app/src/gpui/shell.rs:2093
+#: app/src/gpui/shell.rs:2278
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Αναζήτηση αλληλογραφίας, π.χ. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:2942 app/src/gpui/shell.rs:16833
+#: app/src/gpui/shell.rs:3127 app/src/gpui/shell.rs:17092
 msgid "Import OpenPGP Keys"
 msgstr "Εισαγωγή κλειδιών OpenPGP"
 
-#: app/src/gpui/shell.rs:2943
+#: app/src/gpui/shell.rs:3128
 msgid "OpenPGP Keys"
 msgstr "Κλειδιά OpenPGP"
 
-#: app/src/gpui/shell.rs:2945 app/src/gpui/shell.rs:16849
+#: app/src/gpui/shell.rs:3130 app/src/gpui/shell.rs:17108
 msgid "Import S/MIME Certificates"
 msgstr "Εισαγωγή πιστοποιητικών S/MIME"
 
-#: app/src/gpui/shell.rs:2946
+#: app/src/gpui/shell.rs:3131
 msgid "Certificates"
 msgstr "Πιστοποιητικά"
 
-#: app/src/gpui/shell.rs:2948
+#: app/src/gpui/shell.rs:3133
 msgid "All Files"
 msgstr "Όλα τα αρχεία"
 
-#: app/src/gpui/shell.rs:3027
+#: app/src/gpui/shell.rs:3212
 msgid "Updates"
 msgstr "Ενημερώσεις"
 
-#: app/src/gpui/shell.rs:3051 app/src/gpui/shell.rs:3064
+#: app/src/gpui/shell.rs:3236 app/src/gpui/shell.rs:3249
 msgid "Check for Updates"
 msgstr "Έλεγχος για ενημερώσεις"
 
-#: app/src/gpui/shell.rs:3055
+#: app/src/gpui/shell.rs:3240
 msgid "Look for a new release once a day"
 msgstr "Αναζήτηση νέας έκδοσης μία φορά την ημέρα"
 
-#: app/src/gpui/shell.rs:3101
+#: app/src/gpui/shell.rs:3286
 msgid "The installer's log is at {path}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3465
+#: app/src/gpui/shell.rs:3650
 #, fuzzy
 #| msgid "For example, user+shop@example.com"
 msgid "name@example.com"
 msgstr "Για παράδειγμα, user+shop@example.com"
 
-#: app/src/gpui/shell.rs:3474 app/src/gpui/shell.rs:17821
+#: app/src/gpui/shell.rs:3659 app/src/gpui/shell.rs:18080
 msgid "App Password for Calendar"
 msgstr "Κωδικός εφαρμογής για το ημερολόγιο"
 
-#: app/src/gpui/shell.rs:3601
+#: app/src/gpui/shell.rs:3786
 msgid "Add your first account"
 msgstr "Προσθέστε τον πρώτο σας λογαριασμό"
 
-#: app/src/gpui/shell.rs:3609
+#: app/src/gpui/shell.rs:3794
 msgid ""
 "Choose where your mail lives. You can add more later from the main menu."
 msgstr ""
 "Επιλέξτε πού βρίσκεται η αλληλογραφία σας. Μπορείτε να προσθέσετε κι άλλους "
 "αργότερα από το κύριο μενού."
 
-#: app/src/gpui/shell.rs:3644
+#: app/src/gpui/shell.rs:3829
 msgid "Signs in through your browser"
 msgstr "Σύνδεση μέσω του προγράμματος περιήγησης"
 
@@ -1783,96 +1789,96 @@ msgstr "Σύνδεση μέσω του προγράμματος περιήγησ
 #. tiles, the narrowest the grid gets, as on GTK's page. It is a
 #. plain div rather than a kit button, whose own content box would
 #. leave the text painted below the part the pointer lands on.
-#: app/src/gpui/shell.rs:3654
+#: app/src/gpui/shell.rs:3839
 msgid "Enter server settings by hand"
 msgstr "Χειροκίνητη εισαγωγή ρυθμίσεων διακομιστή"
 
-#: app/src/gpui/shell.rs:3790 app/src/gpui/shell.rs:3840
+#: app/src/gpui/shell.rs:3975 app/src/gpui/shell.rs:4025
 #, fuzzy
 #| msgid "Waiting for the model…"
 msgid "Waiting for the browser…"
 msgstr "Αναμονή για το μοντέλο…"
 
-#: app/src/gpui/shell.rs:3886 app/src/gpui/shell.rs:3967
+#: app/src/gpui/shell.rs:4071 app/src/gpui/shell.rs:4152
 #, fuzzy
 #| msgid "“{address}” is not an email address."
 msgid "That is not an email address."
 msgstr "Το «{address}» δεν είναι διεύθυνση ηλεκτρονικού ταχυδρομείου."
 
-#: app/src/gpui/shell.rs:3915
+#: app/src/gpui/shell.rs:4100
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "Each server needs a name and a port."
 msgstr "Ο διακομιστής αρνήθηκε να το παραδώσει."
 
-#: app/src/gpui/shell.rs:4240 app/src/gpui/shell.rs:4271
-#: app/src/gpui/shell.rs:4325
+#: app/src/gpui/shell.rs:4425 app/src/gpui/shell.rs:4456
+#: app/src/gpui/shell.rs:4510
 #, fuzzy
 #| msgid "Favorites"
 msgid "Favorite name"
 msgstr "Αγαπημένα"
 
-#: app/src/gpui/shell.rs:4580 app/src/gpui/shell.rs:10860
-#: app/src/gpui/shell.rs:10937 app/src/gpui/shell.rs:13312
+#: app/src/gpui/shell.rs:4765 app/src/gpui/shell.rs:11035
+#: app/src/gpui/shell.rs:11112 app/src/gpui/shell.rs:13571
 msgid "Mailboxes"
 msgstr "Αλληλογραφία"
 
-#: app/src/gpui/shell.rs:4589 app/src/gpui/shell.rs:5002
-#: app/src/gpui/shell.rs:5014 app/src/gpui/shell.rs:5210
+#: app/src/gpui/shell.rs:4774 app/src/gpui/shell.rs:5187
+#: app/src/gpui/shell.rs:5199 app/src/gpui/shell.rs:5395
 msgid "Favorites"
 msgstr "Αγαπημένα"
 
-#: app/src/gpui/shell.rs:4598 app/src/gpui/shell.rs:17013
-#: app/src/gpui/shell.rs:17447
+#: app/src/gpui/shell.rs:4783 app/src/gpui/shell.rs:17272
+#: app/src/gpui/shell.rs:17706
 msgid "Accounts"
 msgstr "Λογαριασμοί"
 
-#: app/src/gpui/shell.rs:4638
+#: app/src/gpui/shell.rs:4823
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Customize Mailboxes"
 msgstr "Εμφάνιση γραμματοκιβωτίων"
 
-#: app/src/gpui/shell.rs:4648 app/src/gpui/shell.rs:16525
+#: app/src/gpui/shell.rs:4833 app/src/gpui/shell.rs:16784
 msgid "Restore Defaults"
 msgstr "Επαναφορά προεπιλογών"
 
-#: app/src/gpui/shell.rs:4669 app/src/gpui/shell.rs:15915
-#: app/src/gpui/shell.rs:16157 app/src/gpui/shell.rs:16375
-#: app/src/gpui/shell.rs:16539 app/src/gpui/shell.rs:17354
-#: app/src/gpui/shell.rs:18088 app/src/gpui/shell.rs:18164
-#: app/src/gpui/shell.rs:18385 app/src/gpui/shell.rs:18447
-#: app/src/gpui/shell.rs:18851 app/src/gpui/shell.rs:18896
-#: app/src/gpui/shell.rs:19161 app/src/gpui/shell.rs:19513
-#: app/src/gpui/shell.rs:20180
+#: app/src/gpui/shell.rs:4854 app/src/gpui/shell.rs:16174
+#: app/src/gpui/shell.rs:16416 app/src/gpui/shell.rs:16634
+#: app/src/gpui/shell.rs:16798 app/src/gpui/shell.rs:17613
+#: app/src/gpui/shell.rs:18347 app/src/gpui/shell.rs:18423
+#: app/src/gpui/shell.rs:18644 app/src/gpui/shell.rs:18706
+#: app/src/gpui/shell.rs:19110 app/src/gpui/shell.rs:19155
+#: app/src/gpui/shell.rs:19420 app/src/gpui/shell.rs:19772
+#: app/src/gpui/shell.rs:20518
 msgid "Cancel"
 msgstr "Ακύρωση"
 
-#: app/src/gpui/shell.rs:4684 app/src/gpui/shell.rs:16387
-#: app/src/gpui/shell.rs:16551 app/src/gpui/shell.rs:18397
-#: app/src/gpui/shell.rs:18850 app/src/gpui/shell.rs:18953
-#: app/src/gpui/shell.rs:19398
+#: app/src/gpui/shell.rs:4869 app/src/gpui/shell.rs:16646
+#: app/src/gpui/shell.rs:16810 app/src/gpui/shell.rs:18656
+#: app/src/gpui/shell.rs:19109 app/src/gpui/shell.rs:19212
+#: app/src/gpui/shell.rs:19657
 msgid "Save"
 msgstr "Αποθήκευση"
 
-#: app/src/gpui/shell.rs:4736 app/src/gpui/shell.rs:4827
-#: app/src/gpui/shell.rs:4909
+#: app/src/gpui/shell.rs:4921 app/src/gpui/shell.rs:5012
+#: app/src/gpui/shell.rs:5094
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Show {mailbox}"
 msgstr "Εμφάνιση γραμματοκιβωτίων"
 
-#: app/src/gpui/shell.rs:4766 app/src/gpui/shell.rs:4857
-#: app/src/gpui/shell.rs:4944 app/src/gpui/shell.rs:5142
+#: app/src/gpui/shell.rs:4951 app/src/gpui/shell.rs:5042
+#: app/src/gpui/shell.rs:5129 app/src/gpui/shell.rs:5327
 msgid "Move {button} Up"
 msgstr "Μετακίνηση του {button} επάνω"
 
-#: app/src/gpui/shell.rs:4782 app/src/gpui/shell.rs:4874
-#: app/src/gpui/shell.rs:4963 app/src/gpui/shell.rs:5160
+#: app/src/gpui/shell.rs:4967 app/src/gpui/shell.rs:5059
+#: app/src/gpui/shell.rs:5148 app/src/gpui/shell.rs:5345
 msgid "Move {button} Down"
 msgstr "Μετακίνηση του {button} κάτω"
 
-#: app/src/gpui/shell.rs:4799
+#: app/src/gpui/shell.rs:4984
 #, fuzzy
 #| msgid ""
 #| "Choose buttons, then drag them or use the arrows to change their order."
@@ -1882,194 +1888,194 @@ msgstr ""
 "Επιλέξτε κουμπιά και σύρετέ τα ή χρησιμοποιήστε τα βέλη για να αλλάξετε τη "
 "σειρά τους."
 
-#: app/src/gpui/shell.rs:5065 app/src/gpui/shell.rs:5066
+#: app/src/gpui/shell.rs:5250 app/src/gpui/shell.rs:5251
 #, fuzzy
 #| msgid "Favorites"
 msgid "Add to Favorites"
 msgstr "Αγαπημένα"
 
-#: app/src/gpui/shell.rs:5108
+#: app/src/gpui/shell.rs:5293
 msgid "Name for {mailbox} in Favorites"
 msgstr ""
 
-#: app/src/gpui/shell.rs:5121 app/src/gpui/shell.rs:5122
+#: app/src/gpui/shell.rs:5306 app/src/gpui/shell.rs:5307
 #, fuzzy
 #| msgid "Remove from VIPs"
 msgid "Remove from Favorites"
 msgstr "Αφαίρεση από τις επαφές VIP"
 
-#: app/src/gpui/shell.rs:5200
+#: app/src/gpui/shell.rs:5385
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Available Mailboxes"
 msgstr "Έξυπνα γραμματοκιβώτια"
 
-#: app/src/gpui/shell.rs:5375
+#: app/src/gpui/shell.rs:5560
 msgid "Checking for mail"
 msgstr "Έλεγχος για νέα αλληλογραφία"
 
-#: app/src/gpui/shell.rs:5689 app/src/gpui/shell.rs:6254
-#: app/src/gpui/shell.rs:6562
+#: app/src/gpui/shell.rs:5874 app/src/gpui/shell.rs:6439
+#: app/src/gpui/shell.rs:6747
 msgid "That account is not connected"
 msgstr "Αυτός ο λογαριασμός δεν είναι συνδεδεμένος"
 
-#: app/src/gpui/shell.rs:6215 app/src/gpui/shell.rs:6281
-#: app/src/gpui/shell.rs:21550
+#: app/src/gpui/shell.rs:6400 app/src/gpui/shell.rs:6466
+#: app/src/gpui/shell.rs:21888
 msgid "Saved {file}"
 msgstr "Αποθηκεύτηκε το {file}"
 
-#: app/src/gpui/shell.rs:6220
+#: app/src/gpui/shell.rs:6405
 msgid "Could not export the mail: {reason}"
 msgstr "Δεν ήταν δυνατή η εξαγωγή της αλληλογραφίας: {reason}"
 
-#: app/src/gpui/shell.rs:6243 app/src/gpui/shell.rs:6387
+#: app/src/gpui/shell.rs:6428 app/src/gpui/shell.rs:6572
 msgid "Downloading {file}…"
 msgstr "Λήψη του {file}…"
 
-#: app/src/gpui/shell.rs:6263 app/src/gpui/shell.rs:6287
-#: app/src/gpui/shell.rs:21554
+#: app/src/gpui/shell.rs:6448 app/src/gpui/shell.rs:6472
+#: app/src/gpui/shell.rs:21892
 msgid "Could not save {file}: {reason}"
 msgstr "Δεν ήταν δυνατή η αποθήκευση του {file}: {reason}"
 
-#: app/src/gpui/shell.rs:6310
+#: app/src/gpui/shell.rs:6495
 msgid "Saving {count} attachment…"
 msgid_plural "Saving {count} attachments…"
 msgstr[0] "Αποθήκευση {count} συνημμένου…"
 msgstr[1] "Αποθήκευση {count} συνημμένων…"
 
-#: app/src/gpui/shell.rs:6351
+#: app/src/gpui/shell.rs:6536
 msgid "Saved {count} attachment to {folder}"
 msgid_plural "Saved {count} attachments to {folder}"
 msgstr[0] "Αποθηκεύτηκε {count} συνημμένο στο {folder}"
 msgstr[1] "Αποθηκεύτηκαν {count} συνημμένα στο {folder}"
 
-#: app/src/gpui/shell.rs:6358
+#: app/src/gpui/shell.rs:6543
 msgid "Saved {count} to {folder}. Could not save {files}"
 msgstr ""
 "Αποθηκεύτηκαν {count} στο {folder}. Δεν ήταν δυνατή η αποθήκευση των {files}"
 
-#: app/src/gpui/shell.rs:6400 app/src/gpui/shell.rs:6417
+#: app/src/gpui/shell.rs:6585 app/src/gpui/shell.rs:6602
 msgid "Could not open {file}"
 msgstr "Δεν ήταν δυνατό το άνοιγμα του {file}"
 
-#: app/src/gpui/shell.rs:6472
+#: app/src/gpui/shell.rs:6657
 #, fuzzy
 #| msgid "{detail} {files}"
 msgid "Mail file"
 msgstr "{detail} {files}"
 
-#: app/src/gpui/shell.rs:6510
+#: app/src/gpui/shell.rs:6695
 msgid "Conversation"
 msgstr "Συζήτηση"
 
-#: app/src/gpui/shell.rs:6539 app/src/gpui/shell.rs:6540
-#: app/src/gpui/shell.rs:14267
+#: app/src/gpui/shell.rs:6724 app/src/gpui/shell.rs:6725
+#: app/src/gpui/shell.rs:14526
 msgid "Message Source"
 msgstr "Πηγαίος κώδικας μηνύματος"
 
-#: app/src/gpui/shell.rs:6862 app/src/gpui/shell.rs:13608
+#: app/src/gpui/shell.rs:7047 app/src/gpui/shell.rs:13867
 msgid "Options for {account}"
 msgstr "Επιλογές για {account}"
 
-#: app/src/gpui/shell.rs:6933
+#: app/src/gpui/shell.rs:7118
 msgid "Rename…"
 msgstr "Μετονομασία…"
 
-#: app/src/gpui/shell.rs:6973
+#: app/src/gpui/shell.rs:7158
 msgid "Color"
 msgstr "Χρώμα"
 
-#: app/src/gpui/shell.rs:6980
+#: app/src/gpui/shell.rs:7165
 msgid "Move Up"
 msgstr "Μετακίνηση πάνω"
 
-#: app/src/gpui/shell.rs:6981
+#: app/src/gpui/shell.rs:7166
 msgid "Move Down"
 msgstr "Μετακίνηση κάτω"
 
-#: app/src/gpui/shell.rs:7003
+#: app/src/gpui/shell.rs:7188
 msgid "Delete…"
 msgstr "Διαγραφή…"
 
-#: app/src/gpui/shell.rs:7044
+#: app/src/gpui/shell.rs:7229
 msgid "Automatic Reply…"
 msgstr "Αυτόματη απάντηση…"
 
-#: app/src/gpui/shell.rs:7056 app/src/gpui/shell.rs:13800
+#: app/src/gpui/shell.rs:7241 app/src/gpui/shell.rs:14059
 msgid "Rules…"
 msgstr "Κανόνες…"
 
-#: app/src/gpui/shell.rs:7066 app/src/gpui/shell.rs:13882
+#: app/src/gpui/shell.rs:7251 app/src/gpui/shell.rs:14141
 msgid "Hide My Email…"
 msgstr "Hide My Email…"
 
-#: app/src/gpui/shell.rs:7098 app/src/gpui/shell.rs:7130
-#: app/src/gpui/shell.rs:15542
+#: app/src/gpui/shell.rs:7283 app/src/gpui/shell.rs:7315
+#: app/src/gpui/shell.rs:15801
 msgid "Name, or Parent/Name to nest it"
 msgstr "Όνομα, ή Γονικός/Όνομα για ένθεση"
 
-#: app/src/gpui/shell.rs:7186
+#: app/src/gpui/shell.rs:7371
 msgid "Created “{name}”"
 msgstr "Δημιουργήθηκε το «{name}»"
 
-#: app/src/gpui/shell.rs:7248
+#: app/src/gpui/shell.rs:7433
 msgid "Could not change the color: {reason}"
 msgstr "Αδυναμία αλλαγής του χρώματος: {reason}"
 
-#: app/src/gpui/shell.rs:7274
+#: app/src/gpui/shell.rs:7459
 msgid "Deleted “{name}”"
 msgstr "Διαγράφηκε το «{name}»"
 
-#: app/src/gpui/shell.rs:7442 app/src/gpui/shell.rs:7464
+#: app/src/gpui/shell.rs:7627 app/src/gpui/shell.rs:7649
 #, fuzzy
 #| msgid "Could not build the message: {reason}"
 msgid "Could not check sent messages: {reason}"
 msgstr "Αδύνατη η δημιουργία του μηνύματος: {reason}"
 
-#: app/src/gpui/shell.rs:7660
+#: app/src/gpui/shell.rs:7845
 msgid "Nothing to undo"
 msgstr "Τίποτα για αναίρεση"
 
-#: app/src/gpui/shell.rs:7669
+#: app/src/gpui/shell.rs:7854
 msgid "{action} undone"
 msgstr "Αναιρέθηκε: {action}"
 
-#: app/src/gpui/shell.rs:7848
+#: app/src/gpui/shell.rs:8033
 msgid "Find in the conversation"
 msgstr "Εύρεση στη συζήτηση"
 
-#: app/src/gpui/shell.rs:8249
+#: app/src/gpui/shell.rs:8434
 msgid "That time does not exist on this clock"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8278
+#: app/src/gpui/shell.rs:8463
 msgid "Will remind you {when}"
 msgstr "Θα σας υπενθυμίσει {when}"
 
-#: app/src/gpui/shell.rs:8387 app/src/gpui/shell.rs:14060
-#: app/src/gpui/shell.rs:20601 app/src/gpui/shell.rs:21434
+#: app/src/gpui/shell.rs:8572 app/src/gpui/shell.rs:14319
+#: app/src/gpui/shell.rs:20939 app/src/gpui/shell.rs:21772
 msgid "Reply"
 msgstr "Απάντηση"
 
-#: app/src/gpui/shell.rs:8388 app/src/gpui/shell.rs:14063
-#: app/src/gpui/shell.rs:20602 app/src/gpui/shell.rs:21437
+#: app/src/gpui/shell.rs:8573 app/src/gpui/shell.rs:14322
+#: app/src/gpui/shell.rs:20940 app/src/gpui/shell.rs:21775
 msgid "Reply All"
 msgstr "Απάντηση σε όλους"
 
-#: app/src/gpui/shell.rs:8389 app/src/gpui/shell.rs:14068
-#: app/src/gpui/shell.rs:20603 app/src/gpui/shell.rs:21442
+#: app/src/gpui/shell.rs:8574 app/src/gpui/shell.rs:14327
+#: app/src/gpui/shell.rs:20941 app/src/gpui/shell.rs:21780
 msgid "Forward"
 msgstr "Προώθηση"
 
-#: app/src/gpui/shell.rs:8605 app/src/gpui/shell.rs:20005
+#: app/src/gpui/shell.rs:8790 app/src/gpui/shell.rs:20343
 msgid "this list"
 msgstr "αυτή τη λίστα"
 
-#: app/src/gpui/shell.rs:8637 app/src/gpui/shell.rs:8658
+#: app/src/gpui/shell.rs:8822 app/src/gpui/shell.rs:8843
 msgid "Unsubscribed from {sender}"
 msgstr "Καταργήθηκε η εγγραφή από {sender}"
 
-#: app/src/gpui/shell.rs:8665
+#: app/src/gpui/shell.rs:8850
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -2077,192 +2083,192 @@ msgstr ""
 "Το αίτημα αποχώρησης από {sender} περιμένει στα Εξερχόμενα. Θα σταλεί μόλις "
 "γίνει δυνατό."
 
-#: app/src/gpui/shell.rs:8673 app/src/gpui/shell.rs:8690
+#: app/src/gpui/shell.rs:8858 app/src/gpui/shell.rs:8875
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Δεν ήταν δυνατή η κατάργηση εγγραφής από {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:8687
+#: app/src/gpui/shell.rs:8872
 msgid "The page needs you to finish it"
 msgstr "Η σελίδα χρειάζεται να την ολοκληρώσετε εσείς"
 
-#: app/src/gpui/shell.rs:8721
+#: app/src/gpui/shell.rs:8906
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr ""
 "Αυτή η πρόσκληση δεν αναφέρει συμβάν, οπότε δεν υπάρχει κάτι για απάντηση"
 
-#: app/src/gpui/shell.rs:8778
+#: app/src/gpui/shell.rs:8963
 msgid "Could not send your reply: {reason}"
 msgstr "Δεν ήταν δυνατή η αποστολή της απάντησής σας: {reason}"
 
-#: app/src/gpui/shell.rs:8843 app/src/gpui/shell.rs:14341
-#: app/src/gpui/shell.rs:20604
+#: app/src/gpui/shell.rs:9028 app/src/gpui/shell.rs:14600
+#: app/src/gpui/shell.rs:20942
 msgid "Edit Draft"
 msgstr "Επεξεργασία πρόχειρου"
 
-#: app/src/gpui/shell.rs:8867 app/src/gpui/shell.rs:8894
-#: app/src/gpui/shell.rs:13711 app/src/gpui/shell.rs:19011
+#: app/src/gpui/shell.rs:9052 app/src/gpui/shell.rs:9079
+#: app/src/gpui/shell.rs:13970 app/src/gpui/shell.rs:19270
 msgid "New Message"
 msgstr "Νέο μήνυμα"
 
-#: app/src/gpui/shell.rs:8870 app/src/gpui/shell.rs:8897
+#: app/src/gpui/shell.rs:9055 app/src/gpui/shell.rs:9082
 #, fuzzy
 #| msgid "Add an account to reply or forward"
 msgid "Add an account to write from"
 msgstr "Προσθέστε έναν λογαριασμό για απάντηση ή προώθηση"
 
-#: app/src/gpui/shell.rs:8917
+#: app/src/gpui/shell.rs:9102
 msgid "已将 {person} 标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8923
+#: app/src/gpui/shell.rs:9108
 msgid "已取消 {person} 的重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:9216 app/src/gpui/shell.rs:19284
+#: app/src/gpui/shell.rs:9391 app/src/gpui/shell.rs:19543
 msgid "Title"
 msgstr "Τίτλος"
 
-#: app/src/gpui/shell.rs:9301
+#: app/src/gpui/shell.rs:9476
 #, fuzzy
 #| msgid "The command line does not read: {problem}"
 msgid "The date or time does not read as one."
 msgstr "Η γραμμή εντολών δεν είναι έγκυρη: {problem}"
 
-#: app/src/gpui/shell.rs:9306
+#: app/src/gpui/shell.rs:9481
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "The event would end before it starts."
 msgstr "Ο διακομιστής αρνήθηκε να το παραδώσει."
 
-#: app/src/gpui/shell.rs:9389
+#: app/src/gpui/shell.rs:9564
 #, fuzzy
 #| msgid "The list did not give one address to write to."
 msgid "There is no calendar here you may write to."
 msgstr "Η λίστα δεν έδωσε μια διεύθυνση στην οποία να γράψετε."
 
-#: app/src/gpui/shell.rs:9494
+#: app/src/gpui/shell.rs:9669
 #, fuzzy
 #| msgid "The servers you gave."
 msgid "The event was saved."
 msgstr "Οι διακομιστές που δώσατε."
 
-#: app/src/gpui/shell.rs:9602
+#: app/src/gpui/shell.rs:9777
 msgid "Away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:9603
+#: app/src/gpui/shell.rs:9778
 msgid "I am away until…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:9674
+#: app/src/gpui/shell.rs:9849
 #, fuzzy
 #| msgid "Automatic reply is on"
 msgid "The automatic reply was saved."
 msgstr "Η αυτόματη απάντηση είναι ενεργή"
 
-#: app/src/gpui/shell.rs:9803
+#: app/src/gpui/shell.rs:9978
 msgid "Blocked {sender}"
 msgstr "Αποκλείστηκε ο/η {sender}"
 
-#: app/src/gpui/shell.rs:9855
+#: app/src/gpui/shell.rs:10030
 msgid "Mail from {sender} now goes to {category}"
 msgstr "Η αλληλογραφία από {sender} πηγαίνει πλέον στην κατηγορία {category}"
 
-#: app/src/gpui/shell.rs:9863
+#: app/src/gpui/shell.rs:10038
 msgid "Moved mail from {sender} to {category}"
 msgstr "Η αλληλογραφία από {sender} μετακινήθηκε στην κατηγορία {category}"
 
-#: app/src/gpui/shell.rs:9876
+#: app/src/gpui/shell.rs:10051
 msgid ""
 "Moved mail from {sender} to {category}, but could not sort new mail: {reason}"
 msgstr ""
 "Η αλληλογραφία από {sender} μετακινήθηκε στην κατηγορία {category}, αλλά δεν "
 "ήταν δυνατή η ταξινόμηση της νέας αλληλογραφίας: {reason}"
 
-#: app/src/gpui/shell.rs:9906
+#: app/src/gpui/shell.rs:10081
 #, fuzzy
 #| msgid "Search models"
 msgid "Search People"
 msgstr "Αναζήτηση μοντέλων"
 
-#: app/src/gpui/shell.rs:9983
+#: app/src/gpui/shell.rs:10158
 #, fuzzy
 #| msgid "Not answered yet"
 msgid "No contacts here yet"
 msgstr "Δεν έχει απαντηθεί ακόμα"
 
-#: app/src/gpui/shell.rs:10021 app/src/gpui/shell.rs:10855
+#: app/src/gpui/shell.rs:10196 app/src/gpui/shell.rs:11030
 msgid "People"
 msgstr ""
 
-#: app/src/gpui/shell.rs:10300 app/src/gpui/shell.rs:14546
-#: app/src/gpui/shell.rs:18234 app/src/gpui/shell.rs:21411
+#: app/src/gpui/shell.rs:10475 app/src/gpui/shell.rs:14805
+#: app/src/gpui/shell.rs:18493 app/src/gpui/shell.rs:21749
 msgid "From"
 msgstr "Από"
 
-#: app/src/gpui/shell.rs:10301 app/src/gpui/shell.rs:18235
-#: app/src/gpui/shell.rs:19609 app/src/gpui/shell.rs:21412
+#: app/src/gpui/shell.rs:10476 app/src/gpui/shell.rs:18494
+#: app/src/gpui/shell.rs:19868 app/src/gpui/shell.rs:21750
 msgid "To"
 msgstr "Προς"
 
-#: app/src/gpui/shell.rs:10302 app/src/gpui/shell.rs:14547
-#: app/src/gpui/shell.rs:18236 app/src/gpui/shell.rs:18821
-#: app/src/gpui/shell.rs:19654 app/src/gpui/shell.rs:21413
+#: app/src/gpui/shell.rs:10477 app/src/gpui/shell.rs:14806
+#: app/src/gpui/shell.rs:18495 app/src/gpui/shell.rs:19080
+#: app/src/gpui/shell.rs:19928 app/src/gpui/shell.rs:21751
 msgid "Subject"
 msgstr "Θέμα"
 
-#: app/src/gpui/shell.rs:10303 app/src/gpui/shell.rs:18238
+#: app/src/gpui/shell.rs:10478 app/src/gpui/shell.rs:18497
 msgid "Has the Words"
 msgstr "Περιέχει τις λέξεις"
 
-#: app/src/gpui/shell.rs:10304 app/src/gpui/shell.rs:18243
+#: app/src/gpui/shell.rs:10479 app/src/gpui/shell.rs:18502
 msgid "Doesn't Have"
 msgstr "Δεν περιέχει"
 
-#: app/src/gpui/shell.rs:10452
+#: app/src/gpui/shell.rs:10627
 msgid "Rule saved"
 msgstr "Ο κανόνας αποθηκεύτηκε"
 
-#: app/src/gpui/shell.rs:10453
+#: app/src/gpui/shell.rs:10628
 msgid "Rule added"
 msgstr "Ο κανόνας προστέθηκε"
 
-#: app/src/gpui/shell.rs:10465
+#: app/src/gpui/shell.rs:10640
 msgid "Saved, but Gmail kept the old rule too, so both run now: {reason}"
 msgstr ""
 "Αποθηκεύτηκε, αλλά το Gmail διατήρησε και τον παλιό κανόνα, οπότε τώρα "
 "εκτελούνται και οι δύο: {reason}"
 
-#: app/src/gpui/shell.rs:10488 app/src/gpui/shell.rs:10522
+#: app/src/gpui/shell.rs:10663 app/src/gpui/shell.rs:10697
 msgid "Could not save the rule: {reason}"
 msgstr "Δεν ήταν δυνατή η αποθήκευση του κανόνα: {reason}"
 
-#: app/src/gpui/shell.rs:10578
+#: app/src/gpui/shell.rs:10753
 #, fuzzy
 #| msgid "Search models"
 msgid "Search folders"
 msgstr "Αναζήτηση μοντέλων"
 
-#: app/src/gpui/shell.rs:10683
+#: app/src/gpui/shell.rs:10858
 #, fuzzy
 #| msgid "Could not change the color: {reason}"
 msgid "Could not change the subscription: {reason}"
 msgstr "Αδυναμία αλλαγής του χρώματος: {reason}"
 
-#: app/src/gpui/shell.rs:10739
+#: app/src/gpui/shell.rs:10914
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to"
 msgstr "Το Outlook δεν έχει άλλα ημερολόγια για προσθήκη."
 
-#: app/src/gpui/shell.rs:10753
+#: app/src/gpui/shell.rs:10928
 msgid ""
 "Nothing in this file can be added, since its events have no id or start time"
 msgstr ""
 "Τίποτα από αυτό το αρχείο δεν μπορεί να προστεθεί, αφού τα συμβάντα του δεν "
 "έχουν αναγνωριστικό ή ώρα έναρξης"
 
-#: app/src/gpui/shell.rs:10759
+#: app/src/gpui/shell.rs:10934
 #, fuzzy
 #| msgid "Added {count} events to {calendar}"
 #| msgid_plural "Added {count} events to {calendar}"
@@ -2271,139 +2277,139 @@ msgid_plural "Added {count} events to {calendar}"
 msgstr[0] "Προστέθηκε {count} συμβάν στο {calendar}"
 msgstr[1] "Προστέθηκαν {count} συμβάντα στο {calendar}"
 
-#: app/src/gpui/shell.rs:10769
+#: app/src/gpui/shell.rs:10944
 msgid "Some events were left out, since they have no id or start time"
 msgstr ""
 "Ορισμένα συμβάντα παραλείφθηκαν, αφού δεν έχουν αναγνωριστικό ή ώρα έναρξης"
 
-#: app/src/gpui/shell.rs:10812
+#: app/src/gpui/shell.rs:10987
 #, fuzzy
 #| msgid "Could not make the calendar: {reason}"
 msgid "Could not keep the calendar file: {reason}"
 msgstr "Αδυναμία δημιουργίας του ημερολογίου: {reason}"
 
-#: app/src/gpui/shell.rs:10880
+#: app/src/gpui/shell.rs:11055
 msgid "Calendars"
 msgstr "Ημερολόγια"
 
-#: app/src/gpui/shell.rs:10916
+#: app/src/gpui/shell.rs:11091
 msgid "hidden"
 msgstr ""
 
-#: app/src/gpui/shell.rs:10930
+#: app/src/gpui/shell.rs:11105
 #, fuzzy
 #| msgid "Calendar File"
 msgid "Open Calendar File…"
 msgstr "Αρχείο ημερολογίου"
 
-#: app/src/gpui/shell.rs:11016 app/src/gpui/shell.rs:19396
+#: app/src/gpui/shell.rs:11191 app/src/gpui/shell.rs:19655
 msgid "New Event"
 msgstr "Νέο συμβάν"
 
-#: app/src/gpui/shell.rs:11025
+#: app/src/gpui/shell.rs:11200
 msgid "Month"
 msgstr "Μήνας"
 
-#: app/src/gpui/shell.rs:11034
+#: app/src/gpui/shell.rs:11209
 msgid "Week"
 msgstr "Εβδομάδα"
 
-#: app/src/gpui/shell.rs:11043 app/src/gpui/shell.rs:19311
+#: app/src/gpui/shell.rs:11218 app/src/gpui/shell.rs:19570
 msgid "Day"
 msgstr "Ημέρα"
 
-#: app/src/gpui/shell.rs:11052
+#: app/src/gpui/shell.rs:11227
 msgid "Agenda"
 msgstr "Ατζέντα"
 
-#: app/src/gpui/shell.rs:11324
+#: app/src/gpui/shell.rs:11499
 #, fuzzy
 #| msgid "Listing the calendars"
 msgid "Nothing on the calendar"
 msgstr "Εμφάνιση των ημερολογίων"
 
-#: app/src/gpui/shell.rs:11578
+#: app/src/gpui/shell.rs:11753
 #, fuzzy
 #| msgid "Picture"
 msgid "Pictures"
 msgstr "Εικόνα"
 
-#: app/src/gpui/shell.rs:11593
+#: app/src/gpui/shell.rs:11768
 #, fuzzy
 #| msgid "Picture"
 msgid "picture"
 msgstr "Εικόνα"
 
-#: app/src/gpui/shell.rs:11778
+#: app/src/gpui/shell.rs:11956
 msgid "Draft saved"
 msgstr "Το πρόχειρο αποθηκεύτηκε"
 
-#: app/src/gpui/shell.rs:12257
+#: app/src/gpui/shell.rs:12516
 msgid "Copied {address}"
 msgstr "Αντιγράφηκε η διεύθυνση {address}"
 
-#: app/src/gpui/shell.rs:12266
+#: app/src/gpui/shell.rs:12525
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Αντιγράφηκε η διεύθυνση {address}"
 
-#: app/src/gpui/shell.rs:12422
+#: app/src/gpui/shell.rs:12681
 msgid "VIP"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:12433
+#: app/src/gpui/shell.rs:12692
 msgid "Muted"
 msgstr "Σε σίγαση"
 
-#: app/src/gpui/shell.rs:12476
+#: app/src/gpui/shell.rs:12735
 msgid "On the server"
 msgstr "Στον διακομιστή"
 
-#: app/src/gpui/shell.rs:12496
+#: app/src/gpui/shell.rs:12755
 msgid "Invitation"
 msgstr "Πρόσκληση"
 
-#: app/src/gpui/shell.rs:12522
+#: app/src/gpui/shell.rs:12781
 msgid "On the server, {lines}"
 msgstr "Στον διακομιστή, {lines}"
 
-#: app/src/gpui/shell.rs:12751
+#: app/src/gpui/shell.rs:13010
 msgid "Delete This Conversation Forever?"
 msgstr "Οριστική διαγραφή αυτής της συζήτησης;"
 
-#: app/src/gpui/shell.rs:12753
+#: app/src/gpui/shell.rs:13012
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Οριστική διαγραφή {count} συζήτησης;"
 msgstr[1] "Οριστική διαγραφή {count} συζητήσεων;"
 
-#: app/src/gpui/shell.rs:12758
+#: app/src/gpui/shell.rs:13017
 msgid "Delete This Message Forever?"
 msgstr "Οριστική διαγραφή αυτού του μηνύματος;"
 
-#: app/src/gpui/shell.rs:12760
+#: app/src/gpui/shell.rs:13019
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Οριστική διαγραφή {count} μηνύματος;"
 msgstr[1] "Οριστική διαγραφή {count} μηνυμάτων;"
 
-#: app/src/gpui/shell.rs:12783
+#: app/src/gpui/shell.rs:13042
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 "Το {provider} το διαγράφει από κάθε συσκευή και δεν μπορεί να το επαναφέρει."
 
-#: app/src/gpui/shell.rs:12787
+#: app/src/gpui/shell.rs:13046
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr ""
 "Το {provider} τα διαγράφει από κάθε συσκευή και δεν μπορεί να τα επαναφέρει."
 
-#: app/src/gpui/shell.rs:12790
+#: app/src/gpui/shell.rs:13049
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr ""
 "Ο διακομιστής το διαγράφει από κάθε συσκευή και δεν μπορεί να το επαναφέρει."
 
-#: app/src/gpui/shell.rs:12792
+#: app/src/gpui/shell.rs:13051
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -2411,7 +2417,7 @@ msgstr ""
 "Ο διακομιστής κάθε λογαριασμού τα διαγράφει από κάθε συσκευή και δεν μπορεί "
 "να τα επαναφέρει."
 
-#: app/src/gpui/shell.rs:12800
+#: app/src/gpui/shell.rs:13059
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -2425,420 +2431,420 @@ msgstr[1] ""
 "Η αλληλογραφία στα {accounts} παραμένει στον Κάδο απορριμμάτων, καθώς οι "
 "διακομιστές τους δεν μπορούν να διαγράψουν οριστικά αλληλογραφία."
 
-#: app/src/gpui/shell.rs:12811
+#: app/src/gpui/shell.rs:13070
 msgid "Delete Forever"
 msgstr "Οριστική διαγραφή"
 
-#: app/src/gpui/shell.rs:12862
+#: app/src/gpui/shell.rs:13121
 msgid "from"
 msgstr "από"
 
-#: app/src/gpui/shell.rs:12863
+#: app/src/gpui/shell.rs:13122
 msgid "to"
 msgstr "προς"
 
-#: app/src/gpui/shell.rs:12877
+#: app/src/gpui/shell.rs:13136
 msgid "delivered-to"
 msgstr "διεύθυνση παράδοσης"
 
-#: app/src/gpui/shell.rs:12878
+#: app/src/gpui/shell.rs:13137
 msgid "cc"
 msgstr "κοιν."
 
-#: app/src/gpui/shell.rs:12879
+#: app/src/gpui/shell.rs:13138
 msgid "date"
 msgstr "ημερομηνία"
 
-#: app/src/gpui/shell.rs:12880
+#: app/src/gpui/shell.rs:13139
 msgid "subject"
 msgstr "θέμα"
 
-#: app/src/gpui/shell.rs:12882
+#: app/src/gpui/shell.rs:13141
 msgid "mailed-by"
 msgstr "αποστολή από"
 
-#: app/src/gpui/shell.rs:12885
+#: app/src/gpui/shell.rs:13144
 msgid "signed-by"
 msgstr "υπογραφή από"
 
-#: app/src/gpui/shell.rs:12889
+#: app/src/gpui/shell.rs:13148
 msgid "security"
 msgstr "ασφάλεια"
 
-#: app/src/gpui/shell.rs:12891
+#: app/src/gpui/shell.rs:13150
 msgid "Standard encryption (TLS)"
 msgstr "Τυπική κρυπτογράφηση (TLS)"
 
-#: app/src/gpui/shell.rs:12892
+#: app/src/gpui/shell.rs:13151
 msgid "Not encrypted in transit"
 msgstr "Χωρίς κρυπτογράφηση κατά τη μεταφορά"
 
-#: app/src/gpui/shell.rs:12917
+#: app/src/gpui/shell.rs:13176
 msgid "The displayed address points to a different site."
 msgstr "Η εμφανιζόμενη διεύθυνση οδηγεί σε διαφορετικό ιστότοπο."
 
-#: app/src/gpui/shell.rs:12920
+#: app/src/gpui/shell.rs:13179
 msgid "This address contains a username that can disguise the destination."
 msgstr ""
 "Αυτή η διεύθυνση περιέχει όνομα χρήστη που μπορεί να συγκαλύψει τον "
 "προορισμό."
 
-#: app/src/gpui/shell.rs:12923
+#: app/src/gpui/shell.rs:13182
 msgid "This link contains hidden or direction-changing characters."
 msgstr ""
 "Αυτός ο σύνδεσμος περιέχει κρυφούς χαρακτήρες ή χαρακτήρες αλλαγής "
 "κατεύθυνσης."
 
-#: app/src/gpui/shell.rs:13013
+#: app/src/gpui/shell.rs:13272
 msgid "Show trimmed content"
 msgstr "Εμφάνιση περικομμένου περιεχομένου"
 
-#: app/src/gpui/shell.rs:13043
+#: app/src/gpui/shell.rs:13302
 msgid "Checked"
 msgstr "Ελέγχθηκε"
 
-#: app/src/gpui/shell.rs:13044
+#: app/src/gpui/shell.rs:13303
 msgid "Warning"
 msgstr "Προειδοποίηση"
 
-#: app/src/gpui/shell.rs:13045
+#: app/src/gpui/shell.rs:13304
 msgid "Not checked"
 msgstr "Δεν ελέγχθηκε"
 
-#: app/src/gpui/shell.rs:13301
+#: app/src/gpui/shell.rs:13560
 #, fuzzy
 #| msgid "Open Gmail Filters"
 msgid "Open Mail File…"
 msgstr "Άνοιγμα των Φίλτρων του Gmail"
 
-#: app/src/gpui/shell.rs:13487 app/src/gpui/shell.rs:18617
+#: app/src/gpui/shell.rs:13746 app/src/gpui/shell.rs:18876
 #, fuzzy
 #| msgid "Show the calendar"
 msgid "Show the folders in {folder}"
 msgstr "Εμφάνιση του ημερολογίου"
 
-#: app/src/gpui/shell.rs:13491 app/src/gpui/shell.rs:18613
+#: app/src/gpui/shell.rs:13750 app/src/gpui/shell.rs:18872
 msgid "Hide the folders in {folder}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13617
+#: app/src/gpui/shell.rs:13876
 msgid "Account options"
 msgstr "Επιλογές λογαριασμού"
 
-#: app/src/gpui/shell.rs:13687
+#: app/src/gpui/shell.rs:13946
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Μήνυμα"
 
-#: app/src/gpui/shell.rs:13718 app/src/gpui/shell.rs:17067
+#: app/src/gpui/shell.rs:13977 app/src/gpui/shell.rs:17326
 msgid "Calendar"
 msgstr "Ημερολόγιο"
 
-#: app/src/gpui/shell.rs:13728
+#: app/src/gpui/shell.rs:13987
 msgid "Contacts"
 msgstr "Επαφές"
 
-#: app/src/gpui/shell.rs:13756
+#: app/src/gpui/shell.rs:14015
 #, fuzzy
 #| msgid "More"
 msgid "More…"
 msgstr "Περισσότερα"
 
-#: app/src/gpui/shell.rs:13809
+#: app/src/gpui/shell.rs:14068
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Smart Mailboxes…"
 msgstr "Έξυπνα γραμματοκιβώτια"
 
-#: app/src/gpui/shell.rs:13817
+#: app/src/gpui/shell.rs:14076
 #, fuzzy
 #| msgid "Customize Toolbar…"
 msgid "Customize Mailboxes…"
 msgstr "Προσαρμογή γραμμής εργαλείων…"
 
-#: app/src/gpui/shell.rs:13825
+#: app/src/gpui/shell.rs:14084
 msgid "Customize Toolbar…"
 msgstr "Προσαρμογή γραμμής εργαλείων…"
 
-#: app/src/gpui/shell.rs:13833
+#: app/src/gpui/shell.rs:14092
 #, fuzzy
 #| msgid "New Folder…"
 msgid "Manage Folders…"
 msgstr "Νέος φάκελος…"
 
-#: app/src/gpui/shell.rs:13842
+#: app/src/gpui/shell.rs:14101
 #, fuzzy
 #| msgid "Automatic Reply…"
 msgid "Auto Reply…"
 msgstr "Αυτόματη απάντηση…"
 
-#: app/src/gpui/shell.rs:13851
+#: app/src/gpui/shell.rs:14110
 msgid "About Penguin Mail"
 msgstr "Σχετικά με το Penguin Mail"
 
-#: app/src/gpui/shell.rs:13860 app/src/gpui/shell.rs:15878
+#: app/src/gpui/shell.rs:14119 app/src/gpui/shell.rs:16137
 msgid "Keyboard Shortcuts"
 msgstr "Συντομεύσεις πληκτρολογίου"
 
-#: app/src/gpui/shell.rs:13872
+#: app/src/gpui/shell.rs:14131
 #, fuzzy
 #| msgid "Preferences"
 msgid "Preferences…"
 msgstr "Προτιμήσεις"
 
-#: app/src/gpui/shell.rs:13928
+#: app/src/gpui/shell.rs:14187
 msgid "Unread Only"
 msgstr "Μόνο μη αναγνωσμένα"
 
-#: app/src/gpui/shell.rs:13935
+#: app/src/gpui/shell.rs:14194
 msgid "Flagged Only"
 msgstr "Μόνο με σημαία"
 
-#: app/src/gpui/shell.rs:13942
+#: app/src/gpui/shell.rs:14201
 msgid "With Attachments"
 msgstr "Με συνημμένα"
 
-#: app/src/gpui/shell.rs:14005
+#: app/src/gpui/shell.rs:14264
 msgid "Show more"
 msgstr "Εμφάνιση περισσότερων"
 
-#: app/src/gpui/shell.rs:14035
+#: app/src/gpui/shell.rs:14294
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Ανάγνωση"
 
-#: app/src/gpui/shell.rs:14101 app/src/gpui/shell.rs:20605
+#: app/src/gpui/shell.rs:14360 app/src/gpui/shell.rs:20943
 msgid "Archive"
 msgstr "Αρχειοθέτηση"
 
-#: app/src/gpui/shell.rs:14108
+#: app/src/gpui/shell.rs:14367
 msgid "Cancel Reminder"
 msgstr "Ακύρωση υπενθύμισης"
 
-#: app/src/gpui/shell.rs:14109 app/src/gpui/shell.rs:20191
-#: app/src/gpui/shell.rs:20606
+#: app/src/gpui/shell.rs:14368 app/src/gpui/shell.rs:20529
+#: app/src/gpui/shell.rs:20944
 msgid "Move to Trash"
 msgstr "Μετακίνηση στον Κάδο"
 
-#: app/src/gpui/shell.rs:14125 app/src/gpui/shell.rs:20663
+#: app/src/gpui/shell.rs:14384 app/src/gpui/shell.rs:21001
 msgid "Not Junk"
 msgstr "Όχι ανεπιθύμητο"
 
-#: app/src/gpui/shell.rs:14126 app/src/gpui/shell.rs:20607
-#: app/src/gpui/shell.rs:20664
+#: app/src/gpui/shell.rs:14385 app/src/gpui/shell.rs:20945
+#: app/src/gpui/shell.rs:21002
 msgid "Junk"
 msgstr "Ανεπιθύμητα"
 
-#: app/src/gpui/shell.rs:14168
+#: app/src/gpui/shell.rs:14427
 msgid "Choose a Time…"
 msgstr "Επιλογή ώρας…"
 
-#: app/src/gpui/shell.rs:14182
+#: app/src/gpui/shell.rs:14441
 msgid "Mark as Unread"
 msgstr "Σήμανση ως μη αναγνωσμένο"
 
-#: app/src/gpui/shell.rs:14200
+#: app/src/gpui/shell.rs:14459
 msgid "Unflag"
 msgstr "Αφαίρεση σημαίας"
 
-#: app/src/gpui/shell.rs:14202 app/src/gpui/shell.rs:20609
+#: app/src/gpui/shell.rs:14461 app/src/gpui/shell.rs:20947
 msgid "Flag"
 msgstr "Σήμανση με σημαία"
 
-#: app/src/gpui/shell.rs:14241 app/src/gpui/shell.rs:20611
+#: app/src/gpui/shell.rs:14500 app/src/gpui/shell.rs:20949
 msgid "Tags"
 msgstr "Ετικέτες"
 
-#: app/src/gpui/shell.rs:14251
+#: app/src/gpui/shell.rs:14510
 msgid "Undo"
 msgstr "Αναίρεση"
 
-#: app/src/gpui/shell.rs:14259
+#: app/src/gpui/shell.rs:14518
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:14275 app/src/gpui/shell.rs:20612
-#: app/src/gpui/shell.rs:20731
+#: app/src/gpui/shell.rs:14534 app/src/gpui/shell.rs:20950
+#: app/src/gpui/shell.rs:21069
 msgid "Print…"
 msgstr "Εκτύπωση…"
 
-#: app/src/gpui/shell.rs:14286
+#: app/src/gpui/shell.rs:14545
 msgid "Text Size"
 msgstr "Μέγεθος κειμένου"
 
-#: app/src/gpui/shell.rs:14321 app/src/gpui/shell.rs:14597
+#: app/src/gpui/shell.rs:14580 app/src/gpui/shell.rs:14856
 msgid "More Actions"
 msgstr "Περισσότερες ενέργειες"
 
-#: app/src/gpui/shell.rs:14352 app/src/gpui/shell.rs:20755
+#: app/src/gpui/shell.rs:14611 app/src/gpui/shell.rs:21093
 msgid "Block Sender…"
 msgstr "Αποκλεισμός αποστολέα…"
 
-#: app/src/gpui/shell.rs:14360 app/src/gpui/shell.rs:20772
+#: app/src/gpui/shell.rs:14619 app/src/gpui/shell.rs:21110
 msgid "Categorize Sender"
 msgstr "Κατηγοριοποίηση αποστολέα"
 
-#: app/src/gpui/shell.rs:14421
+#: app/src/gpui/shell.rs:14680
 msgid "Pictures from the network are held back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:14429
+#: app/src/gpui/shell.rs:14688
 msgid "Load Images"
 msgstr "Φόρτωση εικόνων"
 
-#: app/src/gpui/shell.rs:14451
+#: app/src/gpui/shell.rs:14710
 msgid "Previous Match"
 msgstr "Προηγούμενο αποτέλεσμα"
 
-#: app/src/gpui/shell.rs:14456
+#: app/src/gpui/shell.rs:14715
 msgid "Next Match"
 msgstr "Επόμενο αποτέλεσμα"
 
-#: app/src/gpui/shell.rs:14461 app/src/gpui/shell.rs:15772
-#: app/src/gpui/shell.rs:15829 app/src/gpui/shell.rs:15894
-#: app/src/gpui/shell.rs:18033 app/src/gpui/shell.rs:18191
-#: app/src/gpui/shell.rs:18560 app/src/gpui/shell.rs:18720
-#: app/src/gpui/shell.rs:19055 app/src/gpui/shell.rs:19247
-#: app/src/gpui/shell.rs:19459
+#: app/src/gpui/shell.rs:14720 app/src/gpui/shell.rs:16031
+#: app/src/gpui/shell.rs:16088 app/src/gpui/shell.rs:16153
+#: app/src/gpui/shell.rs:18292 app/src/gpui/shell.rs:18450
+#: app/src/gpui/shell.rs:18819 app/src/gpui/shell.rs:18979
+#: app/src/gpui/shell.rs:19314 app/src/gpui/shell.rs:19506
+#: app/src/gpui/shell.rs:19718
 msgid "Close"
 msgstr "Κλείσιμο"
 
-#: app/src/gpui/shell.rs:14503
+#: app/src/gpui/shell.rs:14762
 msgid "Undo Send"
 msgstr "Αναίρεση αποστολής"
 
-#: app/src/gpui/shell.rs:14516
+#: app/src/gpui/shell.rs:14775
 msgid "This message is from a mailing list"
 msgstr "Αυτό το μήνυμα προέρχεται από λίστα αλληλογραφίας"
 
-#: app/src/gpui/shell.rs:14521 app/src/gpui/shell.rs:20041
+#: app/src/gpui/shell.rs:14780 app/src/gpui/shell.rs:20379
 msgid "Unsubscribe"
 msgstr "Κατάργηση εγγραφής"
 
-#: app/src/gpui/shell.rs:14523
+#: app/src/gpui/shell.rs:14782
 msgid "Unsubscribe…"
 msgstr "Κατάργηση εγγραφής…"
 
-#: app/src/gpui/shell.rs:14541
+#: app/src/gpui/shell.rs:14800
 msgid "No Preview"
 msgstr "Χωρίς προεπισκόπηση"
 
-#: app/src/gpui/shell.rs:14542
+#: app/src/gpui/shell.rs:14801
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Δεν επιλέχθηκε συζήτηση"
 
-#: app/src/gpui/shell.rs:14642
+#: app/src/gpui/shell.rs:14901
 msgid "Clear Flag"
 msgstr "Αφαίρεση σημαίας"
 
-#: app/src/gpui/shell.rs:14875
+#: app/src/gpui/shell.rs:15134
 msgid "Details"
 msgstr "Λεπτομέρειες"
 
-#: app/src/gpui/shell.rs:15047
+#: app/src/gpui/shell.rs:15306
 msgid "{count} attachment"
 msgid_plural "{count} attachments"
 msgstr[0] "{count} συνημμένο"
 msgstr[1] "{count} συνημμένα"
 
-#: app/src/gpui/shell.rs:15143 app/src/gpui/shell.rs:21526
-#: app/src/gpui/shell.rs:21605
+#: app/src/gpui/shell.rs:15402 app/src/gpui/shell.rs:21864
+#: app/src/gpui/shell.rs:21943
 msgid "Save As…"
 msgstr "Αποθήκευση ως…"
 
-#: app/src/gpui/shell.rs:15167
+#: app/src/gpui/shell.rs:15426
 msgid "Save All ({count})"
 msgid_plural "Save All ({count})"
 msgstr[0] "Αποθήκευση όλων ({count})"
 msgstr[1] "Αποθήκευση όλων ({count})"
 
-#: app/src/gpui/shell.rs:15560 app/src/gpui/shell.rs:15584
+#: app/src/gpui/shell.rs:15819 app/src/gpui/shell.rs:15843
 msgid "Create"
 msgstr "Δημιουργία"
 
-#: app/src/gpui/shell.rs:15582
+#: app/src/gpui/shell.rs:15841
 msgid "Rename"
 msgstr "Μετονομασία"
 
-#: app/src/gpui/shell.rs:15634
+#: app/src/gpui/shell.rs:15893
 msgid "Delete “{name}”?"
 msgstr "Διαγραφή του «{name}»;"
 
-#: app/src/gpui/shell.rs:15643 app/src/gpui/shell.rs:15718
-#: app/src/gpui/shell.rs:16275 app/src/gpui/shell.rs:18535
-#: app/src/gpui/shell.rs:19436
+#: app/src/gpui/shell.rs:15902 app/src/gpui/shell.rs:15977
+#: app/src/gpui/shell.rs:16534 app/src/gpui/shell.rs:18794
+#: app/src/gpui/shell.rs:19695
 msgid "Delete"
 msgstr "Διαγραφή"
 
-#: app/src/gpui/shell.rs:15667
+#: app/src/gpui/shell.rs:15926
 msgid "Note (where it was given out)"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15678
+#: app/src/gpui/shell.rs:15937
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No hidden addresses here yet."
 msgstr "Καμία διεύθυνση ακόμη"
 
-#: app/src/gpui/shell.rs:15706
+#: app/src/gpui/shell.rs:15965
 #, fuzzy
 #| msgid "Turn On IMAP"
 msgid "Turn Off"
 msgstr "Ενεργοποίηση IMAP"
 
-#: app/src/gpui/shell.rs:15707
+#: app/src/gpui/shell.rs:15966
 #, fuzzy
 #| msgid "Turn On IMAP"
 msgid "Turn On"
 msgstr "Ενεργοποίηση IMAP"
 
-#: app/src/gpui/shell.rs:15738
+#: app/src/gpui/shell.rs:15997
 msgid "Hide My Email"
 msgstr "Hide My Email"
 
-#: app/src/gpui/shell.rs:15763
+#: app/src/gpui/shell.rs:16022
 #, fuzzy
 #| msgid "Your New Address"
 msgid "New Address"
 msgstr "Η νέα σας διεύθυνση"
 
-#: app/src/gpui/shell.rs:15789
+#: app/src/gpui/shell.rs:16048
 msgid "Donate"
 msgstr "Δωρεά"
 
-#: app/src/gpui/shell.rs:15807
+#: app/src/gpui/shell.rs:16066
 msgid "Version {version}"
 msgstr "Έκδοση {version}"
 
-#: app/src/gpui/shell.rs:15816
+#: app/src/gpui/shell.rs:16075
 msgid "Mail and calendar for Linux. Your mail stays on your computer."
 msgstr ""
 "Αλληλογραφία και ημερολόγιο για Linux. Η αλληλογραφία σας μένει στον "
 "υπολογιστή σας."
 
-#: app/src/gpui/shell.rs:15928
+#: app/src/gpui/shell.rs:16187
 msgid "From {sender}"
 msgstr "Από {sender}"
 
-#: app/src/gpui/shell.rs:15945
+#: app/src/gpui/shell.rs:16204
 msgid "From Anyone at {domain}"
 msgstr "Από οποιονδήποτε στο {domain}"
 
-#: app/src/gpui/shell.rs:15963
+#: app/src/gpui/shell.rs:16222
 msgid "Always Load Images?"
 msgstr "Να φορτώνονται πάντα οι εικόνες;"
 
-#: app/src/gpui/shell.rs:15968
+#: app/src/gpui/shell.rs:16227
 msgid "Loading a remote image tells the sender when you opened their mail."
 msgstr ""
 "Η φόρτωση μιας απομακρυσμένης εικόνας ενημερώνει τον αποστολέα πότε ανοίξατε "
 "το μήνυμά του."
 
-#: app/src/gpui/shell.rs:16131
+#: app/src/gpui/shell.rs:16390
 msgid ""
 "The conversation leaves the inbox now and comes back at this time, marked "
 "unread."
@@ -2846,69 +2852,69 @@ msgstr ""
 "Η συζήτηση φεύγει τώρα από τα Εισερχόμενα και επιστρέφει αυτή την ώρα, "
 "σημασμένη ως μη αναγνωσμένη."
 
-#: app/src/gpui/shell.rs:16199
+#: app/src/gpui/shell.rs:16458
 #, fuzzy
 #| msgid "Reading smart mailboxes"
 msgid "No smart mailboxes yet."
 msgstr "Ανάγνωση έξυπνων γραμματοκιβωτίων"
 
-#: app/src/gpui/shell.rs:16225 app/src/gpui/shell.rs:18522
+#: app/src/gpui/shell.rs:16484 app/src/gpui/shell.rs:18781
 msgid "Edit"
 msgstr "Επεξεργασία"
 
-#: app/src/gpui/shell.rs:16293
+#: app/src/gpui/shell.rs:16552
 msgid "Smart Mailboxes"
 msgstr "Έξυπνα γραμματοκιβώτια"
 
-#: app/src/gpui/shell.rs:16302
+#: app/src/gpui/shell.rs:16561
 #, fuzzy
 #| msgid "Remove Condition"
 msgid "Name and conditions"
 msgstr "Αφαίρεση συνθήκης"
 
-#: app/src/gpui/shell.rs:16312
+#: app/src/gpui/shell.rs:16571
 msgid "Name"
 msgstr "Όνομα"
 
-#: app/src/gpui/shell.rs:16362
+#: app/src/gpui/shell.rs:16621
 msgid "Match every condition, not any one"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16427
+#: app/src/gpui/shell.rs:16686
 msgid "Drag to Reorder Buttons"
 msgstr "Σύρετε για αναδιάταξη κουμπιών"
 
-#: app/src/gpui/shell.rs:16502
+#: app/src/gpui/shell.rs:16761
 msgid "Customize Toolbar"
 msgstr "Προσαρμογή γραμμής εργαλείων"
 
-#: app/src/gpui/shell.rs:16511
+#: app/src/gpui/shell.rs:16770
 msgid "Choose buttons, then drag them or use the arrows to change their order."
 msgstr ""
 "Επιλέξτε κουμπιά και σύρετέ τα ή χρησιμοποιήστε τα βέλη για να αλλάξετε τη "
 "σειρά τους."
 
-#: app/src/gpui/shell.rs:16570
+#: app/src/gpui/shell.rs:16829
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "Show conversations as threads"
 msgstr "Δεν επιλέχθηκε συζήτηση"
 
-#: app/src/gpui/shell.rs:16582
+#: app/src/gpui/shell.rs:16841
 #, fuzzy
 #| msgid "Group Inbox into Categories"
 msgid "Split the inbox into categories"
 msgstr "Ομαδοποίηση εισερχομένων σε κατηγορίες"
 
-#: app/src/gpui/shell.rs:16594
+#: app/src/gpui/shell.rs:16853
 msgid "Suggest Follow Up for mail nobody answered"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16606
+#: app/src/gpui/shell.rs:16865
 msgid "Check for mail when the list is pulled"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16618
+#: app/src/gpui/shell.rs:16877
 #, fuzzy
 #| msgid "Ask before sending a message that promises a file and carries none"
 msgid "Ask before a message that promises a file goes without one"
@@ -2916,41 +2922,41 @@ msgstr ""
 "Ερώτηση πριν από την αποστολή μηνύματος που αναφέρει αρχείο χωρίς να "
 "περιέχει κανένα"
 
-#: app/src/gpui/shell.rs:16670
+#: app/src/gpui/shell.rs:16929
 msgid "Mark as read"
 msgstr "Σήμανση ως αναγνωσμένο"
 
-#: app/src/gpui/shell.rs:16688
+#: app/src/gpui/shell.rs:16947
 #, fuzzy
 #| msgid "Hide from the List"
 msgid "Pictures from the network"
 msgstr "Απόκρυψη από τη λίστα"
 
-#: app/src/gpui/shell.rs:16706
+#: app/src/gpui/shell.rs:16965
 #, fuzzy
 #| msgid "Undo Send"
 msgid "Undo Send waits"
 msgstr "Αναίρεση αποστολής"
 
-#: app/src/gpui/shell.rs:16722
+#: app/src/gpui/shell.rs:16981
 #, fuzzy
 #| msgid "Text Size"
 msgid "Text size"
 msgstr "Μέγεθος κειμένου"
 
-#: app/src/gpui/shell.rs:16726 app/src/gpui/shell.rs:17484
+#: app/src/gpui/shell.rs:16985 app/src/gpui/shell.rs:17743
 msgid "Startup"
 msgstr "Εκκίνηση"
 
-#: app/src/gpui/shell.rs:16741 app/src/gpui/shell.rs:16764
+#: app/src/gpui/shell.rs:17000 app/src/gpui/shell.rs:17023
 msgid "Start in the Tray at Login"
 msgstr "Εκκίνηση στην περιοχή ειδοποιήσεων κατά τη σύνδεση"
 
-#: app/src/gpui/shell.rs:16749
+#: app/src/gpui/shell.rs:17008
 msgid "Not available in demo mode"
 msgstr "Μη διαθέσιμο σε λειτουργία επίδειξης"
 
-#: app/src/gpui/shell.rs:16795
+#: app/src/gpui/shell.rs:17054
 msgid ""
 "Penguin Mail signs and encrypts through {programs}, which holds your keys "
 "and asks for your passphrase itself."
@@ -2964,7 +2970,7 @@ msgstr[1] ""
 "Το Penguin Mail υπογράφει και κρυπτογραφεί μέσω των {programs}, τα οποία "
 "διατηρούν τα κλειδιά σας και ζητούν τα ίδια τη φράση πρόσβασής σας."
 
-#: app/src/gpui/shell.rs:16804
+#: app/src/gpui/shell.rs:17063
 msgid ""
 "Penguin Mail signs and encrypts through GnuPG, which holds your keys and "
 "asks for your passphrase itself."
@@ -2972,122 +2978,122 @@ msgstr ""
 "Το Penguin Mail υπογράφει και κρυπτογραφεί μέσω του GnuPG, το οποίο διατηρεί "
 "τα κλειδιά σας και ζητά το ίδιο τη φράση πρόσβασής σας."
 
-#: app/src/gpui/shell.rs:16812
+#: app/src/gpui/shell.rs:17071
 msgid "Signing and Encryption"
 msgstr "Υπογραφή και κρυπτογράφηση"
 
-#: app/src/gpui/shell.rs:16827
+#: app/src/gpui/shell.rs:17086
 msgid "Asking gpg…"
 msgstr "Ερώτημα στο gpg…"
 
-#: app/src/gpui/shell.rs:16831
+#: app/src/gpui/shell.rs:17090
 msgid "Your OpenPGP Keys"
 msgstr "Τα κλειδιά σας OpenPGP"
 
-#: app/src/gpui/shell.rs:16843
+#: app/src/gpui/shell.rs:17102
 msgid "Asking gpgsm…"
 msgstr "Ερώτημα στο gpgsm…"
 
-#: app/src/gpui/shell.rs:16847
+#: app/src/gpui/shell.rs:17106
 msgid "Your S/MIME Certificates"
 msgstr "Τα πιστοποιητικά σας S/MIME"
 
-#: app/src/gpui/shell.rs:16858
+#: app/src/gpui/shell.rs:17117
 msgid "Space on the Server"
 msgstr "Χώρος στον διακομιστή"
 
-#: app/src/gpui/shell.rs:16868
+#: app/src/gpui/shell.rs:17127
 msgid "Full"
 msgstr "Πλήρες"
 
-#: app/src/gpui/shell.rs:16877
+#: app/src/gpui/shell.rs:17136
 msgid "The server has not reported its storage usage."
 msgstr "Ο διακομιστής δεν έχει αναφέρει τη χρήση του χώρου αποθήκευσης."
 
-#: app/src/gpui/shell.rs:16878
+#: app/src/gpui/shell.rs:17137
 #, fuzzy
 #| msgid "Asking for the model list…"
 msgid "Asking the server how full it is…"
 msgstr "Αίτημα για τη λίστα μοντέλων…"
 
-#: app/src/gpui/shell.rs:16937
+#: app/src/gpui/shell.rs:17196
 msgid "Remove Account…"
 msgstr "Αφαίρεση λογαριασμού…"
 
-#: app/src/gpui/shell.rs:16957
+#: app/src/gpui/shell.rs:17216
 msgid "Show Only Subscribed Folders"
 msgstr ""
 
-#: app/src/gpui/shell.rs:17021
+#: app/src/gpui/shell.rs:17280
 msgid "Add Account…"
 msgstr "Προσθήκη λογαριασμού…"
 
-#: app/src/gpui/shell.rs:17037 app/src/gpui/shell.rs:17045
+#: app/src/gpui/shell.rs:17296 app/src/gpui/shell.rs:17304
 #, fuzzy
 #| msgid "Account"
 msgid "First Account"
 msgstr "Λογαριασμός"
 
-#: app/src/gpui/shell.rs:17048 app/src/gpui/shell.rs:17074
-#: app/src/gpui/shell.rs:17083
+#: app/src/gpui/shell.rs:17307 app/src/gpui/shell.rs:17333
+#: app/src/gpui/shell.rs:17342
 msgid "Default Account"
 msgstr "Προεπιλεγμένος λογαριασμός"
 
-#: app/src/gpui/shell.rs:17054
+#: app/src/gpui/shell.rs:17313
 msgid "Use Default Account for All Tasks"
 msgstr "Χρήση προεπιλεγμένου λογαριασμού για όλες τις εργασίες"
 
-#: app/src/gpui/shell.rs:17064
+#: app/src/gpui/shell.rs:17323
 #, fuzzy
 #| msgid "New message"
 msgid "New messages"
 msgstr "Νέο μήνυμα"
 
-#: app/src/gpui/shell.rs:17065
+#: app/src/gpui/shell.rs:17324
 msgid "Replies"
 msgstr "Απαντήσεις"
 
-#: app/src/gpui/shell.rs:17066
+#: app/src/gpui/shell.rs:17325
 msgid "Forwards"
 msgstr "Προωθήσεις"
 
-#: app/src/gpui/shell.rs:17068
+#: app/src/gpui/shell.rs:17327
 #, fuzzy
 #| msgid "Startup"
 msgid "On startup"
 msgstr "Εκκίνηση"
 
-#: app/src/gpui/shell.rs:17073 app/src/gpui/shell.rs:17078
+#: app/src/gpui/shell.rs:17332 app/src/gpui/shell.rs:17337
 msgid "Automatic"
 msgstr "Αυτόματα"
 
-#: app/src/gpui/shell.rs:17102 app/src/gpui/shell.rs:17456
+#: app/src/gpui/shell.rs:17361 app/src/gpui/shell.rs:17715
 #, fuzzy
 #| msgid "Signature"
 msgid "Signatures"
 msgstr "Υπογραφή"
 
-#: app/src/gpui/shell.rs:17120 app/src/gpui/shell.rs:17133
+#: app/src/gpui/shell.rs:17379 app/src/gpui/shell.rs:17392
 msgid "Use Account Signature"
 msgstr "Χρήση υπογραφής λογαριασμού"
 
-#: app/src/gpui/shell.rs:17123 app/src/gpui/shell.rs:17137
+#: app/src/gpui/shell.rs:17382 app/src/gpui/shell.rs:17396
 msgid "Custom Signature"
 msgstr "Προσαρμοσμένη υπογραφή"
 
-#: app/src/gpui/shell.rs:17125 app/src/gpui/shell.rs:17140
+#: app/src/gpui/shell.rs:17384 app/src/gpui/shell.rs:17399
 msgid "No signature"
 msgstr "Χωρίς υπογραφή"
 
-#: app/src/gpui/shell.rs:17160
+#: app/src/gpui/shell.rs:17419
 msgid "Signature"
 msgstr "Υπογραφή"
 
-#: app/src/gpui/shell.rs:17175
+#: app/src/gpui/shell.rs:17434
 msgid "Spelling"
 msgstr "Ορθογραφία"
 
-#: app/src/gpui/shell.rs:17183
+#: app/src/gpui/shell.rs:17442
 msgid ""
 "No dictionaries are installed, so Penguin Mail is not checking spelling. "
 "Install a Hunspell dictionary, such as hunspell-en-us or hunspell-pt-pt, and "
@@ -3097,7 +3103,7 @@ msgstr ""
 "ορθογραφία. Εγκαταστήστε ένα λεξικό Hunspell, όπως το hunspell-el ή το "
 "hunspell-en-us, και ανοίξτε ξανά το παράθυρο σύνταξης."
 
-#: app/src/gpui/shell.rs:17197
+#: app/src/gpui/shell.rs:17456
 msgid ""
 "The language each account checks spelling in. Dictionaries installed: "
 "{languages}."
@@ -3105,183 +3111,183 @@ msgstr ""
 "Η γλώσσα στην οποία ελέγχει την ορθογραφία κάθε λογαριασμός. Εγκατεστημένα "
 "λεξικά: {languages}."
 
-#: app/src/gpui/shell.rs:17217
+#: app/src/gpui/shell.rs:17476
 msgid "System: {language}"
 msgstr "Σύστημα: {language}"
 
-#: app/src/gpui/shell.rs:17229
+#: app/src/gpui/shell.rs:17488
 msgid "All Installed Languages"
 msgstr "Όλες οι εγκατεστημένες γλώσσες"
 
-#: app/src/gpui/shell.rs:17268
+#: app/src/gpui/shell.rs:17527
 msgid "Addresses You Send From"
 msgstr "Διευθύνσεις αποστολής"
 
-#: app/src/gpui/shell.rs:17317 app/src/gpui/shell.rs:18178
+#: app/src/gpui/shell.rs:17576 app/src/gpui/shell.rs:18437
 msgid "Remove"
 msgstr "Αφαίρεση"
 
-#: app/src/gpui/shell.rs:17366
+#: app/src/gpui/shell.rs:17625
 msgid "Add Address"
 msgstr "Προσθήκη διεύθυνσης"
 
-#: app/src/gpui/shell.rs:17381
+#: app/src/gpui/shell.rs:17640
 #, fuzzy
 #| msgid "Add Address"
 msgid "Add Address…"
 msgstr "Προσθήκη διεύθυνσης"
 
-#: app/src/gpui/shell.rs:17393
+#: app/src/gpui/shell.rs:17652
 #, fuzzy
 #| msgid "Add Address"
 msgid "Address"
 msgstr "Προσθήκη διεύθυνσης"
 
-#: app/src/gpui/shell.rs:17398
+#: app/src/gpui/shell.rs:17657
 #, fuzzy
 #| msgid "API Key (Optional)"
 msgid "Name (optional)"
 msgstr "Κλειδί API (προαιρετικό)"
 
-#: app/src/gpui/shell.rs:17415
+#: app/src/gpui/shell.rs:17674
 msgid "Add Account"
 msgstr "Προσθήκη λογαριασμού"
 
-#: app/src/gpui/shell.rs:17417
+#: app/src/gpui/shell.rs:17676
 #, fuzzy
 #| msgid "Remove Account…"
 msgid "Remove Account?"
 msgstr "Αφαίρεση λογαριασμού…"
 
-#: app/src/gpui/shell.rs:17419
+#: app/src/gpui/shell.rs:17678
 msgid "Preferences"
 msgstr "Προτιμήσεις"
 
-#: app/src/gpui/shell.rs:17438 app/src/gpui/shell.rs:20501
+#: app/src/gpui/shell.rs:17697 app/src/gpui/shell.rs:20839
 msgid "Reading"
 msgstr "Ανάγνωση"
 
-#: app/src/gpui/shell.rs:17465
+#: app/src/gpui/shell.rs:17724
 msgid "Servers"
 msgstr "Διακομιστές"
 
-#: app/src/gpui/shell.rs:17474
+#: app/src/gpui/shell.rs:17733
 #, fuzzy
 #| msgid "Add Address"
 msgid "Addresses"
 msgstr "Προσθήκη διεύθυνσης"
 
-#: app/src/gpui/shell.rs:17494
+#: app/src/gpui/shell.rs:17753
 #, fuzzy
 #| msgid "Encrypt"
 msgid "Encryption"
 msgstr "Κρυπτογράφηση"
 
-#: app/src/gpui/shell.rs:17555
+#: app/src/gpui/shell.rs:17814
 msgid "Your email address"
 msgstr "Η διεύθυνση email σας"
 
-#: app/src/gpui/shell.rs:17596
+#: app/src/gpui/shell.rs:17855
 #, fuzzy
 #| msgid "Incoming User Name"
 msgid "Incoming server"
 msgstr "Όνομα χρήστη εισερχομένων"
 
-#: app/src/gpui/shell.rs:17627
+#: app/src/gpui/shell.rs:17886
 #, fuzzy
 #| msgid "Outgoing User Name"
 msgid "Outgoing server"
 msgstr "Όνομα χρήστη εξερχομένων"
 
-#: app/src/gpui/shell.rs:17751
+#: app/src/gpui/shell.rs:18010
 msgid "Sign In With Browser"
 msgstr "Σύνδεση μέσω προγράμματος περιήγησης"
 
-#: app/src/gpui/shell.rs:17771
+#: app/src/gpui/shell.rs:18030
 msgid "Sign In With a Token"
 msgstr "Σύνδεση με διακριτικό"
 
-#: app/src/gpui/shell.rs:17870
+#: app/src/gpui/shell.rs:18129
 msgid "Use IMAP Instead"
 msgstr "Χρήση IMAP"
 
-#: app/src/gpui/shell.rs:17934
+#: app/src/gpui/shell.rs:18193
 msgid "leaves this computer, and its mail with it."
 msgstr ""
 
-#: app/src/gpui/shell.rs:18019
+#: app/src/gpui/shell.rs:18278
 msgid ""
 "Both windows read this file, so a change here shows in the GTK window too."
 msgstr ""
 
-#: app/src/gpui/shell.rs:18080
+#: app/src/gpui/shell.rs:18339
 msgid "Sign In"
 msgstr "Σύνδεση"
 
-#: app/src/gpui/shell.rs:18081
+#: app/src/gpui/shell.rs:18340
 #, fuzzy
 #| msgid "Looking Up…"
 msgid "Looking…"
 msgstr "Αναζήτηση…"
 
-#: app/src/gpui/shell.rs:18082
+#: app/src/gpui/shell.rs:18341
 msgid "Continue"
 msgstr "Συνέχεια"
 
-#: app/src/gpui/shell.rs:18111
+#: app/src/gpui/shell.rs:18370
 #, fuzzy
 #| msgid "Server Settings"
 msgid "Server Settings…"
 msgstr "Ρυθμίσεις διακομιστή"
 
-#: app/src/gpui/shell.rs:18250
+#: app/src/gpui/shell.rs:18509
 msgid "Has an Attachment"
 msgstr "Έχει συνημμένο"
 
-#: app/src/gpui/shell.rs:18251
+#: app/src/gpui/shell.rs:18510
 msgid "Skip the Inbox"
 msgstr "Παράκαμψη των Εισερχομένων"
 
-#: app/src/gpui/shell.rs:18253
+#: app/src/gpui/shell.rs:18512
 msgid "Star It"
 msgstr "Σήμανση με αστέρι"
 
-#: app/src/gpui/shell.rs:18254
+#: app/src/gpui/shell.rs:18513
 msgid "Never Send to Spam"
 msgstr "Να μη μεταφέρεται ποτέ στα Ανεπιθύμητα"
 
-#: app/src/gpui/shell.rs:18255
+#: app/src/gpui/shell.rs:18514
 msgid "Delete It"
 msgstr "Διαγραφή"
 
-#: app/src/gpui/shell.rs:18308 app/src/gpui/shell.rs:18309
-#: app/src/gpui/shell.rs:18318
+#: app/src/gpui/shell.rs:18567 app/src/gpui/shell.rs:18568
+#: app/src/gpui/shell.rs:18577
 msgid "Don't Apply a Label"
 msgstr "Χωρίς ετικέτα"
 
-#: app/src/gpui/shell.rs:18314
+#: app/src/gpui/shell.rs:18573
 msgid "Apply Label"
 msgstr "Εφαρμογή ετικέτας"
 
-#: app/src/gpui/shell.rs:18352
+#: app/src/gpui/shell.rs:18611
 msgid "This rule also does things this form can't show. Saving keeps them."
 msgstr ""
 "Αυτός ο κανόνας κάνει και ενέργειες που δεν εμφανίζει αυτή η φόρμα. Η "
 "αποθήκευση τις διατηρεί."
 
-#: app/src/gpui/shell.rs:18358
+#: app/src/gpui/shell.rs:18617
 msgid "Edit Rule"
 msgstr "Επεξεργασία κανόνα"
 
-#: app/src/gpui/shell.rs:18359 app/src/gpui/shell.rs:18469
+#: app/src/gpui/shell.rs:18618 app/src/gpui/shell.rs:18728
 msgid "New Rule"
 msgstr "Νέος κανόνας"
 
-#: app/src/gpui/shell.rs:18430
+#: app/src/gpui/shell.rs:18689
 msgid "Replace “{script}”?"
 msgstr "Αντικατάσταση του «{script}»;"
 
-#: app/src/gpui/shell.rs:18438
+#: app/src/gpui/shell.rs:18697
 msgid ""
 "{provider} runs one set of rules at a time, and it runs “{script}” now. "
 "Penguin Mail's rules would take its place; “{script}” stays on the server, "
@@ -3291,107 +3297,107 @@ msgstr ""
 "«{script}». Οι κανόνες του Penguin Mail θα πάρουν τη θέση του· το «{script}» "
 "θα παραμείνει στον διακομιστή, απενεργοποιημένο."
 
-#: app/src/gpui/shell.rs:18444
+#: app/src/gpui/shell.rs:18703
 msgid "Replace"
 msgstr "Αντικατάσταση"
 
-#: app/src/gpui/shell.rs:18481
+#: app/src/gpui/shell.rs:18740
 #, fuzzy
 #| msgid "Reading the page…"
 msgid "Reading the rules…"
 msgstr "Ανάγνωση της σελίδας…"
 
-#: app/src/gpui/shell.rs:18486
+#: app/src/gpui/shell.rs:18745
 #, fuzzy
 #| msgid "This account has no labels yet."
 msgid "This account has no rules."
 msgstr "Αυτός ο λογαριασμός δεν έχει ακόμη ετικέτες."
 
-#: app/src/gpui/shell.rs:18508
+#: app/src/gpui/shell.rs:18767
 msgid "Made elsewhere. Change it where you made it."
 msgstr "Δημιουργήθηκε αλλού. Αλλάξτε τον εκεί όπου τον δημιουργήσατε."
 
-#: app/src/gpui/shell.rs:18558
+#: app/src/gpui/shell.rs:18817
 msgid "Rules"
 msgstr "Κανόνες"
 
-#: app/src/gpui/shell.rs:18580
+#: app/src/gpui/shell.rs:18839
 #, fuzzy
 #| msgid "Rules for {account}"
 msgid "Folders of {account}"
 msgstr "Κανόνες για {account}"
 
-#: app/src/gpui/shell.rs:18583
+#: app/src/gpui/shell.rs:18842
 #, fuzzy
 #| msgid "New Folder"
 msgid "Folders"
 msgstr "Νέος φάκελος"
 
-#: app/src/gpui/shell.rs:18590
+#: app/src/gpui/shell.rs:18849
 msgid "Loading…"
 msgstr "Φόρτωση…"
 
-#: app/src/gpui/shell.rs:18594
+#: app/src/gpui/shell.rs:18853
 #, fuzzy
 #| msgid "Could Not Load the Rules"
 msgid "Could Not List the Folders"
 msgstr "Δεν ήταν δυνατή η φόρτωση των κανόνων"
 
-#: app/src/gpui/shell.rs:18600
+#: app/src/gpui/shell.rs:18859
 #, fuzzy
 #| msgid "No Matching Mail"
 msgid "No Matching Folders"
 msgstr "Κανένα μήνυμα που να ταιριάζει"
 
-#: app/src/gpui/shell.rs:18655
+#: app/src/gpui/shell.rs:18914
 msgid "{folder}, always shown"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18704
+#: app/src/gpui/shell.rs:18963
 msgid ""
 "The sidebar shows the folders you subscribe to. Inbox and the folders mail "
 "is filed into always show."
 msgstr ""
 
-#: app/src/gpui/shell.rs:18778
+#: app/src/gpui/shell.rs:19037
 msgid "Answer while away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18793
+#: app/src/gpui/shell.rs:19052
 #, fuzzy
 #| msgid "read contacts"
 msgid "Only contacts"
 msgstr "διαβάζει επαφές"
 
-#: app/src/gpui/shell.rs:18809
+#: app/src/gpui/shell.rs:19068
 msgid "Only the Workspace domain"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18822 app/src/gpui/shell.rs:21303
+#: app/src/gpui/shell.rs:19081 app/src/gpui/shell.rs:21641
 msgid "Message"
 msgstr "Μήνυμα"
 
-#: app/src/gpui/shell.rs:18828 app/src/gpui/shell.rs:19310
+#: app/src/gpui/shell.rs:19087 app/src/gpui/shell.rs:19569
 #, fuzzy
 #| msgid "First Day"
 msgid "First day"
 msgstr "Πρώτη ημέρα"
 
-#: app/src/gpui/shell.rs:18833 app/src/gpui/shell.rs:19317
+#: app/src/gpui/shell.rs:19092 app/src/gpui/shell.rs:19576
 #, fuzzy
 #| msgid "Last Day"
 msgid "Last day"
 msgstr "Τελευταία ημέρα"
 
-#: app/src/gpui/shell.rs:18846
+#: app/src/gpui/shell.rs:19105
 msgid "Automatic Reply"
 msgstr "Αυτόματη απάντηση"
 
-#: app/src/gpui/shell.rs:18878
+#: app/src/gpui/shell.rs:19137
 msgid "Block {sender}?"
 msgstr "Αποκλεισμός του {sender};"
 
-#: app/src/gpui/shell.rs:18886
+#: app/src/gpui/shell.rs:19145
 msgid ""
 "New mail from {email} goes straight to the Trash. This conversation moves "
 "there now. Remove the rule under Rules to unblock."
@@ -3400,340 +3406,360 @@ msgstr ""
 "Αυτή η συζήτηση μετακινείται εκεί τώρα. Για άρση του αποκλεισμού, αφαιρέστε "
 "τον κανόνα από τους «Κανόνες»."
 
-#: app/src/gpui/shell.rs:18892
+#: app/src/gpui/shell.rs:19151
 msgid "Block"
 msgstr "Αποκλεισμός"
 
-#: app/src/gpui/shell.rs:18932
+#: app/src/gpui/shell.rs:19191
 msgid "Save them now, or turn the offer down and never hear of them again."
 msgstr ""
 
-#: app/src/gpui/shell.rs:18942 app/src/gpui/shell.rs:20117
+#: app/src/gpui/shell.rs:19201 app/src/gpui/shell.rs:20455
 msgid "Not Now"
 msgstr "Όχι τώρα"
 
-#: app/src/gpui/shell.rs:18997
+#: app/src/gpui/shell.rs:19256
 msgid "取消重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18998
+#: app/src/gpui/shell.rs:19257
 msgid "标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:19033
+#: app/src/gpui/shell.rs:19292
 msgid "All Their Mail"
 msgstr "Όλη η αλληλογραφία της επαφής"
 
-#: app/src/gpui/shell.rs:19074
+#: app/src/gpui/shell.rs:19333
 msgid "Tell the guests about this change?"
 msgstr ""
 
-#: app/src/gpui/shell.rs:19083 app/src/gpui/shell.rs:19361
+#: app/src/gpui/shell.rs:19342 app/src/gpui/shell.rs:19620
 msgid "Guests"
 msgstr "Προσκεκλημένοι"
 
-#: app/src/gpui/shell.rs:19087
+#: app/src/gpui/shell.rs:19346
 #, fuzzy
 #| msgid "Guests"
 msgid "Tell Guests"
 msgstr "Προσκεκλημένοι"
 
-#: app/src/gpui/shell.rs:19088
+#: app/src/gpui/shell.rs:19347
 #, fuzzy
 #| msgid "Keep Old Time"
 msgid "Keep Quiet"
 msgstr "Διατήρηση παλιάς ώρας"
 
-#: app/src/gpui/shell.rs:19134
+#: app/src/gpui/shell.rs:19393
 #, fuzzy
 #| msgid "What changes"
 msgid "Which events change?"
 msgstr "Τι αλλάζει"
 
-#: app/src/gpui/shell.rs:19143
+#: app/src/gpui/shell.rs:19402
 msgid "This Event"
 msgstr "Αυτό το συμβάν"
 
-#: app/src/gpui/shell.rs:19149
+#: app/src/gpui/shell.rs:19408
 #, fuzzy
 #| msgid "This and following events"
 msgid "This and Following"
 msgstr "Αυτό και τα επόμενα συμβάντα"
 
-#: app/src/gpui/shell.rs:19155
+#: app/src/gpui/shell.rs:19414
 msgid "All Events"
 msgstr "Όλα τα συμβάντα"
 
-#: app/src/gpui/shell.rs:19193
+#: app/src/gpui/shell.rs:19452
 #, fuzzy
 #| msgid "This file holds no OpenPGP key."
 msgid "The file holds no events."
 msgstr "Αυτό το αρχείο δεν περιέχει κλειδί OpenPGP."
 
-#: app/src/gpui/shell.rs:19214
+#: app/src/gpui/shell.rs:19473
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to."
 msgstr "Το Outlook δεν έχει άλλα ημερολόγια για προσθήκη."
 
-#: app/src/gpui/shell.rs:19225
+#: app/src/gpui/shell.rs:19484
 msgid "Calendar File"
 msgstr "Αρχείο ημερολογίου"
 
-#: app/src/gpui/shell.rs:19238
+#: app/src/gpui/shell.rs:19497
 #, fuzzy
 #| msgid "Show in Calendar"
 msgid "Open in Calendar App"
 msgstr "Εμφάνιση στο ημερολόγιο"
 
-#: app/src/gpui/shell.rs:19246
+#: app/src/gpui/shell.rs:19505
 msgid "Add to Calendar"
 msgstr "Προσθήκη στο ημερολόγιο"
 
-#: app/src/gpui/shell.rs:19287
+#: app/src/gpui/shell.rs:19546
 msgid "All day"
 msgstr "Ολοήμερο"
 
-#: app/src/gpui/shell.rs:19322
+#: app/src/gpui/shell.rs:19581
 msgid "Starts"
 msgstr "Έναρξη"
 
-#: app/src/gpui/shell.rs:19323
+#: app/src/gpui/shell.rs:19582
 msgid "Ends"
 msgstr "Λήξη"
 
-#: app/src/gpui/shell.rs:19364
+#: app/src/gpui/shell.rs:19623
 #, fuzzy
 #| msgid "{count} minute before"
 #| msgid_plural "{count} minutes before"
 msgid "Remind (minutes before)"
 msgstr "{count} λεπτό πριν"
 
-#: app/src/gpui/shell.rs:19375
+#: app/src/gpui/shell.rs:19634
 msgid "Repeats"
 msgstr "Επανάληψη"
 
-#: app/src/gpui/shell.rs:19458
+#: app/src/gpui/shell.rs:19717
 msgid "Edit…"
 msgstr "Επεξεργασία…"
 
-#: app/src/gpui/shell.rs:19494
+#: app/src/gpui/shell.rs:19753
 msgid "Send Without Encryption?"
 msgstr "Αποστολή χωρίς κρυπτογράφηση;"
 
-#: app/src/gpui/shell.rs:19500
+#: app/src/gpui/shell.rs:19759
 msgid "This message was to go out encrypted, and it cannot be. {reason}"
 msgstr ""
 "Αυτό το μήνυμα επρόκειτο να σταλεί κρυπτογραφημένο, αλλά αυτό δεν είναι "
 "δυνατό. {reason}"
 
-#: app/src/gpui/shell.rs:19525
+#: app/src/gpui/shell.rs:19784
 msgid "Send Readable"
 msgstr "Αποστολή χωρίς κρυπτογράφηση"
 
-#: app/src/gpui/shell.rs:19563
+#: app/src/gpui/shell.rs:19822
 msgid "Attachment Missing?"
 msgstr "Λείπει συνημμένο;"
 
-#: app/src/gpui/shell.rs:19569
+#: app/src/gpui/shell.rs:19828
 msgid "The message says “{sentence}” and carries no file."
 msgstr "Το μήνυμα λέει «{sentence}» αλλά δεν έχει κανένα αρχείο."
 
-#: app/src/gpui/shell.rs:19575
+#: app/src/gpui/shell.rs:19834
 msgid "Send Anyway"
 msgstr "Αποστολή παρ’ όλα αυτά"
 
-#: app/src/gpui/shell.rs:19576
+#: app/src/gpui/shell.rs:19835
 msgid "Add Attachment"
 msgstr "Προσθήκη συνημμένου"
 
-#: app/src/gpui/shell.rs:19632 app/src/gpui/shell.rs:19755
+#: app/src/gpui/shell.rs:19892 app/src/gpui/shell.rs:20029
 msgid "Cc"
 msgstr "Κοιν."
 
-#: app/src/gpui/shell.rs:19646 app/src/gpui/shell.rs:19774
+#: app/src/gpui/shell.rs:19913 app/src/gpui/shell.rs:20048
 msgid "Bcc"
 msgstr "Κρυφή κοιν."
 
-#: app/src/gpui/shell.rs:19800
+#: app/src/gpui/shell.rs:20074
 msgid "Bold"
 msgstr ""
 
-#: app/src/gpui/shell.rs:19801
+#: app/src/gpui/shell.rs:20075
 #, fuzzy
 #| msgid "Italian"
 msgid "Italic"
 msgstr "Ιταλικά"
 
-#: app/src/gpui/shell.rs:19802
+#: app/src/gpui/shell.rs:20076
 msgid "Code"
 msgstr ""
 
-#: app/src/gpui/shell.rs:19803
+#: app/src/gpui/shell.rs:20077
 #, fuzzy
 #| msgid "Delete it"
 msgid "Bulleted List"
 msgstr "Διαγραφή"
 
-#: app/src/gpui/shell.rs:19804
+#: app/src/gpui/shell.rs:20078
 #, fuzzy
 #| msgid "Number of times"
 msgid "Numbered List"
 msgstr "Αριθμός επαναλήψεων"
 
-#: app/src/gpui/shell.rs:19805
+#: app/src/gpui/shell.rs:20079
 msgid "Quote"
 msgstr ""
 
-#: app/src/gpui/shell.rs:19833
+#: app/src/gpui/shell.rs:20107
 msgid "Attach Files…"
 msgstr "Επισύναψη αρχείων…"
 
-#: app/src/gpui/shell.rs:19840
+#: app/src/gpui/shell.rs:20114
 #, fuzzy
 #| msgid "Describe Picture…"
 msgid "Insert Picture…"
 msgstr "Περιγραφή εικόνας…"
 
-#: app/src/gpui/shell.rs:19850
+#: app/src/gpui/shell.rs:20124
 msgid "Templates"
 msgstr "Πρότυπα"
 
-#: app/src/gpui/shell.rs:19854
+#: app/src/gpui/shell.rs:20128
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No saved replies yet"
 msgstr "Καμία διεύθυνση ακόμη"
 
-#: app/src/gpui/shell.rs:19912
+#: app/src/gpui/shell.rs:20158
+msgid "More"
+msgstr "Περισσότερα"
+
+#: app/src/gpui/shell.rs:20163
+msgid "Sign"
+msgstr "Υπογραφή"
+
+#: app/src/gpui/shell.rs:20177
+msgid "Encrypt"
+msgstr "Κρυπτογράφηση"
+
+#: app/src/gpui/shell.rs:20196
+msgid "Request Read Receipt"
+msgstr "Αίτηση απόδειξης ανάγνωσης"
+
+#: app/src/gpui/shell.rs:20249
 msgid "Save Draft"
 msgstr "Αποθήκευση πρόχειρου"
 
-#: app/src/gpui/shell.rs:19983
+#: app/src/gpui/shell.rs:20321
 msgid "Send"
 msgstr "Αποστολή"
 
-#: app/src/gpui/shell.rs:20008
+#: app/src/gpui/shell.rs:20346
 msgid "ask the sender to take you off the list"
 msgstr "ζητείται από τον αποστολέα να σας αφαιρέσει από τη λίστα"
 
-#: app/src/gpui/shell.rs:20017
+#: app/src/gpui/shell.rs:20355
 msgid "send this request from {address}"
 msgstr "αποστέλλεται αυτό το αίτημα από τη διεύθυνση {address}"
 
-#: app/src/gpui/shell.rs:20034
+#: app/src/gpui/shell.rs:20372
 msgid "Unsubscribe from {sender}?"
 msgstr "Κατάργηση εγγραφής από {sender};"
 
-#: app/src/gpui/shell.rs:20129
+#: app/src/gpui/shell.rs:20467
 msgid "Grant Access"
 msgstr "Παραχώρηση πρόσβασης"
 
-#: app/src/gpui/shell.rs:20153
+#: app/src/gpui/shell.rs:20491
 #, fuzzy
 #| msgid "Moved {count} message to Trash"
 #| msgid_plural "Moved {count} messages to Trash"
 msgid "Also Move Sent Messages to Trash?"
 msgstr "Μετακινήθηκε {count} μήνυμα στον Κάδο απορριμμάτων"
 
-#: app/src/gpui/shell.rs:20159
+#: app/src/gpui/shell.rs:20497
 msgid ""
 "Sent messages keep these conversations in “{mailbox}”. Move the matching "
 "sent messages to Trash too? You can undo this action."
 msgstr ""
 
-#: app/src/gpui/shell.rs:20169
+#: app/src/gpui/shell.rs:20507
 msgid "Don't Ask Again for This Smart Mailbox"
 msgstr ""
 
-#: app/src/gpui/shell.rs:20523
+#: app/src/gpui/shell.rs:20861
 msgid "Organizing"
 msgstr "Οργάνωση"
 
-#: app/src/gpui/shell.rs:20538
+#: app/src/gpui/shell.rs:20876
 msgid "Writing"
 msgstr "Σύνταξη"
 
-#: app/src/gpui/shell.rs:20575
+#: app/src/gpui/shell.rs:20913
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Google signs you in on its own page, which opens in your browser."
 msgstr ""
 "Ολοκληρώστε τη σύνδεση στη σελίδα του {provider} στο πρόγραμμα περιήγησης."
 
-#: app/src/gpui/shell.rs:20578
+#: app/src/gpui/shell.rs:20916
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Microsoft signs you in on its own page, which opens in your browser."
 msgstr ""
 "Ολοκληρώστε τη σύνδεση στη σελίδα του {provider} στο πρόγραμμα περιήγησης."
 
-#: app/src/gpui/shell.rs:20608 app/src/gpui/shell.rs:20689
+#: app/src/gpui/shell.rs:20946 app/src/gpui/shell.rs:21027
 msgid "Mark Read or Unread"
 msgstr "Σήμανση ως αναγνωσμένο ή μη αναγνωσμένο"
 
-#: app/src/gpui/shell.rs:20610
+#: app/src/gpui/shell.rs:20948
 msgid "Labels or Move to Folder"
 msgstr "Ετικέτες ή μετακίνηση σε φάκελο"
 
-#: app/src/gpui/shell.rs:20613 app/src/gpui/shell.rs:20741
+#: app/src/gpui/shell.rs:20951 app/src/gpui/shell.rs:21079
 msgid "View Source"
 msgstr "Προβολή πηγαίου κώδικα"
 
-#: app/src/gpui/shell.rs:20679
+#: app/src/gpui/shell.rs:21017
 msgid "Flag or Unflag"
 msgstr "Προσθήκη ή αφαίρεση σημαίας"
 
-#: app/src/gpui/shell.rs:20716
+#: app/src/gpui/shell.rs:21054
 msgid "Tags…"
 msgstr "Ετικέτες…"
 
-#: app/src/gpui/shell.rs:20880
+#: app/src/gpui/shell.rs:21218
 msgid "Select mail from one account to tag it."
 msgstr "Επιλέξτε αλληλογραφία από έναν λογαριασμό για να της βάλετε ετικέτα."
 
-#: app/src/gpui/shell.rs:20885
+#: app/src/gpui/shell.rs:21223
 msgid "This account has no tags yet. Make one in Outlook."
 msgstr ""
 "Αυτός ο λογαριασμός δεν έχει ακόμη ετικέτες. Δημιουργήστε μία στο Outlook."
 
-#: app/src/gpui/shell.rs:20982
+#: app/src/gpui/shell.rs:21320
 #, fuzzy
 #| msgid "read contacts"
 msgid "Important Contacts"
 msgstr "διαβάζει επαφές"
 
-#: app/src/gpui/shell.rs:20983
+#: app/src/gpui/shell.rs:21321
 #, fuzzy
 #| msgid "Flag Color"
 msgid "Flag Colours"
 msgstr "Χρώμα σημαίας"
 
-#: app/src/gpui/shell.rs:21129
+#: app/src/gpui/shell.rs:21467
 msgid "Import…"
 msgstr "Εισαγωγή…"
 
-#: app/src/gpui/shell.rs:21185
+#: app/src/gpui/shell.rs:21523
 #, fuzzy
 #| msgid "Attachments"
 msgid "attachment"
 msgstr "Συνημμένα"
 
-#: app/src/gpui/shell.rs:21414
+#: app/src/gpui/shell.rs:21752
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "Ημερομηνίες"
 
-#: app/src/gpui/shell.rs:21478 app/src/gpui/shell.rs:21484
+#: app/src/gpui/shell.rs:21816 app/src/gpui/shell.rs:21822
 msgid "Add an account to reply or forward"
 msgstr "Προσθέστε έναν λογαριασμό για απάντηση ή προώθηση"
 
-#: app/src/gpui/shell.rs:21618
+#: app/src/gpui/shell.rs:21956
 msgid "Open in Another Program"
 msgstr "Άνοιγμα με άλλο πρόγραμμα"
 
-#: app/src/gpui/shell.rs:21888 app/src/gpui/shell.rs:21902
+#: app/src/gpui/shell.rs:22102
+msgid "gpg holds no key for {addresses}."
+msgstr "Το gpg δεν έχει κλειδί για {addresses}."
+
+#: app/src/gpui/shell.rs:22364 app/src/gpui/shell.rs:22378
 msgid "The mail is already there"
 msgstr "Η αλληλογραφία βρίσκεται ήδη εκεί"
 
@@ -4993,10 +5019,6 @@ msgstr ""
 #: app/src/pgp.rs:114
 msgid "Add a recipient whose key gpg holds."
 msgstr "Προσθέστε έναν παραλήπτη του οποίου το κλειδί υπάρχει στο gpg."
-
-#: app/src/pgp.rs:123
-msgid "gpg holds no key for {addresses}."
-msgstr "Το gpg δεν έχει κλειδί για {addresses}."
 
 #: app/src/pgp.rs:140
 msgid "gpg holds no key for any of the addresses you send from."
@@ -6732,12 +6754,6 @@ msgstr "Μεταφόρτωση του {file}"
 msgid "Could not attach {file}: {reason}"
 msgstr "Αδυναμία επισύναψης του {file}: {reason}"
 
-#: app/src/ui/calendar/editor.rs:1950 app/src/ui/composer/mod.rs:417
-#: app/src/ui/thread_list.rs:351 app/src/ui/thread_list.rs:357
-#: app/src/ui/thread_list.rs:1153
-msgid "More"
-msgstr "Περισσότερα"
-
 #: app/src/ui/calendar/editor.rs:1954
 msgid "Time zone"
 msgstr "Ζώνη ώρας"
@@ -7820,18 +7836,6 @@ msgstr "Δεν ήταν δυνατό το άνοιγμα του {file}: {reason}
 msgid "Preview"
 msgstr "Προεπισκόπηση"
 
-#: app/src/ui/composer/mod.rs:159
-msgid "Sign"
-msgstr "Υπογραφή"
-
-#: app/src/ui/composer/mod.rs:160
-msgid "Encrypt"
-msgstr "Κρυπτογράφηση"
-
-#: app/src/ui/composer/mod.rs:168
-msgid "Request Read Receipt"
-msgstr "Αίτηση απόδειξης ανάγνωσης"
-
 #: app/src/ui/composer/mod.rs:395 app/src/ui/composer/mod.rs:1610
 msgid "Send (Ctrl+Enter)"
 msgstr "Αποστολή (Ctrl+Enter)"
@@ -7843,12 +7847,6 @@ msgstr "Επισύναψη αρχείων (Ctrl+Shift+A)"
 #: app/src/ui/composer/mod.rs:406
 msgid "Save as Template…"
 msgstr "Αποθήκευση ως πρότυπο…"
-
-#: app/src/ui/composer/mod.rs:423
-msgid "Add a recipient this computer can encrypt to."
-msgstr ""
-"Προσθέστε έναν παραλήπτη για τον οποίο αυτός ο υπολογιστής μπορεί να "
-"κρυπτογραφήσει."
 
 #: app/src/ui/composer/mod.rs:468
 msgid "Recipients"

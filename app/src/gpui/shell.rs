@@ -82,6 +82,11 @@ const FIRST_UPDATE_CHECK: Duration = Duration::from_secs(5 * 60);
 /// day; see `update::due`.
 const UPDATE_TICK: Duration = Duration::from_secs(60 * 60);
 
+/// How long the composer waits for typing to settle before it reads the
+/// keyring, as GTK's composer does, so an address typed letter by letter
+/// asks once.
+const KEY_PAUSE: Duration = Duration::from_millis(400);
+
 /// Runs the daily update check once for the process: a detached window
 /// builds a second shell, and two timers would ask GitHub twice.
 static UPDATE_CHECKS_STARTED: std::sync::atomic::AtomicBool =
@@ -917,11 +922,191 @@ struct Compose {
     pending_insert: Option<String>,
     /// Why the last Send did not go, shown under the body.
     error: Option<String>,
+    /// Sign, Encrypt and Request Read Receipt, as GTK's More menu holds
+    /// them.
+    protection: ProtectionChoices,
+    /// Whether this computer has gpg or gpgsm, which decides whether the
+    /// Sign and Encrypt section is offered at all.
+    has_engine: bool,
+    /// The addresses the key check last asked about, so a writer typing an
+    /// address does not start an engine for every letter.
+    asked_keys: Option<KeyQuestion>,
+    /// Bumped whenever the recipients change; an answer that finds it
+    /// moved on stands down.
+    key_check: u64,
     /// Whether the writer means this message to go out encrypted, which
     /// outlives the Encrypt choice the way GTK's `secret` does: Send
     /// Readable clears it, Cancel keeps it so the next Send asks again. A
     /// draft that arrives encrypted starts with it.
     secret: bool,
+}
+
+/// What the answer about keys depends on: every recipient sorted and
+/// deduped, so the same set typed in another order asks once, and whether
+/// the draft carries a blind copy, which S/MIME cannot keep blind and
+/// which so keeps a draft out of the encryption.
+#[derive(Clone, PartialEq, Eq)]
+struct KeyQuestion {
+    addresses: Vec<String>,
+    blind: bool,
+}
+
+/// The composer's Sign, Encrypt and Request Read Receipt, as GTK's More
+/// menu holds them. Encrypt is the one that moves by itself: the engines
+/// turn it off when nothing can carry the message, and "Encrypt when I
+/// can" turns it on while the writer has not chosen.
+struct ProtectionChoices {
+    sign: bool,
+    encrypt: bool,
+    receipt: bool,
+    /// Whether one standard can carry the message to every recipient.
+    encrypt_available: bool,
+    /// What Encrypt will do, or why it cannot be chosen.
+    encrypt_note: String,
+    /// Set once the writer chose Encrypt themselves, after which
+    /// "Encrypt when I can" leaves it alone.
+    encrypt_chosen: bool,
+    /// Whether that setting turns Encrypt on by itself.
+    encrypt_when_possible: bool,
+    /// Which standard would carry an encrypted message, and which one a
+    /// signed message.
+    encrypting_with: crate::protection::Standard,
+    signing_with: crate::protection::Standard,
+}
+
+impl ProtectionChoices {
+    /// How a composer opens, as GTK opens it: Sign follows "Sign by
+    /// default" or the draft, Encrypt stays off until the engines answer,
+    /// and Request Read Receipt follows the draft.
+    fn opening(
+        draft: &crate::compose::Draft,
+        has_engine: bool,
+        settings: &crate::settings::Settings,
+    ) -> ProtectionChoices {
+        ProtectionChoices {
+            sign: has_engine && (settings.sign_by_default || draft.sign),
+            encrypt: false,
+            receipt: draft.receipt,
+            encrypt_available: false,
+            encrypt_note: gettext("Add a recipient this computer can encrypt to."),
+            encrypt_chosen: false,
+            encrypt_when_possible: settings.encrypt_when_possible,
+            encrypting_with: crate::protection::Standard::default(),
+            signing_with: crate::protection::Standard::default(),
+        }
+    }
+
+    /// What the engines' answer does to Encrypt, as GTK's `show_keys`
+    /// does: a message neither can carry turns Encrypt off and says why,
+    /// while one they can carry says which standard would take it, and
+    /// turns Encrypt on by itself when the setting is on and the writer
+    /// has not chosen.
+    fn show_keys(&mut self, held: &crate::protection::Held, blind: bool) {
+        match crate::protection::encrypting(held, blind) {
+            Ok(standard) => {
+                self.encrypting_with = standard;
+                self.encrypt_available = true;
+                self.encrypt_note = crate::protection::encrypting_with(standard);
+                if self.encrypt_when_possible && !self.encrypt_chosen {
+                    self.encrypt = true;
+                }
+            }
+            Err(problem) => {
+                self.encrypt_available = false;
+                self.encrypt_note = problem;
+                self.encrypt = false;
+            }
+        }
+    }
+
+    /// The writer clicked Encrypt, which is a wish of their own rather
+    /// than the chance the setting takes.
+    fn chose_encrypt(&mut self, on: bool) {
+        self.encrypt = on;
+        self.encrypt_chosen = true;
+    }
+
+    /// Writes the choices into `draft`: Encrypt only while a standard can
+    /// carry it, and the standard that does either way.
+    fn write(&self, draft: &mut crate::compose::Draft) {
+        draft.sign = self.sign;
+        draft.encrypt = self.encrypt && self.encrypt_available;
+        draft.receipt = self.receipt;
+        draft.standard = match draft.encrypt {
+            true => self.encrypting_with,
+            false => self.signing_with,
+        };
+    }
+}
+
+impl Compose {
+    /// A composer on `draft` with its fields still to be built. `secret`
+    /// outlives the Encrypt check, as GTK's does, so a draft that arrived
+    /// encrypted asks before it goes out readable.
+    fn opening(
+        draft: crate::compose::Draft,
+        title: String,
+        has_engine: bool,
+        settings: &crate::settings::Settings,
+    ) -> Compose {
+        let protection = ProtectionChoices::opening(&draft, has_engine, settings);
+        let (show_cc, show_bcc) = (!draft.cc.is_empty(), !draft.bcc.is_empty());
+        Compose {
+            protection,
+            has_engine,
+            asked_keys: None,
+            key_check: 0,
+            secret: has_engine && draft.encrypt,
+            title,
+            draft,
+            to: None,
+            cc: None,
+            bcc: None,
+            subject: None,
+            body: None,
+            show_cc,
+            show_bcc,
+            to_suggestions: Vec::new(),
+            templates: Vec::new(),
+            pending_insert: None,
+            error: None,
+        }
+    }
+
+    /// The addresses the key check asks about, as the fields read now,
+    /// falling back to the draft for one the window has not built yet.
+    fn asked(&self, cx: &App) -> KeyQuestion {
+        let mut addresses = Vec::new();
+        let mut blind = false;
+        for (field, draft, hidden) in [
+            (&self.to, &self.draft.to, false),
+            (&self.cc, &self.draft.cc, false),
+            (&self.bcc, &self.draft.bcc, true),
+        ] {
+            let emails: Vec<String> = match field {
+                Some(input) => input
+                    .read(cx)
+                    .value()
+                    .split([',', ';'])
+                    .map(str::trim)
+                    .filter(|email| crate::compose::is_address(email))
+                    .map(str::to_lowercase)
+                    .collect(),
+                None => draft
+                    .iter()
+                    .map(|address| address.email.trim().to_lowercase())
+                    .filter(|email| crate::compose::is_address(email))
+                    .collect(),
+            };
+            if hidden && !emails.is_empty() {
+                blind = true;
+            }
+            addresses.extend(emails);
+        }
+        addresses.sort();
+        addresses.dedup();
+        KeyQuestion { addresses, blind }
+    }
 }
 
 /// Where the Add Account dialog stands.
@@ -8952,23 +9137,13 @@ impl MailShell {
             });
         })
         .detach();
-        let (show_cc, show_bcc) = (!draft.cc.is_empty(), !draft.bcc.is_empty());
-        self.compose = Some(Compose {
-            secret: draft.encrypt,
-            title,
-            draft,
-            to: None,
-            cc: None,
-            bcc: None,
-            subject: None,
-            body: None,
-            show_cc,
-            show_bcc,
-            to_suggestions: Vec::new(),
-            templates: Vec::new(),
-            pending_insert: None,
-            error: None,
-        });
+        let settings = self.bridge.settings();
+        let has_engine = self.bridge.has_gpg() || self.bridge.has_gpgsm();
+        self.compose = Some(Compose::opening(draft, title, has_engine, &settings));
+        // The engines' answer lands as soon as they give it, and the
+        // Encrypt item follows from then on.
+        self.check_compose_keys(cx);
+        self.check_compose_signer(cx);
         cx.notify();
     }
 
@@ -11752,6 +11927,9 @@ impl MailShell {
         // changed it; it sends as written rather than folded.
         draft.markdown = body.read(cx).value().to_string();
         draft.quoted = None;
+        // GTK's `collect`: what the menu says is what the message
+        // carries, with Encrypt only while a standard can take it.
+        compose.protection.write(&mut draft);
         if let Some(problem) = draft.problem() {
             if let Some(compose) = self.compose.as_mut() {
                 compose.error = Some(problem);
@@ -11801,9 +11979,9 @@ impl MailShell {
         // The writer means this message to go out encrypted, and GTK's
         // composer keeps Encrypt in step with what the engines hold: a
         // wish none of them can carry turns the switch off, so the gate
-        // asks rather than letting the message go readable unheard. There
-        // is no switch in this window, so the answer is asked for at the
-        // one moment it changes the outcome.
+        // asks rather than letting the message go readable unheard. The
+        // menu's answer may be a moment behind a key that just arrived,
+        // so it is taken once more as the message goes.
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let encrypting = encrypting_for(&bridge, &draft).await;
@@ -11821,15 +11999,105 @@ impl MailShell {
                 // GTK's Encrypt switch follows the engines: off when
                 // they cannot carry the message, on when they can. It
                 // stays off if the person says Cancel.
-                draft.encrypt = encrypting.is_ok();
+                let standard = encrypting.as_ref().ok().copied();
+                draft.encrypt = standard.is_some();
+                if let Some(standard) = standard {
+                    draft.standard = standard;
+                }
                 if let Some(compose) = this.compose.as_mut() {
                     compose.draft.encrypt = draft.encrypt;
+                    compose.protection.encrypt = draft.encrypt;
+                    if let Some(standard) = standard {
+                        compose.protection.encrypting_with = standard;
+                    }
                 }
                 this.gate_compose(draft, Some(note), cx);
             });
         })
         .detach();
         false
+    }
+
+    /// Asks both engines what they hold for the composer's recipients and
+    /// lets Encrypt follow, as GTK's composer does as they change. It
+    /// waits for the typing to settle and skips a list already asked
+    /// about, since the keyring is read once per change rather than once
+    /// per letter.
+    fn check_compose_keys(&mut self, cx: &mut Context<Self>) {
+        if !self.bridge.has_gpg() && !self.bridge.has_gpgsm() {
+            return;
+        }
+        let Some(asked) = self.compose.as_ref().map(|compose| compose.asked(cx)) else {
+            return;
+        };
+        let Some(compose) = self.compose.as_mut() else {
+            return;
+        };
+        if compose.asked_keys.as_ref() == Some(&asked) {
+            return;
+        }
+        compose.key_check = compose.key_check.wrapping_add(1);
+        let generation = compose.key_check;
+        compose.asked_keys = Some(asked.clone());
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(KEY_PAUSE).await;
+            // The recipients may have moved on while the typing settled.
+            let waiting = this
+                .update(cx, |this, _| {
+                    this.compose
+                        .as_ref()
+                        .is_some_and(|compose| compose.key_check == generation)
+                })
+                .unwrap_or(false);
+            if !waiting {
+                return;
+            }
+            let held = crate::protection::held(bridge.core(), &asked.addresses).await;
+            let _ = this.update(cx, |this, cx| {
+                let Some(compose) = this.compose.as_mut() else {
+                    return;
+                };
+                // The recipients moved on while the engines answered, or a
+                // newer composer took this one's place.
+                if compose.key_check != generation
+                    || compose.asked_keys.as_ref() != Some(&asked)
+                {
+                    return;
+                }
+                compose.protection.show_keys(&held, asked.blind);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Asks the engines which standard signs a message from the
+    /// composer's sender, as GTK's `check_own` does. The sender decides
+    /// it, so this is asked when the composer opens.
+    fn check_compose_signer(&mut self, cx: &mut Context<Self>) {
+        if !self.bridge.has_gpg() && !self.bridge.has_gpgsm() {
+            return;
+        }
+        let Some(from) = self
+            .compose
+            .as_ref()
+            .map(|compose| compose.draft.from.email.clone())
+        else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let standard = crate::protection::signing_for(bridge.core(), &from).await;
+            let _ = this.update(cx, |this, _| {
+                if let Some(compose) = this.compose.as_mut()
+                    && compose.draft.from.email == from
+                {
+                    compose.protection.signing_with = standard;
+                }
+            });
+        })
+        .detach();
     }
 
     /// Walks `draft` through GTK's gate, asking what it wants asked, with
@@ -11894,6 +12162,7 @@ impl MailShell {
         if let Some(compose) = self.compose.as_mut() {
             compose.secret = false;
             compose.draft.encrypt = false;
+            compose.protection.encrypt = false;
         }
         self.gate_compose(draft, None, cx);
     }
@@ -12005,24 +12274,14 @@ impl MailShell {
                     cx.notify();
                 }
                 Err(err) => {
-                    let (show_cc, show_bcc) =
-                        (!kept.cc.is_empty(), !kept.bcc.is_empty());
-                    this.compose = Some(Compose {
-                        secret: kept.encrypt,
-                        title,
-                        draft: kept,
-                        to: None,
-                        cc: None,
-                        bcc: None,
-                        subject: None,
-                        body: None,
-                        show_cc,
-                        show_bcc,
-                        to_suggestions: Vec::new(),
-                        templates: Vec::new(),
-                        pending_insert: None,
-                        error: Some(err.to_string()),
-                    });
+                    let settings = this.bridge.settings();
+                    let has_engine = this.bridge.has_gpg() || this.bridge.has_gpgsm();
+                    this.compose = Some(Compose::opening(kept, title, has_engine, &settings));
+                    if let Some(compose) = this.compose.as_mut() {
+                        compose.error = Some(err.to_string());
+                    }
+                    this.check_compose_keys(cx);
+                    this.check_compose_signer(cx);
                     cx.notify();
                 }
             });
@@ -19615,6 +19874,7 @@ impl Render for MailShell {
                         }
                         let text = state.read(cx).value().to_string();
                         this.query_to_suggestions(&text, cx);
+                        this.check_compose_keys(cx);
                     })
                     .detach();
                     compose.to = Some(input);
@@ -19627,11 +19887,18 @@ impl Render for MailShell {
                         .map(|address| address.email.clone())
                         .collect::<Vec<_>>()
                         .join(", ");
-                    compose.cc = Some(cx.new(|cx| {
+                    let input = cx.new(|cx| {
                         InputState::new(window, cx)
                             .placeholder(gettext("Cc"))
                             .default_value(initial)
-                    }));
+                    });
+                    cx.subscribe(&input, |this: &mut MailShell, _, event, cx| {
+                        if matches!(event, InputEvent::Change) {
+                            this.check_compose_keys(cx);
+                        }
+                    })
+                    .detach();
+                    compose.cc = Some(input);
                 }
                 if compose.show_bcc && compose.bcc.is_none() {
                     let initial = compose
@@ -19641,11 +19908,18 @@ impl Render for MailShell {
                         .map(|address| address.email.clone())
                         .collect::<Vec<_>>()
                         .join(", ");
-                    compose.bcc = Some(cx.new(|cx| {
+                    let input = cx.new(|cx| {
                         InputState::new(window, cx)
                             .placeholder(gettext("Bcc"))
                             .default_value(initial)
-                    }));
+                    });
+                    cx.subscribe(&input, |this: &mut MailShell, _, event, cx| {
+                        if matches!(event, InputEvent::Change) {
+                            this.check_compose_keys(cx);
+                        }
+                    })
+                    .detach();
+                    compose.bcc = Some(input);
                 }
                 if compose.subject.is_none() {
                     let initial = compose.draft.subject.clone();
@@ -19869,6 +20143,69 @@ impl Render for MailShell {
                             }
                             menu
                         });
+            // GTK's More menu: Sign and Encrypt over the engines' note,
+            // and Request Read Receipt in a section of its own.
+            let more = cx.entity().downgrade();
+            let has_engine = compose.has_engine;
+            let sign_on = compose.protection.sign;
+            let encrypt_on = compose.protection.encrypt;
+            let encrypt_available = compose.protection.encrypt_available;
+            let encrypt_note = compose.protection.encrypt_note.clone();
+            let receipt_on = compose.protection.receipt;
+            let more_button = Button::new("compose-more")
+                .ghost()
+                .compact()
+                .label(gettext("More"))
+                .dropdown_menu(move |mut menu, _window, _cx| {
+                    if has_engine {
+                        let toggle = more.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(gettext("Sign"))
+                                .checked(sign_on)
+                                .on_click(move |_, _, cx| {
+                                    let _ = toggle.update(cx, |this, cx| {
+                                        if let Some(compose) = this.compose.as_mut() {
+                                            compose.protection.sign =
+                                                !compose.protection.sign;
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                        let toggle = more.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(gettext("Encrypt"))
+                                .checked(encrypt_on)
+                                .disabled(!encrypt_available)
+                                .on_click(move |_, _, cx| {
+                                    let _ = toggle.update(cx, |this, cx| {
+                                        if let Some(compose) = this.compose.as_mut() {
+                                            let on = !compose.protection.encrypt;
+                                            compose.protection.chose_encrypt(on);
+                                            compose.secret = on;
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                        menu = menu.item(PopupMenuItem::label(encrypt_note.clone()));
+                        menu = menu.item(PopupMenuItem::separator());
+                    }
+                    let toggle = more.clone();
+                    menu.item(
+                        PopupMenuItem::new(gettext("Request Read Receipt"))
+                            .checked(receipt_on)
+                            .on_click(move |_, _, cx| {
+                                let _ = toggle.update(cx, |this, cx| {
+                                    if let Some(compose) = this.compose.as_mut() {
+                                        compose.protection.receipt =
+                                            !compose.protection.receipt;
+                                    }
+                                    cx.notify();
+                                });
+                            }),
+                    )
+                });
             let mut files = div().v_flex().gap_1().id("compose-files");
             for (index, file) in compose.draft.attachments.iter().enumerate() {
                 let remove = cx.entity().downgrade();
@@ -19921,6 +20258,7 @@ impl Render for MailShell {
                     .child(attach_button)
                     .child(picture_button)
                     .child(templates_button)
+                    .child(more_button)
                     .child(save_button),
             );
             return panes.child(
@@ -21734,6 +22072,144 @@ mod tests {
             matches!(after_gate(answered, draft), AfterGate::Send(_)),
             "the question is what stands between the message and the outbox"
         );
+    }
+
+    /// A message nothing on this computer can encrypt to leaves Encrypt
+    /// off and says which recipient has no key.
+    #[::core::prelude::v1::test]
+    fn encrypt_is_off_with_the_engines_sentence_when_a_recipient_has_no_key() {
+        let mut protection = ProtectionChoices::opening(
+            &protection_draft(),
+            true,
+            &crate::settings::Settings::default(),
+        );
+        assert!(!protection.encrypt);
+        protection.show_keys(
+            &crate::protection::Held {
+                pgp: Some(vec![
+                    protection_key("ann@example.org", true),
+                    protection_key("bob@example.org", false),
+                ]),
+                smime: None,
+            },
+            false,
+        );
+        assert!(!protection.encrypt_available);
+        assert!(!protection.encrypt);
+        assert_eq!(
+            protection.encrypt_note,
+            fill(
+                &gettext("gpg holds no key for {addresses}."),
+                &[("addresses", "bob@example.org")]
+            )
+        );
+        let mut draft = protection_draft();
+        protection.write(&mut draft);
+        assert!(!draft.encrypt);
+    }
+
+    /// With a key for every recipient and the setting on, Encrypt opens
+    /// on; a choice of the writer's own is left alone.
+    #[::core::prelude::v1::test]
+    fn encrypt_opens_on_when_a_key_is_held_for_every_recipient() {
+        let settings = crate::settings::Settings {
+            encrypt_when_possible: true,
+            ..Default::default()
+        };
+        let mut protection = ProtectionChoices::opening(&protection_draft(), true, &settings);
+        assert!(!protection.encrypt);
+        protection.show_keys(
+            &crate::protection::Held {
+                pgp: Some(vec![
+                    protection_key("ann@example.org", true),
+                    protection_key("bob@example.org", true),
+                ]),
+                smime: None,
+            },
+            false,
+        );
+        assert!(protection.encrypt_available);
+        assert!(protection.encrypt);
+        assert_eq!(
+            protection.encrypt_note,
+            crate::protection::encrypting_with(crate::protection::Standard::Pgp)
+        );
+        let mut draft = protection_draft();
+        protection.write(&mut draft);
+        assert!(draft.encrypt);
+        assert_eq!(draft.standard, crate::protection::Standard::Pgp);
+        // A choice of the writer's own is not overruled by the setting.
+        protection.chose_encrypt(false);
+        protection.show_keys(
+            &crate::protection::Held {
+                pgp: Some(vec![protection_key("ann@example.org", true)]),
+                smime: None,
+            },
+            false,
+        );
+        assert!(!protection.encrypt);
+    }
+
+    /// Sign and Request Read Receipt are the writer's alone: they open
+    /// from the settings and the draft, and write into it as set.
+    #[::core::prelude::v1::test]
+    fn sign_and_receipt_are_written_into_the_draft() {
+        let mut draft = protection_draft();
+        draft.receipt = true;
+        let settings = crate::settings::Settings {
+            sign_by_default: true,
+            ..Default::default()
+        };
+        let mut protection = ProtectionChoices::opening(&draft, true, &settings);
+        assert!(protection.sign);
+        assert!(protection.receipt);
+        protection.sign = false;
+        protection.receipt = false;
+        protection.write(&mut draft);
+        assert!(!draft.sign);
+        assert!(!draft.receipt);
+        // Without an engine neither item is offered, whatever the draft
+        // arrived with.
+        let signed = crate::compose::Draft {
+            sign: true,
+            ..protection_draft()
+        };
+        let protection = ProtectionChoices::opening(&signed, false, &settings);
+        assert!(!protection.sign);
+        protection.write(&mut draft);
+        assert!(!draft.sign);
+    }
+
+    fn protection_draft() -> crate::compose::Draft {
+        let mut draft = crate::compose::Draft::new(
+            1,
+            mailrs_domain::Address {
+                name: None,
+                email: "dana@example.org".into(),
+            },
+        );
+        draft.to = vec![
+            mailrs_domain::Address {
+                name: None,
+                email: "ann@example.org".into(),
+            },
+            mailrs_domain::Address {
+                name: None,
+                email: "bob@example.org".into(),
+            },
+        ];
+        draft
+    }
+
+    fn protection_key(address: &str, held: bool) -> mailrs_pgp::Recipient {
+        mailrs_pgp::Recipient {
+            address: address.to_string(),
+            key: held.then(|| mailrs_pgp::Key {
+                fingerprint: "F".repeat(40),
+                user_id: format!("<{address}>"),
+                trust: mailrs_pgp::Trust::Unknown,
+            }),
+        }
     }
 
     #[::core::prelude::v1::test]
