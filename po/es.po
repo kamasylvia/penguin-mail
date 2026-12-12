@@ -1643,103 +1643,103 @@ msgid_plural "{position} of {total} matches"
 msgstr[0] "{position} de {total} coincidencia"
 msgstr[1] "{position} de {total} coincidencias"
 
-#: app/src/gpui/mod.rs:58 app/src/gpui/shell.rs:15711
+#: app/src/gpui/mod.rs:58 app/src/gpui/shell.rs:15799
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:1298
+#: app/src/gpui/shell.rs:1307
 msgid "Moved to {mailbox}"
 msgstr "Movido a {mailbox}"
 
-#: app/src/gpui/shell.rs:1332 app/src/gpui/shell.rs:1350
-#: app/src/gpui/shell.rs:21560 app/src/gpui/shell.rs:21580
+#: app/src/gpui/shell.rs:1341 app/src/gpui/shell.rs:1359
+#: app/src/gpui/shell.rs:21915 app/src/gpui/shell.rs:21935
 msgid "Mail cannot go there"
 msgstr "El correo no puede ir ahí"
 
-#: app/src/gpui/shell.rs:1551 app/src/gpui/shell.rs:1553
+#: app/src/gpui/shell.rs:1560 app/src/gpui/shell.rs:1562
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:1596 app/src/gpui/shell.rs:20670
+#: app/src/gpui/shell.rs:1605 app/src/gpui/shell.rs:20984
 msgid "Outbox"
 msgstr "Bandeja de salida"
 
-#: app/src/gpui/shell.rs:1601 app/src/gpui/shell.rs:20671
+#: app/src/gpui/shell.rs:1610 app/src/gpui/shell.rs:20985
 msgid "Send Later"
 msgstr "Enviar más tarde"
 
-#: app/src/gpui/shell.rs:1606 app/src/gpui/shell.rs:14062
-#: app/src/gpui/shell.rs:16036 app/src/gpui/shell.rs:16081
-#: app/src/gpui/shell.rs:20672
+#: app/src/gpui/shell.rs:1615 app/src/gpui/shell.rs:14150
+#: app/src/gpui/shell.rs:16124 app/src/gpui/shell.rs:16169
+#: app/src/gpui/shell.rs:20986
 msgid "Remind Me"
 msgstr "Recordármelo"
 
-#: app/src/gpui/shell.rs:1611 app/src/gpui/shell.rs:20673
+#: app/src/gpui/shell.rs:1620 app/src/gpui/shell.rs:20987
 msgid "Follow Up"
 msgstr "Seguimiento"
 
-#: app/src/gpui/shell.rs:2083
+#: app/src/gpui/shell.rs:2093
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Buscar correo, p. ej., from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:2932 app/src/gpui/shell.rs:16745
+#: app/src/gpui/shell.rs:2942 app/src/gpui/shell.rs:16833
 msgid "Import OpenPGP Keys"
 msgstr "Importar claves OpenPGP"
 
-#: app/src/gpui/shell.rs:2933
+#: app/src/gpui/shell.rs:2943
 msgid "OpenPGP Keys"
 msgstr "Claves OpenPGP"
 
-#: app/src/gpui/shell.rs:2935 app/src/gpui/shell.rs:16761
+#: app/src/gpui/shell.rs:2945 app/src/gpui/shell.rs:16849
 msgid "Import S/MIME Certificates"
 msgstr "Importar certificados S/MIME"
 
-#: app/src/gpui/shell.rs:2936
+#: app/src/gpui/shell.rs:2946
 msgid "Certificates"
 msgstr "Certificados"
 
-#: app/src/gpui/shell.rs:2938
+#: app/src/gpui/shell.rs:2948
 msgid "All Files"
 msgstr "Todos los archivos"
 
-#: app/src/gpui/shell.rs:3017
+#: app/src/gpui/shell.rs:3027
 msgid "Updates"
 msgstr "Actualizaciones"
 
-#: app/src/gpui/shell.rs:3041 app/src/gpui/shell.rs:3054
+#: app/src/gpui/shell.rs:3051 app/src/gpui/shell.rs:3064
 msgid "Check for Updates"
 msgstr "Buscar actualizaciones"
 
-#: app/src/gpui/shell.rs:3045
+#: app/src/gpui/shell.rs:3055
 msgid "Look for a new release once a day"
 msgstr "Buscar una versión nueva una vez al día"
 
-#: app/src/gpui/shell.rs:3091
+#: app/src/gpui/shell.rs:3101
 msgid "The installer's log is at {path}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3455
+#: app/src/gpui/shell.rs:3465
 #, fuzzy
 #| msgid "For example, user+shop@example.com"
 msgid "name@example.com"
 msgstr "Por ejemplo, usuario+tienda@example.com"
 
-#: app/src/gpui/shell.rs:3464 app/src/gpui/shell.rs:17639
+#: app/src/gpui/shell.rs:3474 app/src/gpui/shell.rs:17821
 msgid "App Password for Calendar"
 msgstr "Contraseña de aplicación para el calendario"
 
-#: app/src/gpui/shell.rs:3591
+#: app/src/gpui/shell.rs:3601
 msgid "Add your first account"
 msgstr "Añade tu primera cuenta"
 
-#: app/src/gpui/shell.rs:3599
+#: app/src/gpui/shell.rs:3609
 msgid ""
 "Choose where your mail lives. You can add more later from the main menu."
 msgstr ""
 "Elige dónde está tu correo. Puedes añadir más después desde el menú "
 "principal."
 
-#: app/src/gpui/shell.rs:3634
+#: app/src/gpui/shell.rs:3644
 msgid "Signs in through your browser"
 msgstr "Inicia sesión en el navegador"
 
@@ -1747,95 +1747,96 @@ msgstr "Inicia sesión en el navegador"
 #. tiles, the narrowest the grid gets, as on GTK's page. It is a
 #. plain div rather than a kit button, whose own content box would
 #. leave the text painted below the part the pointer lands on.
-#: app/src/gpui/shell.rs:3644
+#: app/src/gpui/shell.rs:3654
 msgid "Enter server settings by hand"
 msgstr "Introducir la configuración del servidor a mano"
 
-#: app/src/gpui/shell.rs:3780 app/src/gpui/shell.rs:3830
+#: app/src/gpui/shell.rs:3790 app/src/gpui/shell.rs:3840
 #, fuzzy
 #| msgid "Waiting for the model…"
 msgid "Waiting for the browser…"
 msgstr "Esperando al modelo…"
 
-#: app/src/gpui/shell.rs:3876 app/src/gpui/shell.rs:3957
+#: app/src/gpui/shell.rs:3886 app/src/gpui/shell.rs:3967
 #, fuzzy
 #| msgid "“{address}” is not an email address."
 msgid "That is not an email address."
 msgstr "«{address}» no es una dirección de correo electrónico."
 
-#: app/src/gpui/shell.rs:3905
+#: app/src/gpui/shell.rs:3915
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "Each server needs a name and a port."
 msgstr "El servidor no lo ha entregado."
 
-#: app/src/gpui/shell.rs:4230 app/src/gpui/shell.rs:4261
-#: app/src/gpui/shell.rs:4315
+#: app/src/gpui/shell.rs:4240 app/src/gpui/shell.rs:4271
+#: app/src/gpui/shell.rs:4325
 #, fuzzy
 #| msgid "Favorites"
 msgid "Favorite name"
 msgstr "Favoritos"
 
-#: app/src/gpui/shell.rs:4570 app/src/gpui/shell.rs:10849
-#: app/src/gpui/shell.rs:10926 app/src/gpui/shell.rs:13224
+#: app/src/gpui/shell.rs:4580 app/src/gpui/shell.rs:10860
+#: app/src/gpui/shell.rs:10937 app/src/gpui/shell.rs:13312
 msgid "Mailboxes"
 msgstr "Buzones"
 
-#: app/src/gpui/shell.rs:4579 app/src/gpui/shell.rs:4992
-#: app/src/gpui/shell.rs:5004 app/src/gpui/shell.rs:5200
+#: app/src/gpui/shell.rs:4589 app/src/gpui/shell.rs:5002
+#: app/src/gpui/shell.rs:5014 app/src/gpui/shell.rs:5210
 msgid "Favorites"
 msgstr "Favoritos"
 
-#: app/src/gpui/shell.rs:4588 app/src/gpui/shell.rs:16925
-#: app/src/gpui/shell.rs:17265
+#: app/src/gpui/shell.rs:4598 app/src/gpui/shell.rs:17013
+#: app/src/gpui/shell.rs:17447
 msgid "Accounts"
 msgstr "Cuentas"
 
-#: app/src/gpui/shell.rs:4628
+#: app/src/gpui/shell.rs:4638
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Customize Mailboxes"
 msgstr "Mostrar buzones"
 
-#: app/src/gpui/shell.rs:4638 app/src/gpui/shell.rs:16437
+#: app/src/gpui/shell.rs:4648 app/src/gpui/shell.rs:16525
 msgid "Restore Defaults"
 msgstr "Restaurar valores predeterminados"
 
-#: app/src/gpui/shell.rs:4659 app/src/gpui/shell.rs:15827
-#: app/src/gpui/shell.rs:16069 app/src/gpui/shell.rs:16287
-#: app/src/gpui/shell.rs:16451 app/src/gpui/shell.rs:17172
-#: app/src/gpui/shell.rs:17906 app/src/gpui/shell.rs:17982
-#: app/src/gpui/shell.rs:18203 app/src/gpui/shell.rs:18265
-#: app/src/gpui/shell.rs:18669 app/src/gpui/shell.rs:18714
-#: app/src/gpui/shell.rs:18979 app/src/gpui/shell.rs:19924
+#: app/src/gpui/shell.rs:4669 app/src/gpui/shell.rs:15915
+#: app/src/gpui/shell.rs:16157 app/src/gpui/shell.rs:16375
+#: app/src/gpui/shell.rs:16539 app/src/gpui/shell.rs:17354
+#: app/src/gpui/shell.rs:18088 app/src/gpui/shell.rs:18164
+#: app/src/gpui/shell.rs:18385 app/src/gpui/shell.rs:18447
+#: app/src/gpui/shell.rs:18851 app/src/gpui/shell.rs:18896
+#: app/src/gpui/shell.rs:19161 app/src/gpui/shell.rs:19513
+#: app/src/gpui/shell.rs:20180
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: app/src/gpui/shell.rs:4674 app/src/gpui/shell.rs:16299
-#: app/src/gpui/shell.rs:16463 app/src/gpui/shell.rs:18215
-#: app/src/gpui/shell.rs:18668 app/src/gpui/shell.rs:18771
-#: app/src/gpui/shell.rs:19216
+#: app/src/gpui/shell.rs:4684 app/src/gpui/shell.rs:16387
+#: app/src/gpui/shell.rs:16551 app/src/gpui/shell.rs:18397
+#: app/src/gpui/shell.rs:18850 app/src/gpui/shell.rs:18953
+#: app/src/gpui/shell.rs:19398
 msgid "Save"
 msgstr "Guardar"
 
-#: app/src/gpui/shell.rs:4726 app/src/gpui/shell.rs:4817
-#: app/src/gpui/shell.rs:4899
+#: app/src/gpui/shell.rs:4736 app/src/gpui/shell.rs:4827
+#: app/src/gpui/shell.rs:4909
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Show {mailbox}"
 msgstr "Mostrar buzones"
 
-#: app/src/gpui/shell.rs:4756 app/src/gpui/shell.rs:4847
-#: app/src/gpui/shell.rs:4934 app/src/gpui/shell.rs:5132
+#: app/src/gpui/shell.rs:4766 app/src/gpui/shell.rs:4857
+#: app/src/gpui/shell.rs:4944 app/src/gpui/shell.rs:5142
 msgid "Move {button} Up"
 msgstr "Subir {button}"
 
-#: app/src/gpui/shell.rs:4772 app/src/gpui/shell.rs:4864
-#: app/src/gpui/shell.rs:4953 app/src/gpui/shell.rs:5150
+#: app/src/gpui/shell.rs:4782 app/src/gpui/shell.rs:4874
+#: app/src/gpui/shell.rs:4963 app/src/gpui/shell.rs:5160
 msgid "Move {button} Down"
 msgstr "Bajar {button}"
 
-#: app/src/gpui/shell.rs:4789
+#: app/src/gpui/shell.rs:4799
 #, fuzzy
 #| msgid ""
 #| "Choose buttons, then drag them or use the arrows to change their order."
@@ -1844,193 +1845,193 @@ msgid ""
 msgstr ""
 "Elige los botones y arrástralos o usa las flechas para cambiar su orden."
 
-#: app/src/gpui/shell.rs:5055 app/src/gpui/shell.rs:5056
+#: app/src/gpui/shell.rs:5065 app/src/gpui/shell.rs:5066
 #, fuzzy
 #| msgid "Favorites"
 msgid "Add to Favorites"
 msgstr "Favoritos"
 
-#: app/src/gpui/shell.rs:5098
+#: app/src/gpui/shell.rs:5108
 msgid "Name for {mailbox} in Favorites"
 msgstr ""
 
-#: app/src/gpui/shell.rs:5111 app/src/gpui/shell.rs:5112
+#: app/src/gpui/shell.rs:5121 app/src/gpui/shell.rs:5122
 #, fuzzy
 #| msgid "Remove from VIPs"
 msgid "Remove from Favorites"
 msgstr "Quitar de VIP"
 
-#: app/src/gpui/shell.rs:5190
+#: app/src/gpui/shell.rs:5200
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Available Mailboxes"
 msgstr "Buzones inteligentes"
 
-#: app/src/gpui/shell.rs:5365
+#: app/src/gpui/shell.rs:5375
 msgid "Checking for mail"
 msgstr "Comprobando el correo"
 
-#: app/src/gpui/shell.rs:5679 app/src/gpui/shell.rs:6244
-#: app/src/gpui/shell.rs:6552
+#: app/src/gpui/shell.rs:5689 app/src/gpui/shell.rs:6254
+#: app/src/gpui/shell.rs:6562
 msgid "That account is not connected"
 msgstr "Esa cuenta no está conectada"
 
-#: app/src/gpui/shell.rs:6205 app/src/gpui/shell.rs:6271
-#: app/src/gpui/shell.rs:21236
+#: app/src/gpui/shell.rs:6215 app/src/gpui/shell.rs:6281
+#: app/src/gpui/shell.rs:21550
 msgid "Saved {file}"
 msgstr "Se ha guardado {file}"
 
-#: app/src/gpui/shell.rs:6210
+#: app/src/gpui/shell.rs:6220
 msgid "Could not export the mail: {reason}"
 msgstr "No se ha podido exportar el correo: {reason}"
 
-#: app/src/gpui/shell.rs:6233 app/src/gpui/shell.rs:6377
+#: app/src/gpui/shell.rs:6243 app/src/gpui/shell.rs:6387
 msgid "Downloading {file}…"
 msgstr "Descargando {file}…"
 
-#: app/src/gpui/shell.rs:6253 app/src/gpui/shell.rs:6277
-#: app/src/gpui/shell.rs:21240
+#: app/src/gpui/shell.rs:6263 app/src/gpui/shell.rs:6287
+#: app/src/gpui/shell.rs:21554
 msgid "Could not save {file}: {reason}"
 msgstr "No se ha podido guardar {file}: {reason}"
 
-#: app/src/gpui/shell.rs:6300
+#: app/src/gpui/shell.rs:6310
 msgid "Saving {count} attachment…"
 msgid_plural "Saving {count} attachments…"
 msgstr[0] "Guardando {count} adjunto…"
 msgstr[1] "Guardando {count} adjuntos…"
 
-#: app/src/gpui/shell.rs:6341
+#: app/src/gpui/shell.rs:6351
 msgid "Saved {count} attachment to {folder}"
 msgid_plural "Saved {count} attachments to {folder}"
 msgstr[0] "Se ha guardado {count} adjunto en {folder}"
 msgstr[1] "Se han guardado {count} adjuntos en {folder}"
 
-#: app/src/gpui/shell.rs:6348
+#: app/src/gpui/shell.rs:6358
 msgid "Saved {count} to {folder}. Could not save {files}"
 msgstr "Se han guardado {count} en {folder}. No se ha podido guardar: {files}"
 
-#: app/src/gpui/shell.rs:6390 app/src/gpui/shell.rs:6407
+#: app/src/gpui/shell.rs:6400 app/src/gpui/shell.rs:6417
 msgid "Could not open {file}"
 msgstr "No se ha podido abrir {file}"
 
-#: app/src/gpui/shell.rs:6462
+#: app/src/gpui/shell.rs:6472
 #, fuzzy
 #| msgid "{detail} {files}"
 msgid "Mail file"
 msgstr "{detail} {files}"
 
-#: app/src/gpui/shell.rs:6500
+#: app/src/gpui/shell.rs:6510
 msgid "Conversation"
 msgstr "Conversación"
 
-#: app/src/gpui/shell.rs:6529 app/src/gpui/shell.rs:6530
-#: app/src/gpui/shell.rs:14179
+#: app/src/gpui/shell.rs:6539 app/src/gpui/shell.rs:6540
+#: app/src/gpui/shell.rs:14267
 msgid "Message Source"
 msgstr "Código fuente del mensaje"
 
-#: app/src/gpui/shell.rs:6852 app/src/gpui/shell.rs:13520
+#: app/src/gpui/shell.rs:6862 app/src/gpui/shell.rs:13608
 msgid "Options for {account}"
 msgstr "Opciones de {account}"
 
-#: app/src/gpui/shell.rs:6923
+#: app/src/gpui/shell.rs:6933
 msgid "Rename…"
 msgstr "Renombrar…"
 
-#: app/src/gpui/shell.rs:6963
+#: app/src/gpui/shell.rs:6973
 msgid "Color"
 msgstr "Color"
 
-#: app/src/gpui/shell.rs:6970
+#: app/src/gpui/shell.rs:6980
 msgid "Move Up"
 msgstr "Subir"
 
-#: app/src/gpui/shell.rs:6971
+#: app/src/gpui/shell.rs:6981
 msgid "Move Down"
 msgstr "Bajar"
 
-#: app/src/gpui/shell.rs:6993
+#: app/src/gpui/shell.rs:7003
 msgid "Delete…"
 msgstr "Eliminar…"
 
-#: app/src/gpui/shell.rs:7034
+#: app/src/gpui/shell.rs:7044
 msgid "Automatic Reply…"
 msgstr "Respuesta automática…"
 
-#: app/src/gpui/shell.rs:7046 app/src/gpui/shell.rs:13712
+#: app/src/gpui/shell.rs:7056 app/src/gpui/shell.rs:13800
 msgid "Rules…"
 msgstr "Reglas…"
 
-#: app/src/gpui/shell.rs:7056 app/src/gpui/shell.rs:13794
+#: app/src/gpui/shell.rs:7066 app/src/gpui/shell.rs:13882
 msgid "Hide My Email…"
 msgstr "Ocultar mi correo…"
 
-#: app/src/gpui/shell.rs:7088 app/src/gpui/shell.rs:7120
-#: app/src/gpui/shell.rs:15454
+#: app/src/gpui/shell.rs:7098 app/src/gpui/shell.rs:7130
+#: app/src/gpui/shell.rs:15542
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nombre, o Padre/Nombre para anidarla"
 
-#: app/src/gpui/shell.rs:7176
+#: app/src/gpui/shell.rs:7186
 msgid "Created “{name}”"
 msgstr "Se ha creado «{name}»"
 
-#: app/src/gpui/shell.rs:7238
+#: app/src/gpui/shell.rs:7248
 msgid "Could not change the color: {reason}"
 msgstr "No se ha podido cambiar el color: {reason}"
 
-#: app/src/gpui/shell.rs:7264
+#: app/src/gpui/shell.rs:7274
 msgid "Deleted “{name}”"
 msgstr "Se ha eliminado «{name}»"
 
-#: app/src/gpui/shell.rs:7432 app/src/gpui/shell.rs:7454
+#: app/src/gpui/shell.rs:7442 app/src/gpui/shell.rs:7464
 #, fuzzy
 #| msgid "Could not build the message: {reason}"
 msgid "Could not check sent messages: {reason}"
 msgstr "No se ha podido crear el mensaje: {reason}"
 
-#: app/src/gpui/shell.rs:7650
+#: app/src/gpui/shell.rs:7660
 msgid "Nothing to undo"
 msgstr "No hay nada que deshacer"
 
-#: app/src/gpui/shell.rs:7659
+#: app/src/gpui/shell.rs:7669
 msgid "{action} undone"
 msgstr "Deshecho: {action}"
 
-#: app/src/gpui/shell.rs:7838
+#: app/src/gpui/shell.rs:7848
 msgid "Find in the conversation"
 msgstr "Buscar en la conversación"
 
-#: app/src/gpui/shell.rs:8239
+#: app/src/gpui/shell.rs:8249
 msgid "That time does not exist on this clock"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8268
+#: app/src/gpui/shell.rs:8278
 msgid "Will remind you {when}"
 msgstr "Te lo recordará {when}"
 
-#: app/src/gpui/shell.rs:8377 app/src/gpui/shell.rs:13972
-#: app/src/gpui/shell.rs:20287 app/src/gpui/shell.rs:21120
+#: app/src/gpui/shell.rs:8387 app/src/gpui/shell.rs:14060
+#: app/src/gpui/shell.rs:20601 app/src/gpui/shell.rs:21434
 msgid "Reply"
 msgstr "Responder"
 
-#: app/src/gpui/shell.rs:8378 app/src/gpui/shell.rs:13975
-#: app/src/gpui/shell.rs:20288 app/src/gpui/shell.rs:21123
+#: app/src/gpui/shell.rs:8388 app/src/gpui/shell.rs:14063
+#: app/src/gpui/shell.rs:20602 app/src/gpui/shell.rs:21437
 msgid "Reply All"
 msgstr "Responder a todos"
 
-#: app/src/gpui/shell.rs:8379 app/src/gpui/shell.rs:13980
-#: app/src/gpui/shell.rs:20289 app/src/gpui/shell.rs:21128
+#: app/src/gpui/shell.rs:8389 app/src/gpui/shell.rs:14068
+#: app/src/gpui/shell.rs:20603 app/src/gpui/shell.rs:21442
 msgid "Forward"
 msgstr "Reenviar"
 
-#: app/src/gpui/shell.rs:8595 app/src/gpui/shell.rs:19749
+#: app/src/gpui/shell.rs:8605 app/src/gpui/shell.rs:20005
 msgid "this list"
 msgstr "esta lista"
 
-#: app/src/gpui/shell.rs:8627 app/src/gpui/shell.rs:8648
+#: app/src/gpui/shell.rs:8637 app/src/gpui/shell.rs:8658
 msgid "Unsubscribed from {sender}"
 msgstr "Se ha cancelado la suscripción a {sender}"
 
-#: app/src/gpui/shell.rs:8655
+#: app/src/gpui/shell.rs:8665
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -2038,192 +2039,192 @@ msgstr ""
 "La solicitud para darte de baja de {sender} espera en la bandeja de salida. "
 "Saldrá en cuanto pueda."
 
-#: app/src/gpui/shell.rs:8663 app/src/gpui/shell.rs:8680
+#: app/src/gpui/shell.rs:8673 app/src/gpui/shell.rs:8690
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "No se ha podido cancelar la suscripción a {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:8677
+#: app/src/gpui/shell.rs:8687
 msgid "The page needs you to finish it"
 msgstr "La página necesita que la termines tú"
 
-#: app/src/gpui/shell.rs:8711
+#: app/src/gpui/shell.rs:8721
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr ""
 "Esta invitación no indica ningún evento, así que no hay nada que responder"
 
-#: app/src/gpui/shell.rs:8768
+#: app/src/gpui/shell.rs:8778
 msgid "Could not send your reply: {reason}"
 msgstr "No se ha podido enviar tu respuesta: {reason}"
 
-#: app/src/gpui/shell.rs:8833 app/src/gpui/shell.rs:14253
-#: app/src/gpui/shell.rs:20290
+#: app/src/gpui/shell.rs:8843 app/src/gpui/shell.rs:14341
+#: app/src/gpui/shell.rs:20604
 msgid "Edit Draft"
 msgstr "Editar borrador"
 
-#: app/src/gpui/shell.rs:8857 app/src/gpui/shell.rs:8884
-#: app/src/gpui/shell.rs:13623 app/src/gpui/shell.rs:18829
+#: app/src/gpui/shell.rs:8867 app/src/gpui/shell.rs:8894
+#: app/src/gpui/shell.rs:13711 app/src/gpui/shell.rs:19011
 msgid "New Message"
 msgstr "Mensaje nuevo"
 
-#: app/src/gpui/shell.rs:8860 app/src/gpui/shell.rs:8887
+#: app/src/gpui/shell.rs:8870 app/src/gpui/shell.rs:8897
 #, fuzzy
 #| msgid "Add an account to reply or forward"
 msgid "Add an account to write from"
 msgstr "Añade una cuenta para responder o reenviar"
 
-#: app/src/gpui/shell.rs:8907
+#: app/src/gpui/shell.rs:8917
 msgid "已将 {person} 标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8913
+#: app/src/gpui/shell.rs:8923
 msgid "已取消 {person} 的重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:9205 app/src/gpui/shell.rs:19102
+#: app/src/gpui/shell.rs:9216 app/src/gpui/shell.rs:19284
 msgid "Title"
 msgstr "Título"
 
-#: app/src/gpui/shell.rs:9290
+#: app/src/gpui/shell.rs:9301
 #, fuzzy
 #| msgid "The command line does not read: {problem}"
 msgid "The date or time does not read as one."
 msgstr "La línea de órdenes no se entiende: {problem}"
 
-#: app/src/gpui/shell.rs:9295
+#: app/src/gpui/shell.rs:9306
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "The event would end before it starts."
 msgstr "El servidor no lo ha entregado."
 
-#: app/src/gpui/shell.rs:9378
+#: app/src/gpui/shell.rs:9389
 #, fuzzy
 #| msgid "The list did not give one address to write to."
 msgid "There is no calendar here you may write to."
 msgstr "La lista no ha dado ninguna dirección a la que escribir."
 
-#: app/src/gpui/shell.rs:9483
+#: app/src/gpui/shell.rs:9494
 #, fuzzy
 #| msgid "The servers you gave."
 msgid "The event was saved."
 msgstr "Los servidores que has indicado."
 
-#: app/src/gpui/shell.rs:9591
+#: app/src/gpui/shell.rs:9602
 msgid "Away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:9592
+#: app/src/gpui/shell.rs:9603
 msgid "I am away until…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:9663
+#: app/src/gpui/shell.rs:9674
 #, fuzzy
 #| msgid "Automatic reply is on"
 msgid "The automatic reply was saved."
 msgstr "La respuesta automática está activada"
 
-#: app/src/gpui/shell.rs:9792
+#: app/src/gpui/shell.rs:9803
 msgid "Blocked {sender}"
 msgstr "Se ha bloqueado a {sender}"
 
-#: app/src/gpui/shell.rs:9844
+#: app/src/gpui/shell.rs:9855
 msgid "Mail from {sender} now goes to {category}"
 msgstr "El correo de {sender} va ahora a {category}"
 
-#: app/src/gpui/shell.rs:9852
+#: app/src/gpui/shell.rs:9863
 msgid "Moved mail from {sender} to {category}"
 msgstr "Se ha movido el correo de {sender} a {category}"
 
-#: app/src/gpui/shell.rs:9865
+#: app/src/gpui/shell.rs:9876
 msgid ""
 "Moved mail from {sender} to {category}, but could not sort new mail: {reason}"
 msgstr ""
 "Se ha movido el correo de {sender} a {category}, pero no se ha podido "
 "clasificar el correo nuevo: {reason}"
 
-#: app/src/gpui/shell.rs:9895
+#: app/src/gpui/shell.rs:9906
 #, fuzzy
 #| msgid "Search models"
 msgid "Search People"
 msgstr "Buscar modelos"
 
-#: app/src/gpui/shell.rs:9972
+#: app/src/gpui/shell.rs:9983
 #, fuzzy
 #| msgid "No accounts yet"
 msgid "No contacts here yet"
 msgstr "Todavía no hay cuentas"
 
-#: app/src/gpui/shell.rs:10010 app/src/gpui/shell.rs:10844
+#: app/src/gpui/shell.rs:10021 app/src/gpui/shell.rs:10855
 msgid "People"
 msgstr ""
 
-#: app/src/gpui/shell.rs:10289 app/src/gpui/shell.rs:14458
-#: app/src/gpui/shell.rs:18052 app/src/gpui/shell.rs:21097
+#: app/src/gpui/shell.rs:10300 app/src/gpui/shell.rs:14546
+#: app/src/gpui/shell.rs:18234 app/src/gpui/shell.rs:21411
 msgid "From"
 msgstr "De"
 
-#: app/src/gpui/shell.rs:10290 app/src/gpui/shell.rs:18053
-#: app/src/gpui/shell.rs:19353 app/src/gpui/shell.rs:21098
+#: app/src/gpui/shell.rs:10301 app/src/gpui/shell.rs:18235
+#: app/src/gpui/shell.rs:19609 app/src/gpui/shell.rs:21412
 msgid "To"
 msgstr "Para"
 
-#: app/src/gpui/shell.rs:10291 app/src/gpui/shell.rs:14459
-#: app/src/gpui/shell.rs:18054 app/src/gpui/shell.rs:18639
-#: app/src/gpui/shell.rs:19398 app/src/gpui/shell.rs:21099
+#: app/src/gpui/shell.rs:10302 app/src/gpui/shell.rs:14547
+#: app/src/gpui/shell.rs:18236 app/src/gpui/shell.rs:18821
+#: app/src/gpui/shell.rs:19654 app/src/gpui/shell.rs:21413
 msgid "Subject"
 msgstr "Asunto"
 
-#: app/src/gpui/shell.rs:10292 app/src/gpui/shell.rs:18056
+#: app/src/gpui/shell.rs:10303 app/src/gpui/shell.rs:18238
 msgid "Has the Words"
 msgstr "Contiene las palabras"
 
-#: app/src/gpui/shell.rs:10293 app/src/gpui/shell.rs:18061
+#: app/src/gpui/shell.rs:10304 app/src/gpui/shell.rs:18243
 msgid "Doesn't Have"
 msgstr "No contiene"
 
-#: app/src/gpui/shell.rs:10441
+#: app/src/gpui/shell.rs:10452
 msgid "Rule saved"
 msgstr "Regla guardada"
 
-#: app/src/gpui/shell.rs:10442
+#: app/src/gpui/shell.rs:10453
 msgid "Rule added"
 msgstr "Regla añadida"
 
-#: app/src/gpui/shell.rs:10454
+#: app/src/gpui/shell.rs:10465
 msgid "Saved, but Gmail kept the old rule too, so both run now: {reason}"
 msgstr ""
 "Guardada, pero Gmail también ha mantenido la regla anterior, así que ahora "
 "se aplican las dos: {reason}"
 
-#: app/src/gpui/shell.rs:10477 app/src/gpui/shell.rs:10511
+#: app/src/gpui/shell.rs:10488 app/src/gpui/shell.rs:10522
 msgid "Could not save the rule: {reason}"
 msgstr "No se ha podido guardar la regla: {reason}"
 
-#: app/src/gpui/shell.rs:10567
+#: app/src/gpui/shell.rs:10578
 #, fuzzy
 #| msgid "Search models"
 msgid "Search folders"
 msgstr "Buscar modelos"
 
-#: app/src/gpui/shell.rs:10672
+#: app/src/gpui/shell.rs:10683
 #, fuzzy
 #| msgid "Could not change the color: {reason}"
 msgid "Could not change the subscription: {reason}"
 msgstr "No se ha podido cambiar el color: {reason}"
 
-#: app/src/gpui/shell.rs:10728
+#: app/src/gpui/shell.rs:10739
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to"
 msgstr "Outlook no tiene otros calendarios que añadir."
 
-#: app/src/gpui/shell.rs:10742
+#: app/src/gpui/shell.rs:10753
 msgid ""
 "Nothing in this file can be added, since its events have no id or start time"
 msgstr ""
 "No se puede añadir nada de este archivo, porque sus eventos no tienen "
 "identificador ni hora de inicio"
 
-#: app/src/gpui/shell.rs:10748
+#: app/src/gpui/shell.rs:10759
 #, fuzzy
 #| msgid "Added {count} events to {calendar}"
 #| msgid_plural "Added {count} events to {calendar}"
@@ -2232,140 +2233,140 @@ msgid_plural "Added {count} events to {calendar}"
 msgstr[0] "Se ha añadido {count} evento a {calendar}"
 msgstr[1] "Se han añadido {count} eventos a {calendar}"
 
-#: app/src/gpui/shell.rs:10758
+#: app/src/gpui/shell.rs:10769
 msgid "Some events were left out, since they have no id or start time"
 msgstr ""
 "Se han omitido algunos eventos porque no tienen identificador ni hora de "
 "inicio"
 
-#: app/src/gpui/shell.rs:10801
+#: app/src/gpui/shell.rs:10812
 #, fuzzy
 #| msgid "Could not make the calendar: {reason}"
 msgid "Could not keep the calendar file: {reason}"
 msgstr "No se ha podido crear el calendario: {reason}"
 
-#: app/src/gpui/shell.rs:10869
+#: app/src/gpui/shell.rs:10880
 msgid "Calendars"
 msgstr "Calendarios"
 
-#: app/src/gpui/shell.rs:10905
+#: app/src/gpui/shell.rs:10916
 msgid "hidden"
 msgstr ""
 
-#: app/src/gpui/shell.rs:10919
+#: app/src/gpui/shell.rs:10930
 #, fuzzy
 #| msgid "Calendar File"
 msgid "Open Calendar File…"
 msgstr "Archivo de calendario"
 
-#: app/src/gpui/shell.rs:11005 app/src/gpui/shell.rs:19214
+#: app/src/gpui/shell.rs:11016 app/src/gpui/shell.rs:19396
 msgid "New Event"
 msgstr "Evento nuevo"
 
-#: app/src/gpui/shell.rs:11014
+#: app/src/gpui/shell.rs:11025
 msgid "Month"
 msgstr "Mes"
 
-#: app/src/gpui/shell.rs:11023
+#: app/src/gpui/shell.rs:11034
 msgid "Week"
 msgstr "Semana"
 
-#: app/src/gpui/shell.rs:11032 app/src/gpui/shell.rs:19129
+#: app/src/gpui/shell.rs:11043 app/src/gpui/shell.rs:19311
 msgid "Day"
 msgstr "Día"
 
-#: app/src/gpui/shell.rs:11041
+#: app/src/gpui/shell.rs:11052
 msgid "Agenda"
 msgstr "Agenda"
 
-#: app/src/gpui/shell.rs:11313
+#: app/src/gpui/shell.rs:11324
 #, fuzzy
 #| msgid "Listing the calendars"
 msgid "Nothing on the calendar"
 msgstr "Listando los calendarios"
 
-#: app/src/gpui/shell.rs:11567
+#: app/src/gpui/shell.rs:11578
 #, fuzzy
 #| msgid "Picture"
 msgid "Pictures"
 msgstr "Imagen"
 
-#: app/src/gpui/shell.rs:11582
+#: app/src/gpui/shell.rs:11593
 #, fuzzy
 #| msgid "Picture"
 msgid "picture"
 msgstr "Imagen"
 
-#: app/src/gpui/shell.rs:11767
+#: app/src/gpui/shell.rs:11778
 msgid "Draft saved"
 msgstr "Borrador guardado"
 
-#: app/src/gpui/shell.rs:12169
+#: app/src/gpui/shell.rs:12257
 msgid "Copied {address}"
 msgstr "Se ha copiado {address}"
 
-#: app/src/gpui/shell.rs:12178
+#: app/src/gpui/shell.rs:12266
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Se ha copiado {address}"
 
-#: app/src/gpui/shell.rs:12334
+#: app/src/gpui/shell.rs:12422
 msgid "VIP"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:12345
+#: app/src/gpui/shell.rs:12433
 msgid "Muted"
 msgstr "Silenciado"
 
-#: app/src/gpui/shell.rs:12388
+#: app/src/gpui/shell.rs:12476
 msgid "On the server"
 msgstr "En el servidor"
 
-#: app/src/gpui/shell.rs:12408
+#: app/src/gpui/shell.rs:12496
 msgid "Invitation"
 msgstr "Invitación"
 
-#: app/src/gpui/shell.rs:12434
+#: app/src/gpui/shell.rs:12522
 msgid "On the server, {lines}"
 msgstr "En el servidor, {lines}"
 
-#: app/src/gpui/shell.rs:12663
+#: app/src/gpui/shell.rs:12751
 msgid "Delete This Conversation Forever?"
 msgstr "¿Eliminar esta conversación para siempre?"
 
-#: app/src/gpui/shell.rs:12665
+#: app/src/gpui/shell.rs:12753
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "¿Eliminar {count} conversación para siempre?"
 msgstr[1] "¿Eliminar {count} conversaciones para siempre?"
 
-#: app/src/gpui/shell.rs:12670
+#: app/src/gpui/shell.rs:12758
 msgid "Delete This Message Forever?"
 msgstr "¿Eliminar este mensaje para siempre?"
 
-#: app/src/gpui/shell.rs:12672
+#: app/src/gpui/shell.rs:12760
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "¿Eliminar {count} mensaje para siempre?"
 msgstr[1] "¿Eliminar {count} mensajes para siempre?"
 
-#: app/src/gpui/shell.rs:12695
+#: app/src/gpui/shell.rs:12783
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 "{provider} lo elimina de todos los dispositivos y no podrá recuperarlo."
 
-#: app/src/gpui/shell.rs:12699
+#: app/src/gpui/shell.rs:12787
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr ""
 "{provider} los elimina de todos los dispositivos y no podrá recuperarlos."
 
-#: app/src/gpui/shell.rs:12702
+#: app/src/gpui/shell.rs:12790
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr ""
 "El servidor lo elimina de todos los dispositivos y no podrá recuperarlo."
 
-#: app/src/gpui/shell.rs:12704
+#: app/src/gpui/shell.rs:12792
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -2373,7 +2374,7 @@ msgstr ""
 "El servidor de cada cuenta los elimina de todos los dispositivos y no podrá "
 "recuperarlos."
 
-#: app/src/gpui/shell.rs:12712
+#: app/src/gpui/shell.rs:12800
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -2387,415 +2388,415 @@ msgstr[1] ""
 "El correo de {accounts} se queda en la papelera, porque sus servidores no "
 "pueden eliminar correo definitivamente."
 
-#: app/src/gpui/shell.rs:12723
+#: app/src/gpui/shell.rs:12811
 msgid "Delete Forever"
 msgstr "Eliminar para siempre"
 
-#: app/src/gpui/shell.rs:12774
+#: app/src/gpui/shell.rs:12862
 msgid "from"
 msgstr "de"
 
-#: app/src/gpui/shell.rs:12775
+#: app/src/gpui/shell.rs:12863
 msgid "to"
 msgstr "para"
 
-#: app/src/gpui/shell.rs:12789
+#: app/src/gpui/shell.rs:12877
 msgid "delivered-to"
 msgstr "dirección de entrega"
 
-#: app/src/gpui/shell.rs:12790
+#: app/src/gpui/shell.rs:12878
 msgid "cc"
 msgstr "cc"
 
-#: app/src/gpui/shell.rs:12791
+#: app/src/gpui/shell.rs:12879
 msgid "date"
 msgstr "fecha"
 
-#: app/src/gpui/shell.rs:12792
+#: app/src/gpui/shell.rs:12880
 msgid "subject"
 msgstr "asunto"
 
-#: app/src/gpui/shell.rs:12794
+#: app/src/gpui/shell.rs:12882
 msgid "mailed-by"
 msgstr "enviado por"
 
-#: app/src/gpui/shell.rs:12797
+#: app/src/gpui/shell.rs:12885
 msgid "signed-by"
 msgstr "firmado por"
 
-#: app/src/gpui/shell.rs:12801
+#: app/src/gpui/shell.rs:12889
 msgid "security"
 msgstr "seguridad"
 
-#: app/src/gpui/shell.rs:12803
+#: app/src/gpui/shell.rs:12891
 msgid "Standard encryption (TLS)"
 msgstr "Cifrado estándar (TLS)"
 
-#: app/src/gpui/shell.rs:12804
+#: app/src/gpui/shell.rs:12892
 msgid "Not encrypted in transit"
 msgstr "Sin cifrar en tránsito"
 
-#: app/src/gpui/shell.rs:12829
+#: app/src/gpui/shell.rs:12917
 msgid "The displayed address points to a different site."
 msgstr "La dirección mostrada apunta a un sitio diferente."
 
-#: app/src/gpui/shell.rs:12832
+#: app/src/gpui/shell.rs:12920
 msgid "This address contains a username that can disguise the destination."
 msgstr ""
 "Esta dirección contiene un nombre de usuario que puede ocultar el destino."
 
-#: app/src/gpui/shell.rs:12835
+#: app/src/gpui/shell.rs:12923
 msgid "This link contains hidden or direction-changing characters."
 msgstr ""
 "Este enlace contiene caracteres ocultos o que cambian la dirección del texto."
 
-#: app/src/gpui/shell.rs:12925
+#: app/src/gpui/shell.rs:13013
 msgid "Show trimmed content"
 msgstr "Mostrar el contenido recortado"
 
-#: app/src/gpui/shell.rs:12955
+#: app/src/gpui/shell.rs:13043
 msgid "Checked"
 msgstr "Comprobado"
 
-#: app/src/gpui/shell.rs:12956
+#: app/src/gpui/shell.rs:13044
 msgid "Warning"
 msgstr "Advertencia"
 
-#: app/src/gpui/shell.rs:12957
+#: app/src/gpui/shell.rs:13045
 msgid "Not checked"
 msgstr "Sin comprobar"
 
-#: app/src/gpui/shell.rs:13213
+#: app/src/gpui/shell.rs:13301
 #, fuzzy
 #| msgid "Open Gmail Filters"
 msgid "Open Mail File…"
 msgstr "Abrir filtros de Gmail"
 
-#: app/src/gpui/shell.rs:13399 app/src/gpui/shell.rs:18435
+#: app/src/gpui/shell.rs:13487 app/src/gpui/shell.rs:18617
 #, fuzzy
 #| msgid "Show the calendar"
 msgid "Show the folders in {folder}"
 msgstr "Mostrar el calendario"
 
-#: app/src/gpui/shell.rs:13403 app/src/gpui/shell.rs:18431
+#: app/src/gpui/shell.rs:13491 app/src/gpui/shell.rs:18613
 msgid "Hide the folders in {folder}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13529
+#: app/src/gpui/shell.rs:13617
 msgid "Account options"
 msgstr "Opciones de la cuenta"
 
-#: app/src/gpui/shell.rs:13599
+#: app/src/gpui/shell.rs:13687
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Mensaje"
 
-#: app/src/gpui/shell.rs:13630 app/src/gpui/shell.rs:16979
+#: app/src/gpui/shell.rs:13718 app/src/gpui/shell.rs:17067
 msgid "Calendar"
 msgstr "Calendario"
 
-#: app/src/gpui/shell.rs:13640
+#: app/src/gpui/shell.rs:13728
 msgid "Contacts"
 msgstr "Contactos"
 
-#: app/src/gpui/shell.rs:13668
+#: app/src/gpui/shell.rs:13756
 #, fuzzy
 #| msgid "More"
 msgid "More…"
 msgstr "Más"
 
-#: app/src/gpui/shell.rs:13721
+#: app/src/gpui/shell.rs:13809
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Smart Mailboxes…"
 msgstr "Buzones inteligentes"
 
-#: app/src/gpui/shell.rs:13729
+#: app/src/gpui/shell.rs:13817
 #, fuzzy
 #| msgid "Customize Toolbar…"
 msgid "Customize Mailboxes…"
 msgstr "Personalizar barra de herramientas…"
 
-#: app/src/gpui/shell.rs:13737
+#: app/src/gpui/shell.rs:13825
 msgid "Customize Toolbar…"
 msgstr "Personalizar barra de herramientas…"
 
-#: app/src/gpui/shell.rs:13745
+#: app/src/gpui/shell.rs:13833
 #, fuzzy
 #| msgid "New Folder…"
 msgid "Manage Folders…"
 msgstr "Carpeta nueva…"
 
-#: app/src/gpui/shell.rs:13754
+#: app/src/gpui/shell.rs:13842
 #, fuzzy
 #| msgid "Automatic Reply…"
 msgid "Auto Reply…"
 msgstr "Respuesta automática…"
 
-#: app/src/gpui/shell.rs:13763
+#: app/src/gpui/shell.rs:13851
 msgid "About Penguin Mail"
 msgstr "Acerca de Penguin Mail"
 
-#: app/src/gpui/shell.rs:13772 app/src/gpui/shell.rs:15790
+#: app/src/gpui/shell.rs:13860 app/src/gpui/shell.rs:15878
 msgid "Keyboard Shortcuts"
 msgstr "Atajos de teclado"
 
-#: app/src/gpui/shell.rs:13784
+#: app/src/gpui/shell.rs:13872
 #, fuzzy
 #| msgid "Preferences"
 msgid "Preferences…"
 msgstr "Preferencias"
 
-#: app/src/gpui/shell.rs:13840
+#: app/src/gpui/shell.rs:13928
 msgid "Unread Only"
 msgstr "Solo no leídos"
 
-#: app/src/gpui/shell.rs:13847
+#: app/src/gpui/shell.rs:13935
 msgid "Flagged Only"
 msgstr "Solo con bandera"
 
-#: app/src/gpui/shell.rs:13854
+#: app/src/gpui/shell.rs:13942
 msgid "With Attachments"
 msgstr "Con adjuntos"
 
-#: app/src/gpui/shell.rs:13917
+#: app/src/gpui/shell.rs:14005
 msgid "Show more"
 msgstr "Mostrar más"
 
-#: app/src/gpui/shell.rs:13947
+#: app/src/gpui/shell.rs:14035
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Lectura"
 
-#: app/src/gpui/shell.rs:14013 app/src/gpui/shell.rs:20291
+#: app/src/gpui/shell.rs:14101 app/src/gpui/shell.rs:20605
 msgid "Archive"
 msgstr "Archivar"
 
-#: app/src/gpui/shell.rs:14020
+#: app/src/gpui/shell.rs:14108
 msgid "Cancel Reminder"
 msgstr "Cancelar recordatorio"
 
-#: app/src/gpui/shell.rs:14021 app/src/gpui/shell.rs:19935
-#: app/src/gpui/shell.rs:20292
+#: app/src/gpui/shell.rs:14109 app/src/gpui/shell.rs:20191
+#: app/src/gpui/shell.rs:20606
 msgid "Move to Trash"
 msgstr "Mover a la papelera"
 
-#: app/src/gpui/shell.rs:14037 app/src/gpui/shell.rs:20349
+#: app/src/gpui/shell.rs:14125 app/src/gpui/shell.rs:20663
 msgid "Not Junk"
 msgstr "No es correo no deseado"
 
-#: app/src/gpui/shell.rs:14038 app/src/gpui/shell.rs:20293
-#: app/src/gpui/shell.rs:20350
+#: app/src/gpui/shell.rs:14126 app/src/gpui/shell.rs:20607
+#: app/src/gpui/shell.rs:20664
 msgid "Junk"
 msgstr "Correo no deseado"
 
-#: app/src/gpui/shell.rs:14080
+#: app/src/gpui/shell.rs:14168
 msgid "Choose a Time…"
 msgstr "Elegir una hora…"
 
-#: app/src/gpui/shell.rs:14094
+#: app/src/gpui/shell.rs:14182
 msgid "Mark as Unread"
 msgstr "Marcar como no leído"
 
-#: app/src/gpui/shell.rs:14112
+#: app/src/gpui/shell.rs:14200
 msgid "Unflag"
 msgstr "Quitar bandera"
 
-#: app/src/gpui/shell.rs:14114 app/src/gpui/shell.rs:20295
+#: app/src/gpui/shell.rs:14202 app/src/gpui/shell.rs:20609
 msgid "Flag"
 msgstr "Bandera"
 
-#: app/src/gpui/shell.rs:14153 app/src/gpui/shell.rs:20297
+#: app/src/gpui/shell.rs:14241 app/src/gpui/shell.rs:20611
 msgid "Tags"
 msgstr "Marcas"
 
-#: app/src/gpui/shell.rs:14163
+#: app/src/gpui/shell.rs:14251
 msgid "Undo"
 msgstr "Deshacer"
 
-#: app/src/gpui/shell.rs:14171
+#: app/src/gpui/shell.rs:14259
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:14187 app/src/gpui/shell.rs:20298
-#: app/src/gpui/shell.rs:20417
+#: app/src/gpui/shell.rs:14275 app/src/gpui/shell.rs:20612
+#: app/src/gpui/shell.rs:20731
 msgid "Print…"
 msgstr "Imprimir…"
 
-#: app/src/gpui/shell.rs:14198
+#: app/src/gpui/shell.rs:14286
 msgid "Text Size"
 msgstr "Tamaño del texto"
 
-#: app/src/gpui/shell.rs:14233 app/src/gpui/shell.rs:14509
+#: app/src/gpui/shell.rs:14321 app/src/gpui/shell.rs:14597
 msgid "More Actions"
 msgstr "Más acciones"
 
-#: app/src/gpui/shell.rs:14264 app/src/gpui/shell.rs:20441
+#: app/src/gpui/shell.rs:14352 app/src/gpui/shell.rs:20755
 msgid "Block Sender…"
 msgstr "Bloquear al remitente…"
 
-#: app/src/gpui/shell.rs:14272 app/src/gpui/shell.rs:20458
+#: app/src/gpui/shell.rs:14360 app/src/gpui/shell.rs:20772
 msgid "Categorize Sender"
 msgstr "Clasificar al remitente"
 
-#: app/src/gpui/shell.rs:14333
+#: app/src/gpui/shell.rs:14421
 msgid "Pictures from the network are held back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:14341
+#: app/src/gpui/shell.rs:14429
 msgid "Load Images"
 msgstr "Cargar imágenes"
 
-#: app/src/gpui/shell.rs:14363
+#: app/src/gpui/shell.rs:14451
 msgid "Previous Match"
 msgstr "Coincidencia anterior"
 
-#: app/src/gpui/shell.rs:14368
+#: app/src/gpui/shell.rs:14456
 msgid "Next Match"
 msgstr "Coincidencia siguiente"
 
-#: app/src/gpui/shell.rs:14373 app/src/gpui/shell.rs:15684
-#: app/src/gpui/shell.rs:15741 app/src/gpui/shell.rs:15806
-#: app/src/gpui/shell.rs:17851 app/src/gpui/shell.rs:18009
-#: app/src/gpui/shell.rs:18378 app/src/gpui/shell.rs:18538
-#: app/src/gpui/shell.rs:18873 app/src/gpui/shell.rs:19065
-#: app/src/gpui/shell.rs:19277
+#: app/src/gpui/shell.rs:14461 app/src/gpui/shell.rs:15772
+#: app/src/gpui/shell.rs:15829 app/src/gpui/shell.rs:15894
+#: app/src/gpui/shell.rs:18033 app/src/gpui/shell.rs:18191
+#: app/src/gpui/shell.rs:18560 app/src/gpui/shell.rs:18720
+#: app/src/gpui/shell.rs:19055 app/src/gpui/shell.rs:19247
+#: app/src/gpui/shell.rs:19459
 msgid "Close"
 msgstr "Cerrar"
 
-#: app/src/gpui/shell.rs:14415
+#: app/src/gpui/shell.rs:14503
 msgid "Undo Send"
 msgstr "Deshacer envío"
 
-#: app/src/gpui/shell.rs:14428
+#: app/src/gpui/shell.rs:14516
 msgid "This message is from a mailing list"
 msgstr "Este mensaje es de una lista de correo"
 
-#: app/src/gpui/shell.rs:14433 app/src/gpui/shell.rs:19785
+#: app/src/gpui/shell.rs:14521 app/src/gpui/shell.rs:20041
 msgid "Unsubscribe"
 msgstr "Cancelar suscripción"
 
-#: app/src/gpui/shell.rs:14435
+#: app/src/gpui/shell.rs:14523
 msgid "Unsubscribe…"
 msgstr "Cancelar suscripción…"
 
-#: app/src/gpui/shell.rs:14453
+#: app/src/gpui/shell.rs:14541
 msgid "No Preview"
 msgstr "Sin vista previa"
 
-#: app/src/gpui/shell.rs:14454
+#: app/src/gpui/shell.rs:14542
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "No hay ninguna conversación seleccionada"
 
-#: app/src/gpui/shell.rs:14554
+#: app/src/gpui/shell.rs:14642
 msgid "Clear Flag"
 msgstr "Quitar bandera"
 
-#: app/src/gpui/shell.rs:14787
+#: app/src/gpui/shell.rs:14875
 msgid "Details"
 msgstr "Detalles"
 
-#: app/src/gpui/shell.rs:14959
+#: app/src/gpui/shell.rs:15047
 msgid "{count} attachment"
 msgid_plural "{count} attachments"
 msgstr[0] "{count} adjunto"
 msgstr[1] "{count} adjuntos"
 
-#: app/src/gpui/shell.rs:15055 app/src/gpui/shell.rs:21212
-#: app/src/gpui/shell.rs:21291
+#: app/src/gpui/shell.rs:15143 app/src/gpui/shell.rs:21526
+#: app/src/gpui/shell.rs:21605
 msgid "Save As…"
 msgstr "Guardar como…"
 
-#: app/src/gpui/shell.rs:15079
+#: app/src/gpui/shell.rs:15167
 msgid "Save All ({count})"
 msgid_plural "Save All ({count})"
 msgstr[0] "Guardar todos ({count})"
 msgstr[1] "Guardar todos ({count})"
 
-#: app/src/gpui/shell.rs:15472 app/src/gpui/shell.rs:15496
+#: app/src/gpui/shell.rs:15560 app/src/gpui/shell.rs:15584
 msgid "Create"
 msgstr "Crear"
 
-#: app/src/gpui/shell.rs:15494
+#: app/src/gpui/shell.rs:15582
 msgid "Rename"
 msgstr "Renombrar"
 
-#: app/src/gpui/shell.rs:15546
+#: app/src/gpui/shell.rs:15634
 msgid "Delete “{name}”?"
 msgstr "¿Eliminar «{name}»?"
 
-#: app/src/gpui/shell.rs:15555 app/src/gpui/shell.rs:15630
-#: app/src/gpui/shell.rs:16187 app/src/gpui/shell.rs:18353
-#: app/src/gpui/shell.rs:19254
+#: app/src/gpui/shell.rs:15643 app/src/gpui/shell.rs:15718
+#: app/src/gpui/shell.rs:16275 app/src/gpui/shell.rs:18535
+#: app/src/gpui/shell.rs:19436
 msgid "Delete"
 msgstr "Eliminar"
 
-#: app/src/gpui/shell.rs:15579
+#: app/src/gpui/shell.rs:15667
 msgid "Note (where it was given out)"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15590
+#: app/src/gpui/shell.rs:15678
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No hidden addresses here yet."
 msgstr "Todavía no hay direcciones"
 
-#: app/src/gpui/shell.rs:15618
+#: app/src/gpui/shell.rs:15706
 #, fuzzy
 #| msgid "Turn On IMAP"
 msgid "Turn Off"
 msgstr "Activar IMAP"
 
-#: app/src/gpui/shell.rs:15619
+#: app/src/gpui/shell.rs:15707
 #, fuzzy
 #| msgid "Turn On IMAP"
 msgid "Turn On"
 msgstr "Activar IMAP"
 
-#: app/src/gpui/shell.rs:15650
+#: app/src/gpui/shell.rs:15738
 msgid "Hide My Email"
 msgstr "Ocultar mi correo"
 
-#: app/src/gpui/shell.rs:15675
+#: app/src/gpui/shell.rs:15763
 #, fuzzy
 #| msgid "Your New Address"
 msgid "New Address"
 msgstr "Tu dirección nueva"
 
-#: app/src/gpui/shell.rs:15701
+#: app/src/gpui/shell.rs:15789
 msgid "Donate"
 msgstr "Donar"
 
-#: app/src/gpui/shell.rs:15719
+#: app/src/gpui/shell.rs:15807
 msgid "Version {version}"
 msgstr "Versión {version}"
 
-#: app/src/gpui/shell.rs:15728
+#: app/src/gpui/shell.rs:15816
 msgid "Mail and calendar for Linux. Your mail stays on your computer."
 msgstr "Correo y calendario para Linux. Tu correo se queda en tu equipo."
 
-#: app/src/gpui/shell.rs:15840
+#: app/src/gpui/shell.rs:15928
 msgid "From {sender}"
 msgstr "De {sender}"
 
-#: app/src/gpui/shell.rs:15857
+#: app/src/gpui/shell.rs:15945
 msgid "From Anyone at {domain}"
 msgstr "De cualquiera de {domain}"
 
-#: app/src/gpui/shell.rs:15875
+#: app/src/gpui/shell.rs:15963
 msgid "Always Load Images?"
 msgstr "¿Cargar siempre las imágenes?"
 
-#: app/src/gpui/shell.rs:15880
+#: app/src/gpui/shell.rs:15968
 msgid "Loading a remote image tells the sender when you opened their mail."
 msgstr ""
 "Cargar una imagen remota le dice al remitente cuándo has abierto su correo."
 
-#: app/src/gpui/shell.rs:16043
+#: app/src/gpui/shell.rs:16131
 msgid ""
 "The conversation leaves the inbox now and comes back at this time, marked "
 "unread."
@@ -2803,68 +2804,68 @@ msgstr ""
 "La conversación sale ahora de la bandeja de entrada y vuelve a esta hora, "
 "marcada como no leída."
 
-#: app/src/gpui/shell.rs:16111
+#: app/src/gpui/shell.rs:16199
 #, fuzzy
 #| msgid "Reading smart mailboxes"
 msgid "No smart mailboxes yet."
 msgstr "Leyendo buzones inteligentes"
 
-#: app/src/gpui/shell.rs:16137 app/src/gpui/shell.rs:18340
+#: app/src/gpui/shell.rs:16225 app/src/gpui/shell.rs:18522
 msgid "Edit"
 msgstr "Editar"
 
-#: app/src/gpui/shell.rs:16205
+#: app/src/gpui/shell.rs:16293
 msgid "Smart Mailboxes"
 msgstr "Buzones inteligentes"
 
-#: app/src/gpui/shell.rs:16214
+#: app/src/gpui/shell.rs:16302
 #, fuzzy
 #| msgid "Remove Condition"
 msgid "Name and conditions"
 msgstr "Quitar condición"
 
-#: app/src/gpui/shell.rs:16224
+#: app/src/gpui/shell.rs:16312
 msgid "Name"
 msgstr "Nombre"
 
-#: app/src/gpui/shell.rs:16274
+#: app/src/gpui/shell.rs:16362
 msgid "Match every condition, not any one"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16339
+#: app/src/gpui/shell.rs:16427
 msgid "Drag to Reorder Buttons"
 msgstr "Arrastrar para reordenar botones"
 
-#: app/src/gpui/shell.rs:16414
+#: app/src/gpui/shell.rs:16502
 msgid "Customize Toolbar"
 msgstr "Personalizar barra de herramientas"
 
-#: app/src/gpui/shell.rs:16423
+#: app/src/gpui/shell.rs:16511
 msgid "Choose buttons, then drag them or use the arrows to change their order."
 msgstr ""
 "Elige los botones y arrástralos o usa las flechas para cambiar su orden."
 
-#: app/src/gpui/shell.rs:16482
+#: app/src/gpui/shell.rs:16570
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "Show conversations as threads"
 msgstr "No hay ninguna conversación seleccionada"
 
-#: app/src/gpui/shell.rs:16494
+#: app/src/gpui/shell.rs:16582
 #, fuzzy
 #| msgid "Group Inbox into Categories"
 msgid "Split the inbox into categories"
 msgstr "Agrupar la bandeja de entrada en categorías"
 
-#: app/src/gpui/shell.rs:16506
+#: app/src/gpui/shell.rs:16594
 msgid "Suggest Follow Up for mail nobody answered"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16518
+#: app/src/gpui/shell.rs:16606
 msgid "Check for mail when the list is pulled"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16530
+#: app/src/gpui/shell.rs:16618
 #, fuzzy
 #| msgid "Ask before sending a message that promises a file and carries none"
 msgid "Ask before a message that promises a file goes without one"
@@ -2872,41 +2873,41 @@ msgstr ""
 "Preguntar antes de enviar un mensaje que promete un archivo y no lleva "
 "ninguno"
 
-#: app/src/gpui/shell.rs:16582
+#: app/src/gpui/shell.rs:16670
 msgid "Mark as read"
 msgstr "Marcar como leído"
 
-#: app/src/gpui/shell.rs:16600
+#: app/src/gpui/shell.rs:16688
 #, fuzzy
 #| msgid "Hide from the List"
 msgid "Pictures from the network"
 msgstr "Ocultar de la lista"
 
-#: app/src/gpui/shell.rs:16618
+#: app/src/gpui/shell.rs:16706
 #, fuzzy
 #| msgid "Undo Send"
 msgid "Undo Send waits"
 msgstr "Deshacer envío"
 
-#: app/src/gpui/shell.rs:16634
+#: app/src/gpui/shell.rs:16722
 #, fuzzy
 #| msgid "Text Size"
 msgid "Text size"
 msgstr "Tamaño del texto"
 
-#: app/src/gpui/shell.rs:16638 app/src/gpui/shell.rs:17302
+#: app/src/gpui/shell.rs:16726 app/src/gpui/shell.rs:17484
 msgid "Startup"
 msgstr "Inicio"
 
-#: app/src/gpui/shell.rs:16653 app/src/gpui/shell.rs:16676
+#: app/src/gpui/shell.rs:16741 app/src/gpui/shell.rs:16764
 msgid "Start in the Tray at Login"
 msgstr "Iniciar en la bandeja del sistema al iniciar sesión"
 
-#: app/src/gpui/shell.rs:16661
+#: app/src/gpui/shell.rs:16749
 msgid "Not available in demo mode"
 msgstr "No disponible en el modo de demostración"
 
-#: app/src/gpui/shell.rs:16707
+#: app/src/gpui/shell.rs:16795
 msgid ""
 "Penguin Mail signs and encrypts through {programs}, which holds your keys "
 "and asks for your passphrase itself."
@@ -2920,7 +2921,7 @@ msgstr[1] ""
 "Penguin Mail firma y cifra mediante {programs}, que guardan tus claves y "
 "piden ellos mismos tu frase de contraseña."
 
-#: app/src/gpui/shell.rs:16716
+#: app/src/gpui/shell.rs:16804
 msgid ""
 "Penguin Mail signs and encrypts through GnuPG, which holds your keys and "
 "asks for your passphrase itself."
@@ -2928,286 +2929,316 @@ msgstr ""
 "Penguin Mail firma y cifra mediante GnuPG, que guarda tus claves y pide él "
 "mismo tu frase de contraseña."
 
-#: app/src/gpui/shell.rs:16724
+#: app/src/gpui/shell.rs:16812
 msgid "Signing and Encryption"
 msgstr "Firma y cifrado"
 
-#: app/src/gpui/shell.rs:16739
+#: app/src/gpui/shell.rs:16827
 msgid "Asking gpg…"
 msgstr "Preguntando a gpg…"
 
-#: app/src/gpui/shell.rs:16743
+#: app/src/gpui/shell.rs:16831
 msgid "Your OpenPGP Keys"
 msgstr "Tus claves OpenPGP"
 
-#: app/src/gpui/shell.rs:16755
+#: app/src/gpui/shell.rs:16843
 msgid "Asking gpgsm…"
 msgstr "Preguntando a gpgsm…"
 
-#: app/src/gpui/shell.rs:16759
+#: app/src/gpui/shell.rs:16847
 msgid "Your S/MIME Certificates"
 msgstr "Tus certificados S/MIME"
 
-#: app/src/gpui/shell.rs:16770
+#: app/src/gpui/shell.rs:16858
 msgid "Space on the Server"
 msgstr "Espacio en el servidor"
 
-#: app/src/gpui/shell.rs:16780
+#: app/src/gpui/shell.rs:16868
 msgid "Full"
 msgstr "Lleno"
 
-#: app/src/gpui/shell.rs:16789
+#: app/src/gpui/shell.rs:16877
 msgid "The server has not reported its storage usage."
 msgstr "El servidor no ha informado de su uso de almacenamiento."
 
-#: app/src/gpui/shell.rs:16790
+#: app/src/gpui/shell.rs:16878
 #, fuzzy
 #| msgid "Asking for the model list…"
 msgid "Asking the server how full it is…"
 msgstr "Pidiendo la lista de modelos…"
 
-#: app/src/gpui/shell.rs:16849
+#: app/src/gpui/shell.rs:16937
 msgid "Remove Account…"
 msgstr "Quitar cuenta…"
 
-#: app/src/gpui/shell.rs:16869
+#: app/src/gpui/shell.rs:16957
 msgid "Show Only Subscribed Folders"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16933
+#: app/src/gpui/shell.rs:17021
 msgid "Add Account…"
 msgstr "Añadir cuenta…"
 
-#: app/src/gpui/shell.rs:16949 app/src/gpui/shell.rs:16957
+#: app/src/gpui/shell.rs:17037 app/src/gpui/shell.rs:17045
 #, fuzzy
 #| msgid "Account"
 msgid "First Account"
 msgstr "Cuenta"
 
-#: app/src/gpui/shell.rs:16960 app/src/gpui/shell.rs:16986
-#: app/src/gpui/shell.rs:16995
+#: app/src/gpui/shell.rs:17048 app/src/gpui/shell.rs:17074
+#: app/src/gpui/shell.rs:17083
 msgid "Default Account"
 msgstr "Cuenta predeterminada"
 
-#: app/src/gpui/shell.rs:16966
+#: app/src/gpui/shell.rs:17054
 msgid "Use Default Account for All Tasks"
 msgstr "Usar la cuenta predeterminada para todas las tareas"
 
-#: app/src/gpui/shell.rs:16976
+#: app/src/gpui/shell.rs:17064
 #, fuzzy
 #| msgid "New message"
 msgid "New messages"
 msgstr "Mensaje nuevo"
 
-#: app/src/gpui/shell.rs:16977
+#: app/src/gpui/shell.rs:17065
 msgid "Replies"
 msgstr "Respuestas"
 
-#: app/src/gpui/shell.rs:16978
+#: app/src/gpui/shell.rs:17066
 msgid "Forwards"
 msgstr "Reenvíos"
 
-#: app/src/gpui/shell.rs:16980
+#: app/src/gpui/shell.rs:17068
 #, fuzzy
 #| msgid "Startup"
 msgid "On startup"
 msgstr "Inicio"
 
-#: app/src/gpui/shell.rs:16985 app/src/gpui/shell.rs:16990
+#: app/src/gpui/shell.rs:17073 app/src/gpui/shell.rs:17078
 msgid "Automatic"
 msgstr "Automático"
 
-#: app/src/gpui/shell.rs:17014 app/src/gpui/shell.rs:17274
+#: app/src/gpui/shell.rs:17102 app/src/gpui/shell.rs:17456
 #, fuzzy
 #| msgid "Signature"
 msgid "Signatures"
 msgstr "Firma"
 
-#: app/src/gpui/shell.rs:17032 app/src/gpui/shell.rs:17045
+#: app/src/gpui/shell.rs:17120 app/src/gpui/shell.rs:17133
 msgid "Use Account Signature"
 msgstr "Usar la firma de la cuenta"
 
-#: app/src/gpui/shell.rs:17035 app/src/gpui/shell.rs:17049
+#: app/src/gpui/shell.rs:17123 app/src/gpui/shell.rs:17137
 msgid "Custom Signature"
 msgstr "Firma personalizada"
 
-#: app/src/gpui/shell.rs:17037 app/src/gpui/shell.rs:17052
+#: app/src/gpui/shell.rs:17125 app/src/gpui/shell.rs:17140
 msgid "No signature"
 msgstr "Sin firma"
 
-#: app/src/gpui/shell.rs:17072
+#: app/src/gpui/shell.rs:17160
 msgid "Signature"
 msgstr "Firma"
 
-#: app/src/gpui/shell.rs:17086
+#: app/src/gpui/shell.rs:17175
+msgid "Spelling"
+msgstr "Ortografía"
+
+#: app/src/gpui/shell.rs:17183
+msgid ""
+"No dictionaries are installed, so Penguin Mail is not checking spelling. "
+"Install a Hunspell dictionary, such as hunspell-en-us or hunspell-pt-pt, and "
+"reopen the composer."
+msgstr ""
+"No hay diccionarios instalados, así que Penguin Mail no está revisando la "
+"ortografía. Instala un diccionario de Hunspell, como hunspell-es o hunspell-"
+"en-us, y vuelve a abrir el editor."
+
+#: app/src/gpui/shell.rs:17197
+msgid ""
+"The language each account checks spelling in. Dictionaries installed: "
+"{languages}."
+msgstr ""
+"El idioma en el que cada cuenta revisa la ortografía. Diccionarios "
+"instalados: {languages}."
+
+#: app/src/gpui/shell.rs:17217
+msgid "System: {language}"
+msgstr "Sistema: {language}"
+
+#: app/src/gpui/shell.rs:17229
+msgid "All Installed Languages"
+msgstr "Todos los idiomas instalados"
+
+#: app/src/gpui/shell.rs:17268
 msgid "Addresses You Send From"
 msgstr "Direcciones de envío"
 
-#: app/src/gpui/shell.rs:17135 app/src/gpui/shell.rs:17996
+#: app/src/gpui/shell.rs:17317 app/src/gpui/shell.rs:18178
 msgid "Remove"
 msgstr "Quitar"
 
-#: app/src/gpui/shell.rs:17184
+#: app/src/gpui/shell.rs:17366
 msgid "Add Address"
 msgstr "Añadir dirección"
 
-#: app/src/gpui/shell.rs:17199
+#: app/src/gpui/shell.rs:17381
 #, fuzzy
 #| msgid "Add Address"
 msgid "Add Address…"
 msgstr "Añadir dirección"
 
-#: app/src/gpui/shell.rs:17211
+#: app/src/gpui/shell.rs:17393
 #, fuzzy
 #| msgid "Add Address"
 msgid "Address"
 msgstr "Añadir dirección"
 
-#: app/src/gpui/shell.rs:17216
+#: app/src/gpui/shell.rs:17398
 #, fuzzy
 #| msgid "API Key (Optional)"
 msgid "Name (optional)"
 msgstr "Clave de API (opcional)"
 
-#: app/src/gpui/shell.rs:17233
+#: app/src/gpui/shell.rs:17415
 msgid "Add Account"
 msgstr "Añadir cuenta"
 
-#: app/src/gpui/shell.rs:17235
+#: app/src/gpui/shell.rs:17417
 #, fuzzy
 #| msgid "Remove Account…"
 msgid "Remove Account?"
 msgstr "Quitar cuenta…"
 
-#: app/src/gpui/shell.rs:17237
+#: app/src/gpui/shell.rs:17419
 msgid "Preferences"
 msgstr "Preferencias"
 
-#: app/src/gpui/shell.rs:17256 app/src/gpui/shell.rs:20187
+#: app/src/gpui/shell.rs:17438 app/src/gpui/shell.rs:20501
 msgid "Reading"
 msgstr "Lectura"
 
-#: app/src/gpui/shell.rs:17283
+#: app/src/gpui/shell.rs:17465
 msgid "Servers"
 msgstr "Servidores"
 
-#: app/src/gpui/shell.rs:17292
+#: app/src/gpui/shell.rs:17474
 #, fuzzy
 #| msgid "Sender Addresses"
 msgid "Addresses"
 msgstr "Direcciones de remitente"
 
-#: app/src/gpui/shell.rs:17312
+#: app/src/gpui/shell.rs:17494
 #, fuzzy
 #| msgid "Encrypt"
 msgid "Encryption"
 msgstr "Cifrar"
 
-#: app/src/gpui/shell.rs:17373
+#: app/src/gpui/shell.rs:17555
 msgid "Your email address"
 msgstr "Tu dirección de correo electrónico"
 
-#: app/src/gpui/shell.rs:17414
+#: app/src/gpui/shell.rs:17596
 #, fuzzy
 #| msgid "Incoming User Name"
 msgid "Incoming server"
 msgstr "Usuario de entrada"
 
-#: app/src/gpui/shell.rs:17445
+#: app/src/gpui/shell.rs:17627
 #, fuzzy
 #| msgid "Outgoing User Name"
 msgid "Outgoing server"
 msgstr "Usuario de salida"
 
-#: app/src/gpui/shell.rs:17569
+#: app/src/gpui/shell.rs:17751
 msgid "Sign In With Browser"
 msgstr "Iniciar sesión con el navegador"
 
-#: app/src/gpui/shell.rs:17589
+#: app/src/gpui/shell.rs:17771
 msgid "Sign In With a Token"
 msgstr "Iniciar sesión con un token"
 
-#: app/src/gpui/shell.rs:17688
+#: app/src/gpui/shell.rs:17870
 msgid "Use IMAP Instead"
 msgstr "Usar IMAP"
 
-#: app/src/gpui/shell.rs:17752
+#: app/src/gpui/shell.rs:17934
 msgid "leaves this computer, and its mail with it."
 msgstr ""
 
-#: app/src/gpui/shell.rs:17837
+#: app/src/gpui/shell.rs:18019
 msgid ""
 "Both windows read this file, so a change here shows in the GTK window too."
 msgstr ""
 
-#: app/src/gpui/shell.rs:17898
+#: app/src/gpui/shell.rs:18080
 msgid "Sign In"
 msgstr "Iniciar sesión"
 
-#: app/src/gpui/shell.rs:17899
+#: app/src/gpui/shell.rs:18081
 #, fuzzy
 #| msgid "Looking Up…"
 msgid "Looking…"
 msgstr "Buscando…"
 
-#: app/src/gpui/shell.rs:17900
+#: app/src/gpui/shell.rs:18082
 msgid "Continue"
 msgstr "Continuar"
 
-#: app/src/gpui/shell.rs:17929
+#: app/src/gpui/shell.rs:18111
 #, fuzzy
 #| msgid "Server Settings"
 msgid "Server Settings…"
 msgstr "Configuración del servidor"
 
-#: app/src/gpui/shell.rs:18068
+#: app/src/gpui/shell.rs:18250
 msgid "Has an Attachment"
 msgstr "Tiene un adjunto"
 
-#: app/src/gpui/shell.rs:18069
+#: app/src/gpui/shell.rs:18251
 msgid "Skip the Inbox"
 msgstr "Saltar la bandeja de entrada"
 
-#: app/src/gpui/shell.rs:18071
+#: app/src/gpui/shell.rs:18253
 msgid "Star It"
 msgstr "Destacarlo"
 
-#: app/src/gpui/shell.rs:18072
+#: app/src/gpui/shell.rs:18254
 msgid "Never Send to Spam"
 msgstr "No enviar nunca a Spam"
 
-#: app/src/gpui/shell.rs:18073
+#: app/src/gpui/shell.rs:18255
 msgid "Delete It"
 msgstr "Eliminarlo"
 
-#: app/src/gpui/shell.rs:18126 app/src/gpui/shell.rs:18127
-#: app/src/gpui/shell.rs:18136
+#: app/src/gpui/shell.rs:18308 app/src/gpui/shell.rs:18309
+#: app/src/gpui/shell.rs:18318
 msgid "Don't Apply a Label"
 msgstr "No aplicar ninguna etiqueta"
 
-#: app/src/gpui/shell.rs:18132
+#: app/src/gpui/shell.rs:18314
 msgid "Apply Label"
 msgstr "Aplicar etiqueta"
 
-#: app/src/gpui/shell.rs:18170
+#: app/src/gpui/shell.rs:18352
 msgid "This rule also does things this form can't show. Saving keeps them."
 msgstr ""
 "Esta regla también hace cosas que este formulario no puede mostrar. Al "
 "guardar se mantienen."
 
-#: app/src/gpui/shell.rs:18176
+#: app/src/gpui/shell.rs:18358
 msgid "Edit Rule"
 msgstr "Editar regla"
 
-#: app/src/gpui/shell.rs:18177 app/src/gpui/shell.rs:18287
+#: app/src/gpui/shell.rs:18359 app/src/gpui/shell.rs:18469
 msgid "New Rule"
 msgstr "Regla nueva"
 
-#: app/src/gpui/shell.rs:18248
+#: app/src/gpui/shell.rs:18430
 msgid "Replace “{script}”?"
 msgstr "¿Sustituir «{script}»?"
 
-#: app/src/gpui/shell.rs:18256
+#: app/src/gpui/shell.rs:18438
 msgid ""
 "{provider} runs one set of rules at a time, and it runs “{script}” now. "
 "Penguin Mail's rules would take its place; “{script}” stays on the server, "
@@ -3217,107 +3248,107 @@ msgstr ""
 "«{script}». Las reglas de Penguin Mail ocuparían su lugar; «{script}» se "
 "queda en el servidor, desactivado."
 
-#: app/src/gpui/shell.rs:18262
+#: app/src/gpui/shell.rs:18444
 msgid "Replace"
 msgstr "Sustituir"
 
-#: app/src/gpui/shell.rs:18299
+#: app/src/gpui/shell.rs:18481
 #, fuzzy
 #| msgid "Reading the page…"
 msgid "Reading the rules…"
 msgstr "Leyendo la página…"
 
-#: app/src/gpui/shell.rs:18304
+#: app/src/gpui/shell.rs:18486
 #, fuzzy
 #| msgid "This account has no labels yet."
 msgid "This account has no rules."
 msgstr "Esta cuenta todavía no tiene etiquetas."
 
-#: app/src/gpui/shell.rs:18326
+#: app/src/gpui/shell.rs:18508
 msgid "Made elsewhere. Change it where you made it."
 msgstr "Creada en otro sitio. Cámbiala donde la creaste."
 
-#: app/src/gpui/shell.rs:18376
+#: app/src/gpui/shell.rs:18558
 msgid "Rules"
 msgstr "Reglas"
 
-#: app/src/gpui/shell.rs:18398
+#: app/src/gpui/shell.rs:18580
 #, fuzzy
 #| msgid "Rules for {account}"
 msgid "Folders of {account}"
 msgstr "Reglas de {account}"
 
-#: app/src/gpui/shell.rs:18401
+#: app/src/gpui/shell.rs:18583
 #, fuzzy
 #| msgid "New Folder"
 msgid "Folders"
 msgstr "Carpeta nueva"
 
-#: app/src/gpui/shell.rs:18408
+#: app/src/gpui/shell.rs:18590
 msgid "Loading…"
 msgstr "Cargando…"
 
-#: app/src/gpui/shell.rs:18412
+#: app/src/gpui/shell.rs:18594
 #, fuzzy
 #| msgid "Could Not Load the Rules"
 msgid "Could Not List the Folders"
 msgstr "No se han podido cargar las reglas"
 
-#: app/src/gpui/shell.rs:18418
+#: app/src/gpui/shell.rs:18600
 #, fuzzy
 #| msgid "No Matching Mail"
 msgid "No Matching Folders"
 msgstr "No hay correo que coincida"
 
-#: app/src/gpui/shell.rs:18473
+#: app/src/gpui/shell.rs:18655
 msgid "{folder}, always shown"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18522
+#: app/src/gpui/shell.rs:18704
 msgid ""
 "The sidebar shows the folders you subscribe to. Inbox and the folders mail "
 "is filed into always show."
 msgstr ""
 
-#: app/src/gpui/shell.rs:18596
+#: app/src/gpui/shell.rs:18778
 msgid "Answer while away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18611
+#: app/src/gpui/shell.rs:18793
 #, fuzzy
 #| msgid "read contacts"
 msgid "Only contacts"
 msgstr "leer contactos"
 
-#: app/src/gpui/shell.rs:18627
+#: app/src/gpui/shell.rs:18809
 msgid "Only the Workspace domain"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18640 app/src/gpui/shell.rs:20989
+#: app/src/gpui/shell.rs:18822 app/src/gpui/shell.rs:21303
 msgid "Message"
 msgstr "Mensaje"
 
-#: app/src/gpui/shell.rs:18646 app/src/gpui/shell.rs:19128
+#: app/src/gpui/shell.rs:18828 app/src/gpui/shell.rs:19310
 #, fuzzy
 #| msgid "First Day"
 msgid "First day"
 msgstr "Primer día"
 
-#: app/src/gpui/shell.rs:18651 app/src/gpui/shell.rs:19135
+#: app/src/gpui/shell.rs:18833 app/src/gpui/shell.rs:19317
 #, fuzzy
 #| msgid "Last Day"
 msgid "Last day"
 msgstr "Último día"
 
-#: app/src/gpui/shell.rs:18664
+#: app/src/gpui/shell.rs:18846
 msgid "Automatic Reply"
 msgstr "Respuesta automática"
 
-#: app/src/gpui/shell.rs:18696
+#: app/src/gpui/shell.rs:18878
 msgid "Block {sender}?"
 msgstr "¿Bloquear a {sender}?"
 
-#: app/src/gpui/shell.rs:18704
+#: app/src/gpui/shell.rs:18886
 msgid ""
 "New mail from {email} goes straight to the Trash. This conversation moves "
 "there now. Remove the rule under Rules to unblock."
@@ -3325,323 +3356,335 @@ msgstr ""
 "El correo nuevo de {email} irá directamente a la papelera. Esta conversación "
 "se mueve allí ahora. Quita la regla en Reglas para desbloquearlo."
 
-#: app/src/gpui/shell.rs:18710
+#: app/src/gpui/shell.rs:18892
 msgid "Block"
 msgstr "Bloquear"
 
-#: app/src/gpui/shell.rs:18750
+#: app/src/gpui/shell.rs:18932
 msgid "Save them now, or turn the offer down and never hear of them again."
 msgstr ""
 
-#: app/src/gpui/shell.rs:18760 app/src/gpui/shell.rs:19861
+#: app/src/gpui/shell.rs:18942 app/src/gpui/shell.rs:20117
 msgid "Not Now"
 msgstr "Ahora no"
 
-#: app/src/gpui/shell.rs:18815
+#: app/src/gpui/shell.rs:18997
 msgid "取消重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18816
+#: app/src/gpui/shell.rs:18998
 msgid "标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18851
+#: app/src/gpui/shell.rs:19033
 msgid "All Their Mail"
 msgstr "Todo su correo"
 
-#: app/src/gpui/shell.rs:18892
+#: app/src/gpui/shell.rs:19074
 msgid "Tell the guests about this change?"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18901 app/src/gpui/shell.rs:19179
+#: app/src/gpui/shell.rs:19083 app/src/gpui/shell.rs:19361
 msgid "Guests"
 msgstr "Invitados"
 
-#: app/src/gpui/shell.rs:18905
+#: app/src/gpui/shell.rs:19087
 #, fuzzy
 #| msgid "Guests"
 msgid "Tell Guests"
 msgstr "Invitados"
 
-#: app/src/gpui/shell.rs:18906
+#: app/src/gpui/shell.rs:19088
 #, fuzzy
 #| msgid "Keep Old Time"
 msgid "Keep Quiet"
 msgstr "Mantener la hora anterior"
 
-#: app/src/gpui/shell.rs:18952
+#: app/src/gpui/shell.rs:19134
 #, fuzzy
 #| msgid "What changes"
 msgid "Which events change?"
 msgstr "Qué cambia"
 
-#: app/src/gpui/shell.rs:18961
+#: app/src/gpui/shell.rs:19143
 msgid "This Event"
 msgstr "Este evento"
 
-#: app/src/gpui/shell.rs:18967
+#: app/src/gpui/shell.rs:19149
 #, fuzzy
 #| msgid "This and following events"
 msgid "This and Following"
 msgstr "Este evento y los siguientes"
 
-#: app/src/gpui/shell.rs:18973
+#: app/src/gpui/shell.rs:19155
 msgid "All Events"
 msgstr "Todos los eventos"
 
-#: app/src/gpui/shell.rs:19011
+#: app/src/gpui/shell.rs:19193
 #, fuzzy
 #| msgid "This file holds no OpenPGP key."
 msgid "The file holds no events."
 msgstr "Este archivo no contiene ninguna clave OpenPGP."
 
-#: app/src/gpui/shell.rs:19032
+#: app/src/gpui/shell.rs:19214
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to."
 msgstr "Outlook no tiene otros calendarios que añadir."
 
-#: app/src/gpui/shell.rs:19043
+#: app/src/gpui/shell.rs:19225
 msgid "Calendar File"
 msgstr "Archivo de calendario"
 
-#: app/src/gpui/shell.rs:19056
+#: app/src/gpui/shell.rs:19238
 #, fuzzy
 #| msgid "Show in Calendar"
 msgid "Open in Calendar App"
 msgstr "Mostrar en el calendario"
 
-#: app/src/gpui/shell.rs:19064
+#: app/src/gpui/shell.rs:19246
 msgid "Add to Calendar"
 msgstr "Añadir al calendario"
 
-#: app/src/gpui/shell.rs:19105
+#: app/src/gpui/shell.rs:19287
 msgid "All day"
 msgstr "Todo el día"
 
-#: app/src/gpui/shell.rs:19140
+#: app/src/gpui/shell.rs:19322
 msgid "Starts"
 msgstr "Empieza"
 
-#: app/src/gpui/shell.rs:19141
+#: app/src/gpui/shell.rs:19323
 msgid "Ends"
 msgstr "Termina"
 
-#: app/src/gpui/shell.rs:19182
+#: app/src/gpui/shell.rs:19364
 #, fuzzy
 #| msgid "{count} minute before"
 #| msgid_plural "{count} minutes before"
 msgid "Remind (minutes before)"
 msgstr "{count} minuto antes"
 
-#: app/src/gpui/shell.rs:19193
+#: app/src/gpui/shell.rs:19375
 msgid "Repeats"
 msgstr "Se repite"
 
-#: app/src/gpui/shell.rs:19276
+#: app/src/gpui/shell.rs:19458
 msgid "Edit…"
 msgstr "Editar…"
 
-#: app/src/gpui/shell.rs:19307
+#: app/src/gpui/shell.rs:19494
+msgid "Send Without Encryption?"
+msgstr "¿Enviar sin cifrar?"
+
+#: app/src/gpui/shell.rs:19500
+msgid "This message was to go out encrypted, and it cannot be. {reason}"
+msgstr "Este mensaje iba a salir cifrado y no puede. {reason}"
+
+#: app/src/gpui/shell.rs:19525
+msgid "Send Readable"
+msgstr "Enviar legible"
+
+#: app/src/gpui/shell.rs:19563
 msgid "Attachment Missing?"
 msgstr "¿Falta un adjunto?"
 
-#: app/src/gpui/shell.rs:19313
+#: app/src/gpui/shell.rs:19569
 msgid "The message says “{sentence}” and carries no file."
 msgstr "El mensaje dice «{sentence}» y no lleva ningún archivo."
 
-#: app/src/gpui/shell.rs:19319
+#: app/src/gpui/shell.rs:19575
 msgid "Send Anyway"
 msgstr "Enviar de todos modos"
 
-#: app/src/gpui/shell.rs:19320
+#: app/src/gpui/shell.rs:19576
 msgid "Add Attachment"
 msgstr "Añadir adjunto"
 
-#: app/src/gpui/shell.rs:19376 app/src/gpui/shell.rs:19499
+#: app/src/gpui/shell.rs:19632 app/src/gpui/shell.rs:19755
 msgid "Cc"
 msgstr "Cc"
 
-#: app/src/gpui/shell.rs:19390 app/src/gpui/shell.rs:19518
+#: app/src/gpui/shell.rs:19646 app/src/gpui/shell.rs:19774
 msgid "Bcc"
 msgstr "Cco"
 
-#: app/src/gpui/shell.rs:19544
+#: app/src/gpui/shell.rs:19800
 msgid "Bold"
 msgstr ""
 
-#: app/src/gpui/shell.rs:19545
+#: app/src/gpui/shell.rs:19801
 #, fuzzy
 #| msgid "Italian"
 msgid "Italic"
 msgstr "italiano"
 
-#: app/src/gpui/shell.rs:19546
+#: app/src/gpui/shell.rs:19802
 msgid "Code"
 msgstr ""
 
-#: app/src/gpui/shell.rs:19547
+#: app/src/gpui/shell.rs:19803
 #, fuzzy
 #| msgid "Delete it"
 msgid "Bulleted List"
 msgstr "Eliminarlo"
 
-#: app/src/gpui/shell.rs:19548
+#: app/src/gpui/shell.rs:19804
 #, fuzzy
 #| msgid "Number of times"
 msgid "Numbered List"
 msgstr "Número de veces"
 
-#: app/src/gpui/shell.rs:19549
+#: app/src/gpui/shell.rs:19805
 msgid "Quote"
 msgstr ""
 
-#: app/src/gpui/shell.rs:19577
+#: app/src/gpui/shell.rs:19833
 msgid "Attach Files…"
 msgstr "Adjuntar archivos…"
 
-#: app/src/gpui/shell.rs:19584
+#: app/src/gpui/shell.rs:19840
 #, fuzzy
 #| msgid "Describe Picture…"
 msgid "Insert Picture…"
 msgstr "Describir imagen…"
 
-#: app/src/gpui/shell.rs:19594
+#: app/src/gpui/shell.rs:19850
 msgid "Templates"
 msgstr "Plantillas"
 
-#: app/src/gpui/shell.rs:19598
+#: app/src/gpui/shell.rs:19854
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No saved replies yet"
 msgstr "Todavía no hay direcciones"
 
-#: app/src/gpui/shell.rs:19656
+#: app/src/gpui/shell.rs:19912
 msgid "Save Draft"
 msgstr "Guardar borrador"
 
-#: app/src/gpui/shell.rs:19727
+#: app/src/gpui/shell.rs:19983
 msgid "Send"
 msgstr "Enviar"
 
-#: app/src/gpui/shell.rs:19752
+#: app/src/gpui/shell.rs:20008
 msgid "ask the sender to take you off the list"
 msgstr "pedir al remitente que te quite de la lista"
 
-#: app/src/gpui/shell.rs:19761
+#: app/src/gpui/shell.rs:20017
 msgid "send this request from {address}"
 msgstr "enviar esta solicitud desde {address}"
 
-#: app/src/gpui/shell.rs:19778
+#: app/src/gpui/shell.rs:20034
 msgid "Unsubscribe from {sender}?"
 msgstr "¿Cancelar la suscripción a {sender}?"
 
-#: app/src/gpui/shell.rs:19873
+#: app/src/gpui/shell.rs:20129
 msgid "Grant Access"
 msgstr "Conceder acceso"
 
-#: app/src/gpui/shell.rs:19897
+#: app/src/gpui/shell.rs:20153
 #, fuzzy
 #| msgid "Moved {count} message to Trash"
 #| msgid_plural "Moved {count} messages to Trash"
 msgid "Also Move Sent Messages to Trash?"
 msgstr "Se ha movido {count} mensaje a la papelera"
 
-#: app/src/gpui/shell.rs:19903
+#: app/src/gpui/shell.rs:20159
 msgid ""
 "Sent messages keep these conversations in “{mailbox}”. Move the matching "
 "sent messages to Trash too? You can undo this action."
 msgstr ""
 
-#: app/src/gpui/shell.rs:19913
+#: app/src/gpui/shell.rs:20169
 msgid "Don't Ask Again for This Smart Mailbox"
 msgstr ""
 
-#: app/src/gpui/shell.rs:20209
+#: app/src/gpui/shell.rs:20523
 msgid "Organizing"
 msgstr "Organización"
 
-#: app/src/gpui/shell.rs:20224
+#: app/src/gpui/shell.rs:20538
 msgid "Writing"
 msgstr "Escritura"
 
-#: app/src/gpui/shell.rs:20261
+#: app/src/gpui/shell.rs:20575
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Google signs you in on its own page, which opens in your browser."
 msgstr "Termina de iniciar sesión en la página de {provider} en tu navegador."
 
-#: app/src/gpui/shell.rs:20264
+#: app/src/gpui/shell.rs:20578
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Microsoft signs you in on its own page, which opens in your browser."
 msgstr "Termina de iniciar sesión en la página de {provider} en tu navegador."
 
-#: app/src/gpui/shell.rs:20294 app/src/gpui/shell.rs:20375
+#: app/src/gpui/shell.rs:20608 app/src/gpui/shell.rs:20689
 msgid "Mark Read or Unread"
 msgstr "Marcar como leído o no leído"
 
-#: app/src/gpui/shell.rs:20296
+#: app/src/gpui/shell.rs:20610
 msgid "Labels or Move to Folder"
 msgstr "Etiquetas o mover a carpeta"
 
-#: app/src/gpui/shell.rs:20299 app/src/gpui/shell.rs:20427
+#: app/src/gpui/shell.rs:20613 app/src/gpui/shell.rs:20741
 msgid "View Source"
 msgstr "Ver el código fuente"
 
-#: app/src/gpui/shell.rs:20365
+#: app/src/gpui/shell.rs:20679
 msgid "Flag or Unflag"
 msgstr "Poner o quitar bandera"
 
-#: app/src/gpui/shell.rs:20402
+#: app/src/gpui/shell.rs:20716
 msgid "Tags…"
 msgstr "Marcas…"
 
-#: app/src/gpui/shell.rs:20566
+#: app/src/gpui/shell.rs:20880
 msgid "Select mail from one account to tag it."
 msgstr "Selecciona correo de una sola cuenta para marcarlo."
 
-#: app/src/gpui/shell.rs:20571
+#: app/src/gpui/shell.rs:20885
 msgid "This account has no tags yet. Make one in Outlook."
 msgstr "Esta cuenta todavía no tiene marcas. Crea una en Outlook."
 
-#: app/src/gpui/shell.rs:20668
+#: app/src/gpui/shell.rs:20982
 #, fuzzy
 #| msgid "read contacts"
 msgid "Important Contacts"
 msgstr "leer contactos"
 
-#: app/src/gpui/shell.rs:20669
+#: app/src/gpui/shell.rs:20983
 #, fuzzy
 #| msgid "Flag Color"
 msgid "Flag Colours"
 msgstr "Color de la bandera"
 
-#: app/src/gpui/shell.rs:20815
+#: app/src/gpui/shell.rs:21129
 msgid "Import…"
 msgstr "Importar…"
 
-#: app/src/gpui/shell.rs:20871
+#: app/src/gpui/shell.rs:21185
 #, fuzzy
 #| msgid "Attachments"
 msgid "attachment"
 msgstr "Adjuntos"
 
-#: app/src/gpui/shell.rs:21100
+#: app/src/gpui/shell.rs:21414
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "Fechas"
 
-#: app/src/gpui/shell.rs:21164 app/src/gpui/shell.rs:21170
+#: app/src/gpui/shell.rs:21478 app/src/gpui/shell.rs:21484
 msgid "Add an account to reply or forward"
 msgstr "Añade una cuenta para responder o reenviar"
 
-#: app/src/gpui/shell.rs:21304
+#: app/src/gpui/shell.rs:21618
 msgid "Open in Another Program"
 msgstr "Abrir con otro programa"
 
-#: app/src/gpui/shell.rs:21533 app/src/gpui/shell.rs:21547
+#: app/src/gpui/shell.rs:21888 app/src/gpui/shell.rs:21902
 msgid "The mail is already there"
 msgstr "El correo ya está ahí"
 
@@ -7779,18 +7822,6 @@ msgstr "Cancelar envío"
 msgid "Sending…"
 msgstr "Enviando…"
 
-#: app/src/ui/composer/mod.rs:1989
-msgid "Send Without Encryption?"
-msgstr "¿Enviar sin cifrar?"
-
-#: app/src/ui/composer/mod.rs:1991
-msgid "This message was to go out encrypted, and it cannot be. {reason}"
-msgstr "Este mensaje iba a salir cifrado y no puede. {reason}"
-
-#: app/src/ui/composer/mod.rs:1997
-msgid "Send Readable"
-msgstr "Enviar legible"
-
 #: app/src/ui/composer/mod.rs:2012
 msgid "Penguin Mail sends it at this time while it runs, even in the tray."
 msgstr ""
@@ -9331,36 +9362,6 @@ msgid "Turn Encrypt on as soon as every recipient has a key or a certificate"
 msgstr ""
 "Activar Cifrar en cuanto todos los destinatarios tengan una clave o un "
 "certificado"
-
-#: app/src/ui/preferences.rs:985 app/src/ui/preferences.rs:998
-msgid "Spelling"
-msgstr "Ortografía"
-
-#: app/src/ui/preferences.rs:987
-msgid ""
-"No dictionaries are installed, so Penguin Mail is not checking spelling. "
-"Install a Hunspell dictionary, such as hunspell-en-us or hunspell-pt-pt, and "
-"reopen the composer."
-msgstr ""
-"No hay diccionarios instalados, así que Penguin Mail no está revisando la "
-"ortografía. Instala un diccionario de Hunspell, como hunspell-es o hunspell-"
-"en-us, y vuelve a abrir el editor."
-
-#: app/src/ui/preferences.rs:1000
-msgid ""
-"The language each account checks spelling in. Dictionaries installed: "
-"{languages}."
-msgstr ""
-"El idioma en el que cada cuenta revisa la ortografía. Diccionarios "
-"instalados: {languages}."
-
-#: app/src/ui/preferences.rs:1012
-msgid "System: {language}"
-msgstr "Sistema: {language}"
-
-#: app/src/ui/preferences.rs:1027
-msgid "All Installed Languages"
-msgstr "Todos los idiomas instalados"
 
 #: app/src/ui/preferences.rs:1070
 msgid "Sync"

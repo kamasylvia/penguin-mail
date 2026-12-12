@@ -645,6 +645,10 @@ pub struct MailShell {
     /// A message that promises a file it does not carry, waiting on
     /// GTK's question: the draft and the sentence that made the promise.
     pending_missing_file: Option<(crate::compose::Draft, String)>,
+    /// A message the writer meant to encrypt that cannot go out so,
+    /// waiting on GTK's Send Readable question: the draft and the
+    /// sentence saying what stands in the way.
+    pending_readable: Option<(crate::compose::Draft, String)>,
     /// A message waiting out the Undo Send delay: its draft, the
     /// composer's title, and when it goes. Bumped away by a newer send or
     /// an undo.
@@ -913,6 +917,11 @@ struct Compose {
     pending_insert: Option<String>,
     /// Why the last Send did not go, shown under the body.
     error: Option<String>,
+    /// Whether the writer means this message to go out encrypted, which
+    /// outlives the Encrypt choice the way GTK's `secret` does: Send
+    /// Readable clears it, Cancel keeps it so the next Send asks again. A
+    /// draft that arrives encrypted starts with it.
+    secret: bool,
 }
 
 /// Where the Add Account dialog stands.
@@ -1963,6 +1972,7 @@ impl MailShell {
             smart_trash: None,
             smart_trash_remember: false,
             pending_missing_file: None,
+            pending_readable: None,
             pending_send: None,
             send_serial: 0,
             sidebar_width: sidebar_width.unwrap_or(220.),
@@ -8944,6 +8954,7 @@ impl MailShell {
         .detach();
         let (show_cc, show_bcc) = (!draft.cc.is_empty(), !draft.bcc.is_empty());
         self.compose = Some(Compose {
+            secret: draft.encrypt,
             title,
             draft,
             to: None,
@@ -11780,35 +11791,111 @@ impl MailShell {
         let Some(draft) = self.composed_draft(cx) else {
             return self.compose.is_none();
         };
+        if !self
+            .compose
+            .as_ref()
+            .is_some_and(|compose| compose.secret)
+        {
+            return self.gate_compose(draft, None, cx);
+        }
+        // The writer means this message to go out encrypted, and GTK's
+        // composer keeps Encrypt in step with what the engines hold: a
+        // wish none of them can carry turns the switch off, so the gate
+        // asks rather than letting the message go readable unheard. There
+        // is no switch in this window, so the answer is asked for at the
+        // one moment it changes the outcome.
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let encrypting = encrypting_for(&bridge, &draft).await;
+            let note = match &encrypting {
+                Ok(standard) => crate::protection::encrypting_with(*standard),
+                Err(problem) => problem.clone(),
+            };
+            let _ = this.update(cx, move |this, cx| {
+                // A composer closed while the engines answered leaves
+                // nothing to send and nobody to ask.
+                if this.compose.is_none() {
+                    return;
+                }
+                let mut draft = draft;
+                // GTK's Encrypt switch follows the engines: off when
+                // they cannot carry the message, on when they can. It
+                // stays off if the person says Cancel.
+                draft.encrypt = encrypting.is_ok();
+                if let Some(compose) = this.compose.as_mut() {
+                    compose.draft.encrypt = draft.encrypt;
+                }
+                this.gate_compose(draft, Some(note), cx);
+            });
+        })
+        .detach();
+        false
+    }
+
+    /// Walks `draft` through GTK's gate, asking what it wants asked, with
+    /// `note` the sentence the engines gave for a message that cannot go
+    /// out encrypted. The draft that comes back from a question is the
+    /// one that goes.
+    fn gate_compose(
+        &mut self,
+        draft: crate::compose::Draft,
+        note: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let secret = self
+            .compose
+            .as_ref()
+            .is_some_and(|compose| compose.secret);
         let now = mailrs_sync::now_millis();
-        match crate::compose::gate(
-            &draft,
-            crate::compose::SendWhen::Now,
-            now,
-            crate::compose::Asking {
-                secret: false,
-                attachments: true,
-            },
+        match after_gate(
+            crate::compose::gate(
+                &draft,
+                crate::compose::SendWhen::Now,
+                now,
+                crate::compose::Asking {
+                    secret,
+                    attachments: true,
+                },
+            ),
+            draft,
         ) {
-            crate::compose::Gate::Send | crate::compose::Gate::ConfirmReadable => {
+            AfterGate::Send(draft) => {
                 self.deliver_compose(draft, cx);
                 true
             }
-            crate::compose::Gate::Refuse(problem) => {
+            AfterGate::AskReadable(draft) => {
+                // A message the writer meant to encrypt that cannot be:
+                // ask, as GTK does, and keep the composer open behind the
+                // answer.
+                self.pending_readable = Some((draft, note.unwrap_or_default()));
+                cx.notify();
+                false
+            }
+            AfterGate::Refused(problem) => {
                 if let Some(compose) = self.compose.as_mut() {
                     compose.error = Some(problem);
                 }
                 cx.notify();
                 false
             }
-            crate::compose::Gate::ConfirmNoFile(promise) => {
-                // The message promises a file it does not carry: ask, as
-                // GTK does, and keep the composer open behind the answer.
-                self.pending_missing_file = Some((draft, promise.sentence));
+            AfterGate::AskNoFile(draft, sentence) => {
+                self.pending_missing_file = Some((draft, sentence));
                 cx.notify();
                 false
             }
         }
+    }
+
+    /// Answers the Send Readable question with Send Readable: the wish to
+    /// encrypt is gone, as GTK clears Encrypt, and the draft is gated
+    /// again so a file question can still follow.
+    fn send_readable(&mut self, draft: crate::compose::Draft, cx: &mut Context<Self>) {
+        self.pending_readable = None;
+        if let Some(compose) = self.compose.as_mut() {
+            compose.secret = false;
+            compose.draft.encrypt = false;
+        }
+        self.gate_compose(draft, None, cx);
     }
 
     /// Sends the draft that passed the gate, or holds it for the Undo
@@ -11921,6 +12008,7 @@ impl MailShell {
                     let (show_cc, show_bcc) =
                         (!kept.cc.is_empty(), !kept.bcc.is_empty());
                     this.compose = Some(Compose {
+                        secret: kept.encrypt,
                         title,
                         draft: kept,
                         to: None,
@@ -17080,6 +17168,100 @@ impl Render for MailShell {
                 }
                 signature_rows = signature_rows.child(block);
             }
+            // GTK's Spelling group from its Writing page: the language
+            // each account checks spelling in, written to the settings
+            // the next composer reads.
+            signature_rows = signature_rows.child(
+                UiLabel::new(gettext("Spelling"))
+                    .id("pref-spelling-heading")
+                    .text_size(rems(0.95)),
+            );
+            let installed = installed_dictionaries();
+            if installed.is_empty() {
+                signature_rows = signature_rows.child(
+                    UiLabel::new(gettext(
+                        "No dictionaries are installed, so Penguin Mail is not checking \
+                         spelling. Install a Hunspell dictionary, such as hunspell-en-us \
+                         or hunspell-pt-pt, and reopen the composer.",
+                    ))
+                    .id("pref-spelling-none")
+                    .text_size(rems(0.85)),
+                );
+            } else {
+                signature_rows = signature_rows.child(
+                    UiLabel::new(with_language_names(|names| {
+                        let named: Vec<String> =
+                            installed.iter().map(|code| names.name(code)).collect();
+                        fill(
+                            &gettext(
+                                "The language each account checks spelling in. \
+                                 Dictionaries installed: {languages}.",
+                            ),
+                            &[(
+                                "languages",
+                                &crate::protection::joined(
+                                    &named.iter().map(String::as_str).collect::<Vec<_>>(),
+                                ),
+                            )],
+                        )
+                    }))
+                    .id("pref-spelling-note")
+                    .text_size(rems(0.85)),
+                );
+                // GTK's order: the desktop's language first, then one
+                // dictionary per row, then every one together for anyone
+                // who writes in several languages.
+                let offered = with_language_names(|names| {
+                    let mut rows: Vec<(String, Vec<String>)> = vec![(
+                        fill(
+                            &gettext("System: {language}"),
+                            &[(
+                                "language",
+                                &names.name(&crate::ui::composer::spell::locale_language()),
+                            )],
+                        ),
+                        Vec::new(),
+                    )];
+                    for code in &installed {
+                        rows.push((names.name(code), vec![code.clone()]));
+                    }
+                    if installed.len() > 1 {
+                        rows.push((gettext("All Installed Languages"), installed.clone()));
+                    }
+                    rows
+                });
+                for email in &accounts {
+                    let current = settings
+                        .spell_languages
+                        .get(&email.to_lowercase())
+                        .cloned()
+                        .unwrap_or_default();
+                    let selected = offered
+                        .iter()
+                        .position(|(_, languages)| *languages == current)
+                        .unwrap_or(0);
+                    let label = offered[selected].0.clone();
+                    let items = offered
+                        .iter()
+                        .map(|(name, languages)| {
+                            (
+                                name.clone(),
+                                *languages == current,
+                                crate::settings::Change::SpellLanguages {
+                                    account: email.clone(),
+                                    languages: languages.clone(),
+                                },
+                            )
+                        })
+                        .collect();
+                    let picker = choices(&format!("spell-{email}"), label, items);
+                    signature_rows = signature_rows.child(pref_row(
+                        &format!("pref-row-spell-{email}"),
+                        email.clone(),
+                        picker,
+                    ));
+                }
+            }
             // The addresses each account may send from, as GTK's
             // "Addresses You Send From" lists them.
             address_rows = address_rows.child(
@@ -19292,6 +19474,80 @@ impl Render for MailShell {
                     ),
             );
         }
+        if let Some((draft, reason)) = self.pending_readable.clone() {
+            // A message the writer meant to encrypt that cannot be: GTK's
+            // question, answered readable only when the person says so.
+            // GTK defaults to Cancel and closes on Escape, so Enter and
+            // Escape both leave the message open; Send Readable is the
+            // one button that goes on, in red as GTK draws it.
+            let send = cx.entity().downgrade();
+            let cancel = cx.entity().downgrade();
+            let enter = cx.entity().downgrade();
+            let escape = cx.entity().downgrade();
+            return panes.child(
+                dialog_layer()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(480.))
+                            .title(
+                                UiLabel::new(gettext("Send Without Encryption?"))
+                                    .id("readable-heading"),
+                            )
+                            .description(
+                                UiLabel::new(fill(
+                                    &gettext(
+                                        "This message was to go out encrypted, and it cannot be. \
+                                         {reason}",
+                                    ),
+                                    &[("reason", &reason)],
+                                ))
+                                .id("readable-body"),
+                            )
+                            .footer(
+                                DialogFooter::new()
+                                    .child(
+                                        Button::new("readable-cancel")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Cancel"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = cancel.update(cx, |this, cx| {
+                                                    this.pending_readable = None;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("readable-send")
+                                            .compact()
+                                            .danger()
+                                            .label(gettext("Send Readable"))
+                                            .on_click(move |_, _, cx| {
+                                                let draft = draft.clone();
+                                                let _ = send.update(cx, move |this, cx| {
+                                                    this.send_readable(draft, cx);
+                                                });
+                                            }),
+                                    ),
+                            )
+                            .on_ok(move |_, _, cx| {
+                                let _ = enter.update(cx, |this, cx| {
+                                    this.pending_readable = None;
+                                    cx.notify();
+                                });
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = escape.update(cx, |this, cx| {
+                                    this.pending_readable = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
         if let Some((draft, sentence)) = self.pending_missing_file.clone() {
             // A message that promises a file and carries none: GTK's
             // question, with the sentence the writer wrote.
@@ -20003,6 +20259,25 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
     static INSTALLED_DICTIONARIES: std::cell::RefCell<Option<Vec<String>>> =
         const { std::cell::RefCell::new(None) };
+    static LANGUAGE_NAMES: std::cell::OnceCell<crate::language_names::IsoNames> =
+        const { std::cell::OnceCell::new() };
+}
+
+/// Every language a dictionary is installed for, read once per process:
+/// the Spelling rows and the composer ask the same question.
+fn installed_dictionaries() -> Vec<String> {
+    INSTALLED_DICTIONARIES.with(|cache| {
+        cache
+            .borrow_mut()
+            .get_or_insert_with(crate::ui::composer::spell::installed_languages)
+            .clone()
+    })
+}
+
+/// A dictionary's locale code as a person reads it, from the iso-codes
+/// lists read once per process, as GTK's Spelling rows name them.
+fn with_language_names<T>(f: impl FnOnce(&crate::language_names::IsoNames) -> T) -> T {
+    LANGUAGE_NAMES.with(|names| f(names.get_or_init(crate::language_names::IsoNames::load)))
 }
 
 /// The dictionaries for `account_email`'s languages, as GTK's composer
@@ -20017,12 +20292,7 @@ fn dictionaries_for(
         .get(&account_email.to_lowercase())
         .cloned()
         .unwrap_or_default();
-    let installed = INSTALLED_DICTIONARIES.with(|cache| {
-        cache
-            .borrow_mut()
-            .get_or_insert_with(crate::ui::composer::spell::installed_languages)
-            .clone()
-    });
+    let installed = installed_dictionaries();
     let languages = crate::ui::composer::spell::languages_to_load(
         &wanted,
         &crate::ui::composer::spell::locale_language(),
@@ -20094,6 +20364,50 @@ impl gpui_kit::base::input::SpellChecker for ComposerSpelling {
     fn learn(&self, word: &str, _cx: &mut gpui_kit::App) {
         self.keep(word);
     }
+}
+
+/// What Send does with the gate's answer, away from the window so the
+/// Send Readable question can be checked on its own.
+enum AfterGate {
+    /// Nothing stands in the way.
+    Send(crate::compose::Draft),
+    /// The writer meant it to go out encrypted and it cannot be: ask, and
+    /// send only on Send Readable.
+    AskReadable(crate::compose::Draft),
+    /// It promises a file it does not carry: ask.
+    AskNoFile(crate::compose::Draft, String),
+    /// It cannot go, and this says why.
+    Refused(String),
+}
+
+fn after_gate(gate: crate::compose::Gate, draft: crate::compose::Draft) -> AfterGate {
+    match gate {
+        crate::compose::Gate::Send => AfterGate::Send(draft),
+        crate::compose::Gate::ConfirmReadable => AfterGate::AskReadable(draft),
+        crate::compose::Gate::ConfirmNoFile(promise) => {
+            AfterGate::AskNoFile(draft, promise.sentence)
+        }
+        crate::compose::Gate::Refuse(problem) => AfterGate::Refused(problem),
+    }
+}
+
+/// Which standard would encrypt `draft`, or what the engines said stands
+/// in the way: the answer GTK's composer shows under its Encrypt switch,
+/// and what the Send Readable question quotes.
+async fn encrypting_for(
+    bridge: &Bridge,
+    draft: &crate::compose::Draft,
+) -> Result<crate::protection::Standard, String> {
+    let mut addresses: Vec<String> = [&draft.to, &draft.cc, &draft.bcc]
+        .into_iter()
+        .flat_map(|field| field.iter())
+        .map(|address| address.email.trim().to_lowercase())
+        .filter(|email| crate::compose::is_address(email))
+        .collect();
+    addresses.sort();
+    addresses.dedup();
+    let held = crate::protection::held(bridge.core(), &addresses).await;
+    crate::protection::encrypting(&held, !draft.bcc.is_empty())
 }
 
 /// The events a `.ics` file names, as title, when and place, the three
@@ -21379,6 +21693,47 @@ mod tests {
         let mut order = emails(&["a", "b"]);
         let moved = place_blocks(&mut order, &emails(&["a", "b"]), |_, _, _| unreachable!());
         assert!(!moved);
+    }
+
+    /// The writer meant this message encrypted and it cannot be: Send
+    /// asks, and the message goes only when Send Readable answers.
+    #[::core::prelude::v1::test]
+    fn a_message_going_out_readable_is_asked_about_before_it_is_sent() {
+        use crate::compose::{Asking, Draft, Gate, SendWhen, gate};
+        let mut draft = Draft::new(
+            1,
+            mailrs_domain::Address {
+                name: None,
+                email: "dana@example.org".into(),
+            },
+        );
+        draft.to = vec![mailrs_domain::Address {
+            name: None,
+            email: "ann@example.org".into(),
+        }];
+        draft.subject = "Menu".into();
+        draft.markdown = "Meet at six.".into();
+        let now = 1_757_000_000_000;
+        let asking = |secret| Asking {
+            secret,
+            attachments: true,
+        };
+        let asked = gate(&draft, SendWhen::Now, now, asking(true));
+        assert_eq!(asked, Gate::ConfirmReadable);
+        assert!(
+            matches!(
+                after_gate(asked, draft.clone()),
+                AfterGate::AskReadable(_)
+            ),
+            "the question holds the message"
+        );
+        // Send Readable clears the wish, and the same message goes.
+        let answered = gate(&draft, SendWhen::Now, now, asking(false));
+        assert_eq!(answered, Gate::Send);
+        assert!(
+            matches!(after_gate(answered, draft), AfterGate::Send(_)),
+            "the question is what stands between the message and the outbox"
+        );
     }
 
     #[::core::prelude::v1::test]

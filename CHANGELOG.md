@@ -22,10 +22,12 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - In the experimental window, erasing without the delete permission asks for Grant Access as in the main window, instead of only saying the permission is missing.
 - In the experimental window, trashing from a smart mailbox asks whether to move the matching sent messages too, with Don't Ask Again as in the main window.
 - In the experimental window, the demo leaves your real login item alone, the Startup switch carries the main window's subtitle, and the Block and Replace questions use its words.
+- In the experimental window, a message you meant to encrypt that cannot be asks before it goes out readable, instead of only saying it was not sent.
 
 ### New
 
 - In the experimental window, Add to Dictionary keeps a word after a restart, and Add Attachment on the missing-file question opens the file picker and adds what you choose.
+- The experimental window's Preferences pick the language each account checks spelling in, as the main window's do, and the next message you write checks its words against it.
 
 - In the experimental window, a picture attached to a message shows a small copy of itself beside its name, as it does in the main window.
 

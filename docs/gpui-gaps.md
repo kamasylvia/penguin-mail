@@ -13,7 +13,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Mute / Unmute (`Shift+M`)~~ | `app/src/ui/window/shortcuts.rs`, sync's `MailAction::Mute` | Done: the key runs the sync action, with GTK's toast. |
 | ~~Remind Me… (`remind-custom`)~~ | `app/src/ui/window/reminders.rs`, `MailAction::Remind` | Done: GTK's presets, a month grid and a time picker of one's own, and Remind Me's Delete cancels. |
 | ~~Keyboard Shortcuts dialog~~ | `app/src/ui/window/shortcuts.rs` (`SHORTCUTS`) | Done: Cmd+? lists what the window binds. |
-| Preferences | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Partial: More… Preferences… or Cmd+, opens one modal whose tabs carry Reading, Accounts, Signatures, Addresses, Servers, Startup and Encryption, as the parity table says. Writing's compose format, signing switches, spelling languages and templates editor, the Notifications, Calendar and Appearance pages, Sync's checking and storage rows, and GTK's search, sidebar and phone layout follow. |
+| Preferences | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Partial: More… Preferences… or Cmd+, opens one modal whose tabs carry Reading, Accounts, Signatures, Addresses, Servers, Startup and Encryption, as the parity table says. Writing's compose format, signing switches and templates editor, the Notifications, Calendar and Appearance pages, Sync's checking and storage rows, and GTK's search, sidebar and phone layout follow. |
 | Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Spike: the dialog discovers an address and signs in over IMAP or POP3, typed servers, Google/Microsoft browser, or JMAP password/token with its browser offer and Use IMAP Instead. Missing: the dialog's own pick page (the first-run window carries the same tiles now), its calendar row, the did-you-mean and advice card, the full Server Settings form (protocol, user names, outgoing password, POP3 removal), Gmail app passwords, Online Accounts, own project, the Google route page, calendar accounts, the Account Added page, sign-in again, and the Gmail calendar and contacts consent. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots in the header's order, with the tick, the drag handle, the arrows and Restore Defaults; the header draws the shared default of ten or the saved order, and the buttons GTK's list has no name for follow it. |
@@ -84,8 +84,8 @@ largest first:
    the full Server Settings form, the Account Added page, sign-in again and
    the Gmail calendar and contacts consent.
 2. The Preferences pages with no twin: Writing's compose format, signing
-   switches, spelling languages and templates, Notifications, Calendar,
-   Appearance, and Sync's checking and storage rows.
+   switches and templates, Notifications, Calendar, Appearance, and Sync's
+   checking and storage rows.
 3. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
    arrange and colour pages.
 4. Link previews: `LinkTip` is still a stub.
