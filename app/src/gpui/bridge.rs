@@ -975,7 +975,6 @@ impl Bridge {
         Ok(chosen.into_iter().cloned().collect())
     }
 
-    /// The saved replies, in the order GTK's templates menu lists them.
     /// The hidden addresses kept for the accounts, as the settings file
     /// holds them.
     pub fn hidden_addresses(&self) -> Vec<mailrs_sync::hidden::HiddenAddress> {
@@ -1708,11 +1707,50 @@ impl Bridge {
         .await
     }
 
+    /// The saved replies, in the order GTK's templates menu lists them,
+    /// read from the store each time so one saved a moment ago is there.
     pub async fn templates(&self) -> Result<Vec<mailrs_store::templates::Template>> {
         let core = Arc::clone(&self.core);
         let db = core.db.clone();
         core.call(async move {
             db.read(mailrs_store::templates::list)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Saves `template` as a new row and gives back its id, or writes it
+    /// over the row its id names. A failed write comes back in the
+    /// store's own words.
+    pub async fn save_template(
+        &self,
+        template: mailrs_store::templates::Template,
+    ) -> Result<i64> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.write(move |conn| {
+                let id = template.id;
+                if id == 0 {
+                    mailrs_store::templates::add(conn, &template)
+                } else {
+                    mailrs_store::templates::update(conn, &template).map(|()| id)
+                }
+            })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Deletes one saved reply, once the question that guards it is
+    /// answered.
+    pub async fn remove_template(&self, id: i64) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.write(move |conn| mailrs_store::templates::remove(conn, id))
                 .await
                 .map_err(|err| anyhow::anyhow!(err))
         })
@@ -2983,6 +3021,55 @@ mod tests {
         let listed = futures::executor::block_on(bridge.templates()).expect("the templates");
         let names: Vec<&str> = listed.iter().map(|t| t.name.as_str()).collect();
         assert_eq!(names, vec!["Apple welcome", "Zebra thanks"]);
+    }
+
+    /// The Preferences page writes through the bridge: a new template
+    /// joins the list the composer reads, an edit lands under the same
+    /// id, and a delete takes it away.
+    #[::core::prelude::v1::test]
+    fn saved_replies_can_be_made_changed_and_deleted() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, _) = demo();
+        let made = futures::executor::block_on(bridge.save_template(
+            mailrs_store::templates::Template {
+                id: 0,
+                name: "Sailing plans".to_string(),
+                subject: "The boat".to_string(),
+                markdown: "Hi {{first_name}},".to_string(),
+            },
+        ))
+        .expect("the template saves");
+        let saved = futures::executor::block_on(bridge.templates())
+            .expect("the templates")
+            .into_iter()
+            .find(|template| template.id == made)
+            .expect("the new template is listed");
+        assert_eq!(saved.subject, "The boat");
+
+        futures::executor::block_on(bridge.save_template(mailrs_store::templates::Template {
+            id: made,
+            name: "Sailing plans".to_string(),
+            subject: "The boat".to_string(),
+            markdown: "Hello {{name}},".to_string(),
+        }))
+        .expect("the template updates");
+        let changed = futures::executor::block_on(bridge.templates())
+            .expect("the templates")
+            .into_iter()
+            .find(|template| template.id == made)
+            .expect("the changed template is listed");
+        assert_eq!(changed.markdown, "Hello {{name}},");
+
+        futures::executor::block_on(bridge.remove_template(made)).expect("the template goes");
+        assert!(
+            futures::executor::block_on(bridge.templates())
+                .expect("the templates")
+                .iter()
+                .all(|template| template.id != made),
+            "the deleted template is gone"
+        );
     }
 
     #[::core::prelude::v1::test]

@@ -426,6 +426,19 @@ pub struct MailShell {
     /// The signature editors Preferences shows, one per account, kept
     /// between frames so the person's typing is not lost.
     pref_signatures: std::collections::HashMap<String, Entity<TextareaState>>,
+    /// The saved replies the Templates group lists, read when
+    /// Preferences opens and again after a save or a delete. `None`
+    /// while the read is on its way.
+    pref_templates: Option<Vec<mailrs_store::templates::Template>>,
+    /// Why the last template save or delete did not go, under the list.
+    pref_templates_line: Option<String>,
+    /// The template editor, while it is open.
+    pref_template_form: Option<TemplateForm>,
+    /// The template the dialog is asking whether to delete.
+    pref_template_remove: Option<mailrs_store::templates::Template>,
+    /// Whether the template editor closed since the last frame, so the
+    /// window's keys go back to the shell without a click first.
+    pref_template_keys_back: bool,
     /// Senders whose pictures load without asking, from the store's
     /// table the GTK reader writes.
     image_senders: Vec<mailrs_store::image_senders::ImageSender>,
@@ -1375,6 +1388,18 @@ struct SenderForm {
     name: Entity<InputState>,
 }
 
+/// GTK's template editor: the name, the subject a message without one
+/// takes, and the body as Markdown. `existing` is the row being written
+/// over, or `None` for a new template.
+struct TemplateForm {
+    existing: Option<mailrs_store::templates::Template>,
+    name: Entity<InputState>,
+    subject: Entity<InputState>,
+    body: Entity<TextareaState>,
+    /// What the last save said, when it did not go.
+    line: Option<String>,
+}
+
 /// The label dialog: GTK's Rename Label, or New Label with a parent's
 /// name and a slash already typed so the new one nests under it.
 struct LabelForm {
@@ -2191,6 +2216,11 @@ impl MailShell {
             key_busy: None,
             key_report: None,
             pref_signatures: std::collections::HashMap::new(),
+            pref_templates: None,
+            pref_templates_line: None,
+            pref_template_form: None,
+            pref_template_remove: None,
+            pref_template_keys_back: false,
             image_senders: Vec::new(),
             image_offer: None,
             rule_form: None,
@@ -3168,6 +3198,7 @@ impl MailShell {
         self.pref_space_asked = true;
         self.pref_space.clear();
         self.read_keyrings(cx);
+        self.read_templates(cx);
         let bridge = Arc::clone(&self.bridge);
         let accounts: Vec<mailrs_domain::AccountId> =
             self.accounts.iter().map(|account| account.id).collect();
@@ -8611,6 +8642,124 @@ impl MailShell {
             Err(err) => self.error = Some(err.to_string()),
         }
         cx.notify();
+    }
+
+    /// Opens GTK's template editor over a new row, or over `existing`
+    /// with its words already typed.
+    fn open_template_form(
+        &mut self,
+        existing: Option<mailrs_store::templates::Template>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let template = existing.clone().unwrap_or(mailrs_store::templates::Template {
+            id: 0,
+            name: String::new(),
+            subject: String::new(),
+            markdown: String::new(),
+        });
+        let name =
+            cx.new(|cx| InputState::new(window, cx).default_value(template.name.clone()));
+        let subject =
+            cx.new(|cx| InputState::new(window, cx).default_value(template.subject.clone()));
+        let body =
+            cx.new(|cx| TextareaState::new(window, cx).default_value(template.markdown.clone()));
+        self.pref_templates_line = None;
+        self.pref_template_form = Some(TemplateForm {
+            existing,
+            name,
+            subject,
+            body,
+            line: None,
+        });
+        cx.notify();
+    }
+
+    /// Writes the open editor over the row it came from, or as a new
+    /// one, through the same store calls GTK makes. A name nobody can
+    /// read is refused in GTK's words and the editor stays up.
+    fn save_template_form(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.pref_template_form.as_ref() else {
+            return;
+        };
+        let template = mailrs_store::templates::Template {
+            id: form.existing.as_ref().map_or(0, |template| template.id),
+            name: form.name.read(cx).value().trim().to_string(),
+            subject: form.subject.read(cx).value().trim().to_string(),
+            markdown: form.body.read(cx).value().to_string(),
+        };
+        if template.name.is_empty() {
+            if let Some(form) = self.pref_template_form.as_mut() {
+                form.line = Some(gettext("Give the template a name"));
+            }
+            cx.notify();
+            return;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let saved = bridge.save_template(template).await;
+            let _ = this.update(cx, |this, cx| match saved {
+                Ok(_) => {
+                    this.pref_template_form = None;
+                    this.pref_template_keys_back = true;
+                    this.read_templates(cx);
+                }
+                Err(err) => {
+                    if let Some(form) = this.pref_template_form.as_mut() {
+                        form.line = Some(err.to_string());
+                    }
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Deletes the row the question names, then reads the list again.
+    /// A failure takes the question away and says why under the list,
+    /// where the row still is.
+    fn delete_template(&mut self, cx: &mut Context<Self>) {
+        let Some(template) = self.pref_template_remove.clone() else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let gone = bridge.remove_template(template.id).await;
+            let _ = this.update(cx, |this, cx| {
+                this.pref_template_remove = None;
+                this.pref_template_keys_back = true;
+                match gone {
+                    Ok(()) => this.read_templates(cx),
+                    Err(err) => {
+                        this.pref_templates_line = Some(err.to_string());
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Reads the saved replies afresh, so a change on the store shows in
+    /// the group, and the composer's next opening reads the same list.
+    fn read_templates(&mut self, cx: &mut Context<Self>) {
+        self.pref_templates = None;
+        self.pref_templates_line = None;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let saved = bridge.templates().await;
+            let _ = this.update(cx, |this, cx| {
+                match saved {
+                    Ok(saved) => this.pref_templates = Some(saved),
+                    Err(err) => {
+                        this.pref_templates = Some(Vec::new());
+                        this.pref_templates_line = Some(err.to_string());
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn apply_preference(&mut self, change: crate::settings::Change, cx: &mut Context<Self>) {
@@ -17314,6 +17463,16 @@ impl Render for MailShell {
             );
         }
         if self.preferences {
+            // GTK leaves the keyboard with the window when the template
+            // editor closes; the fields' own handles would keep it here,
+            // so the shell takes it back on the frame after the close.
+            if self.pref_template_keys_back
+                && self.pref_template_form.is_none()
+                && self.pref_template_remove.is_none()
+            {
+                self.pref_template_keys_back = false;
+                window.focus(&self.focus, cx);
+            }
             let close = cx.entity().downgrade();
             let settings = self.bridge.settings();
             let colors = cx.theme().colors;
@@ -18016,6 +18175,123 @@ impl Render for MailShell {
                     ));
                 }
             }
+            // GTK's Templates group from its Writing page: the saved
+            // replies the composer's menu offers, with a way to make,
+            // change and delete them.
+            {
+                let mut templates = div().v_flex().gap_1().child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_3()
+                        .child(
+                            UiLabel::new(gettext("Templates"))
+                                .id("pref-templates-heading")
+                                .text_size(rems(0.95)),
+                        )
+                        .child(
+                            Button::new("pref-template-add")
+                                .compact()
+                                .label(gettext("Add Template"))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.open_template_form(None, window, cx);
+                                })),
+                        ),
+                );
+                templates = templates.child(
+                    UiLabel::new(gettext(
+                        "Saved bodies the composer's Templates menu drops into a message. \
+                         Markdown works, and {{first_name}}, {{name}}, {{email}}, {{subject}} \
+                         and {{date}} fill in when you use one.",
+                    ))
+                    .id("pref-templates-description")
+                    .text_size(rems(0.85))
+                    .text_color(colors.muted_foreground),
+                );
+                let saved = self.pref_templates.clone().unwrap_or_default();
+                for (at, template) in saved.iter().enumerate() {
+                    let edit = template.clone();
+                    let delete = template.clone();
+                    let spoken = template.name.clone();
+                    templates = templates.child(
+                        div()
+                            .id(SharedString::from(format!("pref-template-{at}")))
+                            .h_flex()
+                            .items_center()
+                            .justify_between()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .v_flex()
+                                    .min_w_0()
+                                    .gap_0p5()
+                                    .child(
+                                        UiLabel::new(template.name.clone()).id(
+                                            SharedString::from(format!(
+                                                "pref-template-name-{at}"
+                                            )),
+                                        ),
+                                    )
+                                    .child(
+                                        UiLabel::new(template_summary(template))
+                                            .id(SharedString::from(format!(
+                                                "pref-template-summary-{at}"
+                                            )))
+                                            .text_size(rems(0.85))
+                                            .text_color(colors.muted_foreground),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .h_flex()
+                                    .items_center()
+                                    .gap_1()
+                                    .child(
+                                        Button::new(format!("pref-template-edit-{at}"))
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Edit…"))
+                                            .accessibility_label(fill(
+                                                &gettext("Edit {template}"),
+                                                &[("template", &spoken)],
+                                            ))
+                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                                this.open_template_form(
+                                                    Some(edit.clone()),
+                                                    window,
+                                                    cx,
+                                                );
+                                            })),
+                                    )
+                                    .child(
+                                        Button::new(format!("pref-template-delete-{at}"))
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Delete…"))
+                                            .accessibility_label(fill(
+                                                &gettext("Delete {template}"),
+                                                &[("template", &spoken)],
+                                            ))
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.pref_template_remove =
+                                                    Some(delete.clone());
+                                                cx.notify();
+                                            })),
+                                    ),
+                            ),
+                    );
+                }
+                if let Some(line) = self.pref_templates_line.clone() {
+                    templates = templates.child(
+                        UiLabel::new(line)
+                            .id("pref-templates-line")
+                            .text_size(rems(0.85))
+                            .text_color(colors.muted_foreground),
+                    );
+                }
+                signature_rows = signature_rows.child(templates);
+            }
             // The addresses each account may send from, as GTK's
             // "Addresses You Send From" lists them.
             address_rows = address_rows.child(
@@ -18163,7 +18439,14 @@ impl Render for MailShell {
                 }
                 address_rows = address_rows.child(group);
             }
-            let heading = if let Some(pending) = self.key_report.as_ref() {
+            let heading = if let Some(form) = self.pref_template_form.as_ref() {
+                match form.existing.is_some() {
+                    true => gettext("Edit Template"),
+                    false => gettext("New Template"),
+                }
+            } else if let Some(template) = self.pref_template_remove.as_ref() {
+                fill(&gettext("Delete {name}?"), &[("name", &template.name)])
+            } else if let Some(pending) = self.key_report.as_ref() {
                 pending.said.heading.clone()
             } else if self.add_account.is_some() {
                 gettext("Add Account")
@@ -18267,7 +18550,77 @@ impl Render for MailShell {
                                 } else {
                                     server_tab = server_tab.primary();
                                 }
-                                if let Some(form) = self.add_account.as_ref() {
+                                if let Some(form) = self.pref_template_form.as_ref() {
+                                    let mut fields = div()
+                                        .v_flex()
+                                        .gap_2()
+                                        .child(
+                                            UiLabel::new(gettext(
+                                                "The subject is optional. A template with one \
+                                                 gives it to a message that has none.",
+                                            ))
+                                            .id("pref-template-note")
+                                            .text_size(rems(0.85))
+                                            .text_color(colors.muted_foreground),
+                                        )
+                                        .child(
+                                            div()
+                                                .v_flex()
+                                                .gap_0p5()
+                                                .child(
+                                                    UiLabel::new(gettext("Name"))
+                                                        .id("pref-template-name-label"),
+                                                )
+                                                .child(
+                                                    Input::new(&form.name)
+                                                        .id("pref-template-name"),
+                                                ),
+                                        )
+                                        .child(
+                                            div()
+                                                .v_flex()
+                                                .gap_0p5()
+                                                .child(
+                                                    UiLabel::new(gettext("Subject"))
+                                                        .id("pref-template-subject-label"),
+                                                )
+                                                .child(
+                                                    Input::new(&form.subject)
+                                                        .id("pref-template-subject"),
+                                                ),
+                                        )
+                                        .child(
+                                            div()
+                                                .v_flex()
+                                                .gap_0p5()
+                                                .child(
+                                                    UiLabel::new(gettext("Body"))
+                                                        .id("pref-template-body-label"),
+                                                )
+                                                .child(
+                                                    Textarea::new(&form.body)
+                                                        .aria_label(gettext("Body"))
+                                                        .h(px(180.)),
+                                                ),
+                                        );
+                                    if let Some(line) = form.line.clone() {
+                                        fields = fields.child(
+                                            UiLabel::new(line)
+                                                .id("pref-template-line")
+                                                .text_size(rems(0.85))
+                                                .text_color(colors.muted_foreground),
+                                        );
+                                    }
+                                    fields
+                                } else if self.pref_template_remove.is_some() {
+                                    div().v_flex().gap_2().child(
+                                        UiLabel::new(gettext(
+                                            "This computer keeps the only copy.",
+                                        ))
+                                        .id("pref-template-remove-body")
+                                        .text_size(rems(0.9)),
+                                    )
+                                } else if let Some(form) = self.add_account.as_ref() {
                                     let servers = matches!(form.step, AddStep::Servers { .. });
                                     let asking = matches!(form.step, AddStep::Asking);
                                     let manual = match &form.step {
@@ -18778,7 +19131,69 @@ impl Render for MailShell {
                                         )
                                 }
                             })
-                            .footer(if self.key_report.is_some() {
+                            .footer(if let Some(form) = self.pref_template_form.as_ref() {
+                                let cancel = cx.entity().downgrade();
+                                let save = cx.entity().downgrade();
+                                let label = match form.existing.is_some() {
+                                    true => gettext("Save"),
+                                    false => gettext("Create"),
+                                };
+                                DialogFooter::new()
+                                    .child(
+                                        Button::new("pref-template-cancel")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Cancel"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = cancel.update(cx, |this, cx| {
+                                                    this.pref_template_form = None;
+                                                    this.pref_template_keys_back = true;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("pref-template-save")
+                                            .compact()
+                                            .primary()
+                                            .label(label)
+                                            .on_click(move |_, _, cx| {
+                                                let _ = save.update(cx, |this, cx| {
+                                                    this.save_template_form(cx);
+                                                });
+                                            }),
+                                    )
+                            } else if self.pref_template_remove.is_some() {
+                                let cancel = cx.entity().downgrade();
+                                let delete = cx.entity().downgrade();
+                                DialogFooter::new()
+                                    .child(
+                                        Button::new("pref-template-remove-cancel")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Cancel"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = cancel.update(cx, |this, cx| {
+                                                    this.pref_template_remove = None;
+                                                    this.pref_template_keys_back = true;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("pref-template-remove-yes")
+                                            .compact()
+                                            // GTK deletes in red; the danger
+                                            // style is its twin.
+                                            .danger()
+                                            .label(gettext("Delete"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = delete.update(cx, |this, cx| {
+                                                    this.delete_template(cx);
+                                                });
+                                            }),
+                                    )
+                            } else if self.key_report.is_some() {
                                 let close = cx.entity().downgrade();
                                 let mut footer = DialogFooter::new().child(
                                     Button::new("key-import-close")
@@ -22389,6 +22804,21 @@ fn pref_row(id: &str, label: String, control: impl IntoElement) -> impl IntoElem
         .gap_3()
         .child(UiLabel::new(label).id(format!("{id}-label")))
         .child(control)
+}
+
+/// What a template's row says under its name: the subject, or the first
+/// line of the body when the template leaves the subject alone, as GTK
+/// reads it.
+fn template_summary(template: &mailrs_store::templates::Template) -> String {
+    let subject = template.subject.trim();
+    if !subject.is_empty() {
+        return subject.to_string();
+    }
+    template
+        .markdown
+        .lines()
+        .find(|line| !line.trim().is_empty())
+        .map_or_else(|| gettext("Empty"), |line| line.trim().to_string())
 }
 
 /// One program with the version it reported, for the Encryption page's
