@@ -3,8 +3,10 @@
 //! the UI thread; a late answer for a mailbox no longer on screen is
 //! dropped. One feed task relists while the window is open.
 
+use std::cell::RefCell;
 #[cfg(target_os = "macos")]
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::component::button::*;
@@ -350,6 +352,9 @@ pub struct MailShell {
     /// hand. It keeps its own scroll position, so refreshing the rows
     /// never jumps the person back to the top.
     list: Option<Entity<ListState<ThreadRows>>>,
+    /// The row menu Shift+F10 or the Menu key opened, with the menu
+    /// itself holding the focus until it is dismissed.
+    row_menu: Option<RowMenu>,
     /// The pull-to-check gesture over the list, fed by wheel events the
     /// way the GTK overlay feeds its own.
     pull: Pull,
@@ -1381,6 +1386,7 @@ impl MailShell {
             selected_mailbox: 0,
             feed: ListFeed::default(),
             list: None,
+            row_menu: None,
             pull: Pull::default(),
             rows: Vec::new(),
             inflight: std::collections::BTreeSet::new(),
@@ -4919,6 +4925,135 @@ impl MailShell {
             });
         }
         true
+    }
+
+    /// What the More menu lists for the mail on screen: the selection the
+    /// toolbar's buttons act on, the conversation its message items act
+    /// on, and the account's labels and tags. The toolbar's More button
+    /// and the row menu its keys open read one gathering, so the two
+    /// doors never drift apart.
+    fn more_menu(&self, weak: WeakEntity<MailShell>) -> MoreMenu {
+        let reached = self.reached_accounts();
+        let shown_ids: Vec<AccountId> = self.accounts.iter().map(|a| a.id).collect();
+        let filing = crate::offered::Filing::picker(&reached, &shown_ids, |id| {
+            self.bridge.offers(id)
+        });
+        // GTK shows Tags only where the mail on screen comes from one
+        // account that keeps tags. With no row picked, the mailbox on
+        // screen speaks for the account, as GTK's reach does.
+        let tag_reached: Vec<AccountId> = match reached.is_empty() {
+            true => match self.showing().and_then(|mailbox| mailbox.account()) {
+                Some(account_id) => vec![account_id],
+                None => self
+                    .accounts
+                    .iter()
+                    .filter(|account| account.provider.serves_mail())
+                    .map(|account| account.id)
+                    .collect(),
+            },
+            false => reached.clone(),
+        };
+        let blockable = self
+            .open
+            .as_ref()
+            .map(|(account_id, _)| *account_id)
+            .and_then(|account_id| {
+                let body = self.bodies.first()?;
+                let email = body.sender.clone()?;
+                // GTK's `Address::display` names the sender, falling
+                // back to the address.
+                let sender = match body.from.trim() {
+                    "" => email.clone(),
+                    shown => shown.to_string(),
+                };
+                Some((account_id, email, sender))
+            });
+        // GTK's More always lists Categorize Sender and turns its rows
+        // off where the account sorts nothing, so the door stays in the
+        // same place for every account.
+        let categorize_from = blockable.clone().map(|(account_id, sender, _)| {
+            let offers = self.bridge.offers(account_id);
+            (
+                account_id,
+                sender,
+                crate::offered::categorize_choices(offers),
+                (offers.categories || offers.focused) && offers.rules,
+            )
+        });
+        MoreMenu {
+            weak,
+            in_junk: self.showing().is_some_and(|m| m.folder() == Some(Folder::Junk)),
+            empty: self.selected.is_empty(),
+            detached: self.detached,
+            filing,
+            label_rows: match reached.as_slice() {
+                [_] => self.label_rows.clone(),
+                _ => Vec::new(),
+            },
+            applied_labels: self.applied_labels.clone(),
+            label_account: match reached.as_slice() {
+                [account] => Some(*account),
+                _ => None,
+            },
+            single: matches!(reached.as_slice(), [_]),
+            keeps_tags: crate::offered::tags_on(&tag_reached, |id| self.bridge.offers(id)),
+            tag_rows: self.tag_rows.clone(),
+            // Over a multi-selection the ticks would speak for one
+            // thread's mail, so none show, the way GTK drops them when it
+            // reaches many.
+            tag_applied: match self.selected.len() {
+                0 | 1 => self.applied_tags.clone(),
+                _ => std::collections::HashSet::new(),
+            },
+            blockable,
+            categorize_from,
+        }
+    }
+
+    /// Opens the selected row's menu from the keyboard, at the row it
+    /// acts on: Shift+F10 and the Menu key, as GTK's list answers them.
+    /// Says whether there was a row to open it for.
+    fn open_row_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.row_menu.is_some() {
+            return true;
+        }
+        let Some(at) = self.selected_row_bounds(cx) else {
+            return false;
+        };
+        let builder = self.more_menu(cx.entity().downgrade()).builder();
+        let focus = self.focus.clone();
+        let menu = PopupMenu::build(window, cx, move |menu, window, cx| {
+            // The shell takes the focus back when the menu goes away,
+            // and the menu's items act through the same path a button's
+            // click does.
+            builder(menu, window, cx).action_context(focus)
+        });
+        menu.focus_handle(cx).focus(window, cx);
+        let dismissed = cx.subscribe(&menu, |this: &mut MailShell, _, _: &DismissEvent, cx| {
+            this.row_menu = None;
+            cx.notify();
+        });
+        self.row_menu = Some(RowMenu {
+            menu,
+            at,
+            _dismissed: dismissed,
+        });
+        cx.notify();
+        true
+    }
+
+    /// The bounds the last frame painted the row the keys act on, which
+    /// the row menu points at. `None` while no row is selected, or before
+    /// the selected row has been drawn.
+    fn selected_row_bounds(&self, cx: &App) -> Option<Bounds<Pixels>> {
+        let key = self.first_selected()?;
+        let index = self
+            .rows
+            .iter()
+            .position(|row| (row.account_id, row.id.clone()) == key)?;
+        let list = self.list.as_ref()?;
+        let (painted, bounds) = (*list.read(cx).delegate().selected_row.borrow())?;
+        (painted == index).then_some(bounds)
     }
 
     /// Marks the thread on screen read after the wait the preferences
@@ -9859,6 +9994,10 @@ impl MailShell {
 /// The link preview bubble for the reader spike.
 struct LinkTip(SharedString);
 
+/// Where the last frame painted the selected row: its index and bounds,
+/// shared between the list delegate and the shell's row menu.
+type PaintedRow = Rc<RefCell<Option<(usize, Bounds<Pixels>)>>>;
+
 /// The rows the virtual list draws, and the two things it reports back to
 /// the shell: a click selects, and scrolling to the end asks for the next
 /// page. The shell owns the rows and the selection; this only shows them.
@@ -9871,6 +10010,10 @@ struct ThreadRows {
     show_accounts: bool,
     /// The addresses marked VIP, lowercase, as GTK matches its row stars.
     vips: Arc<std::collections::BTreeSet<String>>,
+    /// Where the last frame painted the selected row: its index and its
+    /// bounds, for the keyboard's row menu to point at the row it acts
+    /// on.
+    selected_row: PaintedRow,
     shell: WeakEntity<MailShell>,
 }
 
@@ -10091,6 +10234,20 @@ impl ListDelegate for ThreadRows {
                 shell.select_thread(index, replace, cx);
             });
         });
+        // The row's painted bounds, for the keys' row menu to point at
+        // the row it acts on. Only the selected row pays for it.
+        let line = if selected {
+            let bounds = self.selected_row.clone();
+            div()
+                .on_children_prepainted(move |children, _, _| {
+                    if let Some(child) = children.first() {
+                        *bounds.borrow_mut() = Some((index, *child));
+                    }
+                })
+                .child(line)
+        } else {
+            div().child(line)
+        };
         Some(
             ListItem::new(format!("thread-row-{}", ix.row))
                 .accessibility_label(label)
@@ -11195,6 +11352,7 @@ impl Render for MailShell {
                         more: self.more,
                         show_accounts,
                         vips: self.vip_addresses(),
+                        selected_row: Rc::new(RefCell::new(None)),
                         shell: cx.entity().downgrade(),
                     };
                     let list = cx.new(|cx| ListState::new(delegate, window, cx).selectable(false));
@@ -11248,6 +11406,12 @@ impl Render for MailShell {
         }
         let state = selection_state(&self.rows, &self.selected);
         let empty = self.selected.is_empty();
+        // The Labels and Tags buttons and the More menu read one
+        // gathering of the mail on screen: the selection the buttons act
+        // on, the conversation the message items act on, and the
+        // account's labels and tags.
+        let menu_weak = cx.entity().downgrade();
+        let more = self.more_menu(menu_weak.clone());
         // The reply capsule GTK puts first answers the newest message of
         // the open thread; a narrow window keeps only Reply, and a draft
         // has nobody to answer, so GTK's header carries Edit Draft alone.
@@ -11326,7 +11490,7 @@ impl Render for MailShell {
             }));
         // In the Junk mailbox the same button brings mail back; anywhere
         // else it reports it, the way decide() reads the mailbox.
-        let in_junk = self.showing().is_some_and(|m| m.folder() == Some(Folder::Junk));
+        let in_junk = more.in_junk;
         let junk_label = match in_junk {
             true => gettext("Not Junk"),
             false => gettext("Junk"),
@@ -11425,73 +11589,31 @@ impl Render for MailShell {
         // account's labels ticked where they apply, plus its New item.
         // The rows come from the last open, refreshed in the background
         // so the menu opens at once.
-        let reached = self.reached_accounts();
-        let shown_ids: Vec<AccountId> = self.accounts.iter().map(|a| a.id).collect();
-        let filing = crate::offered::Filing::picker(&reached, &shown_ids, |id| {
-            self.bridge.offers(id)
-        });
-        let cached_rows = match reached.as_slice() {
-            [_] => self.label_rows.clone(),
-            _ => Vec::new(),
-        };
-        let cached_applied = self.applied_labels.clone();
-        // GTK shows Tags only where the mail on screen comes from one
-        // account that keeps tags. With no row picked, the mailbox on
-        // screen speaks for the account, as GTK's reach does.
-        let tag_reached: Vec<AccountId> = match reached.is_empty() {
-            true => match self.showing().and_then(|mailbox| mailbox.account()) {
-                Some(account_id) => vec![account_id],
-                None => self
-                    .accounts
-                    .iter()
-                    .filter(|account| account.provider.serves_mail())
-                    .map(|account| account.id)
-                    .collect(),
-            },
-            false => reached.clone(),
-        };
-        let keeps_tags = crate::offered::tags_on(&tag_reached, |id| self.bridge.offers(id));
-        let cached_empty = self.selected.is_empty();
-        let cached_single = matches!(reached.as_slice(), [_]);
-        let cached_account = match reached.as_slice() {
-            [account] => Some(*account),
-            _ => None,
-        };
-        // The menu opens on mouse-down, which a button on_click would
-        // swallow: open_labels() fills the rows from the picker's first
-        // update instead. A narrow window opens the same rows from
-        // More's Labels item.
-        let menu_weak = cx.entity().downgrade();
         let labels = Button::new("toolbar-labels")
-            .label(filing.shortcut_line())
+            .label(more.filing.shortcut_line())
             .dropdown_menu(labels_menu_builder(
                 menu_weak.clone(),
-                filing,
-                cached_rows.clone(),
-                cached_applied.clone(),
-                cached_account,
-                cached_single,
-                cached_empty,
+                more.filing,
+                more.label_rows.clone(),
+                more.applied_labels.clone(),
+                more.label_account,
+                more.single,
+                more.empty,
             ));
         // Tags sit beside Labels, as GTK's header puts them: the one
         // account's tags, ticked where the mail carries them. Outlook
         // makes tags, so the menu offers no New item. Over a
         // multi-selection the ticks would speak for one thread's mail,
         // so none show, the way GTK drops them when it reaches many.
-        let tag_applied = match self.selected.len() {
-            0 | 1 => self.applied_tags.clone(),
-            _ => std::collections::HashSet::new(),
-        };
-        let cached_tags = self.tag_rows.clone();
         let tags = Button::new("toolbar-tags")
             .ghost()
             .compact()
             .label(gettext("Tags"))
             .dropdown_menu(tags_menu_builder(
                 menu_weak.clone(),
-                cached_tags.clone(),
-                tag_applied.clone(),
-                cached_single,
+                more.tag_rows.clone(),
+                more.tag_applied.clone(),
+                more.single,
             ));
         let undo = Button::new("toolbar-undo")
             .ghost()
@@ -11551,164 +11673,23 @@ impl Render for MailShell {
                 }
             });
 
+        // The open message's sender: Block Sender and Categorize Sender
+        // act on it from the toolbar and from both doors of the More
+        // menu.
+        let blockable = more.blockable.clone();
+        let categorize_from = more.categorize_from.clone();
         // A narrow window keeps the filing pair and drops the secondary
         // buttons, as GTK's phone-width header does. GTK puts them in More
         // Actions there, and this menu is that door: the same buttons,
-        // the same words, the same actions.
-        let blockable =
-            self.open
-                .as_ref()
-                .map(|(account_id, _)| *account_id)
-                .and_then(|account_id| {
-                    let body = self.bodies.first()?;
-                    let email = body.sender.clone()?;
-                    // GTK's `Address::display` names the sender, falling
-                    // back to the address.
-                    let sender = match body.from.trim() {
-                        "" => email.clone(),
-                        shown => shown.to_string(),
-                    };
-                    Some((account_id, email, sender))
-                });
-        // GTK's More always lists Categorize Sender and turns its rows
-        // off where the account sorts nothing, so the door stays in the
-        // same place for every account.
-        let categorize_from = blockable.clone().map(|(account_id, sender, _)| {
-            let offers = self.bridge.offers(account_id);
-            (
-                account_id,
-                sender,
-                crate::offered::categorize_choices(offers),
-                (offers.categories || offers.focused) && offers.rules,
-            )
-        });
+        // the same words, the same actions, and the row menu its keys
+        // open.
         let more_actions = (reader_narrow && self.open.is_some() && !showing_draft).then(|| {
-            let weak = menu_weak.clone();
-            let blockable = blockable.clone();
-            let categorize_from = categorize_from.clone();
-            let detached = self.detached;
             Button::new("toolbar-more-actions")
                 .ghost()
                 .compact()
                 .icon(IconName::Ellipsis)
                 .accessibility_label(gettext("More Actions"))
-                .dropdown_menu(move |mut menu, window, cx| {
-                    let junk_label = match in_junk {
-                        true => gettext("Not Junk"),
-                        false => gettext("Junk"),
-                    };
-                    let junk_weak = weak.clone();
-                    menu = menu.item(
-                        PopupMenuItem::new(junk_label)
-                            .disabled(empty)
-                            .on_click(move |_, _, cx| {
-                                let _ = junk_weak.update(cx, |this, cx| {
-                                    this.junk_from_keyboard(cx);
-                                });
-                            }),
-                    );
-                    menu = menu.separator();
-                    let flag_weak = weak.clone();
-                    menu = menu.item(
-                        PopupMenuItem::new(gettext("Flag or Unflag"))
-                            .disabled(empty)
-                            .on_click(move |_, _, cx| {
-                                let _ = flag_weak.update(cx, |this, cx| {
-                                    this.star_from_keyboard(cx);
-                                });
-                            }),
-                    );
-                    let read_weak = weak.clone();
-                    menu = menu.item(
-                        PopupMenuItem::new(gettext("Mark Read or Unread"))
-                            .disabled(empty)
-                            .on_click(move |_, _, cx| {
-                                let _ = read_weak.update(cx, |this, cx| {
-                                    this.read_from_keyboard(cx);
-                                });
-                            }),
-                    );
-                    // Labels work on the list's selection, which a window
-                    // of its own does not have.
-                    if !detached {
-                        menu = menu.submenu(
-                            filing.menu_item(),
-                            window,
-                            cx,
-                            labels_menu_builder(
-                                weak.clone(),
-                                filing,
-                                cached_rows.clone(),
-                                cached_applied.clone(),
-                                cached_account,
-                                cached_single,
-                                cached_empty,
-                            ),
-                        );
-                        if keeps_tags {
-                            menu = menu.submenu(
-                                gettext("Tags…"),
-                                window,
-                                cx,
-                                tags_menu_builder(
-                                    weak.clone(),
-                                    cached_tags.clone(),
-                                    tag_applied.clone(),
-                                    cached_single,
-                                ),
-                            );
-                        }
-                    }
-                    menu = menu.separator();
-                    let print_weak = weak.clone();
-                    menu = menu.item(
-                        PopupMenuItem::new(gettext("Print…"))
-                            .disabled(empty)
-                            .on_click(move |_, _, cx| {
-                                let _ = print_weak.update(cx, |this, cx| {
-                                    this.print_open(cx);
-                                });
-                            }),
-                    );
-                    let source_weak = weak.clone();
-                    menu = menu.item(
-                        PopupMenuItem::new(gettext("View Source"))
-                            .disabled(empty)
-                            .on_click(move |_, _, cx| {
-                                let _ = source_weak.update(cx, |this, cx| {
-                                    this.open_source_window(cx);
-                                });
-                            }),
-                    );
-                    let Some((account_id, sender, shown)) = blockable.clone() else {
-                        return menu;
-                    };
-                    menu = menu.separator();
-                    let block_weak = weak.clone();
-                    menu = menu.item(
-                        PopupMenuItem::new(gettext("Block Sender…")).on_click(
-                            move |_, _, cx| {
-                                let (block_weak, sender, shown) =
-                                    (block_weak.clone(), sender.clone(), shown.clone());
-                                let _ = block_weak.update(cx, move |this, cx| {
-                                    this.ask_block(account_id, sender, shown, cx);
-                                });
-                            },
-                        ),
-                    );
-                    if let Some((account_id, from, choices, enabled)) = categorize_from.clone() {
-                        let submenu = PopupMenu::build(
-                            window,
-                            cx,
-                            categorize_menu_builder(weak.clone(), account_id, from, choices),
-                        );
-                        menu = menu.item(
-                            PopupMenuItem::submenu(gettext("Categorize Sender"), submenu)
-                                .disabled(!enabled),
-                        );
-                    }
-                    menu
-                })
+                .dropdown_menu(more.builder())
         });
         let mut toolbar = div().h_flex().flex_wrap().gap_1().id("toolbar");
         // Buttons GTK's slot list has no name for ride after the ordered
@@ -11757,7 +11738,7 @@ impl Render for MailShell {
             // own does not have.
             if !self.detached {
                 placed.push((crate::settings::ToolbarSlot::Labels, labels.into_any_element()));
-                if keeps_tags {
+                if more.keeps_tags {
                     placed.push((crate::settings::ToolbarSlot::Tags, tags.into_any_element()));
                 }
             }
@@ -12797,6 +12778,14 @@ impl Render for MailShell {
                     (false, "up") => weak
                         .update(cx, |this, cx| this.move_selection(-1, window, cx))
                         .unwrap_or(false),
+                    // Shift+F10 and the Menu key open the selected row's
+                    // menu, the keys GTK's list answers with the same one.
+                    (false, "f10") if event.keystroke.modifiers.shift => weak
+                        .update(cx, |this, cx| this.open_row_menu(window, cx))
+                        .unwrap_or(false),
+                    (false, "menu") => weak
+                        .update(cx, |this, cx| this.open_row_menu(window, cx))
+                        .unwrap_or(false),
                     (false, "escape") => weak
                         .update(cx, |this, cx| {
                             if this.find.is_some() {
@@ -12829,6 +12818,12 @@ impl Render for MailShell {
                     cx.stop_propagation();
                 }
             });
+        // The row menu the keys opened, drawn over the panes at the row
+        // it acts on.
+        let panes = match &self.row_menu {
+            Some(row_menu) => panes.child(row_menu.layer(window)),
+            None => panes,
+        };
         if let Some(account_id) = self.new_label_in {
             // New Label, with the nesting hint in its entry: creating
             // applies the new label to the selection.
@@ -17707,6 +17702,206 @@ fn slot_label(slot: crate::settings::ToolbarSlot) -> String {
         Slot::Tags => gettext("Tags"),
         Slot::Print => gettext("Print…"),
         Slot::Source => gettext("View Source"),
+    }
+}
+
+/// The conversation's More menu: the entries GTK's More Actions lists,
+/// worded and ordered as GTK has them, built from the mail on screen.
+/// The toolbar's More button opens it in a narrow window, and the list's
+/// keys open it for a row, so the two doors never drift apart.
+struct MoreMenu {
+    weak: WeakEntity<MailShell>,
+    in_junk: bool,
+    empty: bool,
+    /// A window of its own has no list selection for Labels and Tags.
+    detached: bool,
+    filing: crate::offered::Filing,
+    label_rows: Vec<Label>,
+    applied_labels: std::collections::HashSet<String>,
+    label_account: Option<AccountId>,
+    single: bool,
+    keeps_tags: bool,
+    tag_rows: Vec<Label>,
+    tag_applied: std::collections::HashSet<String>,
+    /// The open message's sender, for Block Sender.
+    blockable: Option<(AccountId, String, String)>,
+    /// The categories the account sorts into, for Categorize Sender.
+    categorize_from: Option<(AccountId, String, Vec<Category>, bool)>,
+}
+
+impl MoreMenu {
+    /// The menu's items, ready for a button's dropdown or for the row
+    /// menu the keys open.
+    fn builder(
+        &self,
+    ) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
+        let weak = self.weak.clone();
+        let in_junk = self.in_junk;
+        let empty = self.empty;
+        let detached = self.detached;
+        let filing = self.filing;
+        let label_rows = self.label_rows.clone();
+        let applied_labels = self.applied_labels.clone();
+        let label_account = self.label_account;
+        let single = self.single;
+        let keeps_tags = self.keeps_tags;
+        let tag_rows = self.tag_rows.clone();
+        let tag_applied = self.tag_applied.clone();
+        let blockable = self.blockable.clone();
+        let categorize_from = self.categorize_from.clone();
+        move |mut menu, window, cx| {
+            let junk_label = match in_junk {
+                true => gettext("Not Junk"),
+                false => gettext("Junk"),
+            };
+            let junk_weak = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(junk_label)
+                    .disabled(empty)
+                    .on_click(move |_, _, cx| {
+                        let _ = junk_weak.update(cx, |this, cx| {
+                            this.junk_from_keyboard(cx);
+                        });
+                    }),
+            );
+            menu = menu.separator();
+            let flag_weak = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(gettext("Flag or Unflag"))
+                    .disabled(empty)
+                    .on_click(move |_, _, cx| {
+                        let _ = flag_weak.update(cx, |this, cx| {
+                            this.star_from_keyboard(cx);
+                        });
+                    }),
+            );
+            let read_weak = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(gettext("Mark Read or Unread"))
+                    .disabled(empty)
+                    .on_click(move |_, _, cx| {
+                        let _ = read_weak.update(cx, |this, cx| {
+                            this.read_from_keyboard(cx);
+                        });
+                    }),
+            );
+            // Labels work on the list's selection, which a window of its
+            // own does not have.
+            if !detached {
+                menu = menu.submenu(
+                    filing.menu_item(),
+                    window,
+                    cx,
+                    labels_menu_builder(
+                        weak.clone(),
+                        filing,
+                        label_rows.clone(),
+                        applied_labels.clone(),
+                        label_account,
+                        single,
+                        empty,
+                    ),
+                );
+                if keeps_tags {
+                    menu = menu.submenu(
+                        gettext("Tags…"),
+                        window,
+                        cx,
+                        tags_menu_builder(
+                            weak.clone(),
+                            tag_rows.clone(),
+                            tag_applied.clone(),
+                            single,
+                        ),
+                    );
+                }
+            }
+            menu = menu.separator();
+            let print_weak = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(gettext("Print…"))
+                    .disabled(empty)
+                    .on_click(move |_, _, cx| {
+                        let _ = print_weak.update(cx, |this, cx| {
+                            this.print_open(cx);
+                        });
+                    }),
+            );
+            let source_weak = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(gettext("View Source"))
+                    .disabled(empty)
+                    .on_click(move |_, _, cx| {
+                        let _ = source_weak.update(cx, |this, cx| {
+                            this.open_source_window(cx);
+                        });
+                    }),
+            );
+            let Some((account_id, sender, shown)) = blockable.clone() else {
+                return menu;
+            };
+            menu = menu.separator();
+            let block_weak = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(gettext("Block Sender…")).on_click(
+                    move |_, _, cx| {
+                        let (block_weak, sender, shown) =
+                            (block_weak.clone(), sender.clone(), shown.clone());
+                        let _ = block_weak.update(cx, move |this, cx| {
+                            this.ask_block(account_id, sender, shown, cx);
+                        });
+                    },
+                ),
+            );
+            if let Some((account_id, from, choices, enabled)) = categorize_from.clone() {
+                let submenu = PopupMenu::build(
+                    window,
+                    cx,
+                    categorize_menu_builder(weak.clone(), account_id, from, choices),
+                );
+                menu = menu.item(
+                    PopupMenuItem::submenu(gettext("Categorize Sender"), submenu)
+                        .disabled(!enabled),
+                );
+            }
+            menu
+        }
+    }
+}
+
+/// The thread row's menu while it is up: the menu itself, which holds
+/// the focus until dismissed, and the row it points at.
+struct RowMenu {
+    menu: Entity<PopupMenu>,
+    /// The selected row's bounds, as the last frame painted them.
+    at: Bounds<Pixels>,
+    /// Clears the shell's row menu when the menu dismisses itself.
+    _dismissed: Subscription,
+}
+
+impl RowMenu {
+    /// The menu's layer over the window, under the row it points at
+    /// while it fits, and over it otherwise.
+    fn layer(&self, window: &Window) -> impl IntoElement {
+        deferred(
+            anchored().child(
+                div()
+                    .w(window.bounds().size.width)
+                    .h(window.bounds().size.height)
+                    .on_scroll(|_, _, cx| {
+                        cx.stop_propagation();
+                    })
+                    .child(
+                        anchored()
+                            .anchor(Anchor::TopLeft)
+                            .attach(self.at, Anchor::BottomLeft)
+                            .offset(point(px(0.), px(4.)))
+                            .snap_to_window_with_margin(px(8.))
+                            .child(self.menu.clone()),
+                    ),
+            ),
+        )
+        .with_priority(gpui_kit::base::POPUP_PRIORITY)
     }
 }
 

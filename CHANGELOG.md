@@ -24,6 +24,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- The experimental window opens a conversation's menu from the keyboard, with Shift+F10 or the Menu key on the selected row.
+
 - The experimental window's first run offers to add your first account, with the provider tiles and the row for typing a server's settings, each opening Add Account on its own step.
 
 - The experimental window checks for updates in Preferences, as the main window does, installs a release it finds, and restarts into it when nothing is in the way.

@@ -42,6 +42,9 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 - Right-click on a message does not open the ⋯ menu: macOS delivers
   right-clicks to the web view, and GPUI never sees them (noted in the parity
   doc).
+- A thread row's menu opens from the keyboard alone: Shift+F10 or the Menu
+  key on the selection. A right click on a row opens nothing yet, so GTK's
+  pointer way to the same menu is still missing.
 - Tags and Labels list and tick from words alone, in the toolbar and in each
   message's submenu; GTK's Tags popover draws a colour dot per tag, and the
   shell draws none. The demo's Outlook account carries Family and Travel,
