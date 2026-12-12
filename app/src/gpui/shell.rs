@@ -696,6 +696,9 @@ pub struct MailShell {
     /// The reply dialog over the reader, or nothing when closed. The
     /// fields build on first render, which alone holds the window.
     compose: Option<Compose>,
+    /// Bumped whenever the composer opens or reopens, so the addresses a
+    /// bridge read answers for an older dialog are dropped.
+    compose_serial: u64,
 }
 
 /// The reply dialog's draft and fields. To, Subject and body are the
@@ -920,6 +923,18 @@ struct Compose {
     /// Markdown a picture left for the body, inserted on the next frame
     /// where the window is at hand.
     pending_insert: Option<String>,
+    /// Every address every account may send from, read when the dialog
+    /// opens; empty until the bridge answers. Shared with the From menu,
+    /// which the frame builds owned.
+    identities: Rc<Vec<crate::compose::Identity>>,
+    /// Which identity the From row is on.
+    showing: usize,
+    /// The masked address this message goes from, when New Masked Address
+    /// made one or the draft arrived from one.
+    masked: Option<mailrs_domain::Address>,
+    /// A signature to put in the body on the next frame, where the window
+    /// is at hand: the mask answer lands off the drawing thread.
+    pending_signature: Option<(String, String)>,
     /// Why the last Send did not go, shown under the body.
     error: Option<String>,
     /// Sign, Encrypt and Request Read Receipt, as GTK's More menu holds
@@ -1069,6 +1084,10 @@ impl Compose {
             to_suggestions: Vec::new(),
             templates: Vec::new(),
             pending_insert: None,
+            identities: Rc::new(Vec::new()),
+            showing: 0,
+            masked: None,
+            pending_signature: None,
             error: None,
         }
     }
@@ -1106,6 +1125,65 @@ impl Compose {
         addresses.sort();
         addresses.dedup();
         KeyQuestion { addresses, blind }
+    }
+
+    /// Whether GTK's From row is on show: another address to pick, a
+    /// suffix an account allows, or a masked address it makes.
+    fn shows_from(&self) -> bool {
+        self.identities.len() > 1
+            || self
+                .identities
+                .iter()
+                .any(|identity| identity.suffixes.enabled() || identity.masks)
+    }
+
+    /// The identity the From row is on, with the masked address in the
+    /// sender's place when the message goes from one, as GTK's `identity`.
+    fn identity(&self) -> Option<crate::compose::Identity> {
+        let chosen = self.identities.get(self.showing)?;
+        Some(crate::compose::sender_with_mask(chosen, self.masked.as_ref()))
+    }
+
+    /// Reads the accounts' addresses into the row and puts it on `at`.
+    fn set_identities(&mut self, identities: Vec<crate::compose::Identity>, at: usize) {
+        self.showing = at.min(identities.len().saturating_sub(1));
+        self.identities = Rc::new(identities);
+    }
+
+    /// Picks identity `at`: the draft goes from its address and the body
+    /// takes its signature, as GTK's `identity_changed` does. Returns the
+    /// body with the signature swapped.
+    fn choose_identity(&mut self, at: usize, body: &str) -> Option<String> {
+        let chosen = self.identities.get(at)?.clone();
+        let shown = self.identities.get(self.showing)?;
+        let old = crate::compose::expand_signature(&shown.signature, &self.draft.from.email);
+        let new = crate::compose::expand_signature(&chosen.signature, &chosen.address.email);
+        let body = crate::compose::restyle_signature(body, &old, &new);
+        self.showing = at;
+        self.masked = None;
+        self.draft.use_account(chosen.account_id, chosen.address.clone());
+        self.draft.html_signature =
+            crate::compose::expand_html_signature(&chosen.signature, &chosen.address.email);
+        Some(body)
+    }
+
+    /// Sends this message from a masked address made for it, returning the
+    /// signature the body carried and the one it takes now.
+    fn set_masked(
+        &mut self,
+        chosen: &crate::compose::Identity,
+        email: String,
+    ) -> (String, String) {
+        let old = crate::compose::expand_signature(&chosen.signature, &self.draft.from.email);
+        let new = crate::compose::expand_signature(&chosen.signature, &email);
+        let address = mailrs_domain::Address {
+            name: chosen.address.name.clone(),
+            email: email.clone(),
+        };
+        self.draft.from = address.clone();
+        self.draft.html_signature = crate::compose::expand_html_signature(&chosen.signature, &email);
+        self.masked = Some(address);
+        (old, new)
     }
 }
 
@@ -2175,6 +2253,7 @@ impl MailShell {
             new_label_entry: None,
             error: None,
             compose: None,
+            compose_serial: 0,
         };
         // The shell is the main window under `--gpui`, so sync keeps the
         // window-open pace rather than the tray's.
@@ -9220,12 +9299,147 @@ impl MailShell {
         .detach();
         let settings = self.bridge.settings();
         let has_engine = self.bridge.has_gpg() || self.bridge.has_gpgsm();
+        self.compose_serial += 1;
         self.compose = Some(Compose::opening(draft, title, has_engine, &settings));
+        self.load_compose_identities(cx);
         // The engines' answer lands as soon as they give it, and the
         // Encrypt item follows from then on.
         self.check_compose_keys(cx);
         self.check_compose_signer(cx);
         cx.notify();
+    }
+
+    /// Reads every account's From addresses into the composer, putting the
+    /// row where GTK's opening rule says: the draft's own address, then the
+    /// address the account last sent from, then Gmail's default.
+    fn load_compose_identities(&mut self, cx: &mut Context<Self>) {
+        let serial = self.compose_serial;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let Ok(identities) = bridge.identities().await else {
+                return;
+            };
+            let settings = bridge.settings();
+            let _ = this.update(cx, |this, cx| {
+                if this.compose_serial != serial {
+                    return;
+                }
+                // A draft that arrived from a masked address keeps it, as
+                // GTK's From row does.
+                let listed = this.compose.as_ref().and_then(|compose| {
+                    bridge
+                        .core()
+                        .account(compose.draft.account_id)
+                        .and_then(|sync| {
+                            sync.services().mail.is_masked(&compose.draft.from.email)
+                        })
+                });
+                let Some(compose) = this.compose.as_mut() else {
+                    return;
+                };
+                let at = opening_row(&identities, &compose.draft, &settings.last_sender);
+                compose.set_identities(identities, at);
+                if let Some(chosen) = compose.identities.get(compose.showing)
+                    && let Some(masked) = crate::compose::kept_mask(
+                        &compose.identities,
+                        chosen,
+                        &compose.draft.from,
+                        listed,
+                    )
+                {
+                    compose.masked = Some(masked);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Picks an identity in the From row: the draft goes from its address
+    /// and the body takes that address's signature, as GTK's From picker
+    /// does.
+    fn switch_identity(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(compose) = self.compose.as_mut() else {
+            return;
+        };
+        // GTK's dropdown only reports a move, so picking the row it is
+        // already on leaves a suffix or a masked address alone.
+        if at == compose.showing || compose.identities.get(at).is_none() {
+            return;
+        }
+        let Some(body) = compose.body.clone() else {
+            return;
+        };
+        let text = body.read(cx).value().to_string();
+        let Some(next) = compose.choose_identity(at, &text) else {
+            return;
+        };
+        body.update(cx, |state, cx| state.replace_all(next, window, cx));
+        self.check_compose_keys(cx);
+        self.check_compose_signer(cx);
+        cx.notify();
+    }
+
+    /// Makes a masked address for the first recipient's site and sends
+    /// this message from it, as GTK's New Masked Address does. The subject
+    /// goes with it as the note, so Hide My Email says where it was given
+    /// out.
+    fn mask_compose(&mut self, cx: &mut Context<Self>) {
+        let Some(compose) = self.compose.as_ref() else {
+            return;
+        };
+        let Some(chosen) = compose.identities.get(compose.showing).cloned() else {
+            return;
+        };
+        let account_id = chosen.account_id;
+        // The live To field, since the draft's own recipients only catch
+        // up when the message is collected.
+        let recipients = compose
+            .to
+            .as_ref()
+            .map(|to| crate::compose::parse_recipients(&to.read(cx).value()))
+            .unwrap_or_else(|| compose.draft.to.clone());
+        let site = crate::compose::masked_site(&recipients);
+        let note = compose
+            .subject
+            .as_ref()
+            .map(|subject| subject.read(cx).value().trim().to_string())
+            .unwrap_or_else(|| compose.draft.subject.clone());
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let made = bridge.create_masked_address(account_id, site, note).await;
+            let _ = this.update(cx, |this, cx| {
+                let Some(compose) = this.compose.as_mut() else {
+                    return;
+                };
+                // The From row moved to another account meanwhile: the
+                // address belongs to the one it was made for.
+                let still = compose
+                    .identities
+                    .get(compose.showing)
+                    .is_some_and(|identity| identity.account_id == account_id);
+                if !still {
+                    return;
+                }
+                match made {
+                    Ok(made) => {
+                        let Some(chosen) = compose.identities.get(compose.showing).cloned()
+                        else {
+                            return;
+                        };
+                        let (old, new) = compose.set_masked(&chosen, made.email.clone());
+                        compose.pending_signature = Some((old, new));
+                        this.toast = Some(fill(
+                            &gettext("Sending from {address}"),
+                            &[("address", &made.email)],
+                        ));
+                    }
+                    Err(err) => this.toast = Some(err.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Sends the reply dialog: validates from the fields in GTK's words,
@@ -12253,6 +12467,22 @@ impl MailShell {
     /// until the delay runs out, and Undo opens the composer again with
     /// the draft as written.
     fn deliver_compose(&mut self, draft: crate::compose::Draft, cx: &mut Context<Self>) {
+        // The address the message goes from is the one the next composer
+        // starts on, as GTK remembers it when a message is handed over. A
+        // draft carrying a suffix of the chosen row keeps it, as GTK's
+        // suffix entry does.
+        if let Some(compose) = self.compose.as_ref()
+            && let Some(identity) = compose.identity()
+        {
+            let email = match compose.draft.from.email.trim() {
+                "" => identity.address.email.clone(),
+                from => from.to_string(),
+            };
+            let _ = self.bridge.change_settings(crate::settings::Change::LastSender {
+                account: identity.account_email.clone(),
+                email,
+            });
+        }
         let title = self.compose.take().map(|compose| compose.title).unwrap_or_default();
         let delay = self.bridge.settings().undo_send.seconds() as u64;
         if delay == 0 {
@@ -12357,7 +12587,9 @@ impl MailShell {
                 Err(err) => {
                     let settings = this.bridge.settings();
                     let has_engine = this.bridge.has_gpg() || this.bridge.has_gpgsm();
+                    this.compose_serial += 1;
                     this.compose = Some(Compose::opening(kept, title, has_engine, &settings));
+                    this.load_compose_identities(cx);
                     if let Some(compose) = this.compose.as_mut() {
                         compose.error = Some(err.to_string());
                     }
@@ -20032,6 +20264,13 @@ impl Render for MailShell {
                 {
                     body.update(cx, |state, cx| state.insert(words, window, cx));
                 }
+                if let Some((old, new)) = compose.pending_signature.take()
+                    && let Some(body) = compose.body.clone()
+                {
+                    let text = body.read(cx).value().to_string();
+                    let next = crate::compose::restyle_signature(&text, &old, &new);
+                    body.update(cx, |state, cx| state.replace_all(next, window, cx));
+                }
             }
             let Some(compose) = self.compose.as_ref() else {
                 return panes;
@@ -20047,10 +20286,71 @@ impl Render for MailShell {
             // Cc and Bcc wait behind GTK's two buttons under To.
             let (show_cc, show_bcc) = (compose.show_cc, compose.show_bcc);
             let reveal = weak.clone();
-            let mut fields = div()
-                .v_flex()
-                .gap_2()
-                .child(Input::new(&to).id("compose-to"));
+            let mut fields = div().v_flex().gap_2();
+            // GTK's From row: every account's addresses, each account a
+            // heading when there is more than one.
+            if compose.shows_from() && !compose.identities.is_empty() {
+                let identities = Rc::clone(&compose.identities);
+                let showing = compose.showing;
+                let owners: Vec<&str> = identities
+                    .iter()
+                    .map(|identity| identity.account_email.as_str())
+                    .collect();
+                let headed = owners.windows(2).any(|pair| pair[0] != pair[1]);
+                let maskable = identities.get(showing).is_some_and(|identity| identity.masks);
+                let picker = cx.entity().downgrade();
+                let from_button = Button::new("compose-from")
+                    .ghost()
+                    .compact()
+                    .label(crate::compose::format_recipients(std::slice::from_ref(
+                        &compose.draft.from,
+                    )))
+                    .dropdown_menu(move |mut menu, _window, _cx| {
+                        let mut account = String::new();
+                        for (at, identity) in identities.iter().enumerate() {
+                            if headed && identity.account_email != account {
+                                account = identity.account_email.clone();
+                                menu = menu.item(PopupMenuItem::label(account.clone()));
+                            }
+                            let pick = picker.clone();
+                            let label = crate::compose::format_recipients(
+                                std::slice::from_ref(&identity.address),
+                            );
+                            menu = menu.item(
+                                PopupMenuItem::new(label)
+                                    .checked(at == showing)
+                                    .on_click(move |_, window, cx| {
+                                        let pick = pick.clone();
+                                        let _ = pick.update(cx, |this, cx| {
+                                            this.switch_identity(at, window, cx);
+                                        });
+                                    }),
+                            );
+                        }
+                        menu
+                    });
+                let mut row = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .id("compose-from-row")
+                    .child(UiLabel::new(gettext("From")).id("compose-from-label"))
+                    .child(from_button);
+                if maskable {
+                    let mask = cx.entity().downgrade();
+                    row = row.child(
+                        Button::new("compose-mask")
+                            .ghost()
+                            .compact()
+                            .label(gettext("New Masked Address"))
+                            .on_click(move |_, _, cx| {
+                                let _ = mask.update(cx, |this, cx| this.mask_compose(cx));
+                            }),
+                    );
+                }
+                fields = fields.child(row);
+            }
+            fields = fields.child(Input::new(&to).id("compose-to"));
             if !compose.to_suggestions.is_empty() {
                 let mut row = div().h_flex().flex_wrap().gap_1().id("compose-suggestions");
                 for address in &compose.to_suggestions {
@@ -20813,6 +21113,27 @@ fn after_gate(gate: crate::compose::Gate, draft: crate::compose::Draft) -> After
         }
         crate::compose::Gate::Refuse(problem) => AfterGate::Refused(problem),
     }
+}
+
+/// Where the From row starts, as GTK's `opening_identity` says: the
+/// draft's own address, then the address its account last sent from, then
+/// Gmail's default.
+fn opening_row(
+    identities: &[crate::compose::Identity],
+    draft: &crate::compose::Draft,
+    last_sender: &std::collections::BTreeMap<String, String>,
+) -> usize {
+    let last = last_sender
+        .iter()
+        .find(|(account, _)| {
+            identities
+                .iter()
+                .any(|identity| identity.account_id == draft.account_id
+                    && identity.account_email == **account)
+        })
+        .map(|(_, email)| email.as_str());
+    crate::compose::opening_identity(identities, draft.account_id, &draft.from, last)
+        .unwrap_or(0)
 }
 
 /// Which standard would encrypt `draft`, or what the engines said stands
@@ -22862,6 +23183,156 @@ mod tests {
         assert!(!protection.sign);
         protection.write(&mut draft);
         assert!(!draft.sign);
+    }
+
+    fn row_identity(
+        account_id: AccountId,
+        account_email: &str,
+        email: &str,
+        signature: &str,
+        default: bool,
+    ) -> crate::compose::Identity {
+        crate::compose::Identity {
+            suffixes: crate::compose::Suffixes::default(),
+            account_id,
+            account_email: account_email.into(),
+            address: mailrs_domain::Address {
+                name: None,
+                email: email.into(),
+            },
+            signature: signature.into(),
+            default,
+            masks: false,
+        }
+    }
+
+    /// The From row opens on the draft's own address, then the address its
+    /// account last sent from, then Gmail's default, as GTK picks it.
+    #[::core::prelude::v1::test]
+    fn the_from_row_opens_where_gtk_starts_it() {
+        let identities = vec![
+            row_identity(1, "dana@example.org", "dana@example.org", "", true),
+            row_identity(1, "dana@example.org", "sales@example.org", "", false),
+            row_identity(2, "else@example.org", "else@example.org", "", true),
+        ];
+        let mut draft = protection_draft();
+        let nothing = std::collections::BTreeMap::new();
+        assert_eq!(opening_row(&identities, &draft, &nothing), 0);
+        // The draft's own address wins, whatever the account last used.
+        let last = std::collections::BTreeMap::from([(
+            "dana@example.org".to_string(),
+            "sales@example.org".to_string(),
+        )]);
+        assert_eq!(opening_row(&identities, &draft, &last), 0);
+        // A draft from an alias opens on it, in any case.
+        draft.from = mailrs_domain::Address {
+            name: None,
+            email: "SALES@example.org".into(),
+        };
+        assert_eq!(opening_row(&identities, &draft, &nothing), 1);
+        // A blank From asks for the address this account last sent from.
+        draft.from = mailrs_domain::Address {
+            name: None,
+            email: String::new(),
+        };
+        assert_eq!(opening_row(&identities, &draft, &last), 1);
+        // Another account's last address says nothing about this one.
+        let elsewhere = std::collections::BTreeMap::from([(
+            "else@example.org".to_string(),
+            "else@example.org".to_string(),
+        )]);
+        assert_eq!(opening_row(&identities, &draft, &elsewhere), 0);
+        // With nothing remembered, Gmail's default wins.
+        assert_eq!(opening_row(&identities, &draft, &nothing), 0);
+    }
+
+    /// Picking another address moves the draft and puts that address's
+    /// signature in the body, as GTK's From row does.
+    #[::core::prelude::v1::test]
+    fn picking_another_from_takes_its_signature_into_the_body() {
+        let identities = vec![
+            row_identity(1, "dana@example.org", "dana@example.org", "**Dana**", true),
+            row_identity(
+                1,
+                "dana@example.org",
+                "sales@example.org",
+                "**The Sales Desk**",
+                false,
+            ),
+            row_identity(2, "other@example.org", "other@example.org", "Other", true),
+        ];
+        let mut compose = Compose::opening(
+            protection_draft(),
+            "New Message".into(),
+            false,
+            &crate::settings::Settings::default(),
+        );
+        compose.set_identities(identities, 0);
+        let old = crate::compose::expand_signature("**Dana**", "dana@example.org");
+        let body = crate::compose::with_signature("Hello", &old);
+        let next = compose
+            .choose_identity(1, &body)
+            .expect("a second identity to pick");
+        assert_eq!(compose.draft.from.email, "sales@example.org");
+        assert_eq!(compose.draft.from.name, None);
+        assert!(next.contains("**The Sales Desk**"), "{next}");
+        assert!(!next.contains("**Dana**"), "{next}");
+        assert_eq!(compose.draft.html_signature, None);
+        // Another account's identity carries the draft with it.
+        let next = compose
+            .choose_identity(2, &next)
+            .expect("a third identity to pick");
+        assert_eq!(compose.draft.account_id, 2);
+        assert_eq!(compose.draft.from.email, "other@example.org");
+        assert!(next.contains("Other"), "{next}");
+        // The row is only on show when there is a choice to make.
+        let single = vec![row_identity(1, "dana@example.org", "dana@example.org", "", true)];
+        compose.set_identities(single, 0);
+        assert!(!compose.shows_from());
+    }
+
+    /// A masked address made for the message takes the sender's place and
+    /// keeps the sender's signature, filled in with the new address.
+    #[::core::prelude::v1::test]
+    fn a_masked_address_takes_the_senders_signature() {
+        let identities = vec![row_identity(
+            1,
+            "dana@example.org",
+            "dana@example.org",
+            "Dana <email>",
+            true,
+        )];
+        let mut compose = Compose::opening(
+            protection_draft(),
+            "New Message".into(),
+            false,
+            &crate::settings::Settings::default(),
+        );
+        compose.set_identities(identities.clone(), 0);
+        let old = crate::compose::expand_signature("Dana <email>", "dana@example.org");
+        let body = crate::compose::with_signature("Hello", &old);
+        let (from, to) = compose.set_masked(
+            &identities[0],
+            "masked@fastmail.example".into(),
+        );
+        assert_eq!(from, old);
+        assert_eq!(
+            to,
+            crate::compose::expand_signature("Dana <email>", "masked@fastmail.example")
+        );
+        assert_eq!(
+            compose.masked.as_ref().map(|address| address.email.as_str()),
+            Some("masked@fastmail.example")
+        );
+        assert_eq!(compose.draft.from.email, "masked@fastmail.example");
+        assert_eq!(
+            compose.identity().map(|identity| identity.address.email),
+            Some("masked@fastmail.example".to_string())
+        );
+        assert_eq!(
+            crate::compose::restyle_signature(&body, &from, &to),
+            crate::compose::with_signature("Hello", &to)
+        );
     }
 
     fn protection_draft() -> crate::compose::Draft {

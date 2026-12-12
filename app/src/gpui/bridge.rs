@@ -181,6 +181,48 @@ impl Bridge {
         Ok(accounts)
     }
 
+    /// Every address every account may send from, accounts in sidebar
+    /// order and each account's own address first, as GTK's From row
+    /// lists them.
+    pub async fn identities(&self) -> Result<Vec<crate::compose::Identity>> {
+        let settings = self.settings();
+        let accounts = mailrs_domain::mail_accounts(&self.accounts().await?);
+        let emails: Vec<&str> = accounts.iter().map(|a| a.email.as_str()).collect();
+        let mut identities = Vec::new();
+        for email in settings.ordered(&emails) {
+            let Some(account) = accounts.iter().find(|a| a.email == email) else {
+                continue;
+            };
+            for sender in settings.senders(email) {
+                let name = sender.name.clone().or_else(|| {
+                    // Gmail gives no name for an alias it has none for; the
+                    // account's own name is the right stand-in.
+                    sender
+                        .email
+                        .eq_ignore_ascii_case(email)
+                        .then(|| settings.display_name(email))
+                        .flatten()
+                });
+                identities.push(crate::compose::Identity {
+                    suffixes: sender.suffixes,
+                    account_id: account.id,
+                    account_email: email.to_string(),
+                    signature: settings.signature_for(email, &sender.email).to_string(),
+                    address: mailrs_domain::Address {
+                        name,
+                        email: sender.email.clone(),
+                    },
+                    default: sender.default,
+                    masks: self
+                        .core
+                        .account(account.id)
+                        .is_some_and(|sync| sync.services().offers().masked_email),
+                });
+            }
+        }
+        Ok(identities)
+    }
+
     /// Takes an account off this computer, its mail with it.
     pub async fn remove_account(&self, account: Account) -> Result<()> {
         let core = Arc::clone(&self.core);
@@ -981,6 +1023,26 @@ impl Bridge {
         Ok(made)
     }
 
+    /// A new masked address of `account_id` for `site`, with `note` saying
+    /// where it was given out, as GTK's composer makes one for the message
+    /// it is writing.
+    pub async fn create_masked_address(
+        &self,
+        account_id: AccountId,
+        site: String,
+        note: String,
+    ) -> Result<mailrs_sync::masked::MaskedAddress> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move {
+            settings
+                .create_masked_address(account_id, &site, &note)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
     /// Turns a hidden address on or off, keeping what comes back.
     pub async fn set_hidden_active(
         &self,
@@ -1686,19 +1748,23 @@ impl Bridge {
         let Some(account) = account.copied() else {
             return Ok(None);
         };
-        let mut draft = crate::compose::Draft::new(
-            account.id,
-            mailrs_domain::Address {
-                name: None,
-                email: account.email.clone(),
-            },
-        );
-        let template = settings.signature_for(&account.email, &draft.from.email);
+        // The account's first identity is Gmail's default address, which is
+        // the one a new message goes from, as GTK's `identity` picks it.
+        let identities = self.identities().await?;
+        let chosen = identities
+            .iter()
+            .find(|identity| identity.account_id == account.id)
+            .cloned();
+        let Some(chosen) = chosen else {
+            return Ok(None);
+        };
+        let mut draft = crate::compose::Draft::new(chosen.account_id, chosen.address.clone());
         draft.markdown = crate::compose::with_signature(
             &draft.markdown,
-            &crate::compose::expand_signature(template, &draft.from.email),
+            &crate::compose::expand_signature(&chosen.signature, &draft.from.email),
         );
-        draft.html_signature = crate::compose::expand_html_signature(template, &draft.from.email);
+        draft.html_signature =
+            crate::compose::expand_html_signature(&chosen.signature, &draft.from.email);
         Ok(Some(draft))
     }
 
@@ -2636,6 +2702,73 @@ mod tests {
             .expect("the move saves");
         let after = emails();
         assert_eq!(after[after.len() - 2], last);
+    }
+
+    /// The From row reads every mail account's addresses in the saved
+    /// order, Gmail's default first, with the name and signature that go
+    /// with each.
+    #[::core::prelude::v1::test]
+    fn identities_read_each_accounts_addresses_in_the_saved_order() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, account) = demo();
+        let accounts = futures::executor::block_on(bridge.accounts()).expect("accounts");
+        let mails = mailrs_domain::mail_accounts(&accounts);
+        let emails: Vec<&str> = mails.iter().map(|account| account.email.as_str()).collect();
+        let ordered = bridge.settings().ordered(&emails);
+        let identities = futures::executor::block_on(bridge.identities()).expect("identities");
+        let rows: Vec<&str> = identities
+            .iter()
+            .map(|identity| identity.account_email.as_str())
+            .collect();
+        assert_eq!(rows, ordered, "accounts keep their sidebar order");
+        assert_eq!(identities.len(), mails.len(), "one address each, so far");
+        let first = identities
+            .iter()
+            .find(|identity| identity.account_id == account)
+            .expect("the account's own address");
+        assert_eq!(first.address.email, "dana.reyes@example.com");
+        assert!(first.default);
+        assert!(!first.masks);
+        // An address the account reports joins its account's rows, her
+        // name and signature with it.
+        bridge
+            .change_settings(crate::settings::Change::SendAsAddresses {
+                account: "dana.reyes@example.com".into(),
+                addresses: vec![
+                    crate::compose::SendAsAddress {
+                        email: "dana.reyes@example.com".into(),
+                        name: Some("Dana Reyes".into()),
+                        signature: "Dana".into(),
+                        default: true,
+                        ..Default::default()
+                    },
+                    crate::compose::SendAsAddress {
+                        email: "sales@example.com".into(),
+                        name: Some("Sales".into()),
+                        signature: "The Sales Desk".into(),
+                        default: false,
+                        ..Default::default()
+                    },
+                ],
+                at: 0,
+            })
+            .expect("the addresses save");
+        let identities = futures::executor::block_on(bridge.identities()).expect("identities");
+        let sales = identities
+            .iter()
+            .find(|identity| identity.address.email == "sales@example.com")
+            .expect("the address Gmail reported");
+        assert_eq!(sales.account_id, account);
+        assert_eq!(sales.address.name.as_deref(), Some("Sales"));
+        assert_eq!(sales.signature, "The Sales Desk");
+        assert!(!sales.default);
+        let at = identities
+            .iter()
+            .position(|identity| identity.account_id == account)
+            .expect("the account's rows");
+        assert!(identities[at].default, "Gmail's default comes first");
     }
 
     #[::core::prelude::v1::test]

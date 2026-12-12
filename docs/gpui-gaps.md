@@ -61,6 +61,11 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 - Remove Account asks one line in the Preferences panel and removes at
   once; GTK first calls back the Send Later mail waiting on the account's
   server and, when some will not come back, asks again before removing.
+- The composer's From row lists every address but has no `+suffix or .suffix`
+  entry beside it, so a plus or dot suffix cannot be typed there; a draft
+  that already carries one keeps it. GTK's sender preview line and Masked
+  chip are folded into the button, which names the address the message goes
+  from.
 
 ## 4. Platform pieces with no GPUI surface
 
