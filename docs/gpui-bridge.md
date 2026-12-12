@@ -15,7 +15,7 @@ GTK owns the GTK main loop and GPUI owns its UI thread and entities. Both hold t
 - `Db`, cloneable and `Send + Sync`. Reads run on pooled read connections in `spawn_blocking`. Writes run on the single writer thread.
 - `RunningEngine`, behind `Arc`. Mail actions look the current engine up per call, so a settings change that replaces the engine never leaves a stale handle.
 - `Mailboxes`, `MailActions`, `AccountSettings`, `ContactBook`, `Invitations`, `Outbox`, `Calendar`, and the rules engine, each behind `Arc`. The bridge re-exposes each handle, so GPUI reads `bridge.outbox()` the way GTK reads `core.outbox()`.
-- Secrets stay inside `Core`: every sign-in keeps them and starts syncing, so the shell never holds a token. PGP and S/MIME presence reads through `has_gpg` and `has_gpgsm`; their runs take closures and stay behind `core()` until the protection cards land.
+- Secrets stay inside `Core`: every sign-in keeps them and starts syncing, so the shell never holds a token. PGP and S/MIME presence reads through `has_gpg` and `has_gpgsm`; their runs take closures and stay behind `core()`, with what they opened handed back to the window the way GTK's protection run hands it to the thread.
 - The change feed: `async_channel::Receiver<ChangeEvent>` and `Receiver<AccountId>` for started accounts.
 - The tokio runtime that runs the engine and every `Db` future.
 

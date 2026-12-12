@@ -7,6 +7,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### Fixed
 
+- In the experimental window, a message that arrived encrypted or signed shows the words and files the engine opened instead of the ciphertext, with Save As…, Save All and Quick Look reading those bytes, and a reply to an encrypted one starts encrypted.
 - A picture the message body already shows no longer gets a second copy as an attachment row, and Save All counts only the files left.
 - The invitation card in a message shows its words in your language again.
 - Closing Customize Mailboxes releases its folder lists.

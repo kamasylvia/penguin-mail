@@ -77,6 +77,49 @@ impl Inline {
         }
     }
 
+    /// Remembers the pictures an engine cut out of a message. Their bytes
+    /// came with the answer, since Gmail holds only the ciphertext, so a
+    /// request for one is served from here and nothing is fetched.
+    pub(super) fn remember_files(
+        &self,
+        account_id: AccountId,
+        message_id: &str,
+        attachments: &[Attachment],
+        files: &[Vec<u8>],
+    ) {
+        let mut state = self.state.lock().expect("the inline cache");
+        for (attachment, bytes) in attachments.iter().zip(files) {
+            let Some(cid) = attachment.content_id.as_deref() else {
+                continue;
+            };
+            if !attachment.mime_type.starts_with("image/")
+                || attachment.size > INLINE_LIMIT
+                || bytes.is_empty()
+            {
+                continue;
+            }
+            let key = (account_id, message_id.to_string(), cid.to_string());
+            if state.held.contains_key(&key) {
+                continue;
+            }
+            let bytes = Arc::new(bytes.clone());
+            // The cache starts over rather than grow without bound, as the
+            // fetched pictures make room the same way.
+            if state.bytes + bytes.len() > HELD_BYTES {
+                state.held.clear();
+                state.bytes = 0;
+            }
+            state.bytes += bytes.len();
+            state.held.insert(
+                key,
+                Held {
+                    mime: attachment.mime_type.clone(),
+                    bytes,
+                },
+            );
+        }
+    }
+
     /// One body's page, cleaned and with its `cid:` pictures pointed at
     /// this scheme. Cleaning is the same pass the GTK page runs.
     pub(super) fn page(&self, account_id: AccountId, message_id: &str, html: &str) -> String {
@@ -248,6 +291,33 @@ mod tests {
         // The second ask comes from the cache, so the demo is not called
         // again and the page keeps its picture.
         assert_eq!(inline.serve(&uri).status(), 200);
+    }
+
+    /// An opened message's pictures come with the body the engine cut out,
+    /// so the page is served them without an account to ask, which for an
+    /// encrypted message holds only the ciphertext.
+    #[::core::prelude::v1::test]
+    fn an_opened_picture_is_served_from_the_bytes_that_came_with_it() {
+        use super::super::bridge::Bridge;
+
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let bridge = Arc::new(Bridge::open(true).expect("the demo opens"));
+        let inline = Inline::new(Arc::clone(&bridge));
+        // No account carries id 7, and nothing may be fetched for it.
+        let file = attached(None, Some("poster@example"), "image/png", 8);
+        let bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+        inline.remember_files(
+            7,
+            "m1",
+            std::slice::from_ref(&file),
+            std::slice::from_ref(&bytes),
+        );
+        let response = inline.serve("mailrs-cid:7/m1/0/poster@example");
+        assert_eq!(response.status(), 200);
+        assert_eq!(response.headers()["Content-Type"], "image/png");
+        assert_eq!(response.body(), &bytes);
     }
 
     #[::core::prelude::v1::test]

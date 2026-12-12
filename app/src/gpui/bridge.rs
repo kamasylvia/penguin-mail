@@ -72,7 +72,7 @@ pub struct ReaderBody {
     /// The rows the attachment strip lists: every file but the pictures
     /// the body draws itself, which GTK leaves out too. Save All reads
     /// this list, so it saves exactly the rows on screen.
-    pub strip: Vec<mailrs_domain::Attachment>,
+    pub strip: Vec<StripRow>,
     /// The pictures the message's own body draws by `cid:`, which the
     /// reader's page serves. Only the macOS reader has a web view, so the
     /// field exists where one does.
@@ -89,15 +89,159 @@ pub struct ReaderBody {
     pub provenance: mailrs_domain::Provenance,
 }
 
+/// One row of the attachment strip: the file, and where it sits in the
+/// message's own attachment list. The place matters for a message an
+/// engine opened: its bytes sit at that index, and the message names no
+/// Gmail id to fetch one by, since Gmail's ids point at the ciphertext.
+#[derive(Debug, Clone)]
+pub struct StripRow {
+    pub index: usize,
+    pub file: mailrs_domain::Attachment,
+}
+
+/// What an engine cut out of a message, as the reader and a reply to it
+/// need it: the body that was inside, the bytes of the files it names in
+/// that same order, and whether the message arrived encrypted. Gmail holds
+/// only the ciphertext, so these bytes live no longer than the reader.
+#[derive(Debug, Clone)]
+pub struct OpenedBody {
+    pub body: MessageBody,
+    pub files: Vec<Vec<u8>>,
+    pub sealed: bool,
+}
+
+impl OpenedBody {
+    /// The bytes of the file at `index`, when the message carries one
+    /// there.
+    pub fn bytes(&self, index: usize) -> Option<&[u8]> {
+        self.files.get(index).map(Vec::as_slice)
+    }
+}
+
+/// The part of the reader's view that a body decides: the words, the files
+/// it carries, and the pictures it draws. What arrived in the clear and
+/// what an engine opened go through the same rules, the way GTK draws both
+/// from one `MessageBody`.
+struct BodyView {
+    html: Option<String>,
+    text: String,
+    unsubscribe: Option<Unsubscribe>,
+    strip: Vec<StripRow>,
+    #[cfg(target_os = "macos")]
+    drawn: Vec<mailrs_domain::Attachment>,
+    provenance: mailrs_domain::Provenance,
+}
+
+/// The reader's view of `body`, which `snippet` stands in for when the
+/// store holds no words.
+fn body_view(body: Option<&MessageBody>, snippet: &str) -> BodyView {
+    BodyView {
+        html: body.and_then(|body| body.html.clone()),
+        text: body
+            .and_then(|body| body.text.clone())
+            .unwrap_or_else(|| snippet.to_string()),
+        unsubscribe: body.and_then(|body| {
+            mailrs_sync::unsubscribe::choose_with_body(
+                body.list_unsubscribe.as_deref(),
+                body.one_click_unsubscribe,
+                body.html.as_deref(),
+            )
+        }),
+        strip: body.map_or_else(Vec::new, strip_rows),
+        #[cfg(target_os = "macos")]
+        drawn: body.map_or_else(Vec::new, drawn_rows),
+        provenance: body
+            .map(|body| body.provenance.clone())
+            .unwrap_or_default(),
+    }
+}
+
+impl ReaderBody {
+    /// Draws what the engine opened in place of what arrived: the words and
+    /// the files that were inside. The header and the card stay as the
+    /// store read them.
+    pub fn show_opened(&mut self, opened: &OpenedBody) {
+        let view = body_view(Some(&opened.body), "");
+        self.html = view.html;
+        // The plain words, for the find bar and for a body with no HTML.
+        self.text = crate::compose::body_text(&opened.body);
+        self.unsubscribe = view.unsubscribe;
+        self.strip = view.strip;
+        #[cfg(target_os = "macos")]
+        {
+            self.drawn = view.drawn;
+        }
+        self.provenance = view.provenance;
+    }
+}
+
+/// What a reply or a forward starts from, before the composer adds its own
+/// defaults: the words the message carries, the HTML and files a forward
+/// carries, and whether the message arrived encrypted.
+struct ReplySource {
+    text: String,
+    html: Option<String>,
+    /// A forward's files with the bytes to send, when an engine opened the
+    /// message and they came out with it. Empty otherwise, where they are
+    /// fetched through the account.
+    held: Vec<(mailrs_domain::Attachment, Vec<u8>)>,
+    sealed: bool,
+}
+
+/// Reads what an answer to a message starts from, the way GTK's open
+/// thread does: the body an engine opened, when there is one, and what the
+/// store holds otherwise. `snippet` stands in when the store has no words.
+fn answering(
+    kind: crate::compose::ReplyKind,
+    body: Option<&MessageBody>,
+    opened: Option<&OpenedBody>,
+    snippet: &str,
+) -> ReplySource {
+    let Some(opened) = opened else {
+        return ReplySource {
+            text: body
+                .and_then(|body| body.text.clone())
+                .unwrap_or_else(|| snippet.to_string()),
+            html: body.and_then(|body| body.html.clone()),
+            held: Vec::new(),
+            sealed: false,
+        };
+    };
+    ReplySource {
+        text: crate::compose::body_text(&opened.body),
+        // Only a forward has a place for the words as they looked, and only
+        // its files travel with it.
+        html: matches!(kind, crate::compose::ReplyKind::Forward)
+            .then(|| opened.body.html.clone())
+            .flatten(),
+        held: match kind {
+            crate::compose::ReplyKind::Forward => opened
+                .body
+                .attachments
+                .iter()
+                .cloned()
+                .zip(opened.files.iter().cloned())
+                .collect(),
+            _ => Vec::new(),
+        },
+        sealed: opened.sealed,
+    }
+}
+
 /// The rows the attachment strip lists: every file but the pictures the
-/// message's own body draws, which GTK leaves out too. The test is
+/// message's own body draws, which GTK leaves out too, each with its place
+/// in the message's attachment list. The test is
 /// [`crate::render::shown_in_body`], so the GPUI strip and the GTK strip
 /// agree on which files the body already shows.
-fn strip_rows(body: &MessageBody) -> Vec<mailrs_domain::Attachment> {
+fn strip_rows(body: &MessageBody) -> Vec<StripRow> {
     body.attachments
         .iter()
-        .filter(|attachment| !crate::render::shown_in_body(attachment, body))
-        .cloned()
+        .enumerate()
+        .filter(|(_, attachment)| !crate::render::shown_in_body(attachment, body))
+        .map(|(index, file)| StripRow {
+            index,
+            file: file.clone(),
+        })
         .collect()
 }
 
@@ -861,6 +1005,30 @@ impl Bridge {
             &read,
         );
         Ok(Some(read))
+    }
+
+    /// The invitation an opened body carries, opened the way the thread
+    /// read opens one. `None` when the body names no calendar part.
+    pub async fn invitation_in(
+        &self,
+        account_id: AccountId,
+        message_id: &str,
+        body: &MessageBody,
+    ) -> Result<Option<mailrs_sync::invitations::Opened>> {
+        let Some(ics) = body.calendar.clone() else {
+            return Ok(None);
+        };
+        let invitations = self.core.invitations();
+        let message_id = message_id.to_string();
+        self.core
+            .call(async move {
+                Ok::<_, anyhow::Error>(
+                    invitations
+                        .open(account_id, &message_id, &ics, mailrs_sync::now_millis())
+                        .await?,
+                )
+            })
+            .await
     }
 
 
@@ -2261,30 +2429,13 @@ impl Bridge {
                         .unwrap_or(None),
                     None => None,
                 };
-                let unsubscribe = body.as_ref().and_then(|body| {
-                    mailrs_sync::unsubscribe::choose_with_body(
-                        body.list_unsubscribe.as_deref(),
-                        body.one_click_unsubscribe,
-                        body.html.as_deref(),
-                    )
-                });
-                let strip = body.as_ref().map_or_else(Vec::new, strip_rows);
-                #[cfg(target_os = "macos")]
-                let drawn = body.as_ref().map_or_else(Vec::new, drawn_rows);
-                let provenance = body
-                    .as_ref()
-                    .map(|body| body.provenance.clone())
-                    .unwrap_or_default();
+                let view = body_view(body.as_ref(), &msg.snippet);
                 let date = crate::format::full_date(msg.date);
-                let (html, text) = match body {
-                    Some(body) => (body.html, body.text.unwrap_or_else(|| msg.snippet.clone())),
-                    None => (None, msg.snippet.clone()),
-                };
                 bodies.push(ReaderBody {
                     from: msg.from.as_ref().map_or("", |a| a.display()).to_string(),
                     subject: msg.subject.clone(),
-                    html,
-                    text,
+                    html: view.html,
+                    text: view.text,
                     id: msg.id.clone(),
                     unread: msg.is_unread(),
                     flagged: msg.is_flagged(),
@@ -2294,19 +2445,19 @@ impl Bridge {
                         .map(|from| from.email.clone())
                         .filter(|email| !email.trim().is_empty()),
                     draft: msg.in_role(Role::Drafts),
-                    unsubscribe,
+                    unsubscribe: view.unsubscribe,
                     to: msg.to.iter().map(|a| a.email.clone()).collect(),
                     cc: msg.cc.iter().map(|a| a.email.clone()).collect(),
                     // The mark arrives separately, once the engine answers;
                     // the card stays down until then.
                     protection: None,
                     invitation,
-                    strip,
+                    strip: view.strip,
                     #[cfg(target_os = "macos")]
-                    drawn,
+                    drawn: view.drawn,
                     date,
                     at: msg.date,
-                    provenance,
+                    provenance: view.provenance,
                 });
             }
             Ok::<_, anyhow::Error>(bodies)
@@ -2337,13 +2488,16 @@ impl Bridge {
     /// A draft that answers or forwards one message of a thread, signed the
     /// way a new composer is signed. The reply comes from the address the
     /// message was written to, and carries GTK's attribution and quote
-    /// folded under two blank lines.
+    /// folded under two blank lines. `opened` is what an engine cut out of
+    /// the message, which is what a reply to an encrypted or signed one
+    /// quotes, and a message it opened sealed starts the answer encrypted.
     pub async fn reply_draft(
         &self,
         account_id: AccountId,
         thread_id: &str,
         message_id: &str,
         kind: crate::compose::ReplyKind,
+        opened: Option<Arc<OpenedBody>>,
     ) -> Result<crate::compose::Draft> {
         use crate::compose;
         let core = Arc::clone(&self.core);
@@ -2384,18 +2538,15 @@ impl Bridge {
             let masked =
                 |email: &str| mail.as_ref().is_some_and(|mail| mail.is_masked(email) == Some(true));
             let mine = compose::reply_addresses(&senders, &original, &delivered, masked);
-            let text = body
-                .as_ref()
-                .and_then(|body| body.text.clone())
-                .unwrap_or_else(|| original.snippet.clone());
-            let html = body.as_ref().and_then(|body| body.html.clone());
+            let has_opened = opened.is_some();
+            let source = answering(kind, body.as_ref(), opened.as_deref(), &original.snippet);
             let mut draft = compose::respond(
                 kind,
                 account_id,
                 &mine,
                 &original,
-                &text,
-                html.as_deref(),
+                &source.text,
+                source.html.as_deref(),
                 &thread,
             );
             let template = settings.signature_for(&account_email, &draft.from.email);
@@ -2406,25 +2557,39 @@ impl Bridge {
             draft.html_signature = compose::expand_html_signature(template, &draft.from.email);
             if matches!(kind, compose::ReplyKind::Forward) {
                 // A forward carries the original's files: without their
-                // bytes it would send the words and drop every file.
-                let sync = sync.ok_or_else(|| anyhow::anyhow!("no account {account_id}"))?;
-                let files = body
-                    .as_ref()
-                    .map(|body| body.attachments.clone())
-                    .unwrap_or_default();
-                for file in &files {
-                    let Some(id) = file.attachment_id.as_deref() else {
-                        continue;
-                    };
-                    let bytes = sync.attachment(&message_id, id).await?;
-                    draft.attachments.push(compose::OutgoingAttachment {
-                        filename: file.filename.clone(),
-                        mime_type: file.mime_type.clone(),
-                        data: compose::FileBytes::from(bytes),
-                        content_id: file.content_id.clone(),
-                    });
+                // bytes it would send the words and drop every file. An
+                // opened message's came with the engine's answer; the rest
+                // are fetched through the account.
+                if has_opened {
+                    for (file, data) in source.held {
+                        draft.attachments.push(compose::forwarded_file(
+                            file,
+                            data,
+                            source.html.as_deref(),
+                        ));
+                    }
+                } else {
+                    let sync = sync.ok_or_else(|| anyhow::anyhow!("no account {account_id}"))?;
+                    let files = body
+                        .as_ref()
+                        .map(|body| body.attachments.clone())
+                        .unwrap_or_default();
+                    for file in &files {
+                        let Some(id) = file.attachment_id.as_deref() else {
+                            continue;
+                        };
+                        let bytes = sync.attachment(&message_id, id).await?;
+                        draft.attachments.push(compose::OutgoingAttachment {
+                            filename: file.filename.clone(),
+                            mime_type: file.mime_type.clone(),
+                            data: compose::FileBytes::from(bytes),
+                            content_id: file.content_id.clone(),
+                        });
+                    }
                 }
             }
+            // A message that arrived encrypted is answered encrypted.
+            draft.encrypt |= source.sealed;
             Ok::<_, anyhow::Error>(draft)
         })
         .await
@@ -2815,6 +2980,7 @@ mod tests {
             "t-hike",
             "hike-1",
             ReplyKind::Reply,
+            None,
         ))
         .expect("a reply draft");
         assert_eq!(draft.account_id, account);
@@ -2841,6 +3007,7 @@ mod tests {
             "t-hike",
             "hike-1",
             ReplyKind::Forward,
+            None,
         ))
         .expect("a forward draft");
         assert_eq!(draft.account_id, account);
@@ -3123,12 +3290,14 @@ mod tests {
             ],
             ..MessageBody::default()
         };
-        let rows: Vec<String> =
-            strip_rows(&body).into_iter().map(|file| file.filename).collect();
+        let rows: Vec<(usize, String)> = strip_rows(&body)
+            .into_iter()
+            .map(|row| (row.index, row.file.filename))
+            .collect();
         assert_eq!(
             rows,
-            ["invoice.png", "notes.txt"],
-            "the picture the body draws has no row"
+            [(1, "invoice.png".to_string()), (2, "notes.txt".to_string())],
+            "the picture the body draws has no row, and each row keeps its place"
         );
 
         body.html = Some("<p>Two files for you.</p>".to_string());
@@ -3137,6 +3306,109 @@ mod tests {
             3,
             "a Content-ID alone is not a picture the body draws"
         );
+    }
+
+    /// An engine's answer becomes the message the reader draws: the words
+    /// that were inside, and its files at the places its own list gives
+    /// them.
+    #[::core::prelude::v1::test]
+    fn an_opened_message_is_drawn_from_the_body_the_engine_cut_out() {
+        use mailrs_domain::{Attachment, MessageBody};
+
+        fn file(filename: &str, content_id: Option<&str>) -> Attachment {
+            Attachment {
+                part_id: format!("part-{filename}"),
+                filename: filename.to_string(),
+                mime_type: "image/png".to_string(),
+                size: 4,
+                attachment_id: None,
+                content_id: content_id.map(str::to_string),
+            }
+        }
+
+        let mut shown = ReaderBody {
+            text: "-----BEGIN PGP MESSAGE-----".to_string(),
+            ..ReaderBody::default()
+        };
+        let opened = OpenedBody {
+            body: MessageBody {
+                html: Some(r#"<p>Meet at six.</p><img src="cid:poster@example">"#.to_string()),
+                text: Some("Meet at six.".to_string()),
+                attachments: vec![
+                    file("poster.png", Some("poster@example")),
+                    file("plans.txt", None),
+                ],
+                ..MessageBody::default()
+            },
+            files: vec![b"png!".to_vec(), b"six\n".to_vec()],
+            sealed: true,
+        };
+        shown.show_opened(&opened);
+        assert_eq!(
+            shown.html.as_deref(),
+            Some(r#"<p>Meet at six.</p><img src="cid:poster@example">"#)
+        );
+        assert_eq!(shown.text, "Meet at six.");
+        let rows: Vec<(usize, &str)> = shown
+            .strip
+            .iter()
+            .map(|row| (row.index, row.file.filename.as_str()))
+            .collect();
+        assert_eq!(
+            rows,
+            [(1, "plans.txt")],
+            "the file keeps its place in the message's own list"
+        );
+        assert_eq!(opened.bytes(1), Some(b"six\n".as_slice()));
+    }
+
+    /// A reply to a message an engine opened quotes the opened words and
+    /// starts encrypted; a forward carries the opened files' own bytes.
+    #[::core::prelude::v1::test]
+    fn an_answer_reads_the_body_the_engine_opened() {
+        use crate::compose::ReplyKind;
+        use mailrs_domain::{Attachment, MessageBody};
+
+        let opened = OpenedBody {
+            body: MessageBody {
+                html: Some("<p>Inside</p>".to_string()),
+                text: Some("Inside".to_string()),
+                attachments: vec![Attachment {
+                    part_id: "2".to_string(),
+                    filename: "plans.txt".to_string(),
+                    mime_type: "text/plain".to_string(),
+                    size: 4,
+                    attachment_id: None,
+                    content_id: None,
+                }],
+                ..MessageBody::default()
+            },
+            files: vec![b"six\n".to_vec()],
+            sealed: true,
+        };
+        let reply = answering(ReplyKind::Reply, None, Some(&opened), "ciphertext");
+        assert_eq!(reply.text, "Inside", "the reply quotes the opened words");
+        assert!(reply.held.is_empty(), "a reply carries no files");
+        assert!(reply.sealed, "the answer to a sealed message starts sealed");
+
+        let forward = answering(ReplyKind::Forward, None, Some(&opened), "ciphertext");
+        assert_eq!(forward.html.as_deref(), Some("<p>Inside</p>"));
+        assert_eq!(forward.held.len(), 1);
+        assert_eq!(forward.held[0].0.filename, "plans.txt");
+        assert_eq!(forward.held[0].1, b"six\n");
+
+        // A message no engine opened keeps what the store holds.
+        let plain = answering(
+            ReplyKind::Reply,
+            Some(&MessageBody {
+                text: Some("Arrived".to_string()),
+                ..MessageBody::default()
+            }),
+            None,
+            "snippet",
+        );
+        assert_eq!(plain.text, "Arrived");
+        assert!(!plain.sealed);
     }
 
     #[::core::prelude::v1::test]
@@ -3153,10 +3425,14 @@ mod tests {
             "the sample draws a picture"
         );
         assert!(
-            body.strip.iter().all(|file| file.content_id.is_none()),
+            body.strip.iter().all(|row| row.file.content_id.is_none()),
             "the picture the body draws has no row"
         );
-        let listed: Vec<&str> = body.strip.iter().map(|file| file.filename.as_str()).collect();
+        let listed: Vec<&str> = body
+            .strip
+            .iter()
+            .map(|row| row.file.filename.as_str())
+            .collect();
         assert_eq!(listed, ["autumn-programme.pdf", "dock-concerts.pdf"]);
     }
 

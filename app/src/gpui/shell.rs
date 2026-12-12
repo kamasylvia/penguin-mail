@@ -4,7 +4,6 @@
 //! dropped. One feed task relists while the window is open.
 
 use std::cell::RefCell;
-#[cfg(target_os = "macos")]
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -70,7 +69,7 @@ const COALESCE: Duration = Duration::from_millis(150);
 static REMINDERS_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-use super::bridge::{Bridge, Keyring, ReaderBody, SendOutcome};
+use super::bridge::{Bridge, Keyring, OpenedBody, ReaderBody, SendOutcome, StripRow};
 use super::find::{count_matches, plain_text, Find, FindPlace};
 use crate::ui::key_import::{self, Kind, Report};
 use crate::ui::sidebar::tree;
@@ -573,6 +572,11 @@ pub struct MailShell {
     /// Row filters the chips toggle: unread, flagged, attachments.
     filter: ListFilter,
     bodies: Vec<ReaderBody>,
+    /// What the engines opened, by message id: the body that was inside and
+    /// the files it carried. Gmail holds only the ciphertext, so these
+    /// bytes live no longer than the open thread, the way GTK's open thread
+    /// keeps them.
+    opened: HashMap<String, Arc<OpenedBody>>,
     /// The pictures the attachment rows draw, by account, message and
     /// file, fetched once each.
     thumbnails: Thumbnails,
@@ -1038,7 +1042,9 @@ struct ProtectionChoices {
 impl ProtectionChoices {
     /// How a composer opens, as GTK opens it: Sign follows "Sign by
     /// default" or the draft, Encrypt stays off until the engines answer,
-    /// and Request Read Receipt follows the draft.
+    /// and Request Read Receipt follows the draft. A draft that arrived
+    /// sealed asks for encryption the way "Encrypt when I can" does, since
+    /// whoever wrote it meant the words to travel encrypted.
     fn opening(
         draft: &crate::compose::Draft,
         has_engine: bool,
@@ -1051,7 +1057,7 @@ impl ProtectionChoices {
             encrypt_available: false,
             encrypt_note: gettext("Add a recipient this computer can encrypt to."),
             encrypt_chosen: false,
-            encrypt_when_possible: settings.encrypt_when_possible,
+            encrypt_when_possible: has_engine && (settings.encrypt_when_possible || draft.encrypt),
             encrypting_with: crate::protection::Standard::default(),
             signing_with: crate::protection::Standard::default(),
         }
@@ -2151,6 +2157,14 @@ fn ask_for_denied(
     true
 }
 
+/// What one engine answered about a message of the open thread, and the
+/// invitation the body it opened carries.
+struct ProtectionAnswer {
+    id: String,
+    read: Option<crate::protection::Read>,
+    invitation: Option<mailrs_sync::invitations::Opened>,
+}
+
 impl MailShell {
     /// Opens over `bridge` and loads the unified inbox on a background
     /// task, with the feed following behind it.
@@ -2274,6 +2288,7 @@ impl MailShell {
             open: None,
             filter: ListFilter::default(),
             bodies: Vec::new(),
+            opened: HashMap::new(),
             thumbnails: Thumbnails::default(),
             #[cfg(target_os = "macos")]
             views: HashMap::new(),
@@ -6582,12 +6597,15 @@ impl MailShell {
         .detach();
     }
 
-    /// Fetches one attachment and asks where to save it: GTK's Save As…
-    /// with the desktop's own dialog.
+    /// Saves one attachment and asks where to put it: GTK's Save As… with
+    /// the desktop's own dialog. The bytes an engine cut out of an opened
+    /// message are already here; anything else is fetched through the
+    /// account.
     fn save_attachment(
         &mut self,
         target: mailrs_domain::Target,
-        attachment_id: String,
+        index: usize,
+        attachment_id: Option<String>,
         name: String,
         cx: &mut Context<Self>,
     ) {
@@ -6595,32 +6613,48 @@ impl MailShell {
             return;
         };
         let shown = crate::ui::window::attachment_name(&name);
-        self.toast = Some(fill(&gettext("Downloading {file}…"), &[("file", &name)]));
-        cx.notify();
+        let held = self.opened_bytes(&message_id, index);
+        // Bytes the window holds come at once; the rest are downloaded.
+        if held.is_none() {
+            self.toast = Some(fill(&gettext("Downloading {file}…"), &[("file", &name)]));
+            cx.notify();
+        }
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let data = bridge
-                .attachment(target.account_id, &message_id, &attachment_id)
-                .await;
-            let data = match data {
-                Ok(Some(data)) => data,
-                Ok(None) => {
-                    let _ = this.update(cx, |this, cx| {
-                        this.toast = Some(gettext("That account is not connected"));
-                        cx.notify();
-                    });
-                    return;
-                }
-                Err(err) => {
-                    let reason = err.to_string();
-                    let _ = this.update(cx, |this, cx| {
-                        this.error = Some(fill(
-                            &gettext("Could not save {file}: {reason}"),
-                            &[("file", &shown), ("reason", &reason)],
-                        ));
-                        cx.notify();
-                    });
-                    return;
+            let data = match held {
+                Some(bytes) => bytes,
+                None => {
+                    let Some(attachment_id) = attachment_id else {
+                        let _ = this.update(cx, |this, cx| {
+                            this.toast = Some(gettext("That account is not connected"));
+                            cx.notify();
+                        });
+                        return;
+                    };
+                    let fetched = bridge
+                        .attachment(target.account_id, &message_id, &attachment_id)
+                        .await;
+                    match fetched {
+                        Ok(Some(data)) => data,
+                        Ok(None) => {
+                            let _ = this.update(cx, |this, cx| {
+                                this.toast = Some(gettext("That account is not connected"));
+                                cx.notify();
+                            });
+                            return;
+                        }
+                        Err(err) => {
+                            let reason = err.to_string();
+                            let _ = this.update(cx, |this, cx| {
+                                this.error = Some(fill(
+                                    &gettext("Could not save {file}: {reason}"),
+                                    &[("file", &shown), ("reason", &reason)],
+                                ));
+                                cx.notify();
+                            });
+                            return;
+                        }
+                    }
                 }
             };
             let mut dialog = rfd::AsyncFileDialog::new().set_file_name(&shown);
@@ -6649,18 +6683,28 @@ impl MailShell {
         .detach();
     }
 
-    /// Fetches every attachment of one message under a folder the person
-    /// picks, naming clashes aside, the way GTK's Save All does.
+    /// The bytes an engine cut out of a message, by a file's place in the
+    /// message's own attachment list. `None` for a message no engine opened
+    /// and for a place the message carries no bytes in.
+    fn opened_bytes(&self, message_id: &str, index: usize) -> Option<Vec<u8>> {
+        self.opened.get(message_id)?.files.get(index).cloned()
+    }
+
+    /// Saves every attachment of one message under a folder the person
+    /// picks, naming clashes aside, the way GTK's Save All does. The files an
+    /// engine cut out of an opened message come from the window; the rest
+    /// from the account.
     fn save_all_attachments(
         &mut self,
         target: mailrs_domain::Target,
-        attachments: Vec<mailrs_domain::Attachment>,
+        attachments: Vec<StripRow>,
         cx: &mut Context<Self>,
     ) {
         let Some(message_id) = target.message_id.clone() else {
             return;
         };
         let count = attachments.len();
+        let opened = self.opened.get(&message_id).cloned();
         self.toast = Some(fill_plural(
             "Saving {count} attachment…",
             "Saving {count} attachments…",
@@ -6679,14 +6723,23 @@ impl MailShell {
             };
             let mut saved = 0usize;
             let mut failed: Vec<String> = Vec::new();
-            for file in &attachments {
-                let Some(attachment_id) = file.attachment_id.clone() else {
-                    continue;
+            for row in &attachments {
+                let file = &row.file;
+                let held = opened
+                    .as_ref()
+                    .and_then(|opened| opened.files.get(row.index).cloned());
+                let data = match held {
+                    Some(bytes) => Some(bytes),
+                    None => match file.attachment_id.clone() {
+                        Some(attachment_id) => bridge
+                            .attachment(target.account_id, &message_id, &attachment_id)
+                            .await
+                            .ok()
+                            .flatten(),
+                        None => None,
+                    },
                 };
-                let data = bridge
-                    .attachment(target.account_id, &message_id, &attachment_id)
-                    .await;
-                let Ok(Some(data)) = data else {
+                let Some(data) = data else {
                     failed.push(file.filename.clone());
                     continue;
                 };
@@ -6730,7 +6783,8 @@ impl MailShell {
     fn quick_look(
         &mut self,
         target: mailrs_domain::Target,
-        attachment_id: String,
+        index: usize,
+        attachment_id: Option<String>,
         name: String,
         mime_type: String,
         cx: &mut Context<Self>,
@@ -6738,27 +6792,39 @@ impl MailShell {
         let Some(message_id) = target.message_id.clone() else {
             return;
         };
+        let held = self.opened_bytes(&message_id, index);
         let bridge = Arc::clone(&self.bridge);
-        self.toast = Some(fill(&gettext("Downloading {file}…"), &[("file", &name)]));
-        cx.notify();
+        // Bytes the window holds come at once; the rest are downloaded.
+        if held.is_none() {
+            self.toast = Some(fill(&gettext("Downloading {file}…"), &[("file", &name)]));
+            cx.notify();
+        }
         cx.spawn(async move |this, cx| {
-            let data = bridge
-                .attachment(target.account_id, &message_id, &attachment_id)
-                .await;
-            let data = match data {
-                Ok(Some(data)) => data,
-                Ok(None) => return,
-                Err(err) => {
-                    let reason = err.to_string();
-                    let _ = this.update(cx, |this, cx| {
-                        this.error = Some(mailrs_domain::translate::with_reason(
-                            &gettext("Could not open {file}: {reason}"),
-                            &reason,
-                            &[("file", &name)],
-                        ));
-                        cx.notify();
-                    });
-                    return;
+            let data = match held {
+                Some(bytes) => bytes,
+                None => {
+                    let Some(attachment_id) = attachment_id.clone() else {
+                        return;
+                    };
+                    let fetched = bridge
+                        .attachment(target.account_id, &message_id, &attachment_id)
+                        .await;
+                    match fetched {
+                        Ok(Some(data)) => data,
+                        Ok(None) => return,
+                        Err(err) => {
+                            let reason = err.to_string();
+                            let _ = this.update(cx, |this, cx| {
+                                this.error = Some(mailrs_domain::translate::with_reason(
+                                    &gettext("Could not open {file}: {reason}"),
+                                    &reason,
+                                    &[("file", &name)],
+                                ));
+                                cx.notify();
+                            });
+                            return;
+                        }
+                    }
                 }
             };
             let (folder, shown) = (
@@ -6801,10 +6867,11 @@ impl MailShell {
                     open_external(&path.to_string_lossy());
                     return;
                 };
-                let (path, name, target, attachment_id) = (
+                let (path, name, target, index, attachment_id) = (
                     path.clone(),
                     title.clone(),
                     target.clone(),
+                    index,
                     attachment_id.clone(),
                 );
                 let opened = gpui_kit::open_window(options, cx, move |_, cx| {
@@ -6814,6 +6881,7 @@ impl MailShell {
                         saved: Some(SavedPicture {
                             path: path.clone(),
                             target: target.clone(),
+                            index,
                             attachment_id: attachment_id.clone(),
                             shell: weak.clone(),
                         }),
@@ -7007,6 +7075,7 @@ impl MailShell {
                         }
                         let had_unread = bodies.iter().any(|body| body.unread);
                         this.bodies = bodies;
+                        this.opened.clear();
                         this.reader_scroll.set_offset(point(px(0.), px(0.)));
                         if had_unread {
                             this.mark_read_after_open(wanted.clone(), cx);
@@ -7801,7 +7870,8 @@ impl MailShell {
     }
 
     /// Asks the engines about the open thread's messages, newest first,
-    /// and puts each answer's mark above its message. A message no engine
+    /// and puts each answer's mark above its message, with the body and
+    /// files an engine opened in place of what arrived. A message no engine
     /// has anything to say about keeps no card. Answers land under the
     /// thread key, so one for a thread already left is dropped.
     fn ask_protection(&mut self, cx: &mut Context<Self>) {
@@ -7814,31 +7884,80 @@ impl MailShell {
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let cached = bridge.cached_bodies(account_id, &ids).await.unwrap_or_default();
-            let mut marks: Vec<(String, Option<crate::protection::Mark>)> = Vec::new();
+            let mut answers: Vec<ProtectionAnswer> = Vec::new();
             for id in &ids {
                 let Some(body) = cached.get(id) else {
                     continue;
                 };
                 // One message at a time: a passphrase prompt may stand in
-                // front of the person until they type it.
-                match bridge.protection(account_id, id, body).await {
-                    Ok(read) => marks.push((id.clone(), read.map(|read| read.mark))),
-                    Err(_) => marks.push((id.clone(), None)),
-                }
+                // front of the person until they type it. A failure answers
+                // nothing, and the card stays down.
+                let read = bridge
+                    .protection(account_id, id, body)
+                    .await
+                    .unwrap_or_default();
+                // An invitation inside an encrypted message lives in the
+                // text the engine opened, so the store's copy names none.
+                let invitation = match read.as_ref().and_then(|read| read.body.as_ref()) {
+                    Some(body) if body.calendar.is_some() => {
+                        bridge.invitation_in(account_id, id, body).await.unwrap_or(None)
+                    }
+                    _ => None,
+                };
+                answers.push(ProtectionAnswer {
+                    id: id.clone(),
+                    read,
+                    invitation,
+                });
             }
             let _ = this.update(cx, |this, cx| {
                 if this.open != wanted {
                     return;
                 }
-                for (id, mark) in marks {
+                for ProtectionAnswer {
+                    id,
+                    read,
+                    invitation,
+                } in answers
+                {
+                    let Some(read) = read else {
+                        continue;
+                    };
+                    let mark = read.mark;
                     if let Some(body) = this.bodies.iter_mut().find(|b| b.id == id) {
                         // Newest first, so an earlier mark never covers a
                         // later answer for the same message.
                         if body.protection.is_none() {
-                            body.protection = mark;
+                            body.protection = Some(mark);
                         }
                     }
+                    let Some(inside) = read.body else {
+                        continue;
+                    };
+                    let opened = Arc::new(OpenedBody {
+                        body: inside,
+                        files: read.files,
+                        sealed: read.sealed,
+                    });
+                    if let Some(body) = this.bodies.iter_mut().find(|b| b.id == id) {
+                        body.show_opened(&opened);
+                        if body.invitation.is_none() {
+                            body.invitation = invitation;
+                        }
+                    }
+                    #[cfg(target_os = "macos")]
+                    this.inline.remember_files(
+                        account_id,
+                        &id,
+                        &opened.body.attachments,
+                        &opened.files,
+                    );
+                    this.opened.insert(id, opened);
                 }
+                // The pages were built from what arrived, and an opened
+                // message draws its own.
+                #[cfg(target_os = "macos")]
+                this.views.clear();
                 cx.notify();
             });
         })
@@ -9353,11 +9472,14 @@ impl MailShell {
         let Some(message_id) = target.message_id.clone() else {
             return;
         };
+        // What an engine opened is what a reply quotes, and a message that
+        // arrived sealed starts the answer encrypted.
+        let opened = self.opened.get(&message_id).cloned();
         let bridge = Arc::clone(&self.bridge);
         let (account_id, thread_id) = (target.account_id, target.thread_id.clone());
         cx.spawn(async move |this, cx| {
             let draft = bridge
-                .reply_draft(account_id, &thread_id, &message_id, kind)
+                .reply_draft(account_id, &thread_id, &message_id, kind, opened)
                 .await;
             let _ = this.update(cx, |this, cx| match draft {
                 Ok(draft) => {
@@ -10606,6 +10728,7 @@ impl MailShell {
                 match (blocked, trashed) {
                     (Ok(()), Ok(())) => {
                         this.bodies.clear();
+                        this.opened.clear();
                         #[cfg(target_os = "macos")]
                         this.views.clear();
                         this.toast = Some(fill(
@@ -16020,7 +16143,8 @@ impl Render for MailShell {
                         .id(format!("reader-files-list-{index}"))
                         .role(Role::List)
                         .aria_label(heading);
-                    for file in listed {
+                    for entry in listed {
+                        let file = &entry.file;
                         let line = format!(
                             "{} · {}",
                             file.filename,
@@ -16028,7 +16152,9 @@ impl Render for MailShell {
                         );
                         // GTK puts a small copy of a picture beside its
                         // name; the bytes come once per file, and the row
-                        // reads as its name and size while they travel.
+                        // reads as its name and size while they travel. An
+                        // opened message's files carry no Gmail id to
+                        // fetch a copy by, so they read as their name.
                         let picture = match target.as_ref() {
                             Some(target) => strip_thumbnail(
                                 &mut self.thumbnails,
@@ -16040,6 +16166,14 @@ impl Render for MailShell {
                             ),
                             None => None,
                         };
+                        // The bytes an engine cut out are the only copy of
+                        // an opened message's files, and a row without a
+                        // Gmail id can still open and save from them.
+                        let held = self
+                            .opened
+                            .get(&body.id)
+                            .is_some_and(|opened| opened.bytes(entry.index).is_some());
+                        let acts = held || file.attachment_id.is_some();
                         let mut name_row = div()
                             .id(format!("reader-file-{index}-{}", file.part_id))
                             .h_flex()
@@ -16060,11 +16194,11 @@ impl Render for MailShell {
                                 .id(format!("reader-file-name-{index}-{}", file.part_id))
                                 .text_size(rems(reader_zoom)),
                         );
-                        if let (Some(target), Some(attachment_id)) =
-                            (target.clone(), file.attachment_id.clone())
-                        {
-                            let (weak, name, mime_type) = (
+                        if let (true, Some(target)) = (acts, target.clone()) {
+                            let (weak, index, attachment_id, name, mime_type) = (
                                 weak.clone(),
+                                entry.index,
+                                file.attachment_id.clone(),
                                 file.filename.clone(),
                                 file.mime_type.clone(),
                             );
@@ -16076,7 +16210,14 @@ impl Render for MailShell {
                                     mime_type.clone(),
                                 );
                                 let _ = weak.update(cx, move |this, cx| {
-                                    this.quick_look(target, attachment_id, name, mime_type, cx);
+                                    this.quick_look(
+                                        target,
+                                        index,
+                                        attachment_id,
+                                        name,
+                                        mime_type,
+                                        cx,
+                                    );
                                 });
                             });
                         }
@@ -16087,10 +16228,13 @@ impl Render for MailShell {
                             .items_center()
                             .gap_2()
                             .child(name_row);
-                        if let (Some(target), Some(attachment_id)) =
-                            (target.clone(), file.attachment_id.clone())
-                        {
-                            let (weak, name) = (weak.clone(), file.filename.clone());
+                        if let (true, Some(target)) = (acts, target.clone()) {
+                            let (weak, index, attachment_id, name) = (
+                                weak.clone(),
+                                entry.index,
+                                file.attachment_id.clone(),
+                                file.filename.clone(),
+                            );
                             row = row.child(
                                 Button::new(format!("save-file-{index}-{}", file.part_id))
                                     .ghost()
@@ -16105,6 +16249,7 @@ impl Render for MailShell {
                                         let _ = weak.update(cx, move |this, cx| {
                                             this.save_attachment(
                                                 target,
+                                                index,
                                                 attachment_id,
                                                 name,
                                                 cx,
@@ -23727,12 +23872,14 @@ struct PictureView {
     saved: Option<SavedPicture>,
 }
 
-/// The private copy another program opens, and what Save As asks the
-/// account for again.
+/// The private copy another program opens, and what Save As asks for
+/// again: the account's bytes, or the ones an engine cut out of a message
+/// at `index`.
 struct SavedPicture {
     path: std::path::PathBuf,
     target: mailrs_domain::Target,
-    attachment_id: String,
+    index: usize,
+    attachment_id: Option<String>,
     shell: WeakEntity<MailShell>,
 }
 
@@ -23745,22 +23892,24 @@ impl Render for PictureView {
             .p_2()
             .child(UiLabel::new(self.name.clone()).id("picture-title"));
         if let Some(saved) = &self.saved {
-            let (weak, target, attachment_id, name) = (
+            let (weak, target, index, attachment_id, name) = (
                 saved.shell.clone(),
                 saved.target.clone(),
+                saved.index,
                 saved.attachment_id.clone(),
                 self.name.clone(),
             );
             let save = Button::new("picture-save")
                 .label(gettext("Save As…"))
                 .on_click(move |_, _, cx| {
-                    let (target, attachment_id, name) = (
+                    let (target, index, attachment_id, name) = (
                         target.clone(),
+                        index,
                         attachment_id.clone(),
                         name.clone(),
                     );
                     let _ = weak.update(cx, move |this, cx| {
-                        this.save_attachment(target, attachment_id, name, cx);
+                        this.save_attachment(target, index, attachment_id, name, cx);
                     });
                 });
             let opened = saved.path.to_string_lossy().into_owned();
@@ -23989,6 +24138,36 @@ mod tests {
             false,
         );
         assert!(!protection.encrypt);
+    }
+
+    /// A reply to a message that arrived encrypted opens with Encrypt on
+    /// once the keys allow, the way GTK's composer opens one, even with
+    /// "Encrypt when I can" off.
+    #[::core::prelude::v1::test]
+    fn a_sealed_reply_turns_encrypt_on_by_itself() {
+        let mut draft = protection_draft();
+        draft.encrypt = true;
+        let mut protection = ProtectionChoices::opening(
+            &draft,
+            true,
+            &crate::settings::Settings::default(),
+        );
+        assert!(!protection.encrypt, "the keys have not answered yet");
+        protection.show_keys(
+            &crate::protection::Held {
+                pgp: Some(vec![
+                    protection_key("ann@example.org", true),
+                    protection_key("bob@example.org", true),
+                ]),
+                smime: None,
+            },
+            false,
+        );
+        assert!(protection.encrypt_available);
+        assert!(protection.encrypt, "the sealed message is answered sealed");
+        let mut written = protection_draft();
+        protection.write(&mut written);
+        assert!(written.encrypt);
     }
 
     /// Sign and Request Read Receipt are the writer's alone: they open
