@@ -54,9 +54,6 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   shell draws none. The demo's Outlook account carries Family and Travel,
   which the toolbar's Tags button lists and ticks, while both of its
   empty-state sentences stay unreachable there.
-- An attachment row draws no thumbnail: GPUI has no shrunk picture to put
-  beside the name, so an image file reads as its name and size where GTK
-  shows a small copy of it (the parity doc's Attachments row).
 - A rule that waits on a server that was away is queued in GTK; GPUI writes
   immediately and reports the failure.
 - Undo Send holds one pending message; GTK holds several and waits for the

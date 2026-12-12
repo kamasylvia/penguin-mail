@@ -174,6 +174,134 @@ fn now_seconds() -> i64 {
         .unwrap_or_default()
 }
 
+/// A picture in an attachment row, by account, message and file.
+type ThumbnailKey = (AccountId, String, String);
+
+/// Largest picture a row draws a copy of, the ceiling GTK's strip keeps:
+/// past it the fetch costs more than the row earns.
+const THUMBNAIL_LIMIT: i64 = 8 * 1024 * 1024;
+
+/// Bytes of the rows' pictures kept: hundreds of small ones, or a few
+/// photos before the oldest go.
+const THUMBNAIL_BYTES: usize = 32 * 1024 * 1024;
+
+/// How wide a row draws its picture, in points, the size GTK gives one.
+const THUMBNAIL_EDGE: f32 = 32.;
+
+impl crate::recent::Weighed for Arc<Image> {
+    fn weight(&self) -> usize {
+        self.bytes.len()
+    }
+}
+
+/// The pictures the attachment rows show, kept in memory so one fetch
+/// serves every frame. A key that is asked for and does not come back
+/// stays asked for, so a redrawn row waits rather than fetches again.
+struct Thumbnails {
+    /// Pictures whose bytes came, the least recently drawn let go once a
+    /// newer one would push the held bytes past the budget.
+    held: crate::recent::Recent<ThumbnailKey, Arc<Image>>,
+    /// Every key the strip asked for, whether the bytes came, are on
+    /// their way, or were refused.
+    asked: std::collections::HashSet<ThumbnailKey>,
+}
+
+impl Default for Thumbnails {
+    fn default() -> Thumbnails {
+        Thumbnails {
+            held: crate::recent::Recent::new(THUMBNAIL_BYTES),
+            asked: std::collections::HashSet::new(),
+        }
+    }
+}
+
+impl Thumbnails {
+    /// The picture under `key`, which now counts as the most recent.
+    fn picture(&mut self, key: &ThumbnailKey) -> Option<Arc<Image>> {
+        self.held.get(key)
+    }
+
+    /// Whether this call is the first to ask for `key`.
+    fn want(&mut self, key: ThumbnailKey) -> bool {
+        self.asked.insert(key)
+    }
+}
+
+/// Whether an attachment row draws a picture beside its name: an image
+/// under GTK's ceiling, with a handle to fetch it by.
+fn picture_row(file: &mailrs_domain::Attachment) -> bool {
+    file.mime_type.starts_with("image/")
+        && file.size <= THUMBNAIL_LIMIT
+        && file.attachment_id.is_some()
+}
+
+/// One row's picture from the bytes the account sent, typed from the
+/// bytes themselves where they name one: a sample can declare a JPEG
+/// and hand back a PNG, and the page's own loader reads what it gets.
+fn picture_from(bytes: Vec<u8>, mime: &str) -> Option<Image> {
+    let format = picture_signature(&bytes).or_else(|| ImageFormat::from_mime_type(mime))?;
+    Some(Image::from_bytes(format, bytes))
+}
+
+/// The picture type the first bytes name, for the four formats mail
+/// carries most. `None` for anything else, where the MIME type decides.
+fn picture_signature(bytes: &[u8]) -> Option<ImageFormat> {
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Some(ImageFormat::Png)
+    } else if bytes.starts_with(b"\xff\xd8\xff") {
+        Some(ImageFormat::Jpeg)
+    } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        Some(ImageFormat::Gif)
+    } else if bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP" {
+        Some(ImageFormat::Webp)
+    } else {
+        None
+    }
+}
+
+/// The picture beside one row's name, asking the account once for a file
+/// the shell has not seen. `None` while the bytes come and when they do
+/// not, so the row reads as its name and size meanwhile.
+fn strip_thumbnail(
+    pictures: &mut Thumbnails,
+    bridge: &Arc<Bridge>,
+    account_id: AccountId,
+    message_id: &str,
+    file: &mailrs_domain::Attachment,
+    cx: &mut Context<MailShell>,
+) -> Option<Arc<Image>> {
+    if !picture_row(file) {
+        return None;
+    }
+    let attachment_id = file.attachment_id.clone()?;
+    let key = (account_id, message_id.to_string(), attachment_id.clone());
+    if let Some(picture) = pictures.picture(&key) {
+        return Some(picture);
+    }
+    if !pictures.want(key.clone()) {
+        return None;
+    }
+    let (bridge, mime) = (Arc::clone(bridge), file.mime_type.clone());
+    let message_id = message_id.to_string();
+    cx.spawn(async move |this, cx| {
+        let fetched = bridge
+            .attachment(account_id, &message_id, &attachment_id)
+            .await;
+        let picture = match fetched {
+            Ok(Some(bytes)) => picture_from(bytes, &mime).map(Arc::new),
+            _ => None,
+        };
+        let _ = this.update(cx, move |this, cx| {
+            if let Some(picture) = picture {
+                this.thumbnails.held.put(key, picture);
+                cx.notify();
+            }
+        });
+    })
+    .detach();
+    None
+}
+
 /// Mail, message list, and reader over one [`Bridge`].
 pub struct MailShell {
     bridge: Arc<Bridge>,
@@ -420,6 +548,9 @@ pub struct MailShell {
     /// Row filters the chips toggle: unread, flagged, attachments.
     filter: ListFilter,
     bodies: Vec<ReaderBody>,
+    /// The pictures the attachment rows draw, by account, message and
+    /// file, fetched once each.
+    thumbnails: Thumbnails,
     /// Reader web views by message index, macOS only. Built lazily in
     /// `render`, which alone holds both the window and the app context;
     /// cleared whenever another thread's bodies arrive.
@@ -1796,6 +1927,7 @@ impl MailShell {
             open: None,
             filter: ListFilter::default(),
             bodies: Vec::new(),
+            thumbnails: Thumbnails::default(),
             #[cfg(target_os = "macos")]
             views: HashMap::new(),
             #[cfg(target_os = "macos")]
@@ -14856,13 +14988,40 @@ impl Render for MailShell {
                             file.filename,
                             crate::format::human_size(file.size)
                         );
+                        // GTK puts a small copy of a picture beside its
+                        // name; the bytes come once per file, and the row
+                        // reads as its name and size while they travel.
+                        let picture = match target.as_ref() {
+                            Some(target) => strip_thumbnail(
+                                &mut self.thumbnails,
+                                &self.bridge,
+                                target.account_id,
+                                &body.id,
+                                file,
+                                cx,
+                            ),
+                            None => None,
+                        };
                         let mut name_row = div()
                             .id(format!("reader-file-{index}-{}", file.part_id))
-                            .child(
-                                UiLabel::new(line)
-                                    .id(format!("reader-file-name-{index}-{}", file.part_id))
-                                    .text_size(rems(reader_zoom)),
+                            .h_flex()
+                            .items_center()
+                            .gap_2();
+                        if let Some(picture) = picture {
+                            name_row = name_row.child(
+                                img(ImageSource::Image(picture))
+                                    .size(px(THUMBNAIL_EDGE))
+                                    .flex_shrink_0()
+                                    .rounded(px(5.))
+                                    .object_fit(gpui_kit::ObjectFit::Cover)
+                                    .with_fallback(|| div().into_any_element()),
                             );
+                        }
+                        name_row = name_row.child(
+                            UiLabel::new(line)
+                                .id(format!("reader-file-name-{index}-{}", file.part_id))
+                                .text_size(rems(reader_zoom)),
+                        );
                         if let (Some(target), Some(attachment_id)) =
                             (target.clone(), file.attachment_id.clone())
                         {
@@ -21731,6 +21890,37 @@ mod tests {
         assert!(!script.contains("%NAME%"));
         assert!(script.contains("pm-trimmed"));
         assert!(script.contains("window.ipc.postMessage"));
+    }
+
+    /// A row's picture is typed from the bytes the account sent, so a
+    /// sample that declares a JPEG and hands back a PNG still draws,
+    /// and a file that is no picture keeps its row as it was.
+    #[::core::prelude::v1::test]
+    fn a_rows_picture_comes_from_the_bytes_and_only_pictures_have_one() {
+        assert_eq!(picture_signature(b"\x89PNG\r\n\x1a\nrest"), Some(ImageFormat::Png));
+        assert_eq!(picture_signature(b"\xff\xd8\xffrest"), Some(ImageFormat::Jpeg));
+        assert_eq!(picture_signature(b"GIF89a"), Some(ImageFormat::Gif));
+        assert_eq!(picture_signature(b"not a picture"), None);
+
+        let picture = picture_from(b"\x89PNG\r\n\x1a\nrest".to_vec(), "image/jpeg")
+            .expect("a JPEG declaration does not stop a PNG");
+        assert_eq!(picture.format, ImageFormat::Png);
+        assert!(
+            picture_from(b"plain text".to_vec(), "application/pdf").is_none(),
+            "no MIME type makes a text file draw"
+        );
+
+        let attached = |mime: &str, size: i64| mailrs_domain::Attachment {
+            part_id: "2".to_string(),
+            filename: "ridge.jpg".to_string(),
+            mime_type: mime.to_string(),
+            size,
+            attachment_id: Some("ridge-att".to_string()),
+            content_id: None,
+        };
+        assert!(picture_row(&attached("image/jpeg", THUMBNAIL_LIMIT)));
+        assert!(!picture_row(&attached("image/jpeg", THUMBNAIL_LIMIT + 1)));
+        assert!(!picture_row(&attached("application/pdf", 1_024)));
     }
 
     #[::core::prelude::v1::test]

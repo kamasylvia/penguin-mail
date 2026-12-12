@@ -25,6 +25,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- In the experimental window, a picture attached to a message shows a small copy of itself beside its name, as it does in the main window.
+
 - The experimental window's Customize Mailboxes has a Favorites page: add a mailbox from Available Mailboxes, take it off again, rename it in the list, and move it up or down, with a tick for the Favorites section. Save writes the list the sidebar reads.
 
 - The experimental window's Customize Mailboxes has an Accounts page: each mail account carries a tick and arrows of its own, and each of its folders has a tick and arrows. Save writes the visibility and folder order the sidebar reads, and moves the account blocks in the sidebar's account order.
