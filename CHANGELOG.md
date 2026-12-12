@@ -33,6 +33,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - The experimental window on Linux shows the tray icon, with each account's unread line, Mark All as Read, Open Penguin Mail, New Message, Check for Mail and Quit.
 - The experimental window's More menu and, on Linux, its tray icon offer to install a release that is waiting, open its notes, or check for a new one when nothing is.
 - The experimental window's Preferences import OpenPGP keys and S/MIME certificates, say what gpg and gpgsm hold, and offer Try Again after a passphrase gpgsm would not take, as the main window does.
+- The experimental window's conversation rows carry the main window's VIP star, mute and invitation marks, the number of messages a conversation holds, and the On the server chip, with the same tooltips and spoken words.
+- In the experimental window, a message opened from a file reads at the chosen text size, and follows a change to it.
 - Notifications can show a message preview with a choice of length, and macOS can show the subject in bold, when enabled in Preferences.
 - The new experimental window answers mail: Reply, Reply All and Forward from a message's menu open a small composer and send through the Outbox.
 

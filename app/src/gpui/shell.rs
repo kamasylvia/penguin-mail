@@ -6503,7 +6503,7 @@ impl MailShell {
 
     /// Adds an address to the VIPs or takes it out again, and toasts
     /// which, in GTK's words.
-    fn toggle_vip(&mut self, name: String, email: String) {
+    fn toggle_vip(&mut self, name: String, email: String, cx: &mut Context<Self>) {
         match self.bridge.toggle_vip(email.clone(), name.clone()) {
             Ok(added) => {
                 let message = match added {
@@ -6521,9 +6521,13 @@ impl MailShell {
                     }
                 };
                 self.toast = Some(message);
+                // The rows' stars follow the list of VIPs.
+                self.refresh_list(cx);
+                cx.notify();
             }
             Err(err) => {
                 self.error = Some(err.to_string());
+                cx.notify();
             }
         }
     }
@@ -9782,13 +9786,20 @@ impl MailShell {
         let rows = Arc::new(self.rows.clone());
         let selected = Arc::new(self.selected.clone());
         let more = self.more;
+        let vips = self.vip_addresses();
         list.update(cx, |state, cx| {
             let delegate = state.delegate_mut();
             delegate.rows = rows;
             delegate.selected = selected;
             delegate.more = more;
+            delegate.vips = vips;
             cx.notify();
         });
+    }
+
+    /// The addresses marked VIP, lowercase, as GTK's rows match them.
+    fn vip_addresses(&self) -> Arc<std::collections::BTreeSet<String>> {
+        Arc::new(self.bridge.settings().vips.keys().cloned().collect())
     }
 
     /// Whether the unread filter or another row filter is on, the state
@@ -9858,6 +9869,8 @@ struct ThreadRows {
     /// Whether rows carry their account's colour: GTK does that in a
     /// mailbox that spans accounts, and nowhere else.
     show_accounts: bool,
+    /// The addresses marked VIP, lowercase, as GTK matches its row stars.
+    vips: Arc<std::collections::BTreeSet<String>>,
     shell: WeakEntity<MailShell>,
 }
 
@@ -9877,35 +9890,132 @@ impl ListDelegate for ThreadRows {
         let row = self.rows.get(ix.row)?.clone();
         let selected = self.selected.contains(&(row.account_id, row.id.clone()));
         let colors = cx.theme().colors;
-        // The marks GTK's row carries before the sender: unread, flagged,
-        // and a message with files.
-        let mut marks = String::new();
-        for (shown, mark) in [
-            (row.unread, "● "),
-            (row.starred, "★ "),
-            (row.has_attachments, "📎 "),
-        ] {
-            if shown {
-                marks.push_str(mark);
-            }
+        // GTK's row marks before the sender, each with the words GTK puts
+        // in the mark's tooltip: the unread dot, the VIP star, the files
+        // a message carries, the mute and the flag.
+        let mut marks = div().h_flex().items_center().gap_1();
+        if row.unread {
+            marks = marks.child(row_mark(format!("thread-unread-{}", ix.row), "●", None, None));
         }
-        let sender = format!("{marks}{}", row.from);
+        if self
+            .vips
+            .contains(&crate::ui::thread_row::person(&row).1.to_lowercase())
+        {
+            marks = marks.child(row_mark(
+                format!("thread-vip-{}", ix.row),
+                "★",
+                Some(0xe5a50a),
+                Some(gettext("VIP")),
+            ));
+        }
+        if row.has_attachments {
+            marks = marks.child(row_mark(format!("thread-clip-{}", ix.row), "📎", None, None));
+        }
+        if row.muted {
+            marks = marks.child(row_mark(
+                format!("thread-muted-{}", ix.row),
+                "🔇",
+                None,
+                Some(gettext("Muted")),
+            ));
+        }
+        if row.starred {
+            marks = marks.child(row_mark(
+                format!("thread-flag-{}", ix.row),
+                "★",
+                Some(flag_rgb(row.flag_color.unwrap_or(FlagColor::Red))),
+                None,
+            ));
+        }
         let time = crate::format::relative_date(row.last_message_at, chrono::Local::now());
-        let label = format!("{}: {}", row.from, row.subject);
         let mut subject = UiLabel::new(row.subject.clone())
             .id(format!("thread-subject-{}", ix.row))
             .truncate();
         // GTK bolds the sender and the subject of mail not yet read, and
         // leaves both plain once it is.
-        let mut sender_label = UiLabel::new(sender).id(format!("thread-from-{}", ix.row));
+        let mut sender_label = UiLabel::new(row.from.clone())
+            .id(format!("thread-from-{}", ix.row))
+            .min_w_0();
         if row.unread {
             subject = subject.font_weight(gpui::FontWeight::SEMIBOLD);
             sender_label = sender_label.font_weight(gpui::FontWeight::SEMIBOLD);
+        }
+        // A Send Later row's own line gives the hour, so the date steps
+        // aside; a row the server holds says so in the date's place.
+        let mut when = div().h_flex().items_center().gap_1();
+        if !row.scheduled {
+            when = when.child(
+                UiLabel::new(time)
+                    .id(format!("thread-time-{}", ix.row))
+                    .text_size(rems(0.8))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        if row.held {
+            when = when.child(
+                div()
+                    .px_2()
+                    .py_0p5()
+                    .rounded_full()
+                    .bg(colors.accent)
+                    .child(
+                        UiLabel::new(gettext("On the server"))
+                            .id(format!("thread-held-{}", ix.row))
+                            .text_size(rems(0.72))
+                            .text_color(colors.accent_foreground),
+                    ),
+            );
+        }
+        // The invitation mark and the count sit at the subject's end, as
+        // GTK puts them.
+        let mut subject_line = div()
+            .h_flex()
+            .items_center()
+            .w_full()
+            .gap_1()
+            .child(div().flex_1().min_w_0().child(subject));
+        if row.invitation {
+            subject_line = subject_line.child(row_mark(
+                format!("thread-invite-{}", ix.row),
+                "📅",
+                None,
+                Some(gettext("Invitation")),
+            ));
+        }
+        if row.message_count > 1 {
+            subject_line = subject_line.child(
+                div()
+                    .px_1()
+                    .rounded_full()
+                    .bg(colors.muted)
+                    .child(
+                        UiLabel::new(row.message_count.to_string())
+                            .id(format!("thread-count-{}", ix.row))
+                            .text_size(rems(0.7))
+                            .text_color(colors.muted_foreground),
+                    ),
+            );
         }
         let snippet = UiLabel::new(row.snippet.clone())
             .id(format!("thread-snippet-{}", ix.row))
             .truncate()
             .text_color(colors.muted_foreground);
+        // What the row says out loud, in GTK's own words: the invitation
+        // and the server's hold included.
+        let spoken_snippet = match row.held {
+            true => {
+                let lines = crate::ui::thread_row::one_line(&row.snippet);
+                fill(&gettext("On the server, {lines}"), &[("lines", &lines)])
+            }
+            false => row.snippet.clone(),
+        };
+        let label = crate::ui::thread_row::spoken(
+            row.unread,
+            row.invitation,
+            &row.from,
+            &row.subject,
+            &spoken_snippet,
+        );
         let body = div()
             .v_flex()
             .flex_1()
@@ -9915,16 +10025,21 @@ impl ListDelegate for ThreadRows {
                 div()
                     .h_flex()
                     .w_full()
+                    .gap_2()
                     .justify_between()
-                    .child(sender_label)
                     .child(
-                        UiLabel::new(time)
-                            .id(format!("thread-time-{}", ix.row))
-                            .text_size(rems(0.8))
-                            .text_color(colors.muted_foreground),
-                    ),
+                        div()
+                            .h_flex()
+                            .items_center()
+                            .gap_1()
+                            .flex_1()
+                            .min_w_0()
+                            .child(marks)
+                            .child(sender_label),
+                    )
+                    .child(when),
             )
-            .child(subject)
+            .child(subject_line)
             .child(snippet);
         let mut line = div()
             .id(format!("thread-row-{}", ix.row))
@@ -10004,6 +10119,27 @@ impl ListDelegate for ThreadRows {
             let _ = shell.update(cx, |shell, cx| shell.load_next_page(cx));
         });
     }
+}
+
+/// One of GTK's row marks: a glyph drawn small beside the sender, in the
+/// colour GTK paints it, with the words GTK gives its tooltip.
+fn row_mark(
+    id: String,
+    glyph: &'static str,
+    color: Option<u32>,
+    tip: Option<String>,
+) -> impl IntoElement {
+    let mut mark = div().id(id).child(UiLabel::new(glyph).text_size(rems(0.75)));
+    if let Some(color) = color {
+        mark = mark.text_color(gpui_kit::rgb(color));
+    }
+    if let Some(tip) = tip {
+        mark = mark.tooltip(move |_, cx| {
+            cx.new(|_| gpui_kit::component::tooltip::Tooltip::new(tip.clone()))
+                .into()
+        });
+    }
+    mark
 }
 
 /// A deliberate overscroll at the top of the list runs Check for Mail,
@@ -11058,6 +11194,7 @@ impl Render for MailShell {
                         selected: Arc::new(self.selected.clone()),
                         more: self.more,
                         show_accounts,
+                        vips: self.vip_addresses(),
                         shell: cx.entity().downgrade(),
                     };
                     let list = cx.new(|cx| ListState::new(delegate, window, cx).selectable(false));
@@ -16135,8 +16272,8 @@ impl Render for MailShell {
                             .compact()
                             .label(vip_label)
                             .on_click(move |_, _, cx| {
-                                let _ = vipper.update(cx, |this, _cx| {
-                                    this.toggle_vip(vip_name.clone(), vip_email.clone());
+                                let _ = vipper.update(cx, |this, cx| {
+                                    this.toggle_vip(vip_name.clone(), vip_email.clone(), cx);
                                 });
                             }),
                     )
@@ -17947,16 +18084,41 @@ pub fn open_loose_window(
         ..Default::default()
     };
     let raw = Arc::new(bytes.to_vec());
+    // The size the window opens at is the one the shell draws with, so
+    // the two agree from the first frame; with no shell, the setting the
+    // app opened with stands.
+    let owner = shell.as_ref().and_then(|shell| shell.upgrade());
+    let text_size = owner
+        .as_ref()
+        .map_or_else(|| bridge.text_size(), |shell| shell.read(cx).text_size);
     gpui_kit::open_window(options, cx, move |_, cx| {
-        cx.new(|_| LooseView {
-            summary: parsed.summary.clone(),
-            body: parsed.body.clone(),
-            files: parsed.files.clone(),
-            toast: None,
-            raw: Arc::clone(&raw),
-            bridge: Arc::clone(&bridge),
-            shell: shell.clone(),
-            path: path.clone(),
+        cx.new(|cx| {
+            // A change the shell makes to the reading size redraws this
+            // window too, as GTK's loose windows follow the setting.
+            if let Some(owner) = owner {
+                cx.observe(
+                    &owner,
+                    |this: &mut LooseView, owner: Entity<MailShell>, cx: &mut Context<LooseView>| {
+                        let size = owner.read(cx).text_size;
+                        if this.text_size != size {
+                            this.text_size = size;
+                            cx.notify();
+                        }
+                    },
+                )
+                .detach();
+            }
+            LooseView {
+                summary: parsed.summary.clone(),
+                body: parsed.body.clone(),
+                files: parsed.files.clone(),
+                toast: None,
+                raw: Arc::clone(&raw),
+                bridge: Arc::clone(&bridge),
+                shell: shell.clone(),
+                path: path.clone(),
+                text_size,
+            }
         })
     })
     .map(|_| ())
@@ -17979,6 +18141,9 @@ struct LooseView {
     /// The main window, where a reply's composer opens; nothing when the
     /// shell has no window to put it in.
     shell: Option<WeakEntity<MailShell>>,
+    /// The reading text size the body draws at, kept level with the
+    /// shell's own so a change there reaches this window.
+    text_size: crate::settings::TextSize,
     path: std::path::PathBuf,
 }
 
@@ -18111,7 +18276,9 @@ impl Render for LooseView {
         page = page.child(
             UiLabel::new(text)
                 .id("loose-body")
-                .text_size(rems(1.02)),
+                // The reading size scales the body, as it scales the
+                // reader's plain bodies.
+                .text_size(rems(1.02 * self.text_size.zoom() as f32)),
         );
         let weak = cx.entity().downgrade();
         for (at, file) in self.body.attachments.iter().enumerate() {
