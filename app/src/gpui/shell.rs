@@ -262,11 +262,13 @@ pub struct MailShell {
     /// The Customize Mailboxes dialog's rows, while it is up: each place
     /// and whether the sidebar shows it.
     customize_mailboxes: Option<Vec<(crate::ui::sidebar::sections::Place, bool)>>,
-    /// The Customize Mailboxes page on screen: the Mailboxes list, or
-    /// Favorites.
+    /// The Customize Mailboxes page on screen: the Mailboxes list, the
+    /// Favorites page, or Accounts.
     customize_page: usize,
     /// The Customize Mailboxes dialog's Favorites page, while it is up.
     customize_favorites: Option<CustomizeFavorites>,
+    /// The Customize Mailboxes dialog's Accounts page, while it is up.
+    customize_accounts: Option<CustomizeAccounts>,
     /// GTK's calendar, contacts and rules lines, by account.
     pref_servers: std::collections::HashMap<mailrs_domain::AccountId, Vec<(String, String)>>,
     /// Whether each IMAP account lists every folder, by account.
@@ -851,6 +853,42 @@ struct CustomizeFavorites {
     all: Vec<crate::ui::sidebar::MailboxChoice>,
     /// Whether the sidebar shows the Favorites section.
     section: bool,
+}
+
+/// The Customize Mailboxes dialog's Accounts page, while it is up: one
+/// block per mail account, each with its folders' ticks and order.
+#[derive(Clone)]
+struct CustomizeAccounts {
+    blocks: Vec<CustomizeAccount>,
+    /// Restore Defaults was pressed: Save drops the saved folder orders.
+    restored: bool,
+}
+
+/// One account's block: the heading's tick and a row per folder.
+#[derive(Clone)]
+struct CustomizeAccount {
+    email: String,
+    /// The layout key the block's heading and rows hang from.
+    root: String,
+    name: String,
+    shown: bool,
+    /// Every label of the account, to sort the rows as the sidebar does.
+    labels: Vec<Label>,
+    /// The store's own sibling order, for Restore Defaults.
+    stored: std::collections::HashMap<String, i64>,
+    folders: Vec<CustomizeFolder>,
+    /// Each folder's tick, by label id.
+    shown_folders: std::collections::HashMap<String, bool>,
+    /// The order a move wrote, in `label_order`'s shape; none until one has.
+    order: Option<Vec<String>>,
+}
+
+/// A folder's row on the Accounts page.
+#[derive(Clone)]
+struct CustomizeFolder {
+    id: String,
+    name: String,
+    depth: u32,
 }
 
 /// GTK's Server Settings page, while the servers are typed by hand.
@@ -1695,6 +1733,7 @@ impl MailShell {
             customize_mailboxes: None,
             customize_page: 0,
             customize_favorites: None,
+            customize_accounts: None,
             smart_edit: None,
             pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
@@ -4068,6 +4107,8 @@ impl MailShell {
             all,
             section: layout.visible("section:favorites", true),
         });
+        let accounts = self.customize_accounts_state();
+        self.customize_accounts = Some(accounts);
         self.customize_page = 0;
         self.customize_mailboxes = Some(rows);
         cx.notify();
@@ -4149,6 +4190,142 @@ impl MailShell {
         page.section = true;
     }
 
+    /// Reads the Accounts page from the saved layout: one block per mail
+    /// account, its folders in the order the sidebar draws them.
+    fn customize_accounts_state(&self) -> CustomizeAccounts {
+        let settings = self.bridge.settings();
+        let blocks = self
+            .accounts
+            .iter()
+            .filter(|account| account.provider.serves_mail())
+            .map(|account| {
+                let root = format!("account:{}", account.email.to_ascii_lowercase());
+                let (labels, stored) = self
+                    .sidebar_labels
+                    .get(&account.id)
+                    .cloned()
+                    .unwrap_or_default();
+                let positions = settings
+                    .sidebar
+                    .label_order
+                    .get(&root)
+                    .map(|ids| positions_of(ids))
+                    .unwrap_or_else(|| stored.clone());
+                let folders = folder_rows(&labels, &positions);
+                let shown_folders = folders
+                    .iter()
+                    .map(|folder| {
+                        let key = format!("{root}:label:{}", folder.id);
+                        (folder.id.clone(), settings.sidebar.visible(&key, true))
+                    })
+                    .collect();
+                CustomizeAccount {
+                    email: account.email.clone(),
+                    name: settings
+                        .account_names
+                        .get(&account.email)
+                        .cloned()
+                        .unwrap_or_else(|| account.email.clone()),
+                    shown: settings.sidebar.visible(&root, true),
+                    labels,
+                    stored,
+                    folders,
+                    shown_folders,
+                    order: None,
+                    root,
+                }
+            })
+            .collect();
+        CustomizeAccounts {
+            blocks,
+            restored: false,
+        }
+    }
+
+    /// Moves one account's block, folders and all.
+    fn move_customize_account(&mut self, at: usize, step: isize) {
+        let Some(page) = self.customize_accounts.as_mut() else {
+            return;
+        };
+        let Some(to) = at
+            .checked_add_signed(step)
+            .filter(|to| *to < page.blocks.len())
+        else {
+            return;
+        };
+        page.blocks.swap(at, to);
+    }
+
+    /// Moves one folder among its siblings, holding the order the sidebar
+    /// reads until Save writes it, as GTK's arrow does.
+    fn move_customize_folder(&mut self, at: usize, id: &str, step: i32) {
+        let Some(page) = self.customize_accounts.as_mut() else {
+            return;
+        };
+        let Some(block) = page.blocks.get_mut(at) else {
+            return;
+        };
+        let ids = block
+            .order
+            .clone()
+            .unwrap_or_else(|| block.folders.iter().map(|folder| folder.id.clone()).collect());
+        let rows = tree::label_rows(&block.labels, &positions_of(&ids));
+        let Some(placement) = tree::step(&rows, id, step) else {
+            return;
+        };
+        let ids = crate::settings::reorder_siblings(
+            rows.iter().map(|row| row.label.id.clone()).collect(),
+            &placement.order,
+        );
+        block.folders = folder_rows(&block.labels, &positions_of(&ids));
+        block.order = Some(ids);
+    }
+
+    /// Puts the Accounts page back to the layout's defaults, where
+    /// Restore Defaults puts every page.
+    fn reset_customize_accounts(&mut self) {
+        let Some(page) = self.customize_accounts.as_mut() else {
+            return;
+        };
+        page.restored = true;
+        for block in &mut page.blocks {
+            block.shown = true;
+            block.order = None;
+            block.folders = folder_rows(&block.labels, &block.stored);
+            block.shown_folders = block
+                .folders
+                .iter()
+                .map(|folder| (folder.id.clone(), true))
+                .collect();
+        }
+    }
+
+    /// Writes the Accounts page's block order through the account order
+    /// GTK's block arrows move, one adjacent step at a time.
+    fn save_customize_account_order(&mut self, blocks: &[CustomizeAccount]) {
+        let wanted: Vec<String> = blocks.iter().map(|block| block.email.clone()).collect();
+        let mut order: Vec<String> = self
+            .accounts
+            .iter()
+            .filter(|account| account.provider.serves_mail())
+            .map(|account| account.email.clone())
+            .collect();
+        let moved = place_blocks(&mut order, &wanted, |emails, email, step| {
+            let _ = self
+                .bridge
+                .change_settings(crate::settings::Change::MoveAccount {
+                    emails: emails.to_vec(),
+                    email: email.to_string(),
+                    step,
+                });
+        });
+        if moved {
+            let settings = self.bridge.settings();
+            self.accounts
+                .sort_by_key(|account| settings.account_rank(&account.email));
+        }
+    }
+
     /// Moves one place in the Customize Mailboxes order.
     fn move_mailbox_place(&mut self, place: crate::ui::sidebar::sections::Place, step: isize) {
         let Some(rows) = self.customize_mailboxes.as_mut() else {
@@ -4188,11 +4365,12 @@ impl MailShell {
     }
 
     /// Writes the dialog's order, ticks and favorites the way GTK's
-    /// pages do.
+    /// pages do, then puts the sidebar's blocks in the account order.
     fn save_customize_mailboxes(&mut self, cx: &mut Context<Self>) {
         let Some(rows) = self.customize_mailboxes.take() else {
             return;
         };
+        let accounts = self.customize_accounts.take();
         let favorites = self.customize_favorites.take().map(|page| {
             let mut list = page.list;
             for favorite in &mut list {
@@ -4205,30 +4383,39 @@ impl MailShell {
         let mut layout = self.bridge.settings().sidebar;
         layout.mailboxes = rows.iter().map(|(place, _)| place.key()).collect();
         for (place, shown) in &rows {
-            let key = place.key();
-            let by_default = place_by_default(*place);
-            layout.hidden.retain(|item| item != &key);
-            layout.shown.retain(|item| item != &key);
-            match *shown == by_default {
-                true => {}
-                false if *shown => layout.shown.push(key),
-                false => layout.hidden.push(key),
-            }
+            set_shown(&mut layout, &place.key(), *shown, place_by_default(*place));
         }
         if let Some((list, section)) = favorites {
             if list != layout.favorites() {
                 layout.favorites = Some(list);
             }
-            let key = "section:favorites";
-            layout.hidden.retain(|item| item != key);
-            layout.shown.retain(|item| item != key);
-            if !section {
-                layout.hidden.push(key.into());
+            set_shown(&mut layout, "section:favorites", section, true);
+        }
+        if let Some(page) = &accounts {
+            for block in &page.blocks {
+                set_shown(&mut layout, &block.root, block.shown, true);
+                for folder in &block.folders {
+                    let key = format!("{}:label:{}", block.root, folder.id);
+                    let shown = block.shown_folders.get(&folder.id).copied().unwrap_or(true);
+                    set_shown(&mut layout, &key, shown, true);
+                }
+                match &block.order {
+                    Some(ids) => {
+                        layout.label_order.insert(block.root.clone(), ids.clone());
+                    }
+                    None if page.restored => {
+                        layout.label_order.remove(&block.root);
+                    }
+                    None => {}
+                }
             }
         }
         let _ = self
             .bridge
             .change_settings(crate::settings::Change::Sidebar(layout));
+        if let Some(page) = &accounts {
+            self.save_customize_account_order(&page.blocks);
+        }
         self.customize_page = 0;
         self.refresh_sidebar(cx);
         cx.notify();
@@ -4245,6 +4432,7 @@ impl MailShell {
         // button carrying the accent.
         let mailboxes_tab = cx.entity().downgrade();
         let favorites_tab = cx.entity().downgrade();
+        let accounts_tab = cx.entity().downgrade();
         let mut mailboxes_button = Button::new("customize-tab-mailboxes")
             .compact()
             .label(gettext("Mailboxes"))
@@ -4263,20 +4451,36 @@ impl MailShell {
                     cx.notify();
                 });
             });
+        let mut accounts_button = Button::new("customize-tab-accounts")
+            .compact()
+            .label(gettext("Accounts"))
+            .on_click(move |_, _, cx| {
+                let _ = accounts_tab.update(cx, |this, cx| {
+                    this.customize_page = 2;
+                    cx.notify();
+                });
+            });
         if page == 0 {
             mailboxes_button = mailboxes_button.primary();
-        } else {
+        } else if page == 1 {
             favorites_button = favorites_button.primary();
+        } else {
+            accounts_button = accounts_button.primary();
         }
         let tabs = div()
             .h_flex()
             .gap_1()
             .child(mailboxes_button)
-            .child(favorites_button);
+            .child(favorites_button)
+            .child(accounts_button);
         let body = match page {
             0 => Self::customize_mailboxes_page(&rows, cx),
-            _ => match self.customize_favorites.clone() {
+            1 => match self.customize_favorites.clone() {
                 Some(favorites) => Self::customize_favorites_page(&favorites, cx),
+                None => div().into_any_element(),
+            },
+            _ => match self.customize_accounts.clone() {
+                Some(accounts) => Self::customize_accounts_page(&accounts, cx),
                 None => div().into_any_element(),
             },
         };
@@ -4311,6 +4515,7 @@ impl MailShell {
                                                     .collect(),
                                             );
                                             this.reset_customize_favorites(window, cx);
+                                            this.reset_customize_accounts();
                                             cx.notify();
                                         });
                                     }),
@@ -4324,6 +4529,7 @@ impl MailShell {
                                         let _ = cancel.update(cx, |this, cx| {
                                             this.customize_mailboxes = None;
                                             this.customize_favorites = None;
+                                            this.customize_accounts = None;
                                             this.customize_page = 0;
                                             cx.notify();
                                         });
@@ -4454,6 +4660,182 @@ impl MailShell {
                 .text_size(rems(0.85))
                 .text_color(colors.muted_foreground),
             )
+            .child(list)
+            .into_any_element()
+    }
+
+    /// The Accounts page: each account's heading and its folders, each
+    /// row with a tick and arrows that move one place or the whole block.
+    fn customize_accounts_page(accounts: &CustomizeAccounts, cx: &mut Context<Self>) -> AnyElement {
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        let mut list = div().v_flex().gap_3();
+        for (at, block) in accounts.blocks.iter().enumerate() {
+            let weak_shown = cx.entity().downgrade();
+            let mut heading = div()
+                .id(SharedString::from(format!("customize-account-{at}")))
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .child(
+                    Checkbox::new(SharedString::from(format!(
+                        "customize-account-show-{at}"
+                    )))
+                    .checked(block.shown)
+                    .accessibility_label(fill(
+                        &gettext("Show {mailbox}"),
+                        &[("mailbox", &block.name)],
+                    ))
+                    .on_click(move |checked: &bool, _, cx| {
+                        let checked = *checked;
+                        let _ = weak_shown.update(cx, |this, cx| {
+                            if let Some(page) = this.customize_accounts.as_mut()
+                                && let Some(block) = page.blocks.get_mut(at)
+                            {
+                                block.shown = checked;
+                            }
+                            cx.notify();
+                        });
+                    }),
+                )
+                .child(div().flex_1().min_w_0().child(
+                    UiLabel::new(block.name.clone())
+                        .id(SharedString::from(format!("customize-account-name-{at}"))),
+                ));
+            let weak_up = cx.entity().downgrade();
+            let weak_down = cx.entity().downgrade();
+            let (up_name, down_name) = (block.name.clone(), block.name.clone());
+            heading = heading
+                .child(
+                    Button::new(SharedString::from(format!("customize-account-up-{at}")))
+                        .ghost()
+                        .compact()
+                        .label("↑")
+                        .disabled(at == 0)
+                        .accessibility_label(fill(
+                            &gettext("Move {button} Up"),
+                            &[("button", &up_name)],
+                        ))
+                        .on_click(move |_, _, cx| {
+                            let _ = weak_up.update(cx, |this, cx| {
+                                this.move_customize_account(at, -1);
+                                cx.notify();
+                            });
+                        }),
+                )
+                .child(
+                    Button::new(SharedString::from(format!("customize-account-down-{at}")))
+                        .ghost()
+                        .compact()
+                        .label("↓")
+                        .disabled(at + 1 >= accounts.blocks.len())
+                        .accessibility_label(fill(
+                            &gettext("Move {button} Down"),
+                            &[("button", &down_name)],
+                        ))
+                        .on_click(move |_, _, cx| {
+                            let _ = weak_down.update(cx, |this, cx| {
+                                this.move_customize_account(at, 1);
+                                cx.notify();
+                            });
+                        }),
+                );
+            let mut card = div()
+                .id(SharedString::from(format!("customize-account-block-{at}")))
+                .v_flex()
+                .gap_1()
+                .child(heading);
+            for folder in &block.folders {
+                let shown = block.shown_folders.get(&folder.id).copied().unwrap_or(true);
+                let weak_check = cx.entity().downgrade();
+                let check_id = folder.id.clone();
+                let mut line = div()
+                    .id(SharedString::from(format!(
+                        "customize-folder-{at}-{}",
+                        folder.id
+                    )))
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .pl(px(20.0 + 20.0 * folder.depth as f32))
+                    .child(
+                        Checkbox::new(SharedString::from(format!(
+                            "customize-folder-show-{at}-{}",
+                            folder.id
+                        )))
+                        .checked(shown)
+                        .accessibility_label(fill(
+                            &gettext("Show {mailbox}"),
+                            &[("mailbox", &folder.name)],
+                        ))
+                        .on_click(move |checked: &bool, _, cx| {
+                            let (checked, id) = (*checked, check_id.clone());
+                            let _ = weak_check.update(cx, |this, cx| {
+                                if let Some(page) = this.customize_accounts.as_mut()
+                                    && let Some(block) = page.blocks.get_mut(at)
+                                {
+                                    block.shown_folders.insert(id, checked);
+                                }
+                                cx.notify();
+                            });
+                        }),
+                    )
+                    .child(div().flex_1().min_w_0().child(
+                        UiLabel::new(folder.name.clone()).id(SharedString::from(format!(
+                            "customize-folder-name-{at}-{}",
+                            folder.id
+                        ))),
+                    ));
+                let weak_up = cx.entity().downgrade();
+                let weak_down = cx.entity().downgrade();
+                let (up_id, down_id) = (folder.id.clone(), folder.id.clone());
+                let (up_name, down_name) = (folder.name.clone(), folder.name.clone());
+                line = line
+                    .child(
+                        Button::new(SharedString::from(format!(
+                            "customize-folder-up-{at}-{}",
+                            folder.id
+                        )))
+                        .ghost()
+                        .compact()
+                        .label("↑")
+                        .accessibility_label(fill(
+                            &gettext("Move {button} Up"),
+                            &[("button", &up_name)],
+                        ))
+                        .on_click(move |_, _, cx| {
+                            let _ = weak_up.update(cx, |this, cx| {
+                                this.move_customize_folder(at, &up_id, -1);
+                                cx.notify();
+                            });
+                        }),
+                    )
+                    .child(
+                        Button::new(SharedString::from(format!(
+                            "customize-folder-down-{at}-{}",
+                            folder.id
+                        )))
+                        .ghost()
+                        .compact()
+                        .label("↓")
+                        .accessibility_label(fill(
+                            &gettext("Move {button} Down"),
+                            &[("button", &down_name)],
+                        ))
+                        .on_click(move |_, _, cx| {
+                            let _ = weak_down.update(cx, |this, cx| {
+                                this.move_customize_folder(at, &down_id, 1);
+                                cx.notify();
+                            });
+                        }),
+                    );
+                card = card.child(line);
+            }
+            list = list.child(card);
+        }
+        div()
+            .v_flex()
+            .max_h(px(460.))
+            .overflow_y_scrollbar()
             .child(list)
             .into_any_element()
     }
@@ -20099,6 +20481,76 @@ fn place_by_default(place: crate::ui::sidebar::sections::Place) -> bool {
     )
 }
 
+/// Records whether the sidebar shows `key`, leaving the layout's lists as
+/// if it were the default when it is.
+fn set_shown(
+    layout: &mut crate::settings::SidebarLayout,
+    key: &str,
+    shown: bool,
+    by_default: bool,
+) {
+    layout.hidden.retain(|item| item != key);
+    layout.shown.retain(|item| item != key);
+    match shown == by_default {
+        true => {}
+        false if shown => layout.shown.push(key.into()),
+        false => layout.hidden.push(key.into()),
+    }
+}
+
+/// A label order as positions, the shape `label_rows` sorts by.
+fn positions_of(ids: &[String]) -> std::collections::HashMap<String, i64> {
+    ids.iter()
+        .enumerate()
+        .map(|(position, id)| (id.clone(), position as i64))
+        .collect()
+}
+
+/// One row per folder of an account, in the tree order the sidebar draws.
+fn folder_rows(
+    labels: &[Label],
+    positions: &std::collections::HashMap<String, i64>,
+) -> Vec<CustomizeFolder> {
+    tree::label_rows(labels, positions)
+        .into_iter()
+        .map(|row| CustomizeFolder {
+            id: row.label.id.clone(),
+            name: row.leaf.to_string(),
+            depth: row.depth,
+        })
+        .collect()
+}
+
+/// Moves `order` into `wanted`'s order one adjacent step up at a time,
+/// asking `move_it` for each, and reports whether it asked for any.
+fn place_blocks(
+    order: &mut [String],
+    wanted: &[String],
+    mut move_it: impl FnMut(&[String], &str, isize),
+) -> bool {
+    let mut moved = false;
+    loop {
+        let Some(want) = wanted
+            .iter()
+            .zip(order.iter())
+            .find(|(want, current)| !want.eq_ignore_ascii_case(current))
+            .map(|(want, _)| want.clone())
+        else {
+            return moved;
+        };
+        let Some(at) = order
+            .iter()
+            .position(|email| email.eq_ignore_ascii_case(&want))
+        else {
+            return moved;
+        };
+        let email = order[at].clone();
+        move_it(order, &email, -1);
+        order.swap(at, at - 1);
+        moved = true;
+    }
+}
+
 /// The layer a dialog sits on: the whole window, dimmed, so the dialog
 /// reads as one surface above the window rather than part of it.
 fn dialog_layer() -> gpui_kit::Stateful<gpui_kit::Div> {
@@ -20662,6 +21114,24 @@ mod tests {
 
     fn t0() -> std::time::Instant {
         std::time::Instant::now()
+    }
+
+    #[::core::prelude::v1::test]
+    fn place_blocks_moves_the_wanted_order_one_step_at_a_time() {
+        let emails = |list: &[&str]| -> Vec<String> {
+            list.iter().map(|email| email.to_string()).collect()
+        };
+        let mut order = emails(&["a", "b", "c"]);
+        let mut asked: Vec<(String, isize)> = Vec::new();
+        let moved = place_blocks(&mut order, &emails(&["c", "a", "b"]), |_, email, step| {
+            asked.push((email.to_string(), step));
+        });
+        assert!(moved);
+        assert_eq!(order, emails(&["c", "a", "b"]));
+        assert_eq!(asked, [("c".to_string(), -1), ("c".to_string(), -1)]);
+        let mut order = emails(&["a", "b"]);
+        let moved = place_blocks(&mut order, &emails(&["a", "b"]), |_, _, _| unreachable!());
+        assert!(!moved);
     }
 
     #[::core::prelude::v1::test]

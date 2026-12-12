@@ -1534,101 +1534,101 @@ msgid "{position} of {total} match"
 msgid_plural "{position} of {total} matches"
 msgstr[0] "第 {position} 处，共 {total} 处匹配"
 
-#: app/src/gpui/mod.rs:58 app/src/gpui/shell.rs:15140
+#: app/src/gpui/mod.rs:58 app/src/gpui/shell.rs:15522
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:1129
+#: app/src/gpui/shell.rs:1167
 msgid "Moved to {mailbox}"
 msgstr "已移至 {mailbox}"
 
-#: app/src/gpui/shell.rs:1163 app/src/gpui/shell.rs:1181
-#: app/src/gpui/shell.rs:20843 app/src/gpui/shell.rs:20863
+#: app/src/gpui/shell.rs:1201 app/src/gpui/shell.rs:1219
+#: app/src/gpui/shell.rs:21313 app/src/gpui/shell.rs:21333
 msgid "Mail cannot go there"
 msgstr "邮件无法移至该处"
 
-#: app/src/gpui/shell.rs:1382 app/src/gpui/shell.rs:1384
+#: app/src/gpui/shell.rs:1420 app/src/gpui/shell.rs:1422
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:1427 app/src/gpui/shell.rs:20077
+#: app/src/gpui/shell.rs:1465 app/src/gpui/shell.rs:20459
 msgid "Outbox"
 msgstr "发件箱"
 
-#: app/src/gpui/shell.rs:1432 app/src/gpui/shell.rs:20078
+#: app/src/gpui/shell.rs:1470 app/src/gpui/shell.rs:20460
 msgid "Send Later"
 msgstr "定时发送"
 
-#: app/src/gpui/shell.rs:1437 app/src/gpui/shell.rs:13553
-#: app/src/gpui/shell.rs:15465 app/src/gpui/shell.rs:15510
-#: app/src/gpui/shell.rs:20079
+#: app/src/gpui/shell.rs:1475 app/src/gpui/shell.rs:13935
+#: app/src/gpui/shell.rs:15847 app/src/gpui/shell.rs:15892
+#: app/src/gpui/shell.rs:20461
 msgid "Remind Me"
 msgstr "提醒我"
 
-#: app/src/gpui/shell.rs:1442 app/src/gpui/shell.rs:20080
+#: app/src/gpui/shell.rs:1480 app/src/gpui/shell.rs:20462
 msgid "Follow Up"
 msgstr "跟进"
 
-#: app/src/gpui/shell.rs:1912
+#: app/src/gpui/shell.rs:1951
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "搜索邮件，例如 from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:2761 app/src/gpui/shell.rs:16174
+#: app/src/gpui/shell.rs:2800 app/src/gpui/shell.rs:16556
 msgid "Import OpenPGP Keys"
 msgstr "导入 OpenPGP 密钥"
 
-#: app/src/gpui/shell.rs:2762
+#: app/src/gpui/shell.rs:2801
 msgid "OpenPGP Keys"
 msgstr "OpenPGP 密钥"
 
-#: app/src/gpui/shell.rs:2764 app/src/gpui/shell.rs:16190
+#: app/src/gpui/shell.rs:2803 app/src/gpui/shell.rs:16572
 msgid "Import S/MIME Certificates"
 msgstr "导入 S/MIME 证书"
 
-#: app/src/gpui/shell.rs:2765
+#: app/src/gpui/shell.rs:2804
 msgid "Certificates"
 msgstr "证书"
 
-#: app/src/gpui/shell.rs:2767
+#: app/src/gpui/shell.rs:2806
 msgid "All Files"
 msgstr "所有文件"
 
-#: app/src/gpui/shell.rs:2846
+#: app/src/gpui/shell.rs:2885
 msgid "Updates"
 msgstr "更新"
 
-#: app/src/gpui/shell.rs:2870 app/src/gpui/shell.rs:2883
+#: app/src/gpui/shell.rs:2909 app/src/gpui/shell.rs:2922
 msgid "Check for Updates"
 msgstr "检查更新"
 
-#: app/src/gpui/shell.rs:2874
+#: app/src/gpui/shell.rs:2913
 msgid "Look for a new release once a day"
 msgstr "每天检查一次新版本"
 
-#: app/src/gpui/shell.rs:2920
+#: app/src/gpui/shell.rs:2959
 msgid "The installer's log is at {path}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:3284
+#: app/src/gpui/shell.rs:3323
 #, fuzzy
 #| msgid "For example, user+shop@example.com"
 msgid "name@example.com"
 msgstr "例如 user+shop@example.com"
 
-#: app/src/gpui/shell.rs:3293 app/src/gpui/shell.rs:17068
+#: app/src/gpui/shell.rs:3332 app/src/gpui/shell.rs:17450
 msgid "App Password for Calendar"
 msgstr "日历的应用密码"
 
-#: app/src/gpui/shell.rs:3420
+#: app/src/gpui/shell.rs:3459
 msgid "Add your first account"
 msgstr "添加第一个账号"
 
-#: app/src/gpui/shell.rs:3428
+#: app/src/gpui/shell.rs:3467
 msgid ""
 "Choose where your mail lives. You can add more later from the main menu."
 msgstr "请选择邮件服务。之后可从主菜单添加其他账号。"
 
-#: app/src/gpui/shell.rs:3463
+#: app/src/gpui/shell.rs:3502
 msgid "Signs in through your browser"
 msgstr "通过浏览器登录"
 
@@ -1636,87 +1636,95 @@ msgstr "通过浏览器登录"
 #. tiles, the narrowest the grid gets, as on GTK's page. It is a
 #. plain div rather than a kit button, whose own content box would
 #. leave the text painted below the part the pointer lands on.
-#: app/src/gpui/shell.rs:3473
+#: app/src/gpui/shell.rs:3512
 msgid "Enter server settings by hand"
 msgstr "手动输入服务器设置"
 
-#: app/src/gpui/shell.rs:3609 app/src/gpui/shell.rs:3659
+#: app/src/gpui/shell.rs:3648 app/src/gpui/shell.rs:3698
 #, fuzzy
 #| msgid "Waiting for the model…"
 msgid "Waiting for the browser…"
 msgstr "正在等待模型…"
 
-#: app/src/gpui/shell.rs:3705 app/src/gpui/shell.rs:3786
+#: app/src/gpui/shell.rs:3744 app/src/gpui/shell.rs:3825
 #, fuzzy
 #| msgid "“{address}” is not an email address."
 msgid "That is not an email address."
 msgstr "「{address}」不是电子邮件地址。"
 
-#: app/src/gpui/shell.rs:3734
+#: app/src/gpui/shell.rs:3773
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "Each server needs a name and a port."
 msgstr "服务器拒绝提供邮件。"
 
-#: app/src/gpui/shell.rs:4059 app/src/gpui/shell.rs:4088
-#: app/src/gpui/shell.rs:4142
+#: app/src/gpui/shell.rs:4098 app/src/gpui/shell.rs:4129
+#: app/src/gpui/shell.rs:4183
 #, fuzzy
 #| msgid "Favorites"
 msgid "Favorite name"
 msgstr "收藏夹"
 
-#: app/src/gpui/shell.rs:4250 app/src/gpui/shell.rs:10335
-#: app/src/gpui/shell.rs:10412 app/src/gpui/shell.rs:12715
+#: app/src/gpui/shell.rs:4438 app/src/gpui/shell.rs:10717
+#: app/src/gpui/shell.rs:10794 app/src/gpui/shell.rs:13097
 msgid "Mailboxes"
 msgstr "邮箱"
 
-#: app/src/gpui/shell.rs:4259 app/src/gpui/shell.rs:4478
-#: app/src/gpui/shell.rs:4490 app/src/gpui/shell.rs:4686
+#: app/src/gpui/shell.rs:4447 app/src/gpui/shell.rs:4860
+#: app/src/gpui/shell.rs:4872 app/src/gpui/shell.rs:5068
 msgid "Favorites"
 msgstr "收藏夹"
 
-#: app/src/gpui/shell.rs:4292
+#: app/src/gpui/shell.rs:4456 app/src/gpui/shell.rs:16736
+#: app/src/gpui/shell.rs:17076
+msgid "Accounts"
+msgstr "账号"
+
+#: app/src/gpui/shell.rs:4496
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Customize Mailboxes"
 msgstr "显示邮箱"
 
-#: app/src/gpui/shell.rs:4302 app/src/gpui/shell.rs:15866
+#: app/src/gpui/shell.rs:4506 app/src/gpui/shell.rs:16248
 msgid "Restore Defaults"
 msgstr "恢复默认设置"
 
-#: app/src/gpui/shell.rs:4322 app/src/gpui/shell.rs:15256
-#: app/src/gpui/shell.rs:15498 app/src/gpui/shell.rs:15716
-#: app/src/gpui/shell.rs:15880 app/src/gpui/shell.rs:16601
-#: app/src/gpui/shell.rs:17335 app/src/gpui/shell.rs:17411
-#: app/src/gpui/shell.rs:17632 app/src/gpui/shell.rs:17694
-#: app/src/gpui/shell.rs:18098 app/src/gpui/shell.rs:18143
-#: app/src/gpui/shell.rs:18408 app/src/gpui/shell.rs:19351
+#: app/src/gpui/shell.rs:4527 app/src/gpui/shell.rs:15638
+#: app/src/gpui/shell.rs:15880 app/src/gpui/shell.rs:16098
+#: app/src/gpui/shell.rs:16262 app/src/gpui/shell.rs:16983
+#: app/src/gpui/shell.rs:17717 app/src/gpui/shell.rs:17793
+#: app/src/gpui/shell.rs:18014 app/src/gpui/shell.rs:18076
+#: app/src/gpui/shell.rs:18480 app/src/gpui/shell.rs:18525
+#: app/src/gpui/shell.rs:18790 app/src/gpui/shell.rs:19733
 msgid "Cancel"
 msgstr "取消"
 
-#: app/src/gpui/shell.rs:4336 app/src/gpui/shell.rs:15728
-#: app/src/gpui/shell.rs:15892 app/src/gpui/shell.rs:17644
-#: app/src/gpui/shell.rs:18097 app/src/gpui/shell.rs:18200
-#: app/src/gpui/shell.rs:18645
+#: app/src/gpui/shell.rs:4542 app/src/gpui/shell.rs:16110
+#: app/src/gpui/shell.rs:16274 app/src/gpui/shell.rs:18026
+#: app/src/gpui/shell.rs:18479 app/src/gpui/shell.rs:18582
+#: app/src/gpui/shell.rs:19027
 msgid "Save"
 msgstr "保存"
 
-#: app/src/gpui/shell.rs:4388
+#: app/src/gpui/shell.rs:4594 app/src/gpui/shell.rs:4685
+#: app/src/gpui/shell.rs:4767
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Show {mailbox}"
 msgstr "显示邮箱"
 
-#: app/src/gpui/shell.rs:4418 app/src/gpui/shell.rs:4618
+#: app/src/gpui/shell.rs:4624 app/src/gpui/shell.rs:4715
+#: app/src/gpui/shell.rs:4802 app/src/gpui/shell.rs:5000
 msgid "Move {button} Up"
 msgstr "上移 {button}"
 
-#: app/src/gpui/shell.rs:4434 app/src/gpui/shell.rs:4636
+#: app/src/gpui/shell.rs:4640 app/src/gpui/shell.rs:4732
+#: app/src/gpui/shell.rs:4821 app/src/gpui/shell.rs:5018
 msgid "Move {button} Down"
 msgstr "下移 {button}"
 
-#: app/src/gpui/shell.rs:4451
+#: app/src/gpui/shell.rs:4657
 #, fuzzy
 #| msgid ""
 #| "Choose buttons, then drag them or use the arrows to change their order."
@@ -1724,375 +1732,375 @@ msgid ""
 "Choose the rows under Mailboxes, then use the arrows to change their order."
 msgstr "选择按钮，然后拖动或使用箭头更改其顺序。"
 
-#: app/src/gpui/shell.rs:4541 app/src/gpui/shell.rs:4542
+#: app/src/gpui/shell.rs:4923 app/src/gpui/shell.rs:4924
 #, fuzzy
 #| msgid "Favorites"
 msgid "Add to Favorites"
 msgstr "收藏夹"
 
-#: app/src/gpui/shell.rs:4584
+#: app/src/gpui/shell.rs:4966
 msgid "Name for {mailbox} in Favorites"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4597 app/src/gpui/shell.rs:4598
+#: app/src/gpui/shell.rs:4979 app/src/gpui/shell.rs:4980
 #, fuzzy
 #| msgid "Remove from VIPs"
 msgid "Remove from Favorites"
 msgstr "从 VIP 移除"
 
-#: app/src/gpui/shell.rs:4676
+#: app/src/gpui/shell.rs:5058
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Available Mailboxes"
 msgstr "智能邮箱"
 
-#: app/src/gpui/shell.rs:4851
+#: app/src/gpui/shell.rs:5233
 msgid "Checking for mail"
 msgstr "正在检查邮件"
 
-#: app/src/gpui/shell.rs:5165 app/src/gpui/shell.rs:5730
-#: app/src/gpui/shell.rs:6038
+#: app/src/gpui/shell.rs:5547 app/src/gpui/shell.rs:6112
+#: app/src/gpui/shell.rs:6420
 msgid "That account is not connected"
 msgstr "此账号尚未连接"
 
-#: app/src/gpui/shell.rs:5691 app/src/gpui/shell.rs:5757
-#: app/src/gpui/shell.rs:20537
+#: app/src/gpui/shell.rs:6073 app/src/gpui/shell.rs:6139
+#: app/src/gpui/shell.rs:20989
 msgid "Saved {file}"
 msgstr "已保存 {file}"
 
-#: app/src/gpui/shell.rs:5696
+#: app/src/gpui/shell.rs:6078
 msgid "Could not export the mail: {reason}"
 msgstr "无法导出邮件：{reason}"
 
-#: app/src/gpui/shell.rs:5719 app/src/gpui/shell.rs:5863
+#: app/src/gpui/shell.rs:6101 app/src/gpui/shell.rs:6245
 msgid "Downloading {file}…"
 msgstr "正在下载 {file}…"
 
-#: app/src/gpui/shell.rs:5739 app/src/gpui/shell.rs:5763
-#: app/src/gpui/shell.rs:20541
+#: app/src/gpui/shell.rs:6121 app/src/gpui/shell.rs:6145
+#: app/src/gpui/shell.rs:20993
 msgid "Could not save {file}: {reason}"
 msgstr "无法保存 {file}：{reason}"
 
-#: app/src/gpui/shell.rs:5786
+#: app/src/gpui/shell.rs:6168
 msgid "Saving {count} attachment…"
 msgid_plural "Saving {count} attachments…"
 msgstr[0] "正在保存 {count} 个附件…"
 
-#: app/src/gpui/shell.rs:5827
+#: app/src/gpui/shell.rs:6209
 msgid "Saved {count} attachment to {folder}"
 msgid_plural "Saved {count} attachments to {folder}"
 msgstr[0] "已将 {count} 个附件保存至 {folder}"
 
-#: app/src/gpui/shell.rs:5834
+#: app/src/gpui/shell.rs:6216
 msgid "Saved {count} to {folder}. Could not save {files}"
 msgstr "已将 {count} 个附件保存至 {folder}。无法保存 {files}"
 
-#: app/src/gpui/shell.rs:5876 app/src/gpui/shell.rs:5893
+#: app/src/gpui/shell.rs:6258 app/src/gpui/shell.rs:6275
 msgid "Could not open {file}"
 msgstr "无法打开 {file}"
 
-#: app/src/gpui/shell.rs:5948
+#: app/src/gpui/shell.rs:6330
 #, fuzzy
 #| msgid "{detail} {files}"
 msgid "Mail file"
 msgstr "{detail} {files}"
 
-#: app/src/gpui/shell.rs:5986
+#: app/src/gpui/shell.rs:6368
 msgid "Conversation"
 msgstr "对话"
 
-#: app/src/gpui/shell.rs:6015 app/src/gpui/shell.rs:6016
-#: app/src/gpui/shell.rs:13670
+#: app/src/gpui/shell.rs:6397 app/src/gpui/shell.rs:6398
+#: app/src/gpui/shell.rs:14052
 msgid "Message Source"
 msgstr "邮件源码"
 
-#: app/src/gpui/shell.rs:6338 app/src/gpui/shell.rs:13011
+#: app/src/gpui/shell.rs:6720 app/src/gpui/shell.rs:13393
 msgid "Options for {account}"
 msgstr "{account} 的选项"
 
-#: app/src/gpui/shell.rs:6409
+#: app/src/gpui/shell.rs:6791
 msgid "Rename…"
 msgstr "重命名…"
 
-#: app/src/gpui/shell.rs:6449
+#: app/src/gpui/shell.rs:6831
 msgid "Color"
 msgstr "颜色"
 
-#: app/src/gpui/shell.rs:6456
+#: app/src/gpui/shell.rs:6838
 msgid "Move Up"
 msgstr "上移"
 
-#: app/src/gpui/shell.rs:6457
+#: app/src/gpui/shell.rs:6839
 msgid "Move Down"
 msgstr "下移"
 
-#: app/src/gpui/shell.rs:6479
+#: app/src/gpui/shell.rs:6861
 msgid "Delete…"
 msgstr "删除…"
 
-#: app/src/gpui/shell.rs:6520
+#: app/src/gpui/shell.rs:6902
 msgid "Automatic Reply…"
 msgstr "自动回复…"
 
-#: app/src/gpui/shell.rs:6532 app/src/gpui/shell.rs:13203
+#: app/src/gpui/shell.rs:6914 app/src/gpui/shell.rs:13585
 msgid "Rules…"
 msgstr "规则…"
 
-#: app/src/gpui/shell.rs:6542 app/src/gpui/shell.rs:13285
+#: app/src/gpui/shell.rs:6924 app/src/gpui/shell.rs:13667
 msgid "Hide My Email…"
 msgstr "隐藏电子邮件地址…"
 
-#: app/src/gpui/shell.rs:6574 app/src/gpui/shell.rs:6606
-#: app/src/gpui/shell.rs:14883
+#: app/src/gpui/shell.rs:6956 app/src/gpui/shell.rs:6988
+#: app/src/gpui/shell.rs:15265
 msgid "Name, or Parent/Name to nest it"
 msgstr "名称，或以 Parent/Name 创建嵌套结构"
 
-#: app/src/gpui/shell.rs:6662
+#: app/src/gpui/shell.rs:7044
 msgid "Created “{name}”"
 msgstr "已创建「{name}」"
 
-#: app/src/gpui/shell.rs:6724
+#: app/src/gpui/shell.rs:7106
 msgid "Could not change the color: {reason}"
 msgstr "无法更改颜色：{reason}"
 
-#: app/src/gpui/shell.rs:6750
+#: app/src/gpui/shell.rs:7132
 msgid "Deleted “{name}”"
 msgstr "已删除「{name}」"
 
-#: app/src/gpui/shell.rs:6918 app/src/gpui/shell.rs:6940
+#: app/src/gpui/shell.rs:7300 app/src/gpui/shell.rs:7322
 #, fuzzy
 #| msgid "Could not build the message: {reason}"
 msgid "Could not check sent messages: {reason}"
 msgstr "无法组成邮件：{reason}"
 
-#: app/src/gpui/shell.rs:7136
+#: app/src/gpui/shell.rs:7518
 msgid "Nothing to undo"
 msgstr "没有可撤销的操作"
 
-#: app/src/gpui/shell.rs:7145
+#: app/src/gpui/shell.rs:7527
 msgid "{action} undone"
 msgstr "已撤销 {action}"
 
-#: app/src/gpui/shell.rs:7324
+#: app/src/gpui/shell.rs:7706
 msgid "Find in the conversation"
 msgstr "在对话中寻找"
 
-#: app/src/gpui/shell.rs:7725
+#: app/src/gpui/shell.rs:8107
 msgid "That time does not exist on this clock"
 msgstr ""
 
-#: app/src/gpui/shell.rs:7754
+#: app/src/gpui/shell.rs:8136
 msgid "Will remind you {when}"
 msgstr "将于 {when} 提醒"
 
-#: app/src/gpui/shell.rs:7863 app/src/gpui/shell.rs:13463
-#: app/src/gpui/shell.rs:19694 app/src/gpui/shell.rs:20421
+#: app/src/gpui/shell.rs:8245 app/src/gpui/shell.rs:13845
+#: app/src/gpui/shell.rs:20076 app/src/gpui/shell.rs:20873
 msgid "Reply"
 msgstr "回复"
 
-#: app/src/gpui/shell.rs:7864 app/src/gpui/shell.rs:13466
-#: app/src/gpui/shell.rs:19695 app/src/gpui/shell.rs:20424
+#: app/src/gpui/shell.rs:8246 app/src/gpui/shell.rs:13848
+#: app/src/gpui/shell.rs:20077 app/src/gpui/shell.rs:20876
 msgid "Reply All"
 msgstr "全部回复"
 
-#: app/src/gpui/shell.rs:7865 app/src/gpui/shell.rs:13471
-#: app/src/gpui/shell.rs:19696 app/src/gpui/shell.rs:20429
+#: app/src/gpui/shell.rs:8247 app/src/gpui/shell.rs:13853
+#: app/src/gpui/shell.rs:20078 app/src/gpui/shell.rs:20881
 msgid "Forward"
 msgstr "转发"
 
-#: app/src/gpui/shell.rs:8081 app/src/gpui/shell.rs:19176
+#: app/src/gpui/shell.rs:8463 app/src/gpui/shell.rs:19558
 msgid "this list"
 msgstr "此列表"
 
-#: app/src/gpui/shell.rs:8113 app/src/gpui/shell.rs:8134
+#: app/src/gpui/shell.rs:8495 app/src/gpui/shell.rs:8516
 msgid "Unsubscribed from {sender}"
 msgstr "已取消订阅 {sender}"
 
-#: app/src/gpui/shell.rs:8141
+#: app/src/gpui/shell.rs:8523
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
 msgstr "取消订阅 {sender} 的请求正在发件箱中等待，能发送时就会送出。"
 
-#: app/src/gpui/shell.rs:8149 app/src/gpui/shell.rs:8166
+#: app/src/gpui/shell.rs:8531 app/src/gpui/shell.rs:8548
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "无法取消订阅 {sender}：{reason}"
 
-#: app/src/gpui/shell.rs:8163
+#: app/src/gpui/shell.rs:8545
 msgid "The page needs you to finish it"
 msgstr "此页面需要手动完成"
 
-#: app/src/gpui/shell.rs:8197
+#: app/src/gpui/shell.rs:8579
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "此邀请未指定活动，因此无法回复"
 
-#: app/src/gpui/shell.rs:8254
+#: app/src/gpui/shell.rs:8636
 msgid "Could not send your reply: {reason}"
 msgstr "无法发送回复：{reason}"
 
-#: app/src/gpui/shell.rs:8319 app/src/gpui/shell.rs:13744
-#: app/src/gpui/shell.rs:19697
+#: app/src/gpui/shell.rs:8701 app/src/gpui/shell.rs:14126
+#: app/src/gpui/shell.rs:20079
 msgid "Edit Draft"
 msgstr "编辑草稿"
 
-#: app/src/gpui/shell.rs:8343 app/src/gpui/shell.rs:8370
-#: app/src/gpui/shell.rs:13114 app/src/gpui/shell.rs:18258
+#: app/src/gpui/shell.rs:8725 app/src/gpui/shell.rs:8752
+#: app/src/gpui/shell.rs:13496 app/src/gpui/shell.rs:18640
 msgid "New Message"
 msgstr "新建邮件"
 
-#: app/src/gpui/shell.rs:8346 app/src/gpui/shell.rs:8373
+#: app/src/gpui/shell.rs:8728 app/src/gpui/shell.rs:8755
 #, fuzzy
 #| msgid "Add an account to reply or forward"
 msgid "Add an account to write from"
 msgstr "添加账号后即可回复或转发"
 
-#: app/src/gpui/shell.rs:8393
+#: app/src/gpui/shell.rs:8775
 msgid "已将 {person} 标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8399
+#: app/src/gpui/shell.rs:8781
 msgid "已取消 {person} 的重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8691 app/src/gpui/shell.rs:18531
+#: app/src/gpui/shell.rs:9073 app/src/gpui/shell.rs:18913
 msgid "Title"
 msgstr "标题"
 
-#: app/src/gpui/shell.rs:8776
+#: app/src/gpui/shell.rs:9158
 #, fuzzy
 #| msgid "The command line does not read: {problem}"
 msgid "The date or time does not read as one."
 msgstr "无法解析命令行：{problem}"
 
-#: app/src/gpui/shell.rs:8781
+#: app/src/gpui/shell.rs:9163
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "The event would end before it starts."
 msgstr "服务器拒绝提供邮件。"
 
-#: app/src/gpui/shell.rs:8864
+#: app/src/gpui/shell.rs:9246
 #, fuzzy
 #| msgid "The list did not give one address to write to."
 msgid "There is no calendar here you may write to."
 msgstr "此邮件列表未提供唯一的收件地址。"
 
-#: app/src/gpui/shell.rs:8969
+#: app/src/gpui/shell.rs:9351
 #, fuzzy
 #| msgid "The servers you gave."
 msgid "The event was saved."
 msgstr "指定的服务器。"
 
-#: app/src/gpui/shell.rs:9077
+#: app/src/gpui/shell.rs:9459
 msgid "Away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:9078
+#: app/src/gpui/shell.rs:9460
 msgid "I am away until…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:9149
+#: app/src/gpui/shell.rs:9531
 #, fuzzy
 #| msgid "Automatic reply is on"
 msgid "The automatic reply was saved."
 msgstr "已启用自动回复"
 
-#: app/src/gpui/shell.rs:9278
+#: app/src/gpui/shell.rs:9660
 msgid "Blocked {sender}"
 msgstr "已阻止 {sender}"
 
-#: app/src/gpui/shell.rs:9330
+#: app/src/gpui/shell.rs:9712
 msgid "Mail from {sender} now goes to {category}"
 msgstr "{sender} 的邮件现在会移至 {category}"
 
-#: app/src/gpui/shell.rs:9338
+#: app/src/gpui/shell.rs:9720
 msgid "Moved mail from {sender} to {category}"
 msgstr "已将 {sender} 的邮件移至 {category}"
 
-#: app/src/gpui/shell.rs:9351
+#: app/src/gpui/shell.rs:9733
 msgid ""
 "Moved mail from {sender} to {category}, but could not sort new mail: {reason}"
 msgstr "已将 {sender} 的邮件移至 {category}，但无法为新邮件分类：{reason}"
 
-#: app/src/gpui/shell.rs:9381
+#: app/src/gpui/shell.rs:9763
 #, fuzzy
 #| msgid "Search models"
 msgid "Search People"
 msgstr "搜索模型"
 
-#: app/src/gpui/shell.rs:9458
+#: app/src/gpui/shell.rs:9840
 #, fuzzy
 #| msgid "Not answered yet"
 msgid "No contacts here yet"
 msgstr "尚未回复"
 
-#: app/src/gpui/shell.rs:9496 app/src/gpui/shell.rs:10330
+#: app/src/gpui/shell.rs:9878 app/src/gpui/shell.rs:10712
 msgid "People"
 msgstr ""
 
-#: app/src/gpui/shell.rs:9775 app/src/gpui/shell.rs:13949
-#: app/src/gpui/shell.rs:17481 app/src/gpui/shell.rs:20398
+#: app/src/gpui/shell.rs:10157 app/src/gpui/shell.rs:14331
+#: app/src/gpui/shell.rs:17863 app/src/gpui/shell.rs:20850
 msgid "From"
 msgstr "发件人"
 
-#: app/src/gpui/shell.rs:9776 app/src/gpui/shell.rs:17482
-#: app/src/gpui/shell.rs:18783 app/src/gpui/shell.rs:20399
+#: app/src/gpui/shell.rs:10158 app/src/gpui/shell.rs:17864
+#: app/src/gpui/shell.rs:19165 app/src/gpui/shell.rs:20851
 msgid "To"
 msgstr "收件人"
 
-#: app/src/gpui/shell.rs:9777 app/src/gpui/shell.rs:13950
-#: app/src/gpui/shell.rs:17483 app/src/gpui/shell.rs:18068
-#: app/src/gpui/shell.rs:18828 app/src/gpui/shell.rs:20400
+#: app/src/gpui/shell.rs:10159 app/src/gpui/shell.rs:14332
+#: app/src/gpui/shell.rs:17865 app/src/gpui/shell.rs:18450
+#: app/src/gpui/shell.rs:19210 app/src/gpui/shell.rs:20852
 msgid "Subject"
 msgstr "主题"
 
-#: app/src/gpui/shell.rs:9778 app/src/gpui/shell.rs:17485
+#: app/src/gpui/shell.rs:10160 app/src/gpui/shell.rs:17867
 msgid "Has the Words"
 msgstr "包含文本"
 
-#: app/src/gpui/shell.rs:9779 app/src/gpui/shell.rs:17490
+#: app/src/gpui/shell.rs:10161 app/src/gpui/shell.rs:17872
 msgid "Doesn't Have"
 msgstr "不包含"
 
-#: app/src/gpui/shell.rs:9927
+#: app/src/gpui/shell.rs:10309
 msgid "Rule saved"
 msgstr "已保存规则"
 
-#: app/src/gpui/shell.rs:9928
+#: app/src/gpui/shell.rs:10310
 msgid "Rule added"
 msgstr "已添加规则"
 
-#: app/src/gpui/shell.rs:9940
+#: app/src/gpui/shell.rs:10322
 msgid "Saved, but Gmail kept the old rule too, so both run now: {reason}"
 msgstr "已保存，但 Gmail 也保留了旧规则，因此两项规则都会运行：{reason}"
 
-#: app/src/gpui/shell.rs:9963 app/src/gpui/shell.rs:9997
+#: app/src/gpui/shell.rs:10345 app/src/gpui/shell.rs:10379
 msgid "Could not save the rule: {reason}"
 msgstr "无法保存规则：{reason}"
 
-#: app/src/gpui/shell.rs:10053
+#: app/src/gpui/shell.rs:10435
 #, fuzzy
 #| msgid "Search models"
 msgid "Search folders"
 msgstr "搜索模型"
 
-#: app/src/gpui/shell.rs:10158
+#: app/src/gpui/shell.rs:10540
 #, fuzzy
 #| msgid "Could not change the color: {reason}"
 msgid "Could not change the subscription: {reason}"
 msgstr "无法更改颜色：{reason}"
 
-#: app/src/gpui/shell.rs:10214
+#: app/src/gpui/shell.rs:10596
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to"
 msgstr "Outlook 没有可添加的其他日历。"
 
-#: app/src/gpui/shell.rs:10228
+#: app/src/gpui/shell.rs:10610
 msgid ""
 "Nothing in this file can be added, since its events have no id or start time"
 msgstr "此文件的活动没有识别码或开始时间，因此无法添加"
 
-#: app/src/gpui/shell.rs:10234
+#: app/src/gpui/shell.rs:10616
 #, fuzzy
 #| msgid "Added {count} events to {calendar}"
 #| msgid_plural "Added {count} events to {calendar}"
@@ -2100,145 +2108,145 @@ msgid "Added {count} event to {calendar}"
 msgid_plural "Added {count} events to {calendar}"
 msgstr[0] "已将 {count} 个活动加入 {calendar}"
 
-#: app/src/gpui/shell.rs:10244
+#: app/src/gpui/shell.rs:10626
 msgid "Some events were left out, since they have no id or start time"
 msgstr "部分活动没有识别码或开始时间，已略过"
 
-#: app/src/gpui/shell.rs:10287
+#: app/src/gpui/shell.rs:10669
 #, fuzzy
 #| msgid "Could not make the calendar: {reason}"
 msgid "Could not keep the calendar file: {reason}"
 msgstr "无法创建日历：{reason}"
 
-#: app/src/gpui/shell.rs:10355
+#: app/src/gpui/shell.rs:10737
 msgid "Calendars"
 msgstr "日历"
 
-#: app/src/gpui/shell.rs:10391
+#: app/src/gpui/shell.rs:10773
 msgid "hidden"
 msgstr ""
 
-#: app/src/gpui/shell.rs:10405
+#: app/src/gpui/shell.rs:10787
 #, fuzzy
 #| msgid "Calendar File"
 msgid "Open Calendar File…"
 msgstr "日历文件"
 
-#: app/src/gpui/shell.rs:10491 app/src/gpui/shell.rs:18643
+#: app/src/gpui/shell.rs:10873 app/src/gpui/shell.rs:19025
 msgid "New Event"
 msgstr "新建活动"
 
-#: app/src/gpui/shell.rs:10500
+#: app/src/gpui/shell.rs:10882
 msgid "Month"
 msgstr "月"
 
-#: app/src/gpui/shell.rs:10509
+#: app/src/gpui/shell.rs:10891
 msgid "Week"
 msgstr "周"
 
-#: app/src/gpui/shell.rs:10518 app/src/gpui/shell.rs:18558
+#: app/src/gpui/shell.rs:10900 app/src/gpui/shell.rs:18940
 msgid "Day"
 msgstr "日"
 
-#: app/src/gpui/shell.rs:10527
+#: app/src/gpui/shell.rs:10909
 msgid "Agenda"
 msgstr "日程"
 
-#: app/src/gpui/shell.rs:10799
+#: app/src/gpui/shell.rs:11181
 #, fuzzy
 #| msgid "Listing the calendars"
 msgid "Nothing on the calendar"
 msgstr "正在列出日历"
 
-#: app/src/gpui/shell.rs:11053
+#: app/src/gpui/shell.rs:11435
 #, fuzzy
 #| msgid "Picture"
 msgid "Pictures"
 msgstr "图片"
 
-#: app/src/gpui/shell.rs:11068
+#: app/src/gpui/shell.rs:11450
 #, fuzzy
 #| msgid "Picture"
 msgid "picture"
 msgstr "图片"
 
-#: app/src/gpui/shell.rs:11162
+#: app/src/gpui/shell.rs:11544
 #, fuzzy
 #| msgid "Attachments"
 msgid "attachment"
 msgstr "附件"
 
-#: app/src/gpui/shell.rs:11258
+#: app/src/gpui/shell.rs:11640
 msgid "Draft saved"
 msgstr "已保存草稿"
 
-#: app/src/gpui/shell.rs:11660
+#: app/src/gpui/shell.rs:12042
 msgid "Copied {address}"
 msgstr "已复制 {address}"
 
-#: app/src/gpui/shell.rs:11669
+#: app/src/gpui/shell.rs:12051
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "已复制 {address}"
 
-#: app/src/gpui/shell.rs:11825
+#: app/src/gpui/shell.rs:12207
 msgid "VIP"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:11836
+#: app/src/gpui/shell.rs:12218
 msgid "Muted"
 msgstr "已静音"
 
-#: app/src/gpui/shell.rs:11879
+#: app/src/gpui/shell.rs:12261
 msgid "On the server"
 msgstr "在服务器上"
 
-#: app/src/gpui/shell.rs:11899
+#: app/src/gpui/shell.rs:12281
 msgid "Invitation"
 msgstr "邀请"
 
-#: app/src/gpui/shell.rs:11925
+#: app/src/gpui/shell.rs:12307
 msgid "On the server, {lines}"
 msgstr "在服务器上，{lines}"
 
-#: app/src/gpui/shell.rs:12154
+#: app/src/gpui/shell.rs:12536
 msgid "Delete This Conversation Forever?"
 msgstr "是否永久删除此对话？"
 
-#: app/src/gpui/shell.rs:12156
+#: app/src/gpui/shell.rs:12538
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "是否永久删除 {count} 个对话？"
 
-#: app/src/gpui/shell.rs:12161
+#: app/src/gpui/shell.rs:12543
 msgid "Delete This Message Forever?"
 msgstr "是否永久删除此邮件？"
 
-#: app/src/gpui/shell.rs:12163
+#: app/src/gpui/shell.rs:12545
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "是否永久删除 {count} 封邮件？"
 
-#: app/src/gpui/shell.rs:12186
+#: app/src/gpui/shell.rs:12568
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} 会从所有设备删除邮件，且无法还原。"
 
-#: app/src/gpui/shell.rs:12190
+#: app/src/gpui/shell.rs:12572
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} 会从所有设备删除这些邮件，且无法还原。"
 
-#: app/src/gpui/shell.rs:12193
+#: app/src/gpui/shell.rs:12575
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "服务器会从所有设备删除邮件，且无法还原。"
 
-#: app/src/gpui/shell.rs:12195
+#: app/src/gpui/shell.rs:12577
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr "各账号的服务器会从所有设备删除这些邮件，且无法还原。"
 
-#: app/src/gpui/shell.rs:12203
+#: app/src/gpui/shell.rs:12585
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -2247,512 +2255,512 @@ msgid_plural ""
 "mail for good."
 msgstr[0] "{accounts} 的邮件会留在回收站中，因为服务器无法永久删除邮件。"
 
-#: app/src/gpui/shell.rs:12214
+#: app/src/gpui/shell.rs:12596
 msgid "Delete Forever"
 msgstr "永久删除"
 
-#: app/src/gpui/shell.rs:12265
+#: app/src/gpui/shell.rs:12647
 msgid "from"
 msgstr "发件人"
 
-#: app/src/gpui/shell.rs:12266
+#: app/src/gpui/shell.rs:12648
 msgid "to"
 msgstr "收件人"
 
-#: app/src/gpui/shell.rs:12280
+#: app/src/gpui/shell.rs:12662
 msgid "delivered-to"
 msgstr "投递地址"
 
-#: app/src/gpui/shell.rs:12281
+#: app/src/gpui/shell.rs:12663
 msgid "cc"
 msgstr "抄送"
 
-#: app/src/gpui/shell.rs:12282
+#: app/src/gpui/shell.rs:12664
 msgid "date"
 msgstr "日期"
 
-#: app/src/gpui/shell.rs:12283
+#: app/src/gpui/shell.rs:12665
 msgid "subject"
 msgstr "主题"
 
-#: app/src/gpui/shell.rs:12285
+#: app/src/gpui/shell.rs:12667
 msgid "mailed-by"
 msgstr "邮寄域名"
 
-#: app/src/gpui/shell.rs:12288
+#: app/src/gpui/shell.rs:12670
 msgid "signed-by"
 msgstr "签名域名"
 
-#: app/src/gpui/shell.rs:12292
+#: app/src/gpui/shell.rs:12674
 msgid "security"
 msgstr "安全性"
 
-#: app/src/gpui/shell.rs:12294
+#: app/src/gpui/shell.rs:12676
 msgid "Standard encryption (TLS)"
 msgstr "标准加密（TLS）"
 
-#: app/src/gpui/shell.rs:12295
+#: app/src/gpui/shell.rs:12677
 msgid "Not encrypted in transit"
 msgstr "传输过程未加密"
 
-#: app/src/gpui/shell.rs:12320
+#: app/src/gpui/shell.rs:12702
 msgid "The displayed address points to a different site."
 msgstr "显示的网址指向另一个网站。"
 
-#: app/src/gpui/shell.rs:12323
+#: app/src/gpui/shell.rs:12705
 msgid "This address contains a username that can disguise the destination."
 msgstr "这个网址包含可能掩饰目的地的用户名。"
 
-#: app/src/gpui/shell.rs:12326
+#: app/src/gpui/shell.rs:12708
 msgid "This link contains hidden or direction-changing characters."
 msgstr "这个链接包含隐藏字符或更改文本方向的字符。"
 
-#: app/src/gpui/shell.rs:12416
+#: app/src/gpui/shell.rs:12798
 msgid "Show trimmed content"
 msgstr "显示省略的内容"
 
-#: app/src/gpui/shell.rs:12446
+#: app/src/gpui/shell.rs:12828
 msgid "Checked"
 msgstr "已验证"
 
-#: app/src/gpui/shell.rs:12447
+#: app/src/gpui/shell.rs:12829
 msgid "Warning"
 msgstr "警告"
 
-#: app/src/gpui/shell.rs:12448
+#: app/src/gpui/shell.rs:12830
 msgid "Not checked"
 msgstr "未验证"
 
-#: app/src/gpui/shell.rs:12704
+#: app/src/gpui/shell.rs:13086
 #, fuzzy
 #| msgid "Open Gmail Filters"
 msgid "Open Mail File…"
 msgstr "打开 Gmail 过滤器"
 
-#: app/src/gpui/shell.rs:12890 app/src/gpui/shell.rs:17864
+#: app/src/gpui/shell.rs:13272 app/src/gpui/shell.rs:18246
 #, fuzzy
 #| msgid "Show the calendar"
 msgid "Show the folders in {folder}"
 msgstr "显示日历"
 
-#: app/src/gpui/shell.rs:12894 app/src/gpui/shell.rs:17860
+#: app/src/gpui/shell.rs:13276 app/src/gpui/shell.rs:18242
 msgid "Hide the folders in {folder}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13020
+#: app/src/gpui/shell.rs:13402
 msgid "Account options"
 msgstr "账号选项"
 
-#: app/src/gpui/shell.rs:13090
+#: app/src/gpui/shell.rs:13472
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "消息"
 
-#: app/src/gpui/shell.rs:13121 app/src/gpui/shell.rs:16408
+#: app/src/gpui/shell.rs:13503 app/src/gpui/shell.rs:16790
 msgid "Calendar"
 msgstr "日历"
 
-#: app/src/gpui/shell.rs:13131
+#: app/src/gpui/shell.rs:13513
 msgid "Contacts"
 msgstr "联系人"
 
-#: app/src/gpui/shell.rs:13159
+#: app/src/gpui/shell.rs:13541
 #, fuzzy
 #| msgid "More"
 msgid "More…"
 msgstr "更多"
 
-#: app/src/gpui/shell.rs:13212
+#: app/src/gpui/shell.rs:13594
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Smart Mailboxes…"
 msgstr "智能邮箱"
 
-#: app/src/gpui/shell.rs:13220
+#: app/src/gpui/shell.rs:13602
 #, fuzzy
 #| msgid "Customize Toolbar…"
 msgid "Customize Mailboxes…"
 msgstr "自定义工具栏…"
 
-#: app/src/gpui/shell.rs:13228
+#: app/src/gpui/shell.rs:13610
 msgid "Customize Toolbar…"
 msgstr "自定义工具栏…"
 
-#: app/src/gpui/shell.rs:13236
+#: app/src/gpui/shell.rs:13618
 #, fuzzy
 #| msgid "New Folder…"
 msgid "Manage Folders…"
 msgstr "添加文件夹…"
 
-#: app/src/gpui/shell.rs:13245
+#: app/src/gpui/shell.rs:13627
 #, fuzzy
 #| msgid "Automatic Reply…"
 msgid "Auto Reply…"
 msgstr "自动回复…"
 
-#: app/src/gpui/shell.rs:13254
+#: app/src/gpui/shell.rs:13636
 msgid "About Penguin Mail"
 msgstr "关于 Penguin Mail"
 
-#: app/src/gpui/shell.rs:13263 app/src/gpui/shell.rs:15219
+#: app/src/gpui/shell.rs:13645 app/src/gpui/shell.rs:15601
 msgid "Keyboard Shortcuts"
 msgstr "键盘快捷键"
 
-#: app/src/gpui/shell.rs:13275
+#: app/src/gpui/shell.rs:13657
 #, fuzzy
 #| msgid "Preferences"
 msgid "Preferences…"
 msgstr "首选项"
 
-#: app/src/gpui/shell.rs:13331
+#: app/src/gpui/shell.rs:13713
 msgid "Unread Only"
 msgstr "仅未读"
 
-#: app/src/gpui/shell.rs:13338
+#: app/src/gpui/shell.rs:13720
 msgid "Flagged Only"
 msgstr "仅已加标记"
 
-#: app/src/gpui/shell.rs:13345
+#: app/src/gpui/shell.rs:13727
 msgid "With Attachments"
 msgstr "带附件"
 
-#: app/src/gpui/shell.rs:13408
+#: app/src/gpui/shell.rs:13790
 msgid "Show more"
 msgstr "显示更多"
 
-#: app/src/gpui/shell.rs:13438
+#: app/src/gpui/shell.rs:13820
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "阅读"
 
-#: app/src/gpui/shell.rs:13504 app/src/gpui/shell.rs:19698
+#: app/src/gpui/shell.rs:13886 app/src/gpui/shell.rs:20080
 msgid "Archive"
 msgstr "归档"
 
-#: app/src/gpui/shell.rs:13511
+#: app/src/gpui/shell.rs:13893
 msgid "Cancel Reminder"
 msgstr "取消提醒"
 
-#: app/src/gpui/shell.rs:13512 app/src/gpui/shell.rs:19362
-#: app/src/gpui/shell.rs:19699
+#: app/src/gpui/shell.rs:13894 app/src/gpui/shell.rs:19744
+#: app/src/gpui/shell.rs:20081
 msgid "Move to Trash"
 msgstr "移至回收站"
 
-#: app/src/gpui/shell.rs:13528 app/src/gpui/shell.rs:19756
+#: app/src/gpui/shell.rs:13910 app/src/gpui/shell.rs:20138
 msgid "Not Junk"
 msgstr "非垃圾邮件"
 
-#: app/src/gpui/shell.rs:13529 app/src/gpui/shell.rs:19700
-#: app/src/gpui/shell.rs:19757
+#: app/src/gpui/shell.rs:13911 app/src/gpui/shell.rs:20082
+#: app/src/gpui/shell.rs:20139
 msgid "Junk"
 msgstr "垃圾邮件"
 
-#: app/src/gpui/shell.rs:13571
+#: app/src/gpui/shell.rs:13953
 msgid "Choose a Time…"
 msgstr "选择时间…"
 
-#: app/src/gpui/shell.rs:13585
+#: app/src/gpui/shell.rs:13967
 msgid "Mark as Unread"
 msgstr "标记为未读"
 
-#: app/src/gpui/shell.rs:13603
+#: app/src/gpui/shell.rs:13985
 msgid "Unflag"
 msgstr "移除标记"
 
-#: app/src/gpui/shell.rs:13605 app/src/gpui/shell.rs:19702
+#: app/src/gpui/shell.rs:13987 app/src/gpui/shell.rs:20084
 msgid "Flag"
 msgstr "标记"
 
-#: app/src/gpui/shell.rs:13644 app/src/gpui/shell.rs:19704
+#: app/src/gpui/shell.rs:14026 app/src/gpui/shell.rs:20086
 msgid "Tags"
 msgstr "类别"
 
-#: app/src/gpui/shell.rs:13654
+#: app/src/gpui/shell.rs:14036
 msgid "Undo"
 msgstr "撤销"
 
-#: app/src/gpui/shell.rs:13662
+#: app/src/gpui/shell.rs:14044
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13678 app/src/gpui/shell.rs:19705
-#: app/src/gpui/shell.rs:19824
+#: app/src/gpui/shell.rs:14060 app/src/gpui/shell.rs:20087
+#: app/src/gpui/shell.rs:20206
 msgid "Print…"
 msgstr "打印…"
 
-#: app/src/gpui/shell.rs:13689
+#: app/src/gpui/shell.rs:14071
 msgid "Text Size"
 msgstr "文本大小"
 
-#: app/src/gpui/shell.rs:13724 app/src/gpui/shell.rs:14000
+#: app/src/gpui/shell.rs:14106 app/src/gpui/shell.rs:14382
 msgid "More Actions"
 msgstr "更多操作"
 
-#: app/src/gpui/shell.rs:13755 app/src/gpui/shell.rs:19848
+#: app/src/gpui/shell.rs:14137 app/src/gpui/shell.rs:20230
 msgid "Block Sender…"
 msgstr "阻止发件人…"
 
-#: app/src/gpui/shell.rs:13763 app/src/gpui/shell.rs:19865
+#: app/src/gpui/shell.rs:14145 app/src/gpui/shell.rs:20247
 msgid "Categorize Sender"
 msgstr "将发件人分类"
 
-#: app/src/gpui/shell.rs:13824
+#: app/src/gpui/shell.rs:14206
 msgid "Pictures from the network are held back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:13832
+#: app/src/gpui/shell.rs:14214
 msgid "Load Images"
 msgstr "加载图片"
 
-#: app/src/gpui/shell.rs:13854
+#: app/src/gpui/shell.rs:14236
 msgid "Previous Match"
 msgstr "上一处匹配"
 
-#: app/src/gpui/shell.rs:13859
+#: app/src/gpui/shell.rs:14241
 msgid "Next Match"
 msgstr "下一处匹配"
 
-#: app/src/gpui/shell.rs:13864 app/src/gpui/shell.rs:15113
-#: app/src/gpui/shell.rs:15170 app/src/gpui/shell.rs:15235
-#: app/src/gpui/shell.rs:17280 app/src/gpui/shell.rs:17438
-#: app/src/gpui/shell.rs:17807 app/src/gpui/shell.rs:17967
-#: app/src/gpui/shell.rs:18302 app/src/gpui/shell.rs:18494
-#: app/src/gpui/shell.rs:18706
+#: app/src/gpui/shell.rs:14246 app/src/gpui/shell.rs:15495
+#: app/src/gpui/shell.rs:15552 app/src/gpui/shell.rs:15617
+#: app/src/gpui/shell.rs:17662 app/src/gpui/shell.rs:17820
+#: app/src/gpui/shell.rs:18189 app/src/gpui/shell.rs:18349
+#: app/src/gpui/shell.rs:18684 app/src/gpui/shell.rs:18876
+#: app/src/gpui/shell.rs:19088
 msgid "Close"
 msgstr "关闭"
 
-#: app/src/gpui/shell.rs:13906
+#: app/src/gpui/shell.rs:14288
 msgid "Undo Send"
 msgstr "取消发送"
 
-#: app/src/gpui/shell.rs:13919
+#: app/src/gpui/shell.rs:14301
 msgid "This message is from a mailing list"
 msgstr "此邮件来自邮件群组"
 
-#: app/src/gpui/shell.rs:13924 app/src/gpui/shell.rs:19212
+#: app/src/gpui/shell.rs:14306 app/src/gpui/shell.rs:19594
 msgid "Unsubscribe"
 msgstr "取消订阅"
 
-#: app/src/gpui/shell.rs:13926
+#: app/src/gpui/shell.rs:14308
 msgid "Unsubscribe…"
 msgstr "取消订阅…"
 
-#: app/src/gpui/shell.rs:13944
+#: app/src/gpui/shell.rs:14326
 msgid "No Preview"
 msgstr "无预览"
 
-#: app/src/gpui/shell.rs:13945
+#: app/src/gpui/shell.rs:14327
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "未选择对话"
 
-#: app/src/gpui/shell.rs:14045
+#: app/src/gpui/shell.rs:14427
 msgid "Clear Flag"
 msgstr "清除标记"
 
-#: app/src/gpui/shell.rs:14278
+#: app/src/gpui/shell.rs:14660
 msgid "Details"
 msgstr "详细信息"
 
-#: app/src/gpui/shell.rs:14491 app/src/gpui/shell.rs:20513
-#: app/src/gpui/shell.rs:20592
+#: app/src/gpui/shell.rs:14873 app/src/gpui/shell.rs:20965
+#: app/src/gpui/shell.rs:21044
 msgid "Save As…"
 msgstr "另存为…"
 
-#: app/src/gpui/shell.rs:14520
+#: app/src/gpui/shell.rs:14902
 #, fuzzy
 #| msgid "Save As…"
 msgid "Save All…"
 msgstr "另存为…"
 
-#: app/src/gpui/shell.rs:14901 app/src/gpui/shell.rs:14925
+#: app/src/gpui/shell.rs:15283 app/src/gpui/shell.rs:15307
 msgid "Create"
 msgstr "创建"
 
-#: app/src/gpui/shell.rs:14923
+#: app/src/gpui/shell.rs:15305
 msgid "Rename"
 msgstr "重命名"
 
-#: app/src/gpui/shell.rs:14975
+#: app/src/gpui/shell.rs:15357
 msgid "Delete “{name}”?"
 msgstr "是否删除「{name}」？"
 
-#: app/src/gpui/shell.rs:14984 app/src/gpui/shell.rs:15059
-#: app/src/gpui/shell.rs:15616 app/src/gpui/shell.rs:17782
-#: app/src/gpui/shell.rs:18683
+#: app/src/gpui/shell.rs:15366 app/src/gpui/shell.rs:15441
+#: app/src/gpui/shell.rs:15998 app/src/gpui/shell.rs:18164
+#: app/src/gpui/shell.rs:19065
 msgid "Delete"
 msgstr "删除"
 
-#: app/src/gpui/shell.rs:15008
+#: app/src/gpui/shell.rs:15390
 msgid "Note (where it was given out)"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15019
+#: app/src/gpui/shell.rs:15401
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No hidden addresses here yet."
 msgstr "尚无地址"
 
-#: app/src/gpui/shell.rs:15047
+#: app/src/gpui/shell.rs:15429
 #, fuzzy
 #| msgid "Turn On IMAP"
 msgid "Turn Off"
 msgstr "启用 IMAP"
 
-#: app/src/gpui/shell.rs:15048
+#: app/src/gpui/shell.rs:15430
 #, fuzzy
 #| msgid "Turn On IMAP"
 msgid "Turn On"
 msgstr "启用 IMAP"
 
-#: app/src/gpui/shell.rs:15079
+#: app/src/gpui/shell.rs:15461
 msgid "Hide My Email"
 msgstr "隐藏电子邮件地址"
 
-#: app/src/gpui/shell.rs:15104
+#: app/src/gpui/shell.rs:15486
 #, fuzzy
 #| msgid "Your New Address"
 msgid "New Address"
 msgstr "新地址"
 
-#: app/src/gpui/shell.rs:15130
+#: app/src/gpui/shell.rs:15512
 msgid "Donate"
 msgstr "捐款"
 
-#: app/src/gpui/shell.rs:15148
+#: app/src/gpui/shell.rs:15530
 msgid "Version {version}"
 msgstr "版本 {version}"
 
-#: app/src/gpui/shell.rs:15157
+#: app/src/gpui/shell.rs:15539
 msgid "Mail and calendar for Linux. Your mail stays on your computer."
 msgstr "Linux 邮件与日历。邮件保存在自己的电脑上。"
 
-#: app/src/gpui/shell.rs:15269
+#: app/src/gpui/shell.rs:15651
 msgid "From {sender}"
 msgstr "来自 {sender}"
 
-#: app/src/gpui/shell.rs:15286
+#: app/src/gpui/shell.rs:15668
 msgid "From Anyone at {domain}"
 msgstr "来自 {domain} 域名的任何人"
 
-#: app/src/gpui/shell.rs:15304
+#: app/src/gpui/shell.rs:15686
 msgid "Always Load Images?"
 msgstr "是否始终加载图片？"
 
-#: app/src/gpui/shell.rs:15309
+#: app/src/gpui/shell.rs:15691
 msgid "Loading a remote image tells the sender when you opened their mail."
 msgstr "加载远程图片会让发件人知道何时打开邮件。"
 
-#: app/src/gpui/shell.rs:15472
+#: app/src/gpui/shell.rs:15854
 msgid ""
 "The conversation leaves the inbox now and comes back at this time, marked "
 "unread."
 msgstr "对话会立即离开收件箱，并在此时间移回，标记为未读。"
 
-#: app/src/gpui/shell.rs:15540
+#: app/src/gpui/shell.rs:15922
 #, fuzzy
 #| msgid "Reading smart mailboxes"
 msgid "No smart mailboxes yet."
 msgstr "正在读取智能邮箱"
 
-#: app/src/gpui/shell.rs:15566 app/src/gpui/shell.rs:17769
+#: app/src/gpui/shell.rs:15948 app/src/gpui/shell.rs:18151
 msgid "Edit"
 msgstr "编辑"
 
-#: app/src/gpui/shell.rs:15634
+#: app/src/gpui/shell.rs:16016
 msgid "Smart Mailboxes"
 msgstr "智能邮箱"
 
-#: app/src/gpui/shell.rs:15643
+#: app/src/gpui/shell.rs:16025
 #, fuzzy
 #| msgid "Remove Condition"
 msgid "Name and conditions"
 msgstr "移除条件"
 
-#: app/src/gpui/shell.rs:15653
+#: app/src/gpui/shell.rs:16035
 msgid "Name"
 msgstr "名称"
 
-#: app/src/gpui/shell.rs:15703
+#: app/src/gpui/shell.rs:16085
 msgid "Match every condition, not any one"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15768
+#: app/src/gpui/shell.rs:16150
 msgid "Drag to Reorder Buttons"
 msgstr "拖动以重新排列按钮"
 
-#: app/src/gpui/shell.rs:15843
+#: app/src/gpui/shell.rs:16225
 msgid "Customize Toolbar"
 msgstr "自定义工具栏"
 
-#: app/src/gpui/shell.rs:15852
+#: app/src/gpui/shell.rs:16234
 msgid "Choose buttons, then drag them or use the arrows to change their order."
 msgstr "选择按钮，然后拖动或使用箭头更改其顺序。"
 
-#: app/src/gpui/shell.rs:15911
+#: app/src/gpui/shell.rs:16293
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "Show conversations as threads"
 msgstr "未选择对话"
 
-#: app/src/gpui/shell.rs:15923
+#: app/src/gpui/shell.rs:16305
 #, fuzzy
 #| msgid "Group Inbox into Categories"
 msgid "Split the inbox into categories"
 msgstr "将收件箱分成类别"
 
-#: app/src/gpui/shell.rs:15935
+#: app/src/gpui/shell.rs:16317
 msgid "Suggest Follow Up for mail nobody answered"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15947
+#: app/src/gpui/shell.rs:16329
 msgid "Check for mail when the list is pulled"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15959
+#: app/src/gpui/shell.rs:16341
 #, fuzzy
 #| msgid "Ask before sending a message that promises a file and carries none"
 msgid "Ask before a message that promises a file goes without one"
 msgstr "邮件提到文件却没有附件时，发送前询问"
 
-#: app/src/gpui/shell.rs:16011
+#: app/src/gpui/shell.rs:16393
 msgid "Mark as read"
 msgstr "标记为已读"
 
-#: app/src/gpui/shell.rs:16029
+#: app/src/gpui/shell.rs:16411
 #, fuzzy
 #| msgid "Hide from the List"
 msgid "Pictures from the network"
 msgstr "从列表隐藏"
 
-#: app/src/gpui/shell.rs:16047
+#: app/src/gpui/shell.rs:16429
 #, fuzzy
 #| msgid "Undo Send"
 msgid "Undo Send waits"
 msgstr "取消发送"
 
-#: app/src/gpui/shell.rs:16063
+#: app/src/gpui/shell.rs:16445
 #, fuzzy
 #| msgid "Text Size"
 msgid "Text size"
 msgstr "文本大小"
 
-#: app/src/gpui/shell.rs:16067 app/src/gpui/shell.rs:16731
+#: app/src/gpui/shell.rs:16449 app/src/gpui/shell.rs:17113
 msgid "Startup"
 msgstr "启动"
 
-#: app/src/gpui/shell.rs:16082 app/src/gpui/shell.rs:16105
+#: app/src/gpui/shell.rs:16464 app/src/gpui/shell.rs:16487
 msgid "Start in the Tray at Login"
 msgstr "登录时在系统托盘中启动"
 
-#: app/src/gpui/shell.rs:16090
+#: app/src/gpui/shell.rs:16472
 msgid "Not available in demo mode"
 msgstr "示范模式无法使用"
 
-#: app/src/gpui/shell.rs:16136
+#: app/src/gpui/shell.rs:16518
 msgid ""
 "Penguin Mail signs and encrypts through {programs}, which holds your keys "
 "and asks for your passphrase itself."
@@ -2763,295 +2771,291 @@ msgstr[0] ""
 "Penguin Mail 通过 {programs} 签名与加密。这些程序会保管密钥，并自行要求输入密"
 "语。"
 
-#: app/src/gpui/shell.rs:16145
+#: app/src/gpui/shell.rs:16527
 msgid ""
 "Penguin Mail signs and encrypts through GnuPG, which holds your keys and "
 "asks for your passphrase itself."
 msgstr ""
 "Penguin Mail 通过 GnuPG 签名与加密。GnuPG 会保管密钥，并自行要求输入密语。"
 
-#: app/src/gpui/shell.rs:16153
+#: app/src/gpui/shell.rs:16535
 msgid "Signing and Encryption"
 msgstr "签名与加密"
 
-#: app/src/gpui/shell.rs:16168
+#: app/src/gpui/shell.rs:16550
 msgid "Asking gpg…"
 msgstr "正在查询 gpg…"
 
-#: app/src/gpui/shell.rs:16172
+#: app/src/gpui/shell.rs:16554
 msgid "Your OpenPGP Keys"
 msgstr "OpenPGP 密钥"
 
-#: app/src/gpui/shell.rs:16184
+#: app/src/gpui/shell.rs:16566
 msgid "Asking gpgsm…"
 msgstr "正在查询 gpgsm…"
 
-#: app/src/gpui/shell.rs:16188
+#: app/src/gpui/shell.rs:16570
 msgid "Your S/MIME Certificates"
 msgstr "S/MIME 证书"
 
-#: app/src/gpui/shell.rs:16199
+#: app/src/gpui/shell.rs:16581
 msgid "Space on the Server"
 msgstr "服务器上的空间"
 
-#: app/src/gpui/shell.rs:16209
+#: app/src/gpui/shell.rs:16591
 msgid "Full"
 msgstr "已满"
 
-#: app/src/gpui/shell.rs:16218
+#: app/src/gpui/shell.rs:16600
 msgid "The server has not reported its storage usage."
 msgstr "服务器尚未回报存储空间用量。"
 
-#: app/src/gpui/shell.rs:16219
+#: app/src/gpui/shell.rs:16601
 #, fuzzy
 #| msgid "Asking for the model list…"
 msgid "Asking the server how full it is…"
 msgstr "正在查找模型列表…"
 
-#: app/src/gpui/shell.rs:16278
+#: app/src/gpui/shell.rs:16660
 msgid "Remove Account…"
 msgstr "移除账号…"
 
-#: app/src/gpui/shell.rs:16298
+#: app/src/gpui/shell.rs:16680
 msgid "Show Only Subscribed Folders"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16354 app/src/gpui/shell.rs:16694
-msgid "Accounts"
-msgstr "账号"
-
-#: app/src/gpui/shell.rs:16362
+#: app/src/gpui/shell.rs:16744
 msgid "Add Account…"
 msgstr "添加账号…"
 
-#: app/src/gpui/shell.rs:16378 app/src/gpui/shell.rs:16386
+#: app/src/gpui/shell.rs:16760 app/src/gpui/shell.rs:16768
 #, fuzzy
 #| msgid "Account"
 msgid "First Account"
 msgstr "账号"
 
-#: app/src/gpui/shell.rs:16389 app/src/gpui/shell.rs:16415
-#: app/src/gpui/shell.rs:16424
+#: app/src/gpui/shell.rs:16771 app/src/gpui/shell.rs:16797
+#: app/src/gpui/shell.rs:16806
 msgid "Default Account"
 msgstr "默认账号"
 
-#: app/src/gpui/shell.rs:16395
+#: app/src/gpui/shell.rs:16777
 msgid "Use Default Account for All Tasks"
 msgstr "所有任务都使用默认账号"
 
-#: app/src/gpui/shell.rs:16405
+#: app/src/gpui/shell.rs:16787
 #, fuzzy
 #| msgid "New message"
 msgid "New messages"
 msgstr "新邮件"
 
-#: app/src/gpui/shell.rs:16406
+#: app/src/gpui/shell.rs:16788
 msgid "Replies"
 msgstr "回复"
 
-#: app/src/gpui/shell.rs:16407
+#: app/src/gpui/shell.rs:16789
 msgid "Forwards"
 msgstr "转发"
 
-#: app/src/gpui/shell.rs:16409
+#: app/src/gpui/shell.rs:16791
 #, fuzzy
 #| msgid "Startup"
 msgid "On startup"
 msgstr "启动"
 
-#: app/src/gpui/shell.rs:16414 app/src/gpui/shell.rs:16419
+#: app/src/gpui/shell.rs:16796 app/src/gpui/shell.rs:16801
 msgid "Automatic"
 msgstr "自动"
 
-#: app/src/gpui/shell.rs:16443 app/src/gpui/shell.rs:16703
+#: app/src/gpui/shell.rs:16825 app/src/gpui/shell.rs:17085
 #, fuzzy
 #| msgid "Signature"
 msgid "Signatures"
 msgstr "签名"
 
-#: app/src/gpui/shell.rs:16461 app/src/gpui/shell.rs:16474
+#: app/src/gpui/shell.rs:16843 app/src/gpui/shell.rs:16856
 msgid "Use Account Signature"
 msgstr "使用账号签名"
 
-#: app/src/gpui/shell.rs:16464 app/src/gpui/shell.rs:16478
+#: app/src/gpui/shell.rs:16846 app/src/gpui/shell.rs:16860
 msgid "Custom Signature"
 msgstr "自定义签名"
 
-#: app/src/gpui/shell.rs:16466 app/src/gpui/shell.rs:16481
+#: app/src/gpui/shell.rs:16848 app/src/gpui/shell.rs:16863
 msgid "No signature"
 msgstr "无签名"
 
-#: app/src/gpui/shell.rs:16501
+#: app/src/gpui/shell.rs:16883
 msgid "Signature"
 msgstr "签名"
 
-#: app/src/gpui/shell.rs:16515
+#: app/src/gpui/shell.rs:16897
 msgid "Addresses You Send From"
 msgstr "发件地址"
 
-#: app/src/gpui/shell.rs:16564 app/src/gpui/shell.rs:17425
+#: app/src/gpui/shell.rs:16946 app/src/gpui/shell.rs:17807
 msgid "Remove"
 msgstr "移除"
 
-#: app/src/gpui/shell.rs:16613
+#: app/src/gpui/shell.rs:16995
 msgid "Add Address"
 msgstr "添加地址"
 
-#: app/src/gpui/shell.rs:16628
+#: app/src/gpui/shell.rs:17010
 #, fuzzy
 #| msgid "Add Address"
 msgid "Add Address…"
 msgstr "添加地址"
 
-#: app/src/gpui/shell.rs:16640
+#: app/src/gpui/shell.rs:17022
 #, fuzzy
 #| msgid "Add Address"
 msgid "Address"
 msgstr "添加地址"
 
-#: app/src/gpui/shell.rs:16645
+#: app/src/gpui/shell.rs:17027
 #, fuzzy
 #| msgid "API Key (Optional)"
 msgid "Name (optional)"
 msgstr "API 密钥（选填）"
 
-#: app/src/gpui/shell.rs:16662
+#: app/src/gpui/shell.rs:17044
 msgid "Add Account"
 msgstr "添加账号"
 
-#: app/src/gpui/shell.rs:16664
+#: app/src/gpui/shell.rs:17046
 #, fuzzy
 #| msgid "Remove Account…"
 msgid "Remove Account?"
 msgstr "移除账号…"
 
-#: app/src/gpui/shell.rs:16666
+#: app/src/gpui/shell.rs:17048
 msgid "Preferences"
 msgstr "首选项"
 
-#: app/src/gpui/shell.rs:16685 app/src/gpui/shell.rs:19594
+#: app/src/gpui/shell.rs:17067 app/src/gpui/shell.rs:19976
 msgid "Reading"
 msgstr "阅读"
 
-#: app/src/gpui/shell.rs:16712
+#: app/src/gpui/shell.rs:17094
 msgid "Servers"
 msgstr "服务器"
 
-#: app/src/gpui/shell.rs:16721
+#: app/src/gpui/shell.rs:17103
 #, fuzzy
 #| msgid "Add Address"
 msgid "Addresses"
 msgstr "添加地址"
 
-#: app/src/gpui/shell.rs:16741
+#: app/src/gpui/shell.rs:17123
 #, fuzzy
 #| msgid "Encrypt"
 msgid "Encryption"
 msgstr "加密"
 
-#: app/src/gpui/shell.rs:16802
+#: app/src/gpui/shell.rs:17184
 msgid "Your email address"
 msgstr "电子邮件地址"
 
-#: app/src/gpui/shell.rs:16843
+#: app/src/gpui/shell.rs:17225
 #, fuzzy
 #| msgid "Incoming User Name"
 msgid "Incoming server"
 msgstr "收件用户名"
 
-#: app/src/gpui/shell.rs:16874
+#: app/src/gpui/shell.rs:17256
 #, fuzzy
 #| msgid "Outgoing User Name"
 msgid "Outgoing server"
 msgstr "发件用户名"
 
-#: app/src/gpui/shell.rs:16998
+#: app/src/gpui/shell.rs:17380
 msgid "Sign In With Browser"
 msgstr "使用浏览器登录"
 
-#: app/src/gpui/shell.rs:17018
+#: app/src/gpui/shell.rs:17400
 msgid "Sign In With a Token"
 msgstr "使用令牌登录"
 
-#: app/src/gpui/shell.rs:17117
+#: app/src/gpui/shell.rs:17499
 msgid "Use IMAP Instead"
 msgstr "改用 IMAP"
 
-#: app/src/gpui/shell.rs:17181
+#: app/src/gpui/shell.rs:17563
 msgid "leaves this computer, and its mail with it."
 msgstr ""
 
-#: app/src/gpui/shell.rs:17266
+#: app/src/gpui/shell.rs:17648
 msgid ""
 "Both windows read this file, so a change here shows in the GTK window too."
 msgstr ""
 
-#: app/src/gpui/shell.rs:17327
+#: app/src/gpui/shell.rs:17709
 msgid "Sign In"
 msgstr "登录"
 
-#: app/src/gpui/shell.rs:17328
+#: app/src/gpui/shell.rs:17710
 #, fuzzy
 #| msgid "Looking Up…"
 msgid "Looking…"
 msgstr "正在查找…"
 
-#: app/src/gpui/shell.rs:17329
+#: app/src/gpui/shell.rs:17711
 msgid "Continue"
 msgstr "继续"
 
-#: app/src/gpui/shell.rs:17358
+#: app/src/gpui/shell.rs:17740
 #, fuzzy
 #| msgid "Server Settings"
 msgid "Server Settings…"
 msgstr "服务器设置"
 
-#: app/src/gpui/shell.rs:17497
+#: app/src/gpui/shell.rs:17879
 msgid "Has an Attachment"
 msgstr "有附件"
 
-#: app/src/gpui/shell.rs:17498
+#: app/src/gpui/shell.rs:17880
 msgid "Skip the Inbox"
 msgstr "跳过收件箱"
 
-#: app/src/gpui/shell.rs:17500
+#: app/src/gpui/shell.rs:17882
 msgid "Star It"
 msgstr "加星标"
 
-#: app/src/gpui/shell.rs:17501
+#: app/src/gpui/shell.rs:17883
 msgid "Never Send to Spam"
 msgstr "始终不移至垃圾邮件"
 
-#: app/src/gpui/shell.rs:17502
+#: app/src/gpui/shell.rs:17884
 msgid "Delete It"
 msgstr "删除邮件"
 
-#: app/src/gpui/shell.rs:17555 app/src/gpui/shell.rs:17556
-#: app/src/gpui/shell.rs:17565
+#: app/src/gpui/shell.rs:17937 app/src/gpui/shell.rs:17938
+#: app/src/gpui/shell.rs:17947
 msgid "Don't Apply a Label"
 msgstr "不应用标签"
 
-#: app/src/gpui/shell.rs:17561
+#: app/src/gpui/shell.rs:17943
 msgid "Apply Label"
 msgstr "应用标签"
 
-#: app/src/gpui/shell.rs:17599
+#: app/src/gpui/shell.rs:17981
 msgid "This rule also does things this form can't show. Saving keeps them."
 msgstr "此规则还有此表单无法显示的操作。保存时会保留。"
 
-#: app/src/gpui/shell.rs:17605
+#: app/src/gpui/shell.rs:17987
 msgid "Edit Rule"
 msgstr "编辑规则"
 
-#: app/src/gpui/shell.rs:17606 app/src/gpui/shell.rs:17716
+#: app/src/gpui/shell.rs:17988 app/src/gpui/shell.rs:18098
 msgid "New Rule"
 msgstr "新建规则"
 
-#: app/src/gpui/shell.rs:17677
+#: app/src/gpui/shell.rs:18059
 msgid "Replace “{script}”?"
 msgstr "是否替换「{script}」？"
 
-#: app/src/gpui/shell.rs:17685
+#: app/src/gpui/shell.rs:18067
 msgid ""
 "{provider} runs one set of rules at a time, and it runs “{script}” now. "
 "Penguin Mail's rules would take its place; “{script}” stays on the server, "
@@ -3060,107 +3064,107 @@ msgstr ""
 "{provider} 一次只运行一组规则，目前运行的是「{script}」。Penguin Mail 的规则"
 "将替换它；「{script}」会保留在服务器上，但处于停用状态。"
 
-#: app/src/gpui/shell.rs:17691
+#: app/src/gpui/shell.rs:18073
 msgid "Replace"
 msgstr "替换"
 
-#: app/src/gpui/shell.rs:17728
+#: app/src/gpui/shell.rs:18110
 #, fuzzy
 #| msgid "Reading the page…"
 msgid "Reading the rules…"
 msgstr "正在读取页面…"
 
-#: app/src/gpui/shell.rs:17733
+#: app/src/gpui/shell.rs:18115
 #, fuzzy
 #| msgid "This account has no labels yet."
 msgid "This account has no rules."
 msgstr "此账号尚无标签。"
 
-#: app/src/gpui/shell.rs:17755
+#: app/src/gpui/shell.rs:18137
 msgid "Made elsewhere. Change it where you made it."
 msgstr "在其他程序创建。请至原处更改。"
 
-#: app/src/gpui/shell.rs:17805
+#: app/src/gpui/shell.rs:18187
 msgid "Rules"
 msgstr "规则"
 
-#: app/src/gpui/shell.rs:17827
+#: app/src/gpui/shell.rs:18209
 #, fuzzy
 #| msgid "Rules for {account}"
 msgid "Folders of {account}"
 msgstr "{account} 的规则"
 
-#: app/src/gpui/shell.rs:17830
+#: app/src/gpui/shell.rs:18212
 #, fuzzy
 #| msgid "New Folder"
 msgid "Folders"
 msgstr "添加文件夹"
 
-#: app/src/gpui/shell.rs:17837
+#: app/src/gpui/shell.rs:18219
 msgid "Loading…"
 msgstr "正在加载…"
 
-#: app/src/gpui/shell.rs:17841
+#: app/src/gpui/shell.rs:18223
 #, fuzzy
 #| msgid "Could Not Load the Rules"
 msgid "Could Not List the Folders"
 msgstr "无法加载规则"
 
-#: app/src/gpui/shell.rs:17847
+#: app/src/gpui/shell.rs:18229
 #, fuzzy
 #| msgid "No Matching Mail"
 msgid "No Matching Folders"
 msgstr "没有符合条件的邮件"
 
-#: app/src/gpui/shell.rs:17902
+#: app/src/gpui/shell.rs:18284
 msgid "{folder}, always shown"
 msgstr ""
 
-#: app/src/gpui/shell.rs:17951
+#: app/src/gpui/shell.rs:18333
 msgid ""
 "The sidebar shows the folders you subscribe to. Inbox and the folders mail "
 "is filed into always show."
 msgstr ""
 
-#: app/src/gpui/shell.rs:18025
+#: app/src/gpui/shell.rs:18407
 msgid "Answer while away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18040
+#: app/src/gpui/shell.rs:18422
 #, fuzzy
 #| msgid "read contacts"
 msgid "Only contacts"
 msgstr "读取联系人"
 
-#: app/src/gpui/shell.rs:18056
+#: app/src/gpui/shell.rs:18438
 msgid "Only the Workspace domain"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18069 app/src/gpui/shell.rs:20290
+#: app/src/gpui/shell.rs:18451 app/src/gpui/shell.rs:20742
 msgid "Message"
 msgstr "消息"
 
-#: app/src/gpui/shell.rs:18075 app/src/gpui/shell.rs:18557
+#: app/src/gpui/shell.rs:18457 app/src/gpui/shell.rs:18939
 #, fuzzy
 #| msgid "First Day"
 msgid "First day"
 msgstr "开始日期"
 
-#: app/src/gpui/shell.rs:18080 app/src/gpui/shell.rs:18564
+#: app/src/gpui/shell.rs:18462 app/src/gpui/shell.rs:18946
 #, fuzzy
 #| msgid "Last Day"
 msgid "Last day"
 msgstr "结束日期"
 
-#: app/src/gpui/shell.rs:18093
+#: app/src/gpui/shell.rs:18475
 msgid "Automatic Reply"
 msgstr "自动回复"
 
-#: app/src/gpui/shell.rs:18125
+#: app/src/gpui/shell.rs:18507
 msgid "Block {sender}?"
 msgstr "是否阻止 {sender}？"
 
-#: app/src/gpui/shell.rs:18133
+#: app/src/gpui/shell.rs:18515
 msgid ""
 "New mail from {email} goes straight to the Trash. This conversation moves "
 "there now. Remove the rule under Rules to unblock."
@@ -3168,317 +3172,317 @@ msgstr ""
 "来自 {email} 的新邮件会直接移至回收站，此对话现在也会移至回收站。若要解除阻"
 "止，请在 [规则] 中移除该规则。"
 
-#: app/src/gpui/shell.rs:18139
+#: app/src/gpui/shell.rs:18521
 msgid "Block"
 msgstr "阻止"
 
-#: app/src/gpui/shell.rs:18179
+#: app/src/gpui/shell.rs:18561
 msgid "Save them now, or turn the offer down and never hear of them again."
 msgstr ""
 
-#: app/src/gpui/shell.rs:18189 app/src/gpui/shell.rs:19288
+#: app/src/gpui/shell.rs:18571 app/src/gpui/shell.rs:19670
 msgid "Not Now"
 msgstr "暂时不要"
 
-#: app/src/gpui/shell.rs:18244
+#: app/src/gpui/shell.rs:18626
 msgid "取消重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18245
+#: app/src/gpui/shell.rs:18627
 msgid "标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18280
+#: app/src/gpui/shell.rs:18662
 msgid "All Their Mail"
 msgstr "此发件人的所有邮件"
 
-#: app/src/gpui/shell.rs:18321
+#: app/src/gpui/shell.rs:18703
 msgid "Tell the guests about this change?"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18330 app/src/gpui/shell.rs:18608
+#: app/src/gpui/shell.rs:18712 app/src/gpui/shell.rs:18990
 msgid "Guests"
 msgstr "参与者"
 
-#: app/src/gpui/shell.rs:18334
+#: app/src/gpui/shell.rs:18716
 #, fuzzy
 #| msgid "Guests"
 msgid "Tell Guests"
 msgstr "参与者"
 
-#: app/src/gpui/shell.rs:18335
+#: app/src/gpui/shell.rs:18717
 #, fuzzy
 #| msgid "Keep Old Time"
 msgid "Keep Quiet"
 msgstr "保留原时间"
 
-#: app/src/gpui/shell.rs:18381
+#: app/src/gpui/shell.rs:18763
 #, fuzzy
 #| msgid "What changes"
 msgid "Which events change?"
 msgstr "会改变的部分"
 
-#: app/src/gpui/shell.rs:18390
+#: app/src/gpui/shell.rs:18772
 msgid "This Event"
 msgstr "此活动"
 
-#: app/src/gpui/shell.rs:18396
+#: app/src/gpui/shell.rs:18778
 #, fuzzy
 #| msgid "This and following events"
 msgid "This and Following"
 msgstr "此活动与后续活动"
 
-#: app/src/gpui/shell.rs:18402
+#: app/src/gpui/shell.rs:18784
 msgid "All Events"
 msgstr "所有活动"
 
-#: app/src/gpui/shell.rs:18440
+#: app/src/gpui/shell.rs:18822
 #, fuzzy
 #| msgid "This file holds no OpenPGP key."
 msgid "The file holds no events."
 msgstr "此文件没有 OpenPGP 密钥。"
 
-#: app/src/gpui/shell.rs:18461
+#: app/src/gpui/shell.rs:18843
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to."
 msgstr "Outlook 没有可添加的其他日历。"
 
-#: app/src/gpui/shell.rs:18472
+#: app/src/gpui/shell.rs:18854
 msgid "Calendar File"
 msgstr "日历文件"
 
-#: app/src/gpui/shell.rs:18485
+#: app/src/gpui/shell.rs:18867
 #, fuzzy
 #| msgid "Show in Calendar"
 msgid "Open in Calendar App"
 msgstr "在日历中显示"
 
-#: app/src/gpui/shell.rs:18493
+#: app/src/gpui/shell.rs:18875
 msgid "Add to Calendar"
 msgstr "加入日历"
 
-#: app/src/gpui/shell.rs:18534
+#: app/src/gpui/shell.rs:18916
 msgid "All day"
 msgstr "全天"
 
-#: app/src/gpui/shell.rs:18569
+#: app/src/gpui/shell.rs:18951
 msgid "Starts"
 msgstr "开始"
 
-#: app/src/gpui/shell.rs:18570
+#: app/src/gpui/shell.rs:18952
 msgid "Ends"
 msgstr "结束"
 
-#: app/src/gpui/shell.rs:18611
+#: app/src/gpui/shell.rs:18993
 #, fuzzy
 #| msgid "{count} minute before"
 #| msgid_plural "{count} minutes before"
 msgid "Remind (minutes before)"
 msgstr "{count} 分钟前"
 
-#: app/src/gpui/shell.rs:18622
+#: app/src/gpui/shell.rs:19004
 msgid "Repeats"
 msgstr "重复"
 
-#: app/src/gpui/shell.rs:18705
+#: app/src/gpui/shell.rs:19087
 msgid "Edit…"
 msgstr "编辑…"
 
-#: app/src/gpui/shell.rs:18736
+#: app/src/gpui/shell.rs:19118
 msgid "Attachment Missing?"
 msgstr "忘记附件了吗？"
 
-#: app/src/gpui/shell.rs:18742
+#: app/src/gpui/shell.rs:19124
 msgid "The message says “{sentence}” and carries no file."
 msgstr "邮件提到「{sentence}」，但没有附上文件。"
 
-#: app/src/gpui/shell.rs:18748
+#: app/src/gpui/shell.rs:19130
 msgid "Send Anyway"
 msgstr "仍要发送"
 
-#: app/src/gpui/shell.rs:18749
+#: app/src/gpui/shell.rs:19131
 msgid "Add Attachment"
 msgstr "添加附件"
 
-#: app/src/gpui/shell.rs:18806 app/src/gpui/shell.rs:18926
+#: app/src/gpui/shell.rs:19188 app/src/gpui/shell.rs:19308
 msgid "Cc"
 msgstr "抄送"
 
-#: app/src/gpui/shell.rs:18820 app/src/gpui/shell.rs:18945
+#: app/src/gpui/shell.rs:19202 app/src/gpui/shell.rs:19327
 msgid "Bcc"
 msgstr "密送"
 
-#: app/src/gpui/shell.rs:18971
+#: app/src/gpui/shell.rs:19353
 msgid "Bold"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18972
+#: app/src/gpui/shell.rs:19354
 #, fuzzy
 #| msgid "Italian"
 msgid "Italic"
 msgstr "意大利语"
 
-#: app/src/gpui/shell.rs:18973
+#: app/src/gpui/shell.rs:19355
 msgid "Code"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18974
+#: app/src/gpui/shell.rs:19356
 #, fuzzy
 #| msgid "Delete it"
 msgid "Bulleted List"
 msgstr "删除邮件"
 
-#: app/src/gpui/shell.rs:18975
+#: app/src/gpui/shell.rs:19357
 #, fuzzy
 #| msgid "Number of times"
 msgid "Numbered List"
 msgstr "次数"
 
-#: app/src/gpui/shell.rs:18976
+#: app/src/gpui/shell.rs:19358
 msgid "Quote"
 msgstr ""
 
-#: app/src/gpui/shell.rs:19004
+#: app/src/gpui/shell.rs:19386
 msgid "Attach Files…"
 msgstr "附加文件…"
 
-#: app/src/gpui/shell.rs:19011
+#: app/src/gpui/shell.rs:19393
 #, fuzzy
 #| msgid "Describe Picture…"
 msgid "Insert Picture…"
 msgstr "描述图片…"
 
-#: app/src/gpui/shell.rs:19021
+#: app/src/gpui/shell.rs:19403
 msgid "Templates"
 msgstr "模板"
 
-#: app/src/gpui/shell.rs:19025
+#: app/src/gpui/shell.rs:19407
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No saved replies yet"
 msgstr "尚无地址"
 
-#: app/src/gpui/shell.rs:19083
+#: app/src/gpui/shell.rs:19465
 msgid "Save Draft"
 msgstr "保存草稿"
 
-#: app/src/gpui/shell.rs:19154
+#: app/src/gpui/shell.rs:19536
 msgid "Send"
 msgstr "发送"
 
-#: app/src/gpui/shell.rs:19179
+#: app/src/gpui/shell.rs:19561
 msgid "ask the sender to take you off the list"
 msgstr "要求发件人从邮件群组移除地址"
 
-#: app/src/gpui/shell.rs:19188
+#: app/src/gpui/shell.rs:19570
 msgid "send this request from {address}"
 msgstr "从 {address} 发送此请求"
 
-#: app/src/gpui/shell.rs:19205
+#: app/src/gpui/shell.rs:19587
 msgid "Unsubscribe from {sender}?"
 msgstr "是否取消订阅 {sender}？"
 
-#: app/src/gpui/shell.rs:19300
+#: app/src/gpui/shell.rs:19682
 msgid "Grant Access"
 msgstr "授予访问权限"
 
-#: app/src/gpui/shell.rs:19324
+#: app/src/gpui/shell.rs:19706
 #, fuzzy
 #| msgid "Moved {count} message to Trash"
 #| msgid_plural "Moved {count} messages to Trash"
 msgid "Also Move Sent Messages to Trash?"
 msgstr "已将 {count} 封邮件移至回收站"
 
-#: app/src/gpui/shell.rs:19330
+#: app/src/gpui/shell.rs:19712
 msgid ""
 "Sent messages keep these conversations in “{mailbox}”. Move the matching "
 "sent messages to Trash too? You can undo this action."
 msgstr ""
 
-#: app/src/gpui/shell.rs:19340
+#: app/src/gpui/shell.rs:19722
 msgid "Don't Ask Again for This Smart Mailbox"
 msgstr ""
 
-#: app/src/gpui/shell.rs:19616
+#: app/src/gpui/shell.rs:19998
 msgid "Organizing"
 msgstr "整理"
 
-#: app/src/gpui/shell.rs:19631
+#: app/src/gpui/shell.rs:20013
 msgid "Writing"
 msgstr "撰写"
 
-#: app/src/gpui/shell.rs:19668
+#: app/src/gpui/shell.rs:20050
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Google signs you in on its own page, which opens in your browser."
 msgstr "请在浏览器中的 {provider} 页面完成登录。"
 
-#: app/src/gpui/shell.rs:19671
+#: app/src/gpui/shell.rs:20053
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Microsoft signs you in on its own page, which opens in your browser."
 msgstr "请在浏览器中的 {provider} 页面完成登录。"
 
-#: app/src/gpui/shell.rs:19701 app/src/gpui/shell.rs:19782
+#: app/src/gpui/shell.rs:20083 app/src/gpui/shell.rs:20164
 msgid "Mark Read or Unread"
 msgstr "标记为已读或未读"
 
-#: app/src/gpui/shell.rs:19703
+#: app/src/gpui/shell.rs:20085
 msgid "Labels or Move to Folder"
 msgstr "标签或移至文件夹"
 
-#: app/src/gpui/shell.rs:19706 app/src/gpui/shell.rs:19834
+#: app/src/gpui/shell.rs:20088 app/src/gpui/shell.rs:20216
 msgid "View Source"
 msgstr "查看邮件源码"
 
-#: app/src/gpui/shell.rs:19772
+#: app/src/gpui/shell.rs:20154
 msgid "Flag or Unflag"
 msgstr "加上或移除标记"
 
-#: app/src/gpui/shell.rs:19809
+#: app/src/gpui/shell.rs:20191
 msgid "Tags…"
 msgstr "类别…"
 
-#: app/src/gpui/shell.rs:19973
+#: app/src/gpui/shell.rs:20355
 msgid "Select mail from one account to tag it."
 msgstr "请选择同一账号中的邮件以添加类别。"
 
-#: app/src/gpui/shell.rs:19978
+#: app/src/gpui/shell.rs:20360
 msgid "This account has no tags yet. Make one in Outlook."
 msgstr "此账号尚无类别。请在 Outlook 中创建。"
 
-#: app/src/gpui/shell.rs:20075
+#: app/src/gpui/shell.rs:20457
 #, fuzzy
 #| msgid "read contacts"
 msgid "Important Contacts"
 msgstr "读取联系人"
 
-#: app/src/gpui/shell.rs:20076
+#: app/src/gpui/shell.rs:20458
 #, fuzzy
 #| msgid "Flag Color"
 msgid "Flag Colours"
 msgstr "标记颜色"
 
-#: app/src/gpui/shell.rs:20152
+#: app/src/gpui/shell.rs:20604
 msgid "Import…"
 msgstr "导入…"
 
-#: app/src/gpui/shell.rs:20401
+#: app/src/gpui/shell.rs:20853
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "日期"
 
-#: app/src/gpui/shell.rs:20465 app/src/gpui/shell.rs:20471
+#: app/src/gpui/shell.rs:20917 app/src/gpui/shell.rs:20923
 msgid "Add an account to reply or forward"
 msgstr "添加账号后即可回复或转发"
 
-#: app/src/gpui/shell.rs:20605
+#: app/src/gpui/shell.rs:21057
 msgid "Open in Another Program"
 msgstr "以其他程序打开"
 
-#: app/src/gpui/shell.rs:20816 app/src/gpui/shell.rs:20830
+#: app/src/gpui/shell.rs:21286 app/src/gpui/shell.rs:21300
 msgid "The mail is already there"
 msgstr "邮件已在该处"
 
