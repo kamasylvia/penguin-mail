@@ -54,6 +54,11 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   shell draws none. The demo's Outlook account carries Family and Travel,
   which the toolbar's Tags button lists and ticks, while both of its
   empty-state sentences stay unreachable there.
+- An inline picture gets a row of its own: the reader draws a `cid:` picture
+  and also lists it as an attachment with Save As…, and Save All carries it,
+  where GTK leaves a file its body draws out of the strip (`app/src/render.rs`,
+  `shown_in_body`). The strip also draws no "N attachments" heading and no
+  thumbnail.
 - A rule that waits on a server that was away is queued in GTK; GPUI writes
   immediately and reports the failure.
 - Undo Send holds one pending message; GTK holds several and waits for the
