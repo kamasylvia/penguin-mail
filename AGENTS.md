@@ -60,10 +60,12 @@ when both its checks hold:
 | Machine | Check | Needs |
 | --- | --- | --- |
 | this Mac | `uptime`, `vm_stat` | 1-minute load below half the CPUs, and free + inactive + speculative pages of at least 6 GiB |
-| QNAP `pm-ci` | `cat /proc/loadavg`, `free -g` | 5-minute load below twice the CPUs, and `MemAvailable` of at least 12 GiB at the host |
+| QNAP `pm-ci` | `cat /proc/loadavg`, `free -g` | 5-minute load below twice the CPUs, and `MemAvailable` of at least 8 GiB at the host |
 
-Poll both every five minutes until one has room; the first with room runs the
-gate and nothing else starts meanwhile. Record which machine ran it, the
+The 8 GiB is what the lean flags need: with debuginfo off and lld the build's
+peak is a few GiB, where the default profile could take tens. Poll both every
+five minutes until one has room; the first with room runs the gate and
+nothing else starts meanwhile. Record which machine ran it, the
 commit it ran, and the result, in the same place as the outcome.
 
 - **Local**: a `pm-linux` container, recreated when it is not there:
