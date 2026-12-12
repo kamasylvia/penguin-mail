@@ -24,6 +24,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- The experimental window's Customize Mailboxes has a Favorites page: add a mailbox from Available Mailboxes, take it off again, rename it in the list, and move it up or down, with a tick for the Favorites section. Save writes the list the sidebar reads.
+
 - The experimental window moves a row in Customize Mailboxes by dragging it to its new place, as the arrows do.
 
 - The experimental window gives each sidebar label and account row its own menu: rename a label, make one inside it, colour it, move it up or down, or delete it behind a question, and open an account's automatic reply, rules or hidden addresses, from a ⋯ button or Shift+F10.

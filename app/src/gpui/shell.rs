@@ -262,6 +262,11 @@ pub struct MailShell {
     /// The Customize Mailboxes dialog's rows, while it is up: each place
     /// and whether the sidebar shows it.
     customize_mailboxes: Option<Vec<(crate::ui::sidebar::sections::Place, bool)>>,
+    /// The Customize Mailboxes page on screen: the Mailboxes list, or
+    /// Favorites.
+    customize_page: usize,
+    /// The Customize Mailboxes dialog's Favorites page, while it is up.
+    customize_favorites: Option<CustomizeFavorites>,
     /// GTK's calendar, contacts and rules lines, by account.
     pref_servers: std::collections::HashMap<mailrs_domain::AccountId, Vec<(String, String)>>,
     /// Whether each IMAP account lists every folder, by account.
@@ -829,6 +834,23 @@ struct SmartForm {
     from: Entity<InputState>,
     subject: Entity<InputState>,
     match_all: bool,
+}
+
+/// The Customize Mailboxes dialog's Favorites page, while the dialog is
+/// up: the saved order with this page's edits, the name field on each
+/// shown row, every mailbox the person may add, and whether the sidebar
+/// shows the section.
+#[derive(Clone)]
+struct CustomizeFavorites {
+    /// The working order, unknown keys included: a favorite whose label
+    /// has gone keeps its place, as GTK's saved list does.
+    list: Vec<crate::settings::FavoriteMailbox>,
+    /// Each shown favorite's name field, by key.
+    names: std::collections::HashMap<String, Entity<InputState>>,
+    /// Every mailbox the page offers, in `mailbox_choices` order.
+    all: Vec<crate::ui::sidebar::MailboxChoice>,
+    /// Whether the sidebar shows the Favorites section.
+    section: bool,
 }
 
 /// GTK's Server Settings page, while the servers are typed by hand.
@@ -1671,6 +1693,8 @@ impl MailShell {
             sidebar_hidden: false,
             customize_toolbar: None,
             customize_mailboxes: None,
+            customize_page: 0,
+            customize_favorites: None,
             smart_edit: None,
             pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
@@ -3989,8 +4013,25 @@ impl MailShell {
         cx.notify();
     }
 
+    /// Every mailbox the Favorites page offers, in `mailbox_choices`
+    /// order: the sidebar's own accounts with their labels, the smart
+    /// mailboxes and the VIPs row, as GTK's page lists them.
+    fn favorite_choices(&self) -> Vec<crate::ui::sidebar::MailboxChoice> {
+        let settings = self.bridge.settings();
+        let mut labeled: Vec<(Account, Vec<Label>)> = Vec::new();
+        for account in self.accounts.iter().filter(|a| a.provider.serves_mail()) {
+            let labels = self
+                .sidebar_labels
+                .get(&account.id)
+                .map(|(labels, _)| labels.clone())
+                .unwrap_or_default();
+            labeled.push((account.clone(), labels));
+        }
+        crate::ui::sidebar::mailbox_choices(&labeled, &settings.smart_mailboxes, &vips(&settings))
+    }
+
     /// Opens GTK's Customize Mailboxes over the saved layout.
-    fn open_customize_mailboxes(&mut self, cx: &mut Context<Self>) {
+    fn open_customize_mailboxes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let layout = self.bridge.settings().sidebar;
         let mut places = customizable_places();
         places.sort_by_key(|place| {
@@ -4007,8 +4048,105 @@ impl MailShell {
                 (place, shown)
             })
             .collect();
+        let all = self.favorite_choices();
+        let list = layout.favorites();
+        let mut names = std::collections::HashMap::new();
+        for favorite in &list {
+            if all.iter().any(|choice| choice.key == favorite.key) {
+                let saved = favorite.name.clone();
+                let input = cx.new(|cx| {
+                    InputState::new(window, cx)
+                        .placeholder(gettext("Favorite name"))
+                        .default_value(saved.clone())
+                });
+                names.insert(favorite.key.clone(), input);
+            }
+        }
+        self.customize_favorites = Some(CustomizeFavorites {
+            list,
+            names,
+            all,
+            section: layout.visible("section:favorites", true),
+        });
+        self.customize_page = 0;
         self.customize_mailboxes = Some(rows);
         cx.notify();
+    }
+
+    /// Adds a mailbox to the Favorites page's list, as the arrow beside
+    /// it under Available Mailboxes does.
+    fn add_customize_favorite(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(page) = self.customize_favorites.as_mut() else {
+            return;
+        };
+        if page.list.iter().any(|favorite| favorite.key == key)
+            || !page.all.iter().any(|choice| choice.key == key)
+        {
+            return;
+        }
+        let input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(gettext("Favorite name"))
+        });
+        page.list.push(crate::settings::FavoriteMailbox {
+            key: key.to_string(),
+            name: String::new(),
+        });
+        page.names.insert(key.to_string(), input);
+    }
+
+    /// Takes a favorite off the list, as its arrow does.
+    fn remove_customize_favorite(&mut self, key: &str) {
+        let Some(page) = self.customize_favorites.as_mut() else {
+            return;
+        };
+        page.list.retain(|favorite| favorite.key != key);
+        page.names.remove(key);
+    }
+
+    /// Moves a favorite one place among the rows the page shows, stepping
+    /// over a saved favorite whose mailbox has gone, as GTK's arrows do.
+    fn move_customize_favorite(&mut self, key: &str, step: isize) {
+        let Some(page) = self.customize_favorites.as_mut() else {
+            return;
+        };
+        let shown: Vec<usize> = page
+            .list
+            .iter()
+            .enumerate()
+            .filter_map(|(at, favorite)| page.names.contains_key(&favorite.key).then_some(at))
+            .collect();
+        let Some(at) = shown.iter().position(|at| page.list[*at].key == key) else {
+            return;
+        };
+        let Some(to) = at
+            .checked_add_signed(step)
+            .and_then(|next| shown.get(next))
+            .copied()
+        else {
+            return;
+        };
+        page.list.swap(shown[at], to);
+    }
+
+    /// Puts the Favorites page back to the layout's defaults, where
+    /// Restore Defaults puts both pages at once.
+    fn reset_customize_favorites(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(page) = self.customize_favorites.as_mut() else {
+            return;
+        };
+        let list = crate::settings::SidebarLayout::default().favorites();
+        let mut names = std::collections::HashMap::new();
+        for favorite in &list {
+            if page.all.iter().any(|choice| choice.key == favorite.key) {
+                let input = cx.new(|cx| {
+                    InputState::new(window, cx).placeholder(gettext("Favorite name"))
+                });
+                names.insert(favorite.key.clone(), input);
+            }
+        }
+        page.list = list;
+        page.names = names;
+        page.section = true;
     }
 
     /// Moves one place in the Customize Mailboxes order.
@@ -4049,11 +4187,21 @@ impl MailShell {
         rows.insert(to, moved);
     }
 
-    /// Writes the dialog's order and ticks the way GTK's page does.
+    /// Writes the dialog's order, ticks and favorites the way GTK's
+    /// pages do.
     fn save_customize_mailboxes(&mut self, cx: &mut Context<Self>) {
         let Some(rows) = self.customize_mailboxes.take() else {
             return;
         };
+        let favorites = self.customize_favorites.take().map(|page| {
+            let mut list = page.list;
+            for favorite in &mut list {
+                if let Some(input) = page.names.get(&favorite.key) {
+                    favorite.name = input.read(cx).value().trim().to_string();
+                }
+            }
+            (list, page.section)
+        });
         let mut layout = self.bridge.settings().sidebar;
         layout.mailboxes = rows.iter().map(|(place, _)| place.key()).collect();
         for (place, shown) in &rows {
@@ -4067,11 +4215,479 @@ impl MailShell {
                 false => layout.hidden.push(key),
             }
         }
+        if let Some((list, section)) = favorites {
+            if list != layout.favorites() {
+                layout.favorites = Some(list);
+            }
+            let key = "section:favorites";
+            layout.hidden.retain(|item| item != key);
+            layout.shown.retain(|item| item != key);
+            if !section {
+                layout.hidden.push(key.into());
+            }
+        }
         let _ = self
             .bridge
             .change_settings(crate::settings::Change::Sidebar(layout));
+        self.customize_page = 0;
         self.refresh_sidebar(cx);
         cx.notify();
+    }
+
+    /// GTK's Customize Mailboxes: a row of tabs, then the page on screen,
+    /// over the same layout Save writes.
+    fn customize_mailboxes_dialog(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let Some(rows) = self.customize_mailboxes.clone() else {
+            return div().into_any_element();
+        };
+        let page = self.customize_page;
+        // GTK's StackSwitcher, one button per page, the page on screen's
+        // button carrying the accent.
+        let mailboxes_tab = cx.entity().downgrade();
+        let favorites_tab = cx.entity().downgrade();
+        let mut mailboxes_button = Button::new("customize-tab-mailboxes")
+            .compact()
+            .label(gettext("Mailboxes"))
+            .on_click(move |_, _, cx| {
+                let _ = mailboxes_tab.update(cx, |this, cx| {
+                    this.customize_page = 0;
+                    cx.notify();
+                });
+            });
+        let mut favorites_button = Button::new("customize-tab-favorites")
+            .compact()
+            .label(gettext("Favorites"))
+            .on_click(move |_, _, cx| {
+                let _ = favorites_tab.update(cx, |this, cx| {
+                    this.customize_page = 1;
+                    cx.notify();
+                });
+            });
+        if page == 0 {
+            mailboxes_button = mailboxes_button.primary();
+        } else {
+            favorites_button = favorites_button.primary();
+        }
+        let tabs = div()
+            .h_flex()
+            .gap_1()
+            .child(mailboxes_button)
+            .child(favorites_button);
+        let body = match page {
+            0 => Self::customize_mailboxes_page(&rows, cx),
+            _ => match self.customize_favorites.clone() {
+                Some(favorites) => Self::customize_favorites_page(&favorites, cx),
+                None => div().into_any_element(),
+            },
+        };
+        let cancel = cx.entity().downgrade();
+        let save = cx.entity().downgrade();
+        let reset = cx.entity().downgrade();
+        dialog_layer()
+            .child(
+                AlertDialog::new(cx)
+                    .confirm()
+                    .width(px(760.))
+                    .title(
+                        UiLabel::new(gettext("Customize Mailboxes"))
+                            .id("customize-mailboxes-heading"),
+                    )
+                    .description(div().v_flex().gap_3().child(tabs).child(body))
+                    .footer(
+                        DialogFooter::new()
+                            .child(
+                                Button::new("customize-mailboxes-reset")
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Restore Defaults"))
+                                    .on_click(move |_, window, cx| {
+                                        let _ = reset.update(cx, |this, cx| {
+                                            this.customize_mailboxes = Some(
+                                                customizable_places()
+                                                    .into_iter()
+                                                    .map(|place| {
+                                                        (place, place_by_default(place))
+                                                    })
+                                                    .collect(),
+                                            );
+                                            this.reset_customize_favorites(window, cx);
+                                            cx.notify();
+                                        });
+                                    }),
+                            )
+                            .child(
+                                Button::new("customize-mailboxes-cancel")
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Cancel"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = cancel.update(cx, |this, cx| {
+                                            this.customize_mailboxes = None;
+                                            this.customize_favorites = None;
+                                            this.customize_page = 0;
+                                            cx.notify();
+                                        });
+                                    }),
+                            )
+                            .child(
+                                Button::new("customize-mailboxes-save")
+                                    .compact()
+                                    .primary()
+                                    .label(gettext("Save"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = save.update(cx, |this, cx| {
+                                            this.save_customize_mailboxes(cx);
+                                        });
+                                    }),
+                            ),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// The Mailboxes page: each place with its tick, a drag handle and
+    /// the arrows.
+    fn customize_mailboxes_page(
+        rows: &[(crate::ui::sidebar::sections::Place, bool)],
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let colors = cx.theme().colors;
+        let mut list = div().v_flex().gap_1();
+        for (at, (place, shown)) in rows.iter().enumerate() {
+            let weak = cx.entity().downgrade();
+            let toggle = *place;
+            // The handle drags the row anywhere in the list, as GTK's
+            // list-drag-handle does; a drop puts the row where the one
+            // under the pointer sits, and the arrows stay as the path
+            // without a pointer. GTK's handle is an image a screen reader
+            // skips, so this one carries no role: a person hears the
+            // row's label and its arrows instead.
+            let handle = div()
+                .id(SharedString::from(format!("mailbox-place-handle-{at}")))
+                .cursor_pointer()
+                .child(UiLabel::new("⠿"))
+                .on_drag(MailboxDrag(*place), |drag, _, _, cx| {
+                    cx.stop_propagation();
+                    cx.new(|_| drag.clone())
+                });
+            let drop_place = *place;
+            let mut row = div()
+                .id(SharedString::from(format!("mailbox-place-row-{at}")))
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .on_drop(cx.listener(move |this, drag: &MailboxDrag, _, cx| {
+                    this.drop_mailbox_place(drag.0, drop_place);
+                    cx.notify();
+                }))
+                .child(handle)
+                .child(
+                    Checkbox::new(SharedString::from(format!("mailbox-place-{at}")))
+                        .checked(*shown)
+                        .accessibility_label(fill(
+                            &gettext("Show {mailbox}"),
+                            &[("mailbox", &place_label(*place))],
+                        ))
+                        .on_click(move |checked: &bool, _, cx| {
+                            let (place, checked) = (toggle, *checked);
+                            let _ = weak.update(cx, |this, cx| {
+                                if let Some(rows) = this.customize_mailboxes.as_mut()
+                                    && let Some(row) =
+                                        rows.iter_mut().find(|(p, _)| *p == place)
+                                {
+                                    row.1 = checked;
+                                }
+                                cx.notify();
+                            });
+                        }),
+                )
+                .child(
+                    UiLabel::new(place_label(*place))
+                        .id(SharedString::from(format!("mailbox-place-label-{at}"))),
+                );
+            let weak_up = cx.entity().downgrade();
+            let weak_down = cx.entity().downgrade();
+            let (up_place, down_place) = (*place, *place);
+            row = row
+                .child(
+                    Button::new(SharedString::from(format!("mailbox-place-up-{at}")))
+                        .ghost()
+                        .compact()
+                        .label("↑")
+                        .accessibility_label(fill(
+                            &gettext("Move {button} Up"),
+                            &[("button", &place_label(*place))],
+                        ))
+                        .on_click(move |_, _, cx| {
+                            let _ = weak_up.update(cx, |this, cx| {
+                                this.move_mailbox_place(up_place, -1);
+                                cx.notify();
+                            });
+                        }),
+                )
+                .child(
+                    Button::new(SharedString::from(format!("mailbox-place-down-{at}")))
+                        .ghost()
+                        .compact()
+                        .label("↓")
+                        .accessibility_label(fill(
+                            &gettext("Move {button} Down"),
+                            &[("button", &place_label(*place))],
+                        ))
+                        .on_click(move |_, _, cx| {
+                            let _ = weak_down.update(cx, |this, cx| {
+                                this.move_mailbox_place(down_place, 1);
+                                cx.notify();
+                            });
+                        }),
+                );
+            list = list.child(row);
+        }
+        div()
+            .v_flex()
+            .gap_2()
+            .child(
+                UiLabel::new(gettext(
+                    "Choose the rows under Mailboxes, then use the arrows to change their order.",
+                ))
+                .id("customize-mailboxes-hint")
+                .text_size(rems(0.85))
+                .text_color(colors.muted_foreground),
+            )
+            .child(list)
+            .into_any_element()
+    }
+
+    /// The Favorites page: the section's tick, the mailboxes left to add
+    /// on the left and the favorites on the right, each with its arrow
+    /// and name field.
+    fn customize_favorites_page(
+        favorites: &CustomizeFavorites,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        let colors = cx.theme().colors;
+        let weak_section = cx.entity().downgrade();
+        let section = div()
+            .h_flex()
+            .items_center()
+            .gap_2()
+            .child(
+                Checkbox::new("customize-favorites-section")
+                    .checked(favorites.section)
+                    .accessibility_label(gettext("Favorites"))
+                    .on_click(move |checked: &bool, _, cx| {
+                        let checked = *checked;
+                        let _ = weak_section.update(cx, |this, cx| {
+                            if let Some(page) = this.customize_favorites.as_mut() {
+                                page.section = checked;
+                            }
+                            cx.notify();
+                        });
+                    }),
+            )
+            .child(
+                UiLabel::new(gettext("Favorites")).id("customize-favorites-section-label"),
+            );
+        let mut available = div()
+            .v_flex()
+            .gap_1()
+            .max_h(px(360.))
+            .overflow_y_scrollbar();
+        for (at, choice) in favorites
+            .all
+            .iter()
+            .filter(|choice| {
+                !favorites
+                    .list
+                    .iter()
+                    .any(|favorite| favorite.key == choice.key)
+            })
+            .enumerate()
+        {
+            let weak = cx.entity().downgrade();
+            let key = choice.key.clone();
+            let mut words = div().v_flex().child(
+                UiLabel::new(choice.name.clone())
+                    .id(SharedString::from(format!("favorite-available-{at}"))),
+            );
+            if let Some(account) = choice
+                .key
+                .strip_prefix("account:")
+                .and_then(|rest| rest.split(':').next())
+            {
+                words = words.child(
+                    UiLabel::new(account.to_string())
+                        .id(SharedString::from(format!(
+                            "favorite-available-account-{at}"
+                        )))
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                );
+            }
+            available = available.child(
+                div()
+                    .id(SharedString::from(format!("favorite-available-row-{at}")))
+                    .h_flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_2()
+                    .child(words)
+                    .child(
+                        Button::new(SharedString::from(format!("favorite-add-{at}")))
+                            .ghost()
+                            .compact()
+                            .icon(IconName::ChevronRight)
+                            .accessibility_label(gettext("Add to Favorites"))
+                            .tooltip(gettext("Add to Favorites"))
+                            .on_click(move |_, window, cx| {
+                                let key = key.clone();
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.add_customize_favorite(&key, window, cx);
+                                    cx.notify();
+                                });
+                            }),
+                    ),
+            );
+        }
+        let shown: Vec<crate::settings::FavoriteMailbox> = favorites
+            .list
+            .iter()
+            .filter(|favorite| favorites.names.contains_key(&favorite.key))
+            .cloned()
+            .collect();
+        let mut chosen = div()
+            .v_flex()
+            .gap_1()
+            .max_h(px(360.))
+            .overflow_y_scrollbar();
+        for (at, favorite) in shown.iter().enumerate() {
+            let choice = favorites
+                .all
+                .iter()
+                .find(|choice| choice.key == favorite.key);
+            let title = choice
+                .map(|choice| choice.name.clone())
+                .unwrap_or_else(|| favorite.key.clone());
+            let Some(input) = favorites.names.get(&favorite.key) else {
+                continue;
+            };
+            let weak_gone = cx.entity().downgrade();
+            let weak_up = cx.entity().downgrade();
+            let weak_down = cx.entity().downgrade();
+            let (gone_key, up_key, down_key) = (
+                favorite.key.clone(),
+                favorite.key.clone(),
+                favorite.key.clone(),
+            );
+            let aria = fill(
+                &gettext("Name for {mailbox} in Favorites"),
+                &[("mailbox", &title)],
+            );
+            let row = div()
+                .id(SharedString::from(format!("favorite-row-{at}")))
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .child(
+                    Button::new(SharedString::from(format!("favorite-remove-{at}")))
+                        .ghost()
+                        .compact()
+                        .icon(IconName::ChevronLeft)
+                        .accessibility_label(gettext("Remove from Favorites"))
+                        .tooltip(gettext("Remove from Favorites"))
+                        .on_click(move |_, _, cx| {
+                            let key = gone_key.clone();
+                            let _ = weak_gone.update(cx, |this, cx| {
+                                this.remove_customize_favorite(&key);
+                                cx.notify();
+                            });
+                        }),
+                )
+                .child(div().flex_1().min_w_0().child(
+                    UiLabel::new(title.clone())
+                        .id(SharedString::from(format!("favorite-label-{at}"))),
+                ))
+                .child(
+                    Button::new(SharedString::from(format!("favorite-up-{at}")))
+                        .ghost()
+                        .compact()
+                        .label("↑")
+                        .disabled(at == 0)
+                        .accessibility_label(fill(
+                            &gettext("Move {button} Up"),
+                            &[("button", &title)],
+                        ))
+                        .on_click(move |_, _, cx| {
+                            let key = up_key.clone();
+                            let _ = weak_up.update(cx, |this, cx| {
+                                this.move_customize_favorite(&key, -1);
+                                cx.notify();
+                            });
+                        }),
+                )
+                .child(
+                    Button::new(SharedString::from(format!("favorite-down-{at}")))
+                        .ghost()
+                        .compact()
+                        .label("↓")
+                        .disabled(at + 1 >= shown.len())
+                        .accessibility_label(fill(
+                            &gettext("Move {button} Down"),
+                            &[("button", &title)],
+                        ))
+                        .on_click(move |_, _, cx| {
+                            let key = down_key.clone();
+                            let _ = weak_down.update(cx, |this, cx| {
+                                this.move_customize_favorite(&key, 1);
+                                cx.notify();
+                            });
+                        }),
+                )
+                .child(
+                    Input::new(input)
+                        .id(SharedString::from(format!(
+                            "favorite-name-{}",
+                            favorite.key
+                        )))
+                        .w(px(150.))
+                        .aria_label(aria),
+                );
+            chosen = chosen.child(row);
+        }
+        let heading = |text: String, id: &'static str| {
+            UiLabel::new(text).id(id).text_size(rems(0.95))
+        };
+        div()
+            .v_flex()
+            .gap_3()
+            .child(section)
+            .child(
+                div()
+                    .h_flex()
+                    .items_start()
+                    .gap_4()
+                    .child(
+                        div()
+                            .v_flex()
+                            .gap_1()
+                            .flex_1()
+                            .child(heading(
+                                gettext("Available Mailboxes"),
+                                "favorite-available-heading",
+                            ))
+                            .child(available),
+                    )
+                    .child(
+                        div()
+                            .v_flex()
+                            .gap_1()
+                            .flex_1()
+                            .child(heading(gettext("Favorites"), "favorite-chosen-heading"))
+                            .child(chosen),
+                    ),
+            )
+            .into_any_element()
     }
 
     /// Opens GTK's smart-mailbox editor on an empty form.
@@ -12602,9 +13218,9 @@ impl Render for MailShell {
                                         )
                                         .item(
                                             PopupMenuItem::new(gettext("Customize Mailboxes…"))
-                                                .on_click(move |_, _, cx| {
+                                                .on_click(move |_, window, cx| {
                                                     let _ = mailboxes_weak.update(cx, |this, cx| {
-                                                        this.open_customize_mailboxes(cx);
+                                                        this.open_customize_mailboxes(window, cx);
                                                     });
                                                 }),
                                         )
@@ -15120,160 +15736,9 @@ impl Render for MailShell {
                 ),
             );
         }
-        if let Some(rows) = self.customize_mailboxes.clone() {
-            let colors = cx.theme().colors;
-            let cancel = cx.entity().downgrade();
-            let save = cx.entity().downgrade();
-            let reset = cx.entity().downgrade();
-            let mut list = div().v_flex().gap_1();
-            for (at, (place, shown)) in rows.iter().enumerate() {
-                let weak = cx.entity().downgrade();
-                let toggle = *place;
-                // The handle drags the row anywhere in the list, as GTK's
-                // list-drag-handle does; a drop puts the row where the
-                // one under the pointer sits, and the arrows stay as the
-                // path without a pointer. GTK's handle is an image a
-                // screen reader skips, so this one carries no role: a
-                // person hears the row's label and its arrows instead.
-                let handle = div()
-                    .id(SharedString::from(format!("mailbox-place-handle-{at}")))
-                    .cursor_pointer()
-                    .child(UiLabel::new("⠿"))
-                    .on_drag(MailboxDrag(*place), |drag, _, _, cx| {
-                        cx.stop_propagation();
-                        cx.new(|_| drag.clone())
-                    });
-                let drop_place = *place;
-                let mut row = div()
-                    .id(SharedString::from(format!("mailbox-place-row-{at}")))
-                    .h_flex()
-                    .items_center()
-                    .gap_2()
-                    .on_drop(cx.listener(move |this, drag: &MailboxDrag, _, cx| {
-                        this.drop_mailbox_place(drag.0, drop_place);
-                        cx.notify();
-                    }))
-                    .child(handle)
-                    .child(
-                        Checkbox::new(SharedString::from(format!("mailbox-place-{at}")))
-                            .checked(*shown)
-                            .on_click(move |checked: &bool, _, cx| {
-                                let (place, checked) = (toggle, *checked);
-                                let _ = weak.update(cx, |this, cx| {
-                                    if let Some(rows) = this.customize_mailboxes.as_mut()
-                                        && let Some(row) =
-                                            rows.iter_mut().find(|(p, _)| *p == place)
-                                    {
-                                        row.1 = checked;
-                                    }
-                                    cx.notify();
-                                });
-                            }),
-                    )
-                    .child(
-                        UiLabel::new(place_label(*place))
-                            .id(SharedString::from(format!("mailbox-place-label-{at}"))),
-                    );
-                let weak_up = cx.entity().downgrade();
-                let weak_down = cx.entity().downgrade();
-                let (up_place, down_place) = (*place, *place);
-                row = row
-                    .child(
-                        Button::new(SharedString::from(format!("mailbox-place-up-{at}")))
-                            .ghost()
-                            .compact()
-                            .label("↑")
-                            .on_click(move |_, _, cx| {
-                                let _ = weak_up.update(cx, |this, cx| {
-                                    this.move_mailbox_place(up_place, -1);
-                                    cx.notify();
-                                });
-                            }),
-                    )
-                    .child(
-                        Button::new(SharedString::from(format!("mailbox-place-down-{at}")))
-                            .ghost()
-                            .compact()
-                            .label("↓")
-                            .on_click(move |_, _, cx| {
-                                let _ = weak_down.update(cx, |this, cx| {
-                                    this.move_mailbox_place(down_place, 1);
-                                    cx.notify();
-                                });
-                            }),
-                    );
-                list = list.child(row);
-            }
-            return panes.child(
-                dialog_layer().child(
-                    AlertDialog::new(cx)
-                        .confirm()
-                        .width(px(440.))
-                        .title(
-                            UiLabel::new(gettext("Customize Mailboxes"))
-                                .id("customize-mailboxes-heading"),
-                        )
-                        .description(
-                            div()
-                                .v_flex()
-                                .gap_2()
-                                .child(
-                                    UiLabel::new(gettext(
-                                        "Choose the rows under Mailboxes, then use the arrows to change their order.",
-                                    ))
-                                    .id("customize-mailboxes-hint")
-                                    .text_size(rems(0.85))
-                                    .text_color(colors.muted_foreground),
-                                )
-                                .child(list),
-                        )
-                        .footer(
-                            DialogFooter::new()
-                                .child(
-                                    Button::new("customize-mailboxes-reset")
-                                        .ghost()
-                                        .compact()
-                                        .label(gettext("Restore Defaults"))
-                                        .on_click(move |_, _, cx| {
-                                            let _ = reset.update(cx, |this, cx| {
-                                                this.customize_mailboxes = Some(
-                                                    customizable_places()
-                                                        .into_iter()
-                                                        .map(|place| {
-                                                            (place, place_by_default(place))
-                                                        })
-                                                        .collect(),
-                                                );
-                                                cx.notify();
-                                            });
-                                        }),
-                                )
-                                .child(
-                                    Button::new("customize-mailboxes-cancel")
-                                        .ghost()
-                                        .compact()
-                                        .label(gettext("Cancel"))
-                                        .on_click(move |_, _, cx| {
-                                            let _ = cancel.update(cx, |this, cx| {
-                                                this.customize_mailboxes = None;
-                                                cx.notify();
-                                            });
-                                        }),
-                                )
-                                .child(
-                                    Button::new("customize-mailboxes-save")
-                                        .compact()
-                                        .primary()
-                                        .label(gettext("Save"))
-                                        .on_click(move |_, _, cx| {
-                                            let _ = save.update(cx, |this, cx| {
-                                                this.save_customize_mailboxes(cx);
-                                            });
-                                        }),
-                                ),
-                        ),
-                ),
-            );
+        if self.customize_mailboxes.is_some() {
+            let dialog = self.customize_mailboxes_dialog(cx);
+            return panes.child(dialog);
         }
         if let Some(order) = self.customize_toolbar.clone() {
             let colors = cx.theme().colors;
