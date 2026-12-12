@@ -12,7 +12,10 @@ use std::sync::Arc;
 use gpui_kit::component::button::*;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::input::{
+    Enter, Escape, IndentInline, Input, InputEvent, InputState, MoveDown, MoveUp, Textarea,
+    TextareaState,
+};
 use gpui_kit::component::list::{List, ListDelegate, ListItem, ListState};
 use gpui_kit::component::progress::Progress;
 use gpui_kit::{ScrollDelta, ScrollEvent};
@@ -26,6 +29,7 @@ use gpui_kit::ClipboardItem;
 use gpui_kit::component::Disableable;
 use gpui_kit::component::IconName;
 use gpui_kit::component::StyledExt;
+use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::component::dialog::{AlertDialog, DialogFooter};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
 #[cfg(target_os = "macos")]
@@ -472,6 +476,9 @@ pub struct MailShell {
     /// The serial of the newest reminder timer. A timer that wakes after
     /// a snooze has scheduled another sees the newer number and stops.
     reminder_wake: u64,
+    /// The serial of the newest address book query for a recipient
+    /// field, so an answer for older text lands nowhere.
+    suggestion_ask: u64,
     accounts: Vec<Account>,
     /// Whether the accounts were read once, so a store with none shows
     /// GTK's first-run page rather than the panes with nothing in them.
@@ -914,9 +921,15 @@ struct Compose {
     /// two buttons under To.
     show_cc: bool,
     show_bcc: bool,
-    /// People whose address or name starts with the recipient being
-    /// typed: GTK's completion list, shown as a row under To.
-    to_suggestions: Vec<mailrs_domain::Address>,
+    /// The floating list of people the recipient being typed could mean,
+    /// the way GTK's popover over an address field works.
+    completion: Option<RecipientCompletion>,
+    /// Whether a recipient field still has the keyboard, so an answer for
+    /// a field left behind lands nowhere.
+    completion_live: bool,
+    /// Where each recipient field last painted, for the list to hang
+    /// under.
+    field_bounds: Rc<RefCell<std::collections::HashMap<RecipientField, Bounds<Pixels>>>>,
     /// The saved replies the Templates menu offers, read when the
     /// composer opens.
     templates: Vec<mailrs_store::templates::Template>,
@@ -954,6 +967,26 @@ struct Compose {
     /// Readable clears it, Cancel keeps it so the next Send asks again. A
     /// draft that arrives encrypted starts with it.
     secret: bool,
+}
+
+/// Which address field a recipient completion hangs under.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+enum RecipientField {
+    To,
+    Cc,
+    Bcc,
+}
+
+/// The most rows a recipient completion shows, as GTK's popover shows six.
+const SUGGESTIONS_SHOWN: usize = 6;
+
+/// The floating list over an address field: the people the word being
+/// typed could mean, best first, with the row the keys pick.
+struct RecipientCompletion {
+    field: RecipientField,
+    shows: Vec<mailrs_store::contacts::Suggestion>,
+    /// The row Enter, Tab or a click takes, lit as the current one.
+    picked: usize,
 }
 
 /// What the answer about keys depends on: every recipient sorted and
@@ -1081,7 +1114,9 @@ impl Compose {
             body: None,
             show_cc,
             show_bcc,
-            to_suggestions: Vec::new(),
+            completion: None,
+            completion_live: false,
+            field_bounds: Rc::new(RefCell::new(std::collections::HashMap::new())),
             templates: Vec::new(),
             pending_insert: None,
             identities: Rc::new(Vec::new()),
@@ -1089,6 +1124,15 @@ impl Compose {
             masked: None,
             pending_signature: None,
             error: None,
+        }
+    }
+
+    /// The input of a recipient field, once the window has built it.
+    fn field_input(&self, field: RecipientField) -> Option<Entity<InputState>> {
+        match field {
+            RecipientField::To => self.to.clone(),
+            RecipientField::Cc => self.cc.clone(),
+            RecipientField::Bcc => self.bcc.clone(),
         }
     }
 
@@ -2167,6 +2211,7 @@ impl MailShell {
             notice_serial: 0,
             reminders_running: false,
             reminder_wake: 0,
+            suggestion_ask: 0,
             accounts: Vec::new(),
             accounts_read: false,
             first_run_demo,
@@ -5999,7 +6044,22 @@ impl MailShell {
                     return;
                 }
             };
+            // What each account is called, which the recipient list says
+            // beside a person's name, as GTK's window keeps it.
+            let settings = bridge.settings();
+            let named: Vec<(AccountId, &str, Option<&str>)> = accounts
+                .iter()
+                .map(|account| {
+                    let name = settings
+                        .account_names
+                        .get(&account.email)
+                        .map(String::as_str);
+                    (account.id, account.email.as_str(), name)
+                })
+                .collect();
+            let account_labels = crate::format::account_labels(&named);
             let _ = this.update(cx, |this, cx| {
+                crate::format::set_account_labels(account_labels);
                 this.scope = Scope::of_mail_accounts(&accounts);
                 this.accounts = accounts;
                 this.accounts_read = true;
@@ -9442,43 +9502,173 @@ impl MailShell {
         .detach();
     }
 
-    /// Sends the reply dialog: validates from the fields in GTK's words,
-    /// closes at once, and says what happened in a toast. A failure
-    /// reopens the dialog with the draft intact, the way GTK's composer
-    /// reopens. `true` closes the dialog.
-    /// Asks the address book for the people the recipient being typed
-    /// could mean, the way GTK's completion does: the token after the
-    /// last comma, leaving out the addresses already written.
-    fn query_to_suggestions(&mut self, text: &str, cx: &mut Context<Self>) {
-        let (_, token) = crate::contacts::current_token(text);
+    /// Asks the address book for the people the recipient being typed in
+    /// `field` could mean, the way GTK's completion does: the token after
+    /// the last comma, leaving out the addresses already written, the
+    /// sending account's people first. The answer fills the list only
+    /// while the field still holds the word it asked about.
+    fn query_to_suggestions(
+        &mut self,
+        text: &str,
+        field: RecipientField,
+        cx: &mut Context<Self>,
+    ) {
+        let (start, token) = crate::contacts::current_token(text);
         let query = token.trim().to_string();
+        let Some(compose) = self.compose.as_mut() else {
+            return;
+        };
+        compose.completion_live = true;
         if query.is_empty() {
-            if let Some(compose) = self.compose.as_mut() {
-                compose.to_suggestions.clear();
-            }
+            compose.completion = None;
             cx.notify();
             return;
         }
-        let entered: Vec<String> = text
-            .split([',', ';'])
-            .map(|part| part.trim().to_string())
-            .filter(|part| part.contains('@'))
+        let entered: Vec<String> = crate::compose::parse_recipients(&text[..start])
+            .into_iter()
+            .map(|address| address.email)
             .collect();
-        let from = self.compose.as_ref().map(|compose| compose.draft.account_id);
+        let from = Some(compose.draft.account_id);
+        self.suggestion_ask = self.suggestion_ask.wrapping_add(1);
+        let ask = self.suggestion_ask;
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let found = bridge
-                .contact_suggestions(&query, entered, from, 5)
+                .contact_suggestions(&query, entered, from, SUGGESTIONS_SHOWN)
                 .await
                 .unwrap_or_default();
             let _ = this.update(cx, |this, cx| {
-                if let Some(compose) = this.compose.as_mut() {
-                    compose.to_suggestions = found;
+                if this.suggestion_ask != ask {
+                    return;
                 }
+                let Some(compose) = this.compose.as_mut() else {
+                    return;
+                };
+                if !compose.completion_live {
+                    return;
+                }
+                let Some(input) = compose.field_input(field) else {
+                    return;
+                };
+                let text = input.read(cx).value().to_string();
+                let (_, current) = crate::contacts::current_token(&text);
+                if current.trim() != query {
+                    return;
+                }
+                compose.completion = (!found.is_empty()).then_some(RecipientCompletion {
+                    field,
+                    shows: found,
+                    picked: 0,
+                });
                 cx.notify();
             });
         })
         .detach();
+    }
+
+    /// Moves the completion's pick one row down or up, stopping at the
+    /// ends as GTK's list does. `true` while a list was there to move.
+    fn suggestion_step(
+        &mut self,
+        field: RecipientField,
+        down: bool,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(compose) = self.compose.as_mut() else {
+            return false;
+        };
+        let Some(completion) = compose
+            .completion
+            .as_mut()
+            .filter(|completion| completion.field == field)
+        else {
+            return false;
+        };
+        completion.picked = stepped_pick(completion.picked, completion.shows.len(), down);
+        cx.notify();
+        true
+    }
+
+    /// Takes the row the completion has picked: writes the address and a
+    /// comma where the word being typed was, closes the list and keeps
+    /// the keyboard in the field for the next address.
+    fn suggestion_accept(
+        &mut self,
+        field: RecipientField,
+        contact: &mailrs_store::contacts::Suggestion,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(compose) = self.compose.as_mut() else {
+            return false;
+        };
+        let Some(input) = compose.field_input(field) else {
+            return false;
+        };
+        compose.completion = None;
+        let text = input.read(cx).value().to_string();
+        let next = picked_recipient(&text, contact);
+        input.update(cx, |state, cx| {
+            state.set_value(next, window, cx);
+            state.focus(window, cx);
+        });
+        cx.notify();
+        true
+    }
+
+    /// Takes the picked row from the keyboard. `true` when it wrote an
+    /// address, so the key goes no further.
+    fn suggestion_pick_key(
+        &mut self,
+        field: RecipientField,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(contact) = self
+            .compose
+            .as_ref()
+            .and_then(|compose| compose.completion.as_ref())
+            .filter(|completion| completion.field == field)
+            .and_then(|completion| completion.shows.get(completion.picked))
+            .cloned()
+        else {
+            return false;
+        };
+        self.suggestion_accept(field, &contact, window, cx)
+    }
+
+    /// Puts the list away, as Escape does. `true` while it was up.
+    fn suggestion_close(&mut self, field: RecipientField, cx: &mut Context<Self>) -> bool {
+        let Some(compose) = self.compose.as_mut() else {
+            return false;
+        };
+        if !compose
+            .completion
+            .as_ref()
+            .is_some_and(|completion| completion.field == field)
+        {
+            return false;
+        }
+        compose.completion = None;
+        cx.notify();
+        true
+    }
+
+    /// The keyboard left `field`: a list there is put away, and an answer
+    /// still on its way for this field lands nowhere.
+    fn left_recipient_field(&mut self, field: RecipientField, cx: &mut Context<Self>) {
+        let Some(compose) = self.compose.as_mut() else {
+            return;
+        };
+        compose.completion_live = false;
+        if compose
+            .completion
+            .as_ref()
+            .is_some_and(|completion| completion.field == field)
+        {
+            compose.completion = None;
+        }
+        cx.notify();
     }
 
     /// Applies a Markdown prefix or wrapper to the body where the cursor
@@ -12260,6 +12450,10 @@ impl MailShell {
         .detach();
     }
 
+    /// Sends the reply dialog: validates from the fields in GTK's words,
+    /// closes at once, and says what happened in a toast. A failure
+    /// reopens the dialog with the draft intact, the way GTK's composer
+    /// reopens. `true` closes the dialog.
     fn send_compose(&mut self, cx: &mut Context<Self>) -> bool {
         let Some(draft) = self.composed_draft(cx) else {
             return self.compose.is_none();
@@ -20170,12 +20364,15 @@ impl Render for MailShell {
                             .default_value(initial)
                     });
                     cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
-                        if !matches!(event, InputEvent::Change) {
-                            return;
+                        match event {
+                            InputEvent::Change => {
+                                let text = state.read(cx).value().to_string();
+                                this.query_to_suggestions(&text, RecipientField::To, cx);
+                                this.check_compose_keys(cx);
+                            }
+                            InputEvent::Blur => this.left_recipient_field(RecipientField::To, cx),
+                            _ => {}
                         }
-                        let text = state.read(cx).value().to_string();
-                        this.query_to_suggestions(&text, cx);
-                        this.check_compose_keys(cx);
                     })
                     .detach();
                     compose.to = Some(input);
@@ -20193,9 +20390,15 @@ impl Render for MailShell {
                             .placeholder(gettext("Cc"))
                             .default_value(initial)
                     });
-                    cx.subscribe(&input, |this: &mut MailShell, _, event, cx| {
-                        if matches!(event, InputEvent::Change) {
-                            this.check_compose_keys(cx);
+                    cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+                        match event {
+                            InputEvent::Change => {
+                                let text = state.read(cx).value().to_string();
+                                this.query_to_suggestions(&text, RecipientField::Cc, cx);
+                                this.check_compose_keys(cx);
+                            }
+                            InputEvent::Blur => this.left_recipient_field(RecipientField::Cc, cx),
+                            _ => {}
                         }
                     })
                     .detach();
@@ -20214,9 +20417,15 @@ impl Render for MailShell {
                             .placeholder(gettext("Bcc"))
                             .default_value(initial)
                     });
-                    cx.subscribe(&input, |this: &mut MailShell, _, event, cx| {
-                        if matches!(event, InputEvent::Change) {
-                            this.check_compose_keys(cx);
+                    cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+                        match event {
+                            InputEvent::Change => {
+                                let text = state.read(cx).value().to_string();
+                                this.query_to_suggestions(&text, RecipientField::Bcc, cx);
+                                this.check_compose_keys(cx);
+                            }
+                            InputEvent::Blur => this.left_recipient_field(RecipientField::Bcc, cx),
+                            _ => {}
                         }
                     })
                     .detach();
@@ -20350,44 +20559,13 @@ impl Render for MailShell {
                 }
                 fields = fields.child(row);
             }
-            fields = fields.child(Input::new(&to).id("compose-to"));
-            if !compose.to_suggestions.is_empty() {
-                let mut row = div().h_flex().flex_wrap().gap_1().id("compose-suggestions");
-                for address in &compose.to_suggestions {
-                    let label = match &address.name {
-                        Some(name) if !name.trim().is_empty() => {
-                            format!("{name} <{}>", address.email)
-                        }
-                        _ => address.email.clone(),
-                    };
-                    let email = address.email.clone();
-                    let field = to.clone();
-                    let clear = cx.entity().downgrade();
-                    row = row.child(
-                        Button::new(format!("compose-suggest-{email}"))
-                            .ghost()
-                            .compact()
-                            .label(label)
-                            .on_click(move |_, window, cx| {
-                                let text = field.read(cx).value().to_string();
-                                let (start, _) = crate::contacts::current_token(&text);
-                                let next = format!("{}{}, ", &text[..start], email);
-                                field.update(cx, |state, cx| {
-                                    state.set_value(next.clone(), window, cx);
-                                });
-                                // The list has said its piece; the field
-                                // is empty again for the next address.
-                                let _ = clear.update(cx, |this, cx| {
-                                    if let Some(compose) = this.compose.as_mut() {
-                                        compose.to_suggestions.clear();
-                                    }
-                                    cx.notify();
-                                });
-                            }),
-                    );
-                }
-                fields = fields.child(row);
-            }
+            let to_frame = recipient_field_frame(
+                "compose-to-frame",
+                RecipientField::To,
+                weak.clone(),
+                Rc::clone(&compose.field_bounds),
+            );
+            fields = fields.child(to_frame.child(Input::new(&to).id("compose-to")));
             fields = fields.child({
                     let mut toggles = div().h_flex().gap_2();
                     if !show_cc {
@@ -20431,10 +20609,22 @@ impl Render for MailShell {
                     toggles
                 });
             if show_cc && let Some(cc) = compose.cc.clone() {
-                fields = fields.child(Input::new(&cc).id("compose-cc-field"));
+                let frame = recipient_field_frame(
+                    "compose-cc-frame",
+                    RecipientField::Cc,
+                    weak.clone(),
+                    Rc::clone(&compose.field_bounds),
+                );
+                fields = fields.child(frame.child(Input::new(&cc).id("compose-cc-field")));
             }
             if show_bcc && let Some(bcc) = compose.bcc.clone() {
-                fields = fields.child(Input::new(&bcc).id("compose-bcc-field"));
+                let frame = recipient_field_frame(
+                    "compose-bcc-frame",
+                    RecipientField::Bcc,
+                    weak.clone(),
+                    Rc::clone(&compose.field_bounds),
+                );
+                fields = fields.child(frame.child(Input::new(&bcc).id("compose-bcc-field")));
             }
             // GTK's style buttons, as Markdown on a plain body.
             let format_weak = cx.entity().downgrade();
@@ -20647,6 +20837,23 @@ impl Render for MailShell {
                     .child(more_button)
                     .child(save_button),
             );
+            // GTK's completion hangs under the field being typed in,
+            // over the dialog, until a pick, Escape or the keyboard
+            // leaving the field puts it away.
+            let completion_popup = compose.completion.as_ref().and_then(|completion| {
+                let at = compose
+                    .field_bounds
+                    .borrow()
+                    .get(&completion.field)
+                    .copied()?;
+                Some(recipient_completion_popup(
+                    completion,
+                    at,
+                    Some(compose.draft.account_id),
+                    weak.clone(),
+                    cx,
+                ))
+            });
             return panes.child(
                 dialog_layer()
                     // GTK's composer keys: Cmd+Return or Cmd+Shift+D
@@ -20715,7 +20922,8 @@ impl Render for MailShell {
                                 });
                                 true
                             }),
-                    ),
+                    )
+                    .children(completion_popup),
             );
         }
         if let Some((index, way)) = self.pending_unsubscribe.clone() {
@@ -21557,6 +21765,204 @@ impl RowMenu {
         )
         .with_priority(gpui_kit::base::POPUP_PRIORITY)
     }
+}
+
+/// The frame around a recipient field: it remembers where the field
+/// painted, so the completion can hang under it, and takes the keys that
+/// work the completion before the field does while a list is up. Every
+/// other key is the field's, so typing and the caret behave as usual.
+fn recipient_field_frame(
+    id: &'static str,
+    field: RecipientField,
+    weak: WeakEntity<MailShell>,
+    painted: Rc<RefCell<std::collections::HashMap<RecipientField, Bounds<Pixels>>>>,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let down = weak.clone();
+    let up = weak.clone();
+    let enter_key = weak.clone();
+    let tab_key = weak.clone();
+    let escape_key = weak;
+    div()
+        .on_children_prepainted(move |children, _, _| {
+            if let Some(bounds) = children.first() {
+                painted.borrow_mut().insert(field, *bounds);
+            }
+        })
+        .id(id)
+        .capture_action(move |_: &MoveDown, _, cx| {
+            let moved = down
+                .update(cx, |this, cx| this.suggestion_step(field, true, cx))
+                .unwrap_or(false);
+            if moved {
+                cx.stop_propagation();
+            }
+        })
+        .capture_action(move |_: &MoveUp, _, cx| {
+            let moved = up
+                .update(cx, |this, cx| this.suggestion_step(field, false, cx))
+                .unwrap_or(false);
+            if moved {
+                cx.stop_propagation();
+            }
+        })
+        .capture_action(move |enter: &Enter, window, cx| {
+            if enter.secondary {
+                return;
+            }
+            let taken = enter_key
+                .update(cx, |this, cx| this.suggestion_pick_key(field, window, cx))
+                .unwrap_or(false);
+            if taken {
+                cx.stop_propagation();
+            }
+        })
+        .capture_action(move |_: &IndentInline, window, cx| {
+            let taken = tab_key
+                .update(cx, |this, cx| this.suggestion_pick_key(field, window, cx))
+                .unwrap_or(false);
+            if taken {
+                cx.stop_propagation();
+            }
+        })
+        .capture_action(move |_: &Escape, _, cx| {
+            let closed = escape_key
+                .update(cx, |this, cx| this.suggestion_close(field, cx))
+                .unwrap_or(false);
+            if closed {
+                cx.stop_propagation();
+            }
+        })
+}
+
+/// GTK's floating completion under a recipient field: the people the word
+/// being typed could mean, each row naming the person, the address and
+/// where they come from, with the row the keys are on lit.
+fn recipient_completion_popup(
+    completion: &RecipientCompletion,
+    at: Bounds<Pixels>,
+    from: Option<AccountId>,
+    weak: WeakEntity<MailShell>,
+    cx: &App,
+) -> AnyElement {
+    let width = px(at.size.width.as_f32().clamp(360., 460.));
+    let field = completion.field;
+    let mut list = div()
+        .id("compose-suggestions")
+        .role(Role::List)
+        .aria_label(gettext("Recipient Suggestions"))
+        .v_flex()
+        .gap_0p5()
+        .p_1()
+        .w(width)
+        .occlude()
+        .popover_style(cx)
+        // A press inside the list belongs to its rows, not to the field:
+        // keeping the default away leaves the keyboard in the field, so
+        // the click finds the row it started on.
+        .capture_any_mouse_down(|_, window, _| window.prevent_default())
+        .on_mouse_down_out({
+            let weak = weak.clone();
+            move |event: &gpui_kit::MouseDownEvent, _, cx| {
+                if at.contains(&event.position) {
+                    return;
+                }
+                let _ = weak.update(cx, |this, cx| {
+                    let Some(compose) = this.compose.as_mut() else {
+                        return;
+                    };
+                    if compose
+                        .completion
+                        .as_ref()
+                        .is_some_and(|open| open.field == field)
+                    {
+                        compose.completion = None;
+                        cx.notify();
+                    }
+                });
+            }
+        });
+    for (index, contact) in completion.shows.iter().enumerate() {
+        let named = contact
+            .name
+            .as_deref()
+            .filter(|name| !name.trim().is_empty());
+        let cue = crate::contacts::cue(&contact.accounts, from, crate::format::account_label);
+        let person = match named {
+            Some(name) => fill(
+                &gettext("{name}, {address}"),
+                &[("name", name), ("address", &contact.email)],
+            ),
+            None => contact.email.clone(),
+        };
+        let spoken = fill(
+            &gettext("{person}, {source}"),
+            &[("person", &person), ("source", &cue.spoken)],
+        );
+        let name_line = named.unwrap_or(&contact.email).to_string();
+        let email_line = named.map(|_| contact.email.clone());
+        let pick = weak.clone();
+        let contact = contact.clone();
+        let picked = index == completion.picked;
+        let mut row = div()
+            .v_flex()
+            .items_start()
+            .gap_0p5()
+            .w_full()
+            .child(UiLabel::new(name_line).font_weight(gpui_kit::FontWeight::SEMIBOLD));
+        let mut detail = div().h_flex().items_center().gap_2();
+        if let Some(email) = email_line {
+            detail = detail.child(
+                UiLabel::new(email)
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground),
+            );
+        }
+        detail = detail.child(
+            UiLabel::new(cue.text)
+                .text_sm()
+                .text_color(cx.theme().muted_foreground),
+        );
+        row = row.child(detail);
+        list = list.child(
+            ListItem::new(("compose-suggestion", index))
+                .selected(picked)
+                .accessibility_label(spoken)
+                .on_click(move |_, window, cx| {
+                    let contact = contact.clone();
+                    let _ = pick.update(cx, |this, cx| {
+                        this.suggestion_accept(field, &contact, window, cx);
+                    });
+                })
+                .child(row),
+        );
+    }
+    deferred(
+        anchored()
+            .anchor(Anchor::TopLeft)
+            .attach(at, Anchor::BottomLeft)
+            .offset(point(px(0.), px(2.)))
+            .snap_to_window_with_margin(px(8.))
+            .child(list),
+    )
+    .with_priority(gpui_kit::base::POPUP_PRIORITY)
+    .into_any_element()
+}
+
+/// Where a Down or Up puts the pick in a list of `count` rows: Down stops
+/// on the last row and Up on the first, as GTK's list does.
+fn stepped_pick(picked: usize, count: usize, down: bool) -> usize {
+    match down {
+        true => (picked + 1).min(count.saturating_sub(1)),
+        false => picked.saturating_sub(1),
+    }
+}
+
+/// The field's text once `contact` takes the place of the word being
+/// typed, with a comma after it for the next address, as GTK writes it.
+fn picked_recipient(text: &str, contact: &mailrs_store::contacts::Suggestion) -> String {
+    let address = contact.address();
+    let chosen = crate::compose::format_recipients(std::slice::from_ref(&address));
+    crate::ui::autocomplete::picked_text(text, &chosen)
 }
 
 /// The Labels picker's rows, the account's labels ticked where the mail
@@ -23333,6 +23739,46 @@ mod tests {
             crate::compose::restyle_signature(&body, &from, &to),
             crate::compose::with_signature("Hello", &to)
         );
+    }
+
+    /// A person the address book offered, for the recipient completion
+    /// tests.
+    fn suggested(name: Option<&str>, email: &str) -> mailrs_store::contacts::Suggestion {
+        mailrs_store::contacts::Suggestion {
+            name: name.map(str::to_string),
+            email: email.to_string(),
+            organization: None,
+            photo_file: None,
+            accounts: Vec::new(),
+            score: 0,
+            last_seen: 0,
+        }
+    }
+
+    /// The pick writes the address in GTK's format followed by a comma,
+    /// keeping the addresses already written in the field.
+    #[::core::prelude::v1::test]
+    fn a_recipient_pick_lands_in_the_field_with_a_comma() {
+        let contact = suggested(Some("Love"), "love@example.com");
+        assert_eq!(
+            picked_recipient("Lo", &contact),
+            "Love <love@example.com>, "
+        );
+        assert_eq!(
+            picked_recipient("ann@example.com, Lo", &contact),
+            "ann@example.com, Love <love@example.com>, "
+        );
+    }
+
+    /// Down walks the pick to the last row and stops there, and Up walks
+    /// it back to the first and stops, as GTK's list does.
+    #[::core::prelude::v1::test]
+    fn the_recipient_pick_stops_at_the_ends() {
+        assert_eq!(stepped_pick(0, 3, true), 1);
+        assert_eq!(stepped_pick(2, 3, true), 2);
+        assert_eq!(stepped_pick(1, 3, false), 0);
+        assert_eq!(stepped_pick(0, 3, false), 0);
+        assert_eq!(stepped_pick(0, 0, true), 0);
     }
 
     fn protection_draft() -> crate::compose::Draft {

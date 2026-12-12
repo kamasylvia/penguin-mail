@@ -27,6 +27,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 ### New
 
 - In the experimental window, the composer has a From row: pick any account's address, and the message and its signature move there, with New Masked Address for an account that makes them.
+- In the experimental window, the composer's recipient fields offer a floating list of matching contacts as you type: Up and Down move, Enter or Tab picks, Escape closes, and a pick writes the address with a comma.
 - In the experimental window, a right click on a thread or on a sidebar row opens its menu at the row you pressed.
 - In the experimental window, the composer's attachment names open the file from the bytes the draft carries: a picture in a window of its own, anything else in the desktop's program.
 - In the experimental window, the Tags menus show each tag's colour beside its name, as the main window's Tags popover does.

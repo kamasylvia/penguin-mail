@@ -959,7 +959,7 @@ impl Bridge {
         entered: Vec<String>,
         from: Option<AccountId>,
         limit: usize,
-    ) -> Result<Vec<mailrs_domain::Address>> {
+    ) -> Result<Vec<mailrs_store::contacts::Suggestion>> {
         let core = Arc::clone(&self.core);
         let db = core.db.clone();
         let query = query.to_string();
@@ -972,13 +972,7 @@ impl Bridge {
             })
             .await?;
         let chosen = crate::contacts::suggest(&found, &query, &entered, limit, from);
-        Ok(chosen
-            .into_iter()
-            .map(|contact| mailrs_domain::Address {
-                name: contact.name.clone(),
-                email: contact.email.clone(),
-            })
-            .collect())
+        Ok(chosen.into_iter().cloned().collect())
     }
 
     /// The saved replies, in the order GTK's templates menu lists them.
