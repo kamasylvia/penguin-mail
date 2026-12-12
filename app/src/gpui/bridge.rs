@@ -514,6 +514,61 @@ impl Bridge {
         .await
     }
 
+    /// Renames the label `id` to `name`, and the labels nested under it
+    /// along with it, the way the label menu's Rename does.
+    pub async fn rename_label(
+        &self,
+        account_id: AccountId,
+        id: &str,
+        name: &str,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let sync = core.account(account_id);
+        let id = id.to_string();
+        let name = name.to_string();
+        core.call(async move {
+            let Some(sync) = sync else {
+                anyhow::bail!("that account is not connected")
+            };
+            Ok::<_, anyhow::Error>(sync.rename_label(&id, &name).await?)
+        })
+        .await
+    }
+
+    /// Deletes the label `id`. Its mail stays in the account, without the
+    /// label, as GTK's Delete says.
+    pub async fn delete_label(&self, account_id: AccountId, id: &str) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let sync = core.account(account_id);
+        let id = id.to_string();
+        core.call(async move {
+            let Some(sync) = sync else {
+                anyhow::bail!("that account is not connected")
+            };
+            Ok::<_, anyhow::Error>(sync.delete_label(&id).await?)
+        })
+        .await
+    }
+
+    /// Gives the label `id` one of Gmail's colours.
+    pub async fn set_label_color(
+        &self,
+        account_id: AccountId,
+        id: &str,
+        color: mailrs_gmail::LabelColor,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let sync = core.account(account_id);
+        let id = id.to_string();
+        core.call(async move {
+            let Some(sync) = sync else {
+                anyhow::bail!("that account is not connected")
+            };
+            Ok::<_, anyhow::Error>(sync.set_label_color(&id, color).await?)
+        })
+        .await
+    }
+
     /// Leaves a mailing list the way `how` says, from the account. A
     /// one-click list hears from this at once; the other ways come back
     /// as what the caller still has to do.

@@ -356,6 +356,26 @@ pub struct MailShell {
     /// The row menu Shift+F10 or the Menu key opened, with the menu
     /// itself holding the focus until it is dismissed.
     row_menu: Option<RowMenu>,
+    /// The sidebar row's menu, opened from the button at the row's end
+    /// or from the keyboard on the row, with the menu itself holding the
+    /// focus until it is dismissed.
+    sidebar_menu: Option<RowMenu>,
+    /// Each sidebar account's labels and sibling order, from the build
+    /// that drew the rows: what a label's menu reads to move it.
+    sidebar_labels: std::collections::BTreeMap<
+        AccountId,
+        (Vec<Label>, std::collections::HashMap<String, i64>),
+    >,
+    /// Where the last frame painted each row that carries a menu, so the
+    /// menu points at the row it acts on.
+    sidebar_bounds: Rc<RefCell<std::collections::HashMap<usize, Bounds<Pixels>>>>,
+    /// The focus each row that carries a menu tracks, so the keys know
+    /// which row's menu they open.
+    sidebar_handles: std::collections::HashMap<usize, FocusHandle>,
+    /// The label dialog: a rename, or a new label nested inside another.
+    label_form: Option<LabelForm>,
+    /// The label waiting on its delete question.
+    label_delete: Option<LabelDelete>,
     /// The pull-to-check gesture over the list, fed by wheel events the
     /// way the GTK overlay feeds its own.
     pull: Pull,
@@ -848,6 +868,25 @@ struct SenderForm {
     name: Entity<InputState>,
 }
 
+/// The label dialog: GTK's Rename Label, or New Label with a parent's
+/// name and a slash already typed so the new one nests under it.
+struct LabelForm {
+    account_id: AccountId,
+    /// The label being renamed and its present name; none for a new one.
+    renaming: Option<(String, String)>,
+    /// The dialog's entry, holding the name it starts with.
+    entry: Entity<InputState>,
+}
+
+/// A label waiting on its delete question, with the words the question
+/// names it by.
+#[derive(Clone)]
+struct LabelDelete {
+    account_id: AccountId,
+    label_id: String,
+    name: String,
+}
+
 /// One row or heading the sidebar shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum SidebarEntry {
@@ -1155,6 +1194,13 @@ fn drop_decision(
 struct BuiltSidebar {
     entries: Vec<SidebarEntry>,
     counts: Counts,
+    /// Each account's labels and the order its siblings stand in, as the
+    /// rows were built: what a label's menu reads to rename it, move it
+    /// or lend it a colour.
+    labels: std::collections::BTreeMap<
+        AccountId,
+        (Vec<Label>, std::collections::HashMap<String, i64>),
+    >,
 }
 
 /// Builds the sidebar's rows from the same answers the GTK sidebar
@@ -1292,7 +1338,15 @@ async fn build_sidebar(bridge: &Bridge, accounts: &[Account]) -> anyhow::Result<
     let shown = sidebar.first().cloned().unwrap_or(Mailbox::Unified(Standard::Inbox));
     let view = View::default();
     let counts = bridge.counts(&sidebar, &shown, &view).await?;
-    Ok(BuiltSidebar { entries, counts })
+    let labels = labeled
+        .into_iter()
+        .map(|(account, labels, order)| (account.id, (labels, order)))
+        .collect();
+    Ok(BuiltSidebar {
+        entries,
+        counts,
+        labels,
+    })
 }
 
 /// One VIP row plus a row per VIP, while there are any.
@@ -1657,6 +1711,12 @@ impl MailShell {
             feed: ListFeed::default(),
             list: None,
             row_menu: None,
+            sidebar_menu: None,
+            sidebar_labels: std::collections::BTreeMap::new(),
+            sidebar_bounds: Rc::new(RefCell::new(std::collections::HashMap::new())),
+            sidebar_handles: std::collections::HashMap::new(),
+            label_form: None,
+            label_delete: None,
             pull: Pull::default(),
             rows: Vec::new(),
             inflight: std::collections::BTreeSet::new(),
@@ -2559,6 +2619,7 @@ impl MailShell {
                 if let Ok(mailbox) = mailbox {
                     this.sidebar = mailbox.entries;
                     this.counts = mailbox.counts;
+                    this.sidebar_labels = mailbox.labels;
                     this.mailboxes = this
                         .sidebar
                         .iter()
@@ -4517,6 +4578,7 @@ impl MailShell {
                 this.accounts_read = true;
                 this.sidebar = mailbox.entries;
                 this.counts = mailbox.counts;
+                this.sidebar_labels = mailbox.labels;
                 this.mailboxes = this
                     .sidebar
                     .iter()
@@ -5569,6 +5631,499 @@ impl MailShell {
         });
         cx.notify();
         true
+    }
+
+    /// The row of the sidebar the keyboard's menu acts on: the row whose
+    /// own focus handle holds the keyboard, as GTK's list acts on the
+    /// row it focused.
+    fn focused_sidebar_row(&self, window: &Window) -> Option<usize> {
+        self.sidebar_handles
+            .iter()
+            .find(|(_, handle)| handle.is_focused(window))
+            .map(|(position, _)| *position)
+    }
+
+    /// Opens the menu of `position` in the sidebar at the row it belongs
+    /// to. A row that carries no menu opens nothing.
+    fn open_sidebar_row_menu(
+        &mut self,
+        position: usize,
+        at: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if self.sidebar_menu.is_some() {
+            return true;
+        }
+        let Some(entry) = self.sidebar_snapshot().get(position).cloned() else {
+            return false;
+        };
+        let SidebarRow::Row {
+            mailbox,
+            name,
+            depth,
+            ..
+        } = entry
+        else {
+            return false;
+        };
+        // A label's menu, or the account's own row: GTK gives both a menu
+        // at the row's end and on the keys.
+        let menu = match label_of(&mailbox) {
+            Some((account_id, label_id)) => {
+                let Some(label) = self
+                    .sidebar_labels
+                    .get(&account_id)
+                    .and_then(|(labels, _)| labels.iter().find(|l| l.id == label_id))
+                    .cloned()
+                else {
+                    return false;
+                };
+                let spoken = crate::offered::Filing::of([self.bridge.offers(account_id)])
+                    .options_name(&label.name.replace('/', " \u{203a} "));
+                self.label_menu(account_id, label, spoken, window, cx)
+            }
+            None if depth == 0
+                && matches!(
+                    mailbox,
+                    Mailbox::Standard {
+                        which: Standard::Inbox,
+                        ..
+                    }
+                ) =>
+            {
+                let Some(account_id) = mailbox.account() else {
+                    return false;
+                };
+                let spoken = fill(
+                    &gettext("Options for {account}"),
+                    &[("account", &name)],
+                );
+                self.account_menu(account_id, spoken, window, cx)
+            }
+            None => return false,
+        };
+        menu.focus_handle(cx).focus(window, cx);
+        let dismissed = cx.subscribe(&menu, |this: &mut MailShell, _, _: &DismissEvent, cx| {
+            this.sidebar_menu = None;
+            cx.notify();
+        });
+        self.sidebar_menu = Some(RowMenu {
+            menu,
+            at,
+            _dismissed: dismissed,
+        });
+        cx.notify();
+        true
+    }
+
+    /// Opens the menu of the sidebar row that has the keyboard, or says
+    /// there was none for the keys to open.
+    fn open_sidebar_menu_from_keys(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if self.sidebar_menu.is_some() {
+            return true;
+        }
+        let Some(position) = self.focused_sidebar_row(window) else {
+            return false;
+        };
+        let at = self.sidebar_bounds.borrow().get(&position).copied();
+        let Some(at) = at else {
+            return false;
+        };
+        self.open_sidebar_row_menu(position, at, window, cx)
+    }
+
+    /// A label's menu, worded and ordered as GTK's: Rename… and New
+    /// Label Inside…, Color where the account's labels take one, Move Up
+    /// and Move Down where the label has a sibling to change places with,
+    /// and Delete… in the danger section.
+    fn label_menu(
+        &self,
+        account_id: AccountId,
+        label: Label,
+        spoken: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<PopupMenu> {
+        let offers = self.bridge.offers(account_id);
+        let filing = crate::offered::Filing::of([offers]);
+        let moves = self
+            .sidebar_labels
+            .get(&account_id)
+            .map(|(labels, order)| {
+                tree::moves(&tree::label_rows(labels, order), &label.id)
+            })
+            .unwrap_or(tree::Moves {
+                up: false,
+                down: false,
+            });
+        let weak = cx.entity().downgrade();
+        let focus = self.focus.clone();
+        PopupMenu::build(window, cx, move |mut menu, window, cx| {
+            menu = menu.accessibility_label(spoken.clone());
+            let renaming = weak.clone();
+            let (account, id) = (account_id, label.id.clone());
+            menu = menu.item(PopupMenuItem::new(gettext("Rename…")).on_click(
+                move |_, window, cx| {
+                    let (renaming, id) = (renaming.clone(), id.clone());
+                    let _ = renaming.update(cx, |this, cx| {
+                        this.start_label_rename(account, id, window, cx);
+                    });
+                },
+            ));
+            let inside = weak.clone();
+            let (account, id) = (account_id, label.id.clone());
+            menu = menu.item(
+                PopupMenuItem::new(filing.new_inside_item()).on_click(
+                    move |_, window, cx| {
+                        let (inside, id) = (inside.clone(), id.clone());
+                        let _ = inside.update(cx, |this, cx| {
+                            this.start_label_inside(account, id, window, cx);
+                        });
+                    },
+                ),
+            );
+            if offers.label_colors {
+                let colors = weak.clone();
+                let (account, id) = (account_id, label.id.clone());
+                let submenu = PopupMenu::build(window, cx, move |mut menu, _, _| {
+                    for index in 0..crate::ui::LABEL_COLORS.len() {
+                        let colors = colors.clone();
+                        let (account, id) = (account, id.clone());
+                        menu = menu.item(
+                            PopupMenuItem::new(crate::ui::label_color_name(index)).on_click(
+                                move |_, _, cx| {
+                                    let (colors, id) = (colors.clone(), id.clone());
+                                    let _ = colors.update(cx, |this, cx| {
+                                        this.color_label(account, id, index, cx);
+                                    });
+                                },
+                            ),
+                        );
+                    }
+                    menu
+                });
+                menu = menu.item(PopupMenuItem::submenu(gettext("Color"), submenu));
+            }
+            // Move Up and Move Down show only where they would move the
+            // label, as GTK's menu leaves them out at either end.
+            if moves.up || moves.down {
+                menu = menu.separator();
+                for (by, shown, text) in [
+                    (-1, moves.up, gettext("Move Up")),
+                    (1, moves.down, gettext("Move Down")),
+                ] {
+                    if !shown {
+                        continue;
+                    }
+                    let moving = weak.clone();
+                    let (account, id) = (account_id, label.id.clone());
+                    menu = menu.item(PopupMenuItem::new(text).on_click(
+                        move |_, _, cx| {
+                            let (moving, id) = (moving.clone(), id.clone());
+                            let _ = moving.update(cx, |this, cx| {
+                                this.move_label(account, id, by, cx);
+                            });
+                        },
+                    ));
+                }
+            }
+            menu = menu.separator();
+            let deleting = weak.clone();
+            let (account, id, name) =
+                (account_id, label.id.clone(), label.name.clone());
+            menu.item(
+                PopupMenuItem::new(gettext("Delete…"))
+                    .danger()
+                    .on_click(move |_, _, cx| {
+                        let (deleting, id, name) =
+                            (deleting.clone(), id.clone(), name.clone());
+                        let _ = deleting.update(cx, |this, cx| {
+                            this.label_delete = Some(LabelDelete {
+                                account_id: account,
+                                label_id: id,
+                                name,
+                            });
+                            cx.notify();
+                        });
+                    }),
+            )
+            .action_context(focus)
+        })
+    }
+
+    /// An account's own row's menu: GTK's three settings rows, each shown
+    /// only where the account offers it.
+    fn account_menu(
+        &self,
+        account_id: AccountId,
+        spoken: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<PopupMenu> {
+        let enabled = crate::offered::account_menu_actions(self.bridge.offers(account_id));
+        let shows = move |name: &str| {
+            enabled
+                .iter()
+                .any(|(action, on)| *action == name && *on)
+        };
+        let weak = cx.entity().downgrade();
+        let focus = self.focus.clone();
+        PopupMenu::build(window, cx, move |mut menu, _, _| {
+            menu = menu.accessibility_label(spoken.clone());
+            if shows("vacation") {
+                let vacation = weak.clone();
+                menu = menu.item(
+                    PopupMenuItem::new(gettext("Automatic Reply…")).on_click(
+                        move |_, window, cx| {
+                            let _ = vacation.update(cx, |this, cx| {
+                                this.open_vacation_for(account_id, window, cx);
+                            });
+                        },
+                    ),
+                );
+            }
+            if shows("rules") {
+                let rules = weak.clone();
+                menu = menu.item(
+                    PopupMenuItem::new(gettext("Rules…")).on_click(move |_, _, cx| {
+                        let _ = rules.update(cx, |this, cx| {
+                            this.open_rules_for(account_id, cx);
+                        });
+                    }),
+                );
+            }
+            if shows("hide-my-email") {
+                let hidden = weak.clone();
+                menu = menu.item(
+                    PopupMenuItem::new(gettext("Hide My Email…")).on_click(
+                        move |_, _, cx| {
+                            let _ = hidden.update(cx, |this, cx| {
+                                this.open_hidden_for(account_id, cx);
+                            });
+                        },
+                    ),
+                );
+            }
+            menu.action_context(focus)
+        })
+    }
+
+    /// Opens GTK's Rename Label over the label `id`, its entry holding
+    /// the name it has now.
+    fn start_label_rename(
+        &mut self,
+        account_id: AccountId,
+        label_id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(current) = self
+            .sidebar_labels
+            .get(&account_id)
+            .and_then(|(labels, _)| labels.iter().find(|l| l.id == label_id))
+            .map(|label| label.name.clone())
+        else {
+            return;
+        };
+        let entry = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("Name, or Parent/Name to nest it"))
+                .default_value(current.clone())
+        });
+        entry.update(cx, |entry, cx| entry.focus(window, cx));
+        self.label_form = Some(LabelForm {
+            account_id,
+            renaming: Some((label_id, current)),
+            entry,
+        });
+        cx.notify();
+    }
+
+    /// Opens GTK's New Label with `parent_id`'s name and a slash already
+    /// typed, so the new one nests under it.
+    fn start_label_inside(
+        &mut self,
+        account_id: AccountId,
+        parent_id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(parent) = self
+            .sidebar_labels
+            .get(&account_id)
+            .and_then(|(labels, _)| labels.iter().find(|l| l.id == parent_id))
+            .map(|label| label.name.clone())
+        else {
+            return;
+        };
+        let start = format!("{parent}/");
+        let entry = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("Name, or Parent/Name to nest it"))
+                .default_value(start.clone())
+        });
+        entry.update(cx, |entry, cx| entry.focus(window, cx));
+        self.label_form = Some(LabelForm {
+            account_id,
+            renaming: None,
+            entry,
+        });
+        cx.notify();
+    }
+
+    /// Carries out the label dialog: renames the label, or creates the
+    /// one nested inside another, in GTK's words when the server refuses.
+    fn save_label_form(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.label_form.take() else {
+            return;
+        };
+        let entry = form.entry;
+        let name = entry.read(cx).value().trim().to_string();
+        if name.is_empty() {
+            cx.notify();
+            return;
+        }
+        let filing = crate::offered::Filing::of([self.bridge.offers(form.account_id)]);
+        let bridge = Arc::clone(&self.bridge);
+        let account_id = form.account_id;
+        match form.renaming {
+            Some((label_id, current)) => {
+                if name == current {
+                    cx.notify();
+                    return;
+                }
+                cx.spawn(async move |this, cx| {
+                    let renamed = bridge.rename_label(account_id, &label_id, &name).await;
+                    let _ = this.update(cx, |this, cx| {
+                        if let Err(err) = renamed {
+                            this.toast = Some(fill(
+                                &filing.rename_failed(),
+                                &[("reason", &err.to_string())],
+                            ));
+                        } else {
+                            this.refresh_sidebar(cx);
+                        }
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+            None => {
+                cx.spawn(async move |this, cx| {
+                    let created = bridge.create_label(account_id, &name).await;
+                    let _ = this.update(cx, |this, cx| {
+                        match created {
+                            Ok(_) => {
+                                this.toast = Some(fill(
+                                    &gettext("Created “{name}”"),
+                                    &[("name", &name)],
+                                ));
+                                this.refresh_sidebar(cx);
+                            }
+                            Err(err) => {
+                                this.toast = Some(fill(
+                                    &filing.create_failed(),
+                                    &[("reason", &err.to_string())],
+                                ));
+                            }
+                        }
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+        }
+        cx.notify();
+    }
+
+    /// Moves a label one place up (`-1`) or down (`1`) among its
+    /// siblings, through the tree GTK's `move_label` reads.
+    fn move_label(
+        &mut self,
+        account_id: AccountId,
+        label_id: String,
+        by: i32,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((labels, order)) = self.sidebar_labels.get(&account_id).cloned() else {
+            return;
+        };
+        let rows = tree::label_rows(&labels, &order);
+        if let Some(placement) = tree::step(&rows, &label_id, by) {
+            self.place_label(account_id, label_id, placement, cx);
+        }
+    }
+
+    /// Gives a label one of Gmail's colours, as GTK's label menu does.
+    fn color_label(
+        &mut self,
+        account_id: AccountId,
+        label_id: String,
+        index: usize,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((background, text)) = crate::ui::LABEL_COLORS.get(index) else {
+            return;
+        };
+        let color = mailrs_gmail::LabelColor {
+            background_color: background.to_string(),
+            text_color: text.to_string(),
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let colored = bridge
+                .set_label_color(account_id, &label_id, color)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if let Err(err) = colored {
+                    this.toast = Some(fill(
+                        &gettext("Could not change the color: {reason}"),
+                        &[("reason", &err.to_string())],
+                    ));
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Deletes the label the question was asked about, in GTK's words:
+    /// its mail stays, without the label.
+    fn delete_label_now(&mut self, cx: &mut Context<Self>) {
+        let Some(gone) = self.label_delete.take() else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        let filing = crate::offered::Filing::of([self.bridge.offers(gone.account_id)]);
+        cx.spawn(async move |this, cx| {
+            let deleted = bridge
+                .delete_label(gone.account_id, &gone.label_id)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match deleted {
+                    Ok(()) => {
+                        this.toast = Some(fill(
+                            &gettext("Deleted “{name}”"),
+                            &[("name", &gone.name)],
+                        ));
+                        this.refresh_sidebar(cx);
+                    }
+                    Err(err) => {
+                        this.toast = Some(fill(
+                            &filing.delete_failed(),
+                            &[("reason", &err.to_string())],
+                        ));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// The bounds the last frame painted the row the keys act on, which
@@ -7864,6 +8419,17 @@ impl MailShell {
         let Some(account_id) = account_id else {
             return;
         };
+        self.open_vacation_for(account_id, window, cx);
+    }
+
+    /// Opens the automatic reply editor on `account_id`, as the account's
+    /// own row's menu does.
+    fn open_vacation_for(
+        &mut self,
+        account_id: AccountId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let mut field = |placeholder: &str, cx: &mut Context<Self>| {
             cx.new(|cx| {
                 InputState::new(window, cx).placeholder(placeholder.to_string())
@@ -8342,12 +8908,24 @@ impl MailShell {
 
     /// Opens the hidden addresses kept for the account the reader shows.
     fn open_hidden(&mut self, cx: &mut Context<Self>) {
-        let Some(account) = self
+        let Some(account_id) = self
             .showing()
             .and_then(|mailbox| mailbox.account())
-            .and_then(|id| self.accounts.iter().find(|account| account.id == id))
+            .or_else(|| self.accounts.first().map(|account| account.id))
+        else {
+            return;
+        };
+        self.open_hidden_for(account_id, cx);
+    }
+
+    /// Opens the hidden addresses kept for `account_id`, as the account's
+    /// own row's menu does.
+    fn open_hidden_for(&mut self, account_id: AccountId, cx: &mut Context<Self>) {
+        let Some(account) = self
+            .accounts
+            .iter()
+            .find(|account| account.id == account_id)
             .map(|account| account.email.clone())
-            .or_else(|| self.accounts.first().map(|account| account.email.clone()))
         else {
             return;
         };
@@ -8488,11 +9066,6 @@ impl MailShell {
 
     /// Opens the account's rules, read from where they run.
     fn open_rules(&mut self, cx: &mut Context<Self>) {
-        // The reader's pages are the system's web views, above everything
-        // the shell paints; they would float over the dialog and eat its
-        // clicks.
-        #[cfg(target_os = "macos")]
-        self.views.clear();
         let Some(account_id) = self
             .showing()
             .and_then(|mailbox| mailbox.account())
@@ -8500,6 +9073,16 @@ impl MailShell {
         else {
             return;
         };
+        self.open_rules_for(account_id, cx);
+    }
+
+    /// Opens `account_id`'s rules, as the account's own row's menu does.
+    fn open_rules_for(&mut self, account_id: AccountId, cx: &mut Context<Self>) {
+        // The reader's pages are the system's web views, above everything
+        // the shell paints; they would float over the dialog and eat its
+        // clicks.
+        #[cfg(target_os = "macos")]
+        self.views.clear();
         self.rules_page = Some(RulesPage {
             account_id,
             list: None,
@@ -11501,6 +12084,9 @@ impl Render for MailShell {
         // The label rows are measured anew each frame, so a drop reads
         // where they stand now rather than where a move last saw them.
         self.label_bounds.borrow_mut().clear();
+        // The same goes for the rows that carry a menu: their ⋯ button
+        // and the keys anchor the menu where the row stood last frame.
+        self.sidebar_bounds.borrow_mut().clear();
         let drag_over = self.drag_over.clone();
         let label_over = self.label_over.clone();
         for (position, entry) in self.sidebar_snapshot().into_iter().enumerate() {
@@ -11550,6 +12136,25 @@ impl Render for MailShell {
                     let droppable = !heading && takes_dropped_mail(&mailbox);
                     let label = label_of(&mailbox)
                         .map(|(account_id, label_id)| (account_id, label_id.to_owned()));
+                    // GTK gives a label row and the account's own row a
+                    // menu, from a button at the row's end and from the
+                    // keys while the row has the focus.
+                    let menu_row = label.is_some() || door;
+                    let handle = match menu_row {
+                        true => {
+                            let handle = match self.sidebar_handles.get(&position) {
+                                Some(handle) => handle.clone(),
+                                None => {
+                                    let handle = cx.focus_handle();
+                                    self.sidebar_handles.insert(position, handle.clone());
+                                    handle
+                                }
+                            };
+                            let focused = handle.is_focused(window);
+                            Some((handle, focused))
+                        }
+                        false => None,
+                    };
                     // Adwaita's sidebar row: flat, quiet, and filled
                     // with the accent's tint when it is the one shown.
                     let colors = cx.theme().colors;
@@ -11599,9 +12204,17 @@ impl Render for MailShell {
                         this.select_sidebar(picked.clone(), cx);
                         cx.notify();
                     }));
+                    // The row that carries a menu takes the keyboard and
+                    // fills the line, so its ⋯ button sits at the end.
+                    if let Some((handle, _)) = &handle {
+                        button = button.track_focus(handle).flex_1().justify_start();
+                    }
                     // Each row is keyed apart, so a drag that starts on a
-                    // label row carries that row's label.
+                    // label row carries that row's label. The same name
+                    // lets the ⋯ button show while the pointer is on the
+                    // row.
                     let mut row = div()
+                        .group(format!("sidebar-row-{position}"))
                         .id(format!("sidebar-row-outer-{position}"))
                         .h_flex()
                         .items_center()
@@ -11737,7 +12350,88 @@ impl Render for MailShell {
                         };
                         row = row.child(line.left_0().right_0().h(px(2.)).bg(colors.accent));
                     }
-                    mailbox_pane = mailbox_pane.child(row.child(button));
+                    // The button at the row's end: quiet until the pointer
+                    // or the keyboard reaches the row, as GTK's is.
+                    if let Some((_, focused)) = &handle {
+                        let spoken = match &label {
+                            Some((account_id, label_id)) => self
+                                .sidebar_labels
+                                .get(account_id)
+                                .and_then(|(labels, _)| {
+                                    labels.iter().find(|l| l.id == *label_id)
+                                })
+                                .map(|label| label.name.replace('/', " \u{203a} "))
+                                .map(|shown| {
+                                    crate::offered::Filing::of([
+                                        self.bridge.offers(*account_id),
+                                    ])
+                                    .options_name(&shown)
+                                })
+                                .unwrap_or_else(|| name.clone()),
+                            None => fill(
+                                &gettext("Options for {account}"),
+                                &[("account", &name)],
+                            ),
+                        };
+                        let tip = match &label {
+                            Some((account_id, _)) => crate::offered::Filing::of([
+                                self.bridge.offers(*account_id),
+                            ])
+                            .options_tooltip(),
+                            None => gettext("Account options"),
+                        };
+                        let options = Button::new(format!("sidebar-options-{position}"))
+                            .ghost()
+                            .compact()
+                            .icon(IconName::Ellipsis)
+                            .accessibility_label(spoken)
+                            .tooltip(tip)
+                            // The row is the tab stop; this rides on it.
+                            .tab_stop(false)
+                            .on_click(cx.listener(
+                                move |this, _, window, cx| {
+                                    let at = this
+                                        .sidebar_bounds
+                                        .borrow()
+                                        .get(&position)
+                                        .copied();
+                                    if let Some(at) = at {
+                                        this.open_sidebar_row_menu(
+                                            position, at, window, cx,
+                                        );
+                                    }
+                                },
+                            ));
+                        let mut shown = div().opacity(match focused {
+                            true => 1.,
+                            false => 0.,
+                        });
+                        shown = shown.group_hover(
+                            format!("sidebar-row-{position}"),
+                            |style| style.opacity(1.),
+                        );
+                        // The row's own button comes first, so the ⋯
+                        // button takes the row's end.
+                        row = row.child(button).child(shown.child(options));
+                    } else {
+                        row = row.child(button);
+                    }
+                    // The row's painted bounds, for its menu to point at
+                    // the row it acts on, wherever it is opened from.
+                    if menu_row {
+                        let painted = Rc::clone(&self.sidebar_bounds);
+                        mailbox_pane = mailbox_pane.child(
+                            div()
+                                .on_children_prepainted(move |children, _, _| {
+                                    if let Some(bounds) = children.first() {
+                                        painted.borrow_mut().insert(position, *bounds);
+                                    }
+                                })
+                                .child(row),
+                        );
+                    } else {
+                        mailbox_pane = mailbox_pane.child(row);
+                    }
                 }
             }
         }
@@ -13478,13 +14172,21 @@ impl Render for MailShell {
                     (false, "up") => weak
                         .update(cx, |this, cx| this.move_selection(-1, window, cx))
                         .unwrap_or(false),
-                    // Shift+F10 and the Menu key open the selected row's
-                    // menu, the keys GTK's list answers with the same one.
+                    // Shift+F10 and the Menu key open the menu of the
+                    // row that has the keyboard: a sidebar row's own, or
+                    // the selected conversation's, the way GTK's lists
+                    // answer the same keys.
                     (false, "f10") if event.keystroke.modifiers.shift => weak
-                        .update(cx, |this, cx| this.open_row_menu(window, cx))
+                        .update(cx, |this, cx| {
+                            this.open_sidebar_menu_from_keys(window, cx)
+                                || this.open_row_menu(window, cx)
+                        })
                         .unwrap_or(false),
                     (false, "menu") => weak
-                        .update(cx, |this, cx| this.open_row_menu(window, cx))
+                        .update(cx, |this, cx| {
+                            this.open_sidebar_menu_from_keys(window, cx)
+                                || this.open_row_menu(window, cx)
+                        })
                         .unwrap_or(false),
                     (false, "escape") => weak
                         .update(cx, |this, cx| {
@@ -13522,6 +14224,12 @@ impl Render for MailShell {
         // it acts on.
         let panes = match &self.row_menu {
             Some(row_menu) => panes.child(row_menu.layer(window)),
+            None => panes,
+        };
+        // The sidebar row's menu, from its ⋯ button or from the keys on
+        // the row.
+        let panes = match &self.sidebar_menu {
+            Some(sidebar_menu) => panes.child(sidebar_menu.layer(window)),
             None => panes,
         };
         if let Some(account_id) = self.new_label_in {
@@ -13564,6 +14272,91 @@ impl Render for MailShell {
                                 true
                             }),
                     ),
+            );
+        }
+        if let Some(form) = self.label_form.as_ref() {
+            let filing = crate::offered::Filing::of([self.bridge.offers(form.account_id)]);
+            let renaming = form.renaming.is_some();
+            let (heading, body, ok) = match renaming {
+                true => (
+                    filing.rename_heading(),
+                    Some(filing.rename_body()),
+                    gettext("Rename"),
+                ),
+                false => (filing.new_heading(), None, gettext("Create")),
+            };
+            let entry = form.entry.clone();
+            let mut fields = div().v_flex().gap_2();
+            if let Some(body) = body {
+                fields = fields.child(UiLabel::new(body).id("label-form-body"));
+            }
+            fields = fields.child(Input::new(&entry).cleanable(true).id("label-form-entry"));
+            let weak = cx.entity().downgrade();
+            let close = weak.clone();
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .title(UiLabel::new(heading).id("label-form-heading"))
+                        .description(fields)
+                        .ok_text(ok)
+                        .on_ok(move |_, _, cx| {
+                            let _ = weak.update(cx, |this, cx| this.save_label_form(cx));
+                            true
+                        })
+                        .on_cancel(move |_, _, cx| {
+                            let _ = close.update(cx, |this, cx| {
+                                this.label_form = None;
+                                cx.notify();
+                            });
+                            true
+                        }),
+                ),
+            );
+        }
+        if let Some(gone) = self.label_delete.clone() {
+            let account = self
+                .accounts
+                .iter()
+                .find(|account| account.id == gone.account_id);
+            let provider = account
+                .map(|account| {
+                    mailrs_discover::resolved_provider_name(account.provider_name())
+                })
+                .unwrap_or_default();
+            let filing = crate::offered::Filing::of([self.bridge.offers(gone.account_id)]);
+            let weak = cx.entity().downgrade();
+            let close = weak.clone();
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .title(
+                            UiLabel::new(fill(
+                                &gettext("Delete “{name}”?"),
+                                &[("name", &gone.name)],
+                            ))
+                            .id("label-delete-heading"),
+                        )
+                        .description(
+                            UiLabel::new(filing.delete_body(&provider))
+                                .id("label-delete-body"),
+                        )
+                        .ok_text(gettext("Delete"))
+                        // GTK deletes in red; the danger style is its twin.
+                        .ok_variant(ButtonVariant::Danger)
+                        .on_ok(move |_, _, cx| {
+                            let _ = weak.update(cx, |this, cx| this.delete_label_now(cx));
+                            true
+                        })
+                        .on_cancel(move |_, _, cx| {
+                            let _ = close.update(cx, |this, cx| {
+                                this.label_delete = None;
+                                cx.notify();
+                            });
+                            true
+                        }),
+                ),
             );
         }
         if self

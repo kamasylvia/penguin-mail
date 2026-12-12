@@ -24,6 +24,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- The experimental window gives each sidebar label and account row its own menu: rename a label, make one inside it, colour it, move it up or down, or delete it behind a question, and open an account's automatic reply, rules or hidden addresses, from a ⋯ button or Shift+F10.
+
 - The experimental window files a conversation dropped on a label row, and moves or nests a label dragged onto another, with a line or tint showing where it lands.
 
 - The experimental window moves conversations when you drag their rows onto a mailbox, holding a drag on a folded account's name to open it.
