@@ -6720,29 +6720,10 @@ impl MailShell {
         };
         let (message_id, subject) = (body.id.clone(), body.subject.clone());
         let bridge = Arc::clone(&self.bridge);
-        let title = match subject.trim().is_empty() {
-            true => gettext("Message Source"),
-            false => format!("{} — {}", gettext("Message Source"), subject),
-        };
         cx.spawn(async move |this, cx| {
             let raw = bridge.raw_message(account_id, &message_id).await;
             let _ = this.update(cx, |this, cx| match raw {
-                Ok(Some(bytes)) => {
-                    let text = String::from_utf8_lossy(&bytes).replace("\r\n", "\n");
-                    let options = gpui_kit::WindowOptions {
-                        titlebar: Some(gpui_kit::TitlebarOptions {
-                            title: Some(title.clone().into()),
-                            ..Default::default()
-                        }),
-                        ..Default::default()
-                    };
-                    let opened = gpui_kit::open_window(options, cx, move |_, cx| {
-                        cx.new(|_| SourceView { text: text.into() })
-                    });
-                    if let Err(err) = opened {
-                        tracing::error!(error = %err, "could not open the source window");
-                    }
-                }
+                Ok(Some(bytes)) => show_source(&subject, &bytes, cx),
                 Ok(None) => {
                     this.toast = Some(gettext("That account is not connected"));
                     cx.notify();
@@ -8623,10 +8604,6 @@ impl MailShell {
         cx.notify();
     }
 
-    /// Prints the newest message of the open thread, the one the reader
-    /// ends on. The web view opens the desktop's own print panel; the
-    /// GTK reader prints its whole page, which needs a page the GPUI
-    /// reader does not build yet.
     /// The page one message's web view shows: cleaned the way the GTK
     /// reader cleans it, laid in the reader's own column, with remote
     /// pictures gated by the preference. The print run reads the same
@@ -8655,6 +8632,11 @@ impl MailShell {
         }
     }
 
+    /// Prints the whole open conversation, the way GTK prints one: every
+    /// message's sender and subject over the body the reader draws, on the
+    /// page [`print_page`] builds. The newest view prints that page, then
+    /// carries the message it showed before, so the reader is left as it
+    /// was.
     fn print_open(&mut self, #[allow(unused_variables)] cx: &mut Context<Self>) {
         #[cfg(target_os = "macos")]
         {
@@ -8665,32 +8647,18 @@ impl MailShell {
                 return;
             };
             let account = self.open.as_ref().map(|(account_id, _)| *account_id);
-            // GTK prints the whole conversation as one page: every
-            // message's cleaned body under its sender and subject, in
-            // the order the reader stacks them.
-            let mut page = String::from(
-                "<!doctype html><html><head><meta charset=\"utf-8\"><style>\
-                 body{font:13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;margin:0}\
-                 .pm-print-head{padding:14px 0 6px;border-top:1px solid #d8d8d8}\
-                 .pm-print-head:first-child{border-top:0;padding-top:0}\
-                 .pm-print-from{font-weight:600}\
-                 .pm-print-subject{color:#444}\
-                 </style></head><body>",
-            );
-            for (at, body) in self.bodies.iter().enumerate() {
-                let class = match at {
-                    0 => "pm-print-head",
-                    _ => "pm-print-head",
-                };
-                page.push_str(&format!(
-                    "<div class=\"{class}\"><div class=\"pm-print-from\">{}</div>\
-                     <div class=\"pm-print-subject\">{}</div></div>",
-                    html_text(&body.from),
-                    html_text(&body.subject),
-                ));
-                page.push_str(&self.message_page(body, account));
-            }
-            page.push_str("</body></html>");
+            let sections: Vec<(String, String, String)> = self
+                .bodies
+                .iter()
+                .map(|body| {
+                    (
+                        body.from.clone(),
+                        body.subject.clone(),
+                        self.message_page(body, account),
+                    )
+                })
+                .collect();
+            let page = print_page(&sections);
             // The newest view prints the combined page, then carries the
             // message it showed before, so the reader is left as it was.
             let restore = self.message_page(&self.bodies[index], account);
@@ -12620,6 +12588,16 @@ impl MailShell {
     }
 }
 
+impl FindHost for MailShell {
+    fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
+        MailShell::find_step(self, forward, cx);
+    }
+
+    fn close_find(&mut self, cx: &mut Context<Self>) {
+        MailShell::close_find(self, cx);
+    }
+}
+
 #[cfg(not(target_os = "macos"))]
 /// The link preview bubble for the reader spike.
 struct LinkTip(SharedString);
@@ -16162,76 +16140,24 @@ impl Render for MailShell {
                     ),
             );
         }
-        if let Some((sender, domain)) = self.image_offer.clone() {
+        if let Some(offer) = &self.image_offer {
             let close = cx.entity().downgrade();
-            let address = cx.entity().downgrade();
-            let whole = cx.entity().downgrade();
-            let colors = cx.theme().colors;
-            let mut footer = DialogFooter::new().child(
-                Button::new("images-cancel")
-                    .ghost()
-                    .compact()
-                    .label(gettext("Cancel"))
-                    .on_click(move |_, _, cx| {
-                        let _ = close.update(cx, |this, cx| {
-                            this.image_offer = None;
-                            cx.notify();
-                        });
-                    }),
-            );
-            let asked = sender.clone();
-            footer = footer.child(
-                Button::new("images-sender")
-                    .compact()
-                    .label(fill(
-                        &gettext("From {sender}"),
-                        &[("sender", &asked)],
-                    ))
-                    .on_click(move |_, _, cx| {
-                        let from = sender.clone();
-                        let _ = address.update(cx, |this, cx| {
-                            this.allow_images(from, false, cx);
-                        });
-                    }),
-            );
-            if let Some(domain) = domain {
-                let name = domain.clone();
-                footer = footer.child(
-                    Button::new("images-domain")
-                        .compact()
-                        .primary()
-                        .label(fill(
-                            &gettext("From Anyone at {domain}"),
-                            &[("domain", &name)],
-                        ))
-                        .on_click(move |_, _, cx| {
-                            let name = name.clone();
-                            let _ = whole.update(cx, |this, cx| {
-                                this.allow_images(name, true, cx);
-                            });
-                        }),
-                );
-            }
-            return panes.child(
-                dialog_layer()
-                    .child(
-                        AlertDialog::new(cx)
-                            .confirm()
-                            .width(px(640.))
-                            .title(
-                                UiLabel::new(gettext("Always Load Images?"))
-                                    .id("images-heading"),
-                            )
-                            .description(
-                                UiLabel::new(gettext(
-                                    "Loading a remote image tells the sender when you opened their mail.",
-                                ))
-                                .id("images-body")
-                                .text_color(colors.muted_foreground),
-                            )
-                            .footer(footer),
-                    ),
-            );
+            let answer = cx.entity().downgrade();
+            return panes.child(dialog_layer().child(images_question(
+                offer,
+                cx,
+                move |cx| {
+                    let _ = close.update(cx, |this, cx| {
+                        this.image_offer = None;
+                        cx.notify();
+                    });
+                },
+                move |sender, whole_domain, cx| {
+                    let _ = answer.update(cx, |this, cx| {
+                        this.allow_images(sender, whole_domain, cx);
+                    });
+                },
+            )));
         }
         if let Some(form) = self.remind_form.clone() {
             let cancel = cx.entity().downgrade();
@@ -21427,6 +21353,108 @@ fn dialog_layer() -> gpui_kit::Stateful<gpui_kit::Div> {
         .bg(gpui_kit::hsla(0.0, 0.0, 0.0, 0.45))
 }
 
+/// What the find bar reaches on the window that draws it: the place among
+/// the matches, and the way to put the bar away.
+trait FindHost: Render + Sized + 'static {
+    fn find_step(&mut self, forward: bool, cx: &mut Context<Self>);
+    fn close_find(&mut self, cx: &mut Context<Self>);
+}
+
+/// The find bar over a conversation: the entry, the count in GTK's words,
+/// and Previous Match, Next Match and Close. The shell draws it over an
+/// open thread and a loose message's window draws it over its message,
+/// through the host's own steps.
+fn find_bar<T: FindHost>(weak: WeakEntity<T>, find: &Find) -> AnyElement {
+    let previous = {
+        let weak = weak.clone();
+        Button::new("find-prev")
+            .label(gettext("Previous Match"))
+            .on_click(move |_, _, cx| {
+                let _ = weak.update(cx, |this, cx| this.find_step(false, cx));
+            })
+    };
+    let next = {
+        let weak = weak.clone();
+        Button::new("find-next")
+            .label(gettext("Next Match"))
+            .on_click(move |_, _, cx| {
+                let _ = weak.update(cx, |this, cx| this.find_step(true, cx));
+            })
+    };
+    let close = Button::new("find-close")
+        .label(gettext("Close"))
+        .on_click(move |_, _, cx| {
+            let _ = weak.update(cx, |this, cx| this.close_find(cx));
+        });
+    div()
+        .h_flex()
+        .gap_1()
+        .items_center()
+        .id("find-bar")
+        .child(Input::new(&find.entry).cleanable(true).id("find-entry"))
+        .child(UiLabel::new(find.place.label()).id("find-count"))
+        .child(previous)
+        .child(next)
+        .child(close)
+        .into_any_element()
+}
+
+/// GTK's question before pictures from one sender load from now on: the
+/// heading, its warning, and an answer for the address, for everyone at
+/// their domain, or Cancel. `answer` is handed the entry to record and
+/// whether it covers the whole domain.
+fn images_question(
+    offer: &(String, Option<String>),
+    cx: &mut gpui_kit::App,
+    cancel: impl Fn(&mut gpui_kit::App) + 'static,
+    answer: impl Fn(String, bool, &mut gpui_kit::App) + 'static,
+) -> impl IntoElement {
+    let colors = cx.theme().colors;
+    let (sender, domain) = offer.clone();
+    let answer = Rc::new(answer);
+    let mut footer = DialogFooter::new().child(
+        Button::new("images-cancel")
+            .ghost()
+            .compact()
+            .label(gettext("Cancel"))
+            .on_click(move |_, _, cx| cancel(cx)),
+    );
+    let asked = sender.clone();
+    let address = Rc::clone(&answer);
+    footer = footer.child(
+        Button::new("images-sender")
+            .compact()
+            .label(fill(&gettext("From {sender}"), &[("sender", &asked)]))
+            .on_click(move |_, _, cx| address(sender.clone(), false, cx)),
+    );
+    if let Some(domain) = domain {
+        let name = domain.clone();
+        let whole = Rc::clone(&answer);
+        footer = footer.child(
+            Button::new("images-domain")
+                .compact()
+                .primary()
+                .label(fill(
+                    &gettext("From Anyone at {domain}"),
+                    &[("domain", &name)],
+                ))
+                .on_click(move |_, _, cx| whole(domain.clone(), true, cx)),
+        );
+    }
+    AlertDialog::new(cx)
+        .confirm()
+        .width(px(640.))
+        .title(UiLabel::new(gettext("Always Load Images?")).id("images-heading"))
+        .description(
+            UiLabel::new(gettext(
+                "Loading a remote image tells the sender when you opened their mail.",
+            ))
+            .id("images-body")
+            .text_color(colors.muted_foreground),
+        )
+        .footer(footer)
+}
+
 /// One Preferences row: the words on the left, its control on the right.
 fn pref_row(id: &str, label: String, control: impl IntoElement) -> impl IntoElement {
     div()
@@ -21497,6 +21525,34 @@ fn html_text(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+}
+
+/// The page GTK prints for a conversation: each message's sender and
+/// subject over the body the reader draws, in the order it stacks them.
+/// An open thread hands one section per message and a loose message hands
+/// its own, so both print the same layout.
+#[cfg(target_os = "macos")]
+fn print_page(sections: &[(String, String, String)]) -> String {
+    let mut page = String::from(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><style>\
+         body{font:13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;margin:0}\
+         .pm-print-head{padding:14px 0 6px;border-top:1px solid #d8d8d8}\
+         .pm-print-head:first-child{border-top:0;padding-top:0}\
+         .pm-print-from{font-weight:600}\
+         .pm-print-subject{color:#444}\
+         </style></head><body>",
+    );
+    for (from, subject, body) in sections {
+        page.push_str(&format!(
+            "<div class=\"pm-print-head\"><div class=\"pm-print-from\">{}</div>\
+             <div class=\"pm-print-subject\">{}</div></div>",
+            html_text(from),
+            html_text(subject),
+        ));
+        page.push_str(body);
+    }
+    page.push_str("</body></html>");
+    page
 }
 
 /// The colour a calendar's `#rrggbb` names, or grey when it names none.
@@ -21643,7 +21699,7 @@ pub fn open_loose_window(
     };
     let options = gpui_kit::WindowOptions {
         titlebar: Some(gpui_kit::TitlebarOptions {
-            title: Some(title.into()),
+            title: Some(title.clone().into()),
             ..Default::default()
         }),
         ..Default::default()
@@ -21679,10 +21735,19 @@ pub fn open_loose_window(
                 files: parsed.files.clone(),
                 toast: None,
                 raw: Arc::clone(&raw),
+                title,
                 bridge: Arc::clone(&bridge),
                 shell: shell.clone(),
                 path: path.clone(),
                 text_size,
+                find: None,
+                image_offer: None,
+                focus: cx.focus_handle(),
+                focused_once: false,
+                #[cfg(target_os = "macos")]
+                print_page: None,
+                #[cfg(target_os = "macos")]
+                print_view: None,
             }
         })
     })
@@ -21691,7 +21756,9 @@ pub fn open_loose_window(
 
 /// A message read from an `.eml` file: its headers and body, with the
 /// files it names, and no mailbox actions, since no store or server has
-/// it.
+/// it. Its doors are the file's own: the source it arrived as, the bytes
+/// it exports, the page it prints, a find over its words, and the sender
+/// whose pictures may load from now on.
 struct LooseView {
     summary: mailrs_mime::Summary,
     body: mailrs_domain::MessageBody,
@@ -21700,8 +21767,11 @@ struct LooseView {
     files: Vec<Vec<u8>>,
     toast: Option<String>,
     /// The file's bytes, for a reply that quotes it and a forward that
-    /// carries its files.
+    /// carries its files, the source window and the `.eml` export.
     raw: Arc<Vec<u8>>,
+    /// What the window is titled with: the subject, or the file's name
+    /// when the message has none. The source window is titled with it too.
+    title: String,
     bridge: Arc<Bridge>,
     /// The main window, where a reply's composer opens; nothing when the
     /// shell has no window to put it in.
@@ -21710,22 +21780,279 @@ struct LooseView {
     /// shell's own so a change there reaches this window.
     text_size: crate::settings::TextSize,
     path: std::path::PathBuf,
+    /// The find bar over the message, once Cmd+F or Find… opens it.
+    find: Option<Find>,
+    /// The question about a sender's pictures while it is up: their
+    /// address, and the domain the answer may cover instead.
+    image_offer: Option<(String, Option<String>)>,
+    /// Where the window's own keys reach: Cmd+F, Cmd+P and Cmd+Alt+U.
+    focus: FocusHandle,
+    /// Whether the first frame has taken the keyboard, as the shell's
+    /// window does once.
+    focused_once: bool,
+    /// The page waiting for a web view to print it.
+    #[cfg(target_os = "macos")]
+    print_page: Option<String>,
+    /// The web view printing that page, kept until the desktop's panel
+    /// has the print operation.
+    #[cfg(target_os = "macos")]
+    print_view: Option<Entity<WebView>>,
 }
 
-impl Render for LooseView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let colors = cx.theme().colors;
-        let from = self
-            .summary
+impl LooseView {
+    /// The sender as the header reads them: the name they wrote with and
+    /// their address, or the address alone.
+    fn sender_line(&self) -> String {
+        self.summary
             .from
             .as_ref()
             .map(|address| match &address.name {
-                Some(name) if !name.trim().is_empty() => {
-                    format!("{name} <{}>", address.email)
-                }
+                Some(name) if !name.trim().is_empty() => format!("{name} <{}>", address.email),
                 _ => address.email.clone(),
             })
+            .unwrap_or_default()
+    }
+
+    /// The body the window draws and a find counts over: the plain part,
+    /// or an HTML part as text, the way GTK's loose window converts one.
+    fn body_text(&self) -> String {
+        self.body
+            .text
+            .clone()
+            .or_else(|| self.body.html.as_deref().map(crate::compose::html_to_text))
+            .unwrap_or_default()
+    }
+
+    /// Opens the find bar over the message, focusing its entry. A second
+    /// open keeps the query and recounts, the way the reader's bar does.
+    fn open_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.find.is_none() {
+            let entry = cx.new(|cx| {
+                InputState::new(window, cx).placeholder(gettext("Find in the conversation"))
+            });
+            cx.subscribe(&entry, |this: &mut LooseView, state, event, cx| {
+                if !matches!(event, &InputEvent::Change) {
+                    return;
+                }
+                let query = state.read(cx).value().to_string();
+                this.find_typed(query, cx);
+            })
+            .detach();
+            self.find = Some(Find {
+                entry: entry.clone(),
+                place: FindPlace::default(),
+            });
+            entry.update(cx, |entry, cx| entry.focus(window, cx));
+        }
+        let query = self
+            .find
+            .as_ref()
+            .map(|find| find.place.query.clone())
             .unwrap_or_default();
+        self.find_typed(query, cx);
+        cx.notify();
+    }
+
+    /// The query changed: count it over the From line, the Subject line
+    /// and the plain body, the text the window shows. The count is over
+    /// the message's plain words alone, as GTK counts them.
+    fn find_typed(&mut self, query: String, cx: &mut Context<Self>) {
+        let text = format!(
+            "From: {}\nSubject: {}\n{}",
+            self.sender_line(),
+            self.summary.subject,
+            self.body_text()
+        );
+        let Some(find) = self.find.as_mut() else {
+            return;
+        };
+        find.place.start(&query);
+        if !query.is_empty() {
+            find.place.counted(count_matches(&text, &query));
+        }
+        cx.notify();
+    }
+
+    /// Writes the file's bytes through the desktop's save dialog as the
+    /// `.eml` file other mail programs read, saying where it went, as
+    /// GTK's loose window does.
+    fn export(&mut self, cx: &mut Context<Self>) {
+        let name =
+            mailrs_sync::export::file_name(&self.title, self.summary.date.unwrap_or(0), "eml");
+        let raw = Arc::clone(&self.raw);
+        let mut dialog = rfd::AsyncFileDialog::new()
+            .set_title(gettext("Export Mail"))
+            .set_file_name(&name);
+        if let Some(downloads) = downloads_dir() {
+            dialog = dialog.set_directory(downloads);
+        }
+        cx.spawn(async move |this, cx| {
+            let Some(path) = dialog
+                .save_file()
+                .await
+                .map(|file| file.path().to_path_buf())
+            else {
+                return;
+            };
+            let written = std::fs::write(path, raw.as_slice());
+            let _ = this.update(cx, |this, cx| {
+                this.toast = Some(match written {
+                    Ok(()) => fill(&gettext("Saved {file}"), &[("file", &name)]),
+                    Err(err) => fill(
+                        &gettext("Could not export the mail: {reason}"),
+                        &[("reason", &err.to_string())],
+                    ),
+                });
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Prints the message as GTK's loose window prints the conversation it
+    /// shows: its sender and subject over the body, on the page the shell
+    /// prints an open thread on. Only the macOS build has a web view to
+    /// print from, as the reader's Print… does.
+    fn print_message(&mut self, cx: &mut Context<Self>) {
+        #[cfg(target_os = "macos")]
+        {
+            let page = print_page(&[(
+                self.sender_line(),
+                self.title.clone(),
+                crate::render::render_text(&self.body_text()),
+            )]);
+            self.print_page = Some(page);
+            cx.notify();
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = cx;
+    }
+
+    /// The web view the print page loads into, built on the frame after
+    /// Print… asks for it, then printed once it has laid out.
+    #[cfg(target_os = "macos")]
+    fn print_layer(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let Some(page) = self.print_page.clone() else {
+            return div().into_any_element();
+        };
+        let view = match self.print_view.clone() {
+            Some(view) => view,
+            None => {
+                let builder = wry::WebViewBuilder::new()
+                    .with_transparent(true)
+                    .with_background_color((0, 0, 0, 0))
+                    .with_html(page);
+                let built = cx.new(|cx| {
+                    gpui_webview::WebView::build(builder, window, cx)
+                        .expect("the print web view builds")
+                });
+                self.print_page = None;
+                self.print_view = Some(built.clone());
+                let weak = cx.entity().downgrade();
+                let printed = built.clone();
+                cx.spawn(async move |_, cx| {
+                    // A local page with no pictures from the network needs
+                    // nothing fetched, so a moment is enough for layout.
+                    cx.background_executor()
+                        .timer(Duration::from_millis(2500))
+                        .await;
+                    printed.read_with(cx, |view, _| {
+                        if let Err(err) = view.raw().print() {
+                            tracing::warn!(error = %err, "could not print the message");
+                        }
+                    });
+                    let _ = weak.update(cx, |this, cx| {
+                        this.print_view = None;
+                        cx.notify();
+                    });
+                })
+                .detach();
+                built
+            }
+        };
+        div()
+            .size_full()
+            .bg(cx.theme().colors.background)
+            .child(view)
+            .into_any_element()
+    }
+
+    /// Asks GTK's question about this message's sender, then records the
+    /// answer where every reader reads it: one address, or their domain.
+    fn ask_always_load_images(&mut self, cx: &mut Context<Self>) {
+        let Some(from) = self
+            .summary
+            .from
+            .as_ref()
+            .map(|address| address.email.clone())
+            .filter(|email| !email.trim().is_empty())
+        else {
+            self.toast = Some(gettext("This message has no sender to remember."));
+            cx.notify();
+            return;
+        };
+        let domain = crate::images::domain_of(&from).map(str::to_string);
+        self.image_offer = Some((from, domain));
+        cx.notify();
+    }
+
+    /// Records the answer to the pictures question, then says so, the way
+    /// GTK's reader does. The entry is the store's, so every reader reads
+    /// the answer from now on.
+    fn allow_images(&mut self, sender: String, whole_domain: bool, cx: &mut Context<Self>) {
+        self.image_offer = None;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let saved = sender.clone();
+            let done = bridge.allow_images_from(saved, whole_domain).await;
+            let _ = this.update(cx, |this, cx| {
+                this.toast = Some(match done {
+                    Ok(()) if whole_domain => fill(
+                        &gettext("Images from anyone at {domain} will load from now on"),
+                        &[("domain", &sender)],
+                    ),
+                    Ok(()) => fill(
+                        &gettext("Images from {sender} will load from now on"),
+                        &[("sender", &sender)],
+                    ),
+                    Err(err) => fill(
+                        &gettext("Could not remember that sender: {reason}"),
+                        &[("reason", &err.to_string())],
+                    ),
+                });
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+}
+
+impl FindHost for LooseView {
+    fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
+        // The loose window counts over its plain text and has no web view
+        // to mark a match, so stepping changes the count alone.
+        if let Some(find) = self.find.as_mut()
+            && find.place.matches > 0
+        {
+            find.place.step(forward);
+        }
+        cx.notify();
+    }
+
+    fn close_find(&mut self, cx: &mut Context<Self>) {
+        self.find = None;
+        cx.notify();
+    }
+}
+
+impl Render for LooseView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(target_os = "macos")]
+        if self.print_page.is_some() || self.print_view.is_some() {
+            return self.print_layer(window, cx).into_any_element();
+        }
+        let colors = cx.theme().colors;
+        let from = self.sender_line();
         let to: Vec<String> = self
             .summary
             .to
@@ -21738,12 +22065,7 @@ impl Render for LooseView {
             .and_then(chrono::DateTime::from_timestamp_millis)
             .map(|at| at.with_timezone(&chrono::Local).format("%c").to_string())
             .unwrap_or_default();
-        let text = self
-            .body
-            .text
-            .clone()
-            .or_else(|| self.body.html.as_deref().map(crate::compose::html_to_text))
-            .unwrap_or_default();
+        let text = self.body_text();
         let mut lines = div().v_flex().gap_1().id("loose-headers");
         for (at, (name, value)) in [
             (gettext("From"), from),
@@ -21832,13 +22154,63 @@ impl Render for LooseView {
                 },
             ));
         }
-        let mut page = div()
-            .v_flex()
-            .gap_2()
-            .id("loose-message")
-            .child(actions)
-            .child(lines);
-        page = page.child(
+        // GTK's loose window carries the file's own doors: Find…, Print…,
+        // View Source, Export… and Always Load Images….
+        actions = actions
+            .child(
+                Button::new("loose-find")
+                    .ghost()
+                    .compact()
+                    .label(gettext("Find…"))
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_find(window, cx);
+                    })),
+            )
+            .child(
+                Button::new("loose-print")
+                    .ghost()
+                    .compact()
+                    .label(gettext("Print…"))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.print_message(cx);
+                    })),
+            )
+            .child(
+                Button::new("loose-source")
+                    .ghost()
+                    .compact()
+                    .label(gettext("View Source"))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        show_source(&this.title, this.raw.as_ref(), cx);
+                    })),
+            )
+            .child(
+                Button::new("loose-export")
+                    .ghost()
+                    .compact()
+                    .label(gettext("Export…"))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.export(cx);
+                    })),
+            )
+            .child(
+                Button::new("loose-images")
+                    .ghost()
+                    .compact()
+                    .label(gettext("Always Load Images…"))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.ask_always_load_images(cx);
+                    })),
+            );
+        let find = self
+            .find
+            .as_ref()
+            .map(|find| find_bar(weak.clone(), find));
+        let mut page = div().v_flex().gap_2().id("loose-message").child(actions);
+        if let Some(find) = find {
+            page = page.child(find);
+        }
+        page = page.child(lines).child(
             UiLabel::new(text)
                 .id("loose-body")
                 // The reading size scales the body, as it scales the
@@ -21903,21 +22275,91 @@ impl Render for LooseView {
             }
             page = page.child(row);
         }
-        let mut page_with_toast = div().v_flex().size_full().bg(colors.background);
-        if let Some(toast) = &self.toast {
-            page_with_toast = page_with_toast.child(
-                div().p_2().child(UiLabel::new(toast.clone()).id("loose-toast")),
-            );
+        // The window's own keys: Cmd+F opens the find bar, Cmd+P prints,
+        // Cmd+Alt+U shows the source, Cmd+W closes, and Escape closes the
+        // bar first, the way GTK's loose window answers them.
+        if !self.focused_once {
+            self.focused_once = true;
+            window.focus(&self.focus, cx);
         }
-        page_with_toast.child(
-                div()
-                    .id("loose-scroll")
-                    .flex_1()
-                    .min_h(px(0.))
-                    .overflow_y_scroll()
-                    .p_4()
-                    .child(page),
-            )
+        let keys = cx.entity().downgrade();
+        let mut root = div()
+            .v_flex()
+            .size_full()
+            .id("loose-window")
+            .bg(colors.background)
+            .track_focus(&self.focus)
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                let secondary = event.keystroke.modifiers.secondary(cx);
+                let alt = event.keystroke.modifiers.alt;
+                let handled = match (secondary, event.keystroke.key.as_str()) {
+                    (true, "f") => {
+                        let _ = keys.update(cx, |this, cx| this.open_find(window, cx));
+                        true
+                    }
+                    (true, "p") => {
+                        let _ = keys.update(cx, |this, cx| this.print_message(cx));
+                        true
+                    }
+                    (true, "u") if alt => {
+                        let _ = keys.update(cx, |this, cx| {
+                            show_source(&this.title, this.raw.as_ref(), cx);
+                        });
+                        true
+                    }
+                    (true, "w") => {
+                        window.remove_window();
+                        true
+                    }
+                    (false, "escape") => {
+                        let _ = keys.update(cx, |this, cx| {
+                            if this.find.is_some() {
+                                this.close_find(cx);
+                            } else {
+                                window.remove_window();
+                            }
+                        });
+                        true
+                    }
+                    _ => false,
+                };
+                if handled {
+                    cx.stop_propagation();
+                }
+            });
+        if let Some(toast) = &self.toast {
+            root = root
+                .child(div().p_2().child(UiLabel::new(toast.clone()).id("loose-toast")));
+        }
+        root = root.child(
+            div()
+                .id("loose-scroll")
+                .flex_1()
+                .min_h(px(0.))
+                .overflow_y_scroll()
+                .p_4()
+                .child(page),
+        );
+        if let Some(offer) = self.image_offer.clone() {
+            let cancel = cx.entity().downgrade();
+            let answer = cx.entity().downgrade();
+            root = root.child(dialog_layer().child(images_question(
+                &offer,
+                cx,
+                move |cx| {
+                    let _ = cancel.update(cx, |this, cx| {
+                        this.image_offer = None;
+                        cx.notify();
+                    });
+                },
+                move |sender, whole_domain, cx| {
+                    let _ = answer.update(cx, |this, cx| {
+                        this.allow_images(sender, whole_domain, cx);
+                    });
+                },
+            )));
+        }
+        root.into_any_element()
     }
 }
 
@@ -21985,6 +22427,35 @@ impl Render for PictureView {
             )
     }
 }
+/// The title GTK gives the source window: what it shows, over the subject
+/// it shows it for.
+fn source_title(subject: &str) -> String {
+    match subject.trim() {
+        "" => gettext("Message Source"),
+        subject => format!("{} — {}", gettext("Message Source"), subject),
+    }
+}
+
+/// Shows `raw` in a window of its own: GTK's source window, monospace and
+/// scrolled, titled over `subject`. An open thread's newest message and a
+/// loose message both read through here.
+fn show_source(subject: &str, raw: &[u8], cx: &mut gpui_kit::App) {
+    let text = String::from_utf8_lossy(raw).replace("\r\n", "\n");
+    let options = gpui_kit::WindowOptions {
+        titlebar: Some(gpui_kit::TitlebarOptions {
+            title: Some(source_title(subject).into()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let opened = gpui_kit::open_window(options, cx, move |_, cx| {
+        cx.new(|_| SourceView { text: text.into() })
+    });
+    if let Err(err) = opened {
+        tracing::error!(error = %err, "could not open the source window");
+    }
+}
+
 
 /// A message's bytes in a window of their own: monospace, scrolled, and
 /// read-only, the way GTK's source window shows them.
@@ -23087,5 +23558,33 @@ mod tests {
             ["apple".to_string(), "zebra".to_string()]
         );
     }
-}
 
+    /// GTK titles the source window with "Message Source" over the
+    /// message's subject; the shell's titlebar carries both in one line.
+    #[::core::prelude::v1::test]
+    fn the_source_window_is_titled_over_its_subject() {
+        assert_eq!(
+            source_title("Lunch on Friday"),
+            format!("{} — Lunch on Friday", gettext("Message Source"))
+        );
+        assert_eq!(source_title("  "), gettext("Message Source"));
+    }
+
+    /// A loose message prints the page GTK prints for a conversation: its
+    /// sender and subject over the body, with the words the page writes
+    /// itself escaped so a subject never becomes markup.
+    #[cfg(target_os = "macos")]
+    #[::core::prelude::v1::test]
+    fn the_print_page_heads_each_message_and_escapes_its_words() {
+        let page = print_page(&[(
+            "Ann <ann@example.org>".to_string(),
+            "Six <b> & seven".to_string(),
+            "<p>Meet at six.</p>".to_string(),
+        )]);
+        assert!(page.starts_with("<!doctype html>"));
+        assert!(page.contains("pm-print-from\">Ann &lt;ann@example.org&gt;"));
+        assert!(page.contains("pm-print-subject\">Six &lt;b&gt; &amp; seven"));
+        assert!(page.contains("<p>Meet at six.</p>"));
+        assert!(page.ends_with("</body></html>"));
+    }
+}

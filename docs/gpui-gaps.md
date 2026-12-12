@@ -58,6 +58,9 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   immediately and reports the failure.
 - Undo Send holds one pending message; GTK holds several and waits for the
   longest.
+- A loose message's find bar counts over its plain text and marks no
+  match, since the window draws text rather than a page. Its Print…
+  prints on macOS only, as the reader's Print… does.
 - Remove Account asks one line in the Preferences panel and removes at
   once; GTK first calls back the Send Later mail waiting on the account's
   server and, when some will not come back, asks again before removing.
