@@ -4026,6 +4026,29 @@ impl MailShell {
         rows.swap(at, to as usize);
     }
 
+    /// Puts the dragged place where `target` sits, as Customize
+    /// Toolbar's drop does when the pointer comes down on a row.
+    fn drop_mailbox_place(
+        &mut self,
+        place: crate::ui::sidebar::sections::Place,
+        target: crate::ui::sidebar::sections::Place,
+    ) {
+        let Some(rows) = self.customize_mailboxes.as_mut() else {
+            return;
+        };
+        if place == target {
+            return;
+        }
+        let (Some(from), Some(to)) = (
+            rows.iter().position(|(p, _)| *p == place),
+            rows.iter().position(|(p, _)| *p == target),
+        ) else {
+            return;
+        };
+        let moved = rows.remove(from);
+        rows.insert(to, moved);
+    }
+
     /// Writes the dialog's order and ticks the way GTK's page does.
     fn save_customize_mailboxes(&mut self, cx: &mut Context<Self>) {
         let Some(rows) = self.customize_mailboxes.take() else {
@@ -15106,10 +15129,31 @@ impl Render for MailShell {
             for (at, (place, shown)) in rows.iter().enumerate() {
                 let weak = cx.entity().downgrade();
                 let toggle = *place;
+                // The handle drags the row anywhere in the list, as GTK's
+                // list-drag-handle does; a drop puts the row where the
+                // one under the pointer sits, and the arrows stay as the
+                // path without a pointer. GTK's handle is an image a
+                // screen reader skips, so this one carries no role: a
+                // person hears the row's label and its arrows instead.
+                let handle = div()
+                    .id(SharedString::from(format!("mailbox-place-handle-{at}")))
+                    .cursor_pointer()
+                    .child(UiLabel::new("⠿"))
+                    .on_drag(MailboxDrag(*place), |drag, _, _, cx| {
+                        cx.stop_propagation();
+                        cx.new(|_| drag.clone())
+                    });
+                let drop_place = *place;
                 let mut row = div()
+                    .id(SharedString::from(format!("mailbox-place-row-{at}")))
                     .h_flex()
                     .items_center()
                     .gap_2()
+                    .on_drop(cx.listener(move |this, drag: &MailboxDrag, _, cx| {
+                        this.drop_mailbox_place(drag.0, drop_place);
+                        cx.notify();
+                    }))
+                    .child(handle)
                     .child(
                         Checkbox::new(SharedString::from(format!("mailbox-place-{at}")))
                             .checked(*shown)
@@ -19511,6 +19555,23 @@ fn categorize_menu_builder(
             }));
         }
         menu
+    }
+}
+
+/// A row being dragged in Customize Mailboxes, drawn under the pointer
+/// while the drag runs, as GTK's own drag icon follows it.
+#[derive(Clone)]
+struct MailboxDrag(crate::ui::sidebar::sections::Place);
+
+impl Render for MailboxDrag {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px_2()
+            .py_1()
+            .rounded_md()
+            .bg(cx.theme().colors.accent)
+            .text_color(cx.theme().colors.accent_foreground)
+            .child(UiLabel::new(place_label(self.0)))
     }
 }
 
