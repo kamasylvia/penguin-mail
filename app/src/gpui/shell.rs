@@ -6450,7 +6450,7 @@ impl MailShell {
                         #[cfg(target_os = "macos")]
                         for body in &bodies {
                             this.inline
-                                .remember(account_id, &body.id, &body.attachments);
+                                .remember(account_id, &body.id, &body.drawn);
                         }
                         let had_unread = bodies.iter().any(|body| body.unread);
                         this.bodies = bodies;
@@ -14815,8 +14815,11 @@ impl Render for MailShell {
                 }
                 // The files the message carries, named and sized the way
                 // GTK's attachment strip names them, with Save As… on each
-                // and Save All when a message carries more than one.
-                if !body.attachments.is_empty() {
+                // and Save All when a message lists more than one. The
+                // strip takes `body.strip`, so a picture the body draws
+                // has no row here, as GTK leaves it out.
+                let listed = &body.strip;
+                if !listed.is_empty() {
                     let target = self.open.clone().map(|(account_id, thread_id)| {
                         mailrs_domain::Target {
                             account_id,
@@ -14824,11 +14827,30 @@ impl Render for MailShell {
                             message_id: Some(body.id.clone()),
                         }
                     });
+                    let count = listed.len();
+                    let heading = fill_plural(
+                        "{count} attachment",
+                        "{count} attachments",
+                        count,
+                        &[("count", &count.to_string())],
+                    );
                     let mut strip = div()
                         .v_flex()
                         .gap_1()
-                        .id(format!("reader-files-{index}"));
-                    for file in &body.attachments {
+                        .id(format!("reader-files-{index}"))
+                        .child(
+                            UiLabel::new(heading.clone())
+                                .id(format!("reader-files-heading-{index}"))
+                                .text_size(rems(reader_zoom * 0.85))
+                                .text_color(cx.theme().colors.muted_foreground),
+                        );
+                    let mut rows = div()
+                        .v_flex()
+                        .gap_1()
+                        .id(format!("reader-files-list-{index}"))
+                        .role(Role::List)
+                        .aria_label(heading);
+                    for file in listed {
                         let line = format!(
                             "{} · {}",
                             file.filename,
@@ -14861,7 +14883,13 @@ impl Render for MailShell {
                                 });
                             });
                         }
-                        let mut row = div().h_flex().items_center().gap_2().child(name_row);
+                        let mut row = div()
+                            .id(format!("reader-file-row-{index}-{}", file.part_id))
+                            .role(Role::ListItem)
+                            .h_flex()
+                            .items_center()
+                            .gap_2()
+                            .child(name_row);
                         if let (Some(target), Some(attachment_id)) =
                             (target.clone(), file.attachment_id.clone())
                         {
@@ -14888,18 +14916,24 @@ impl Render for MailShell {
                                     }),
                             );
                         }
-                        strip = strip.child(row);
+                        rows = rows.child(row);
                     }
-                    if body.attachments.len() > 1
+                    if count > 1
                         && let Some(target) = target.clone()
                     {
-                        let attachments = body.attachments.clone();
+                        let all = fill_plural(
+                            "Save All ({count})",
+                            "Save All ({count})",
+                            count,
+                            &[("count", &count.to_string())],
+                        );
+                        let attachments = listed.clone();
                         let weak = weak.clone();
-                        strip = strip.child(
+                        rows = rows.child(
                             Button::new(format!("save-all-{index}"))
                                 .ghost()
                                 .compact()
-                                .label(gettext("Save All…"))
+                                .label(all)
                                 .on_click(move |_, _, cx| {
                                     let (target, attachments) =
                                         (target.clone(), attachments.clone());
@@ -14910,6 +14944,7 @@ impl Render for MailShell {
                                 }),
                         );
                     }
+                    strip = strip.child(rows);
                     reader_messages = reader_messages.child(strip);
                 }
             }

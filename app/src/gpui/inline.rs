@@ -234,12 +234,12 @@ mod tests {
         let body = bodies.first().expect("the poster message");
         assert!(body.html.as_deref().is_some_and(|html| html.contains("cid:")), "the sample draws a picture");
         let cid = body
-            .attachments
+            .drawn
             .iter()
             .find_map(|attachment| attachment.content_id.clone())
             .expect("the picture's content id");
         let inline = Inline::new(Arc::clone(&bridge));
-        inline.remember(account, &body.id, &body.attachments);
+        inline.remember(account, &body.id, &body.drawn);
         let uri = format!("mailrs-cid:{account}/{}/0/{cid}", body.id);
         let response = inline.serve(&uri);
         assert_eq!(response.status(), 200);

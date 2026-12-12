@@ -596,8 +596,14 @@ fn samples() -> Vec<Sample> {
                  you asked us to. <a href=\"{pages}/harbour-arts\">Manage preferences</a>.</p>",
             ),
             // An inline picture: the body draws it, so the file is part of
-            // the message rather than a row of its own.
-            attachments: &[("season-poster.png", "image/png", 96_000)],
+            // the message rather than a row of its own. The two programmes
+            // are files of their own, so the strip still has rows and Save
+            // All has a set that leaves the poster out.
+            attachments: &[
+                ("season-poster.png", "image/png", 96_000),
+                ("autumn-programme.pdf", "application/pdf", 348_000),
+                ("dock-concerts.pdf", "application/pdf", 96_000),
+            ],
             inline_image: Some(("season-poster.png", "season-poster@harbour-arts")),
             ..PLAIN
         },

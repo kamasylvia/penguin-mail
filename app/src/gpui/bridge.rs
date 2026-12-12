@@ -69,9 +69,15 @@ pub struct ReaderBody {
     /// The invitation the message carries, opened the way the thread run
     /// opens one. `None` for a message with no `text/calendar` part.
     pub invitation: Option<mailrs_sync::invitations::Opened>,
-    /// The files the message carries, named and sized the way GTK's
-    /// attachment strip names them.
-    pub attachments: Vec<mailrs_domain::Attachment>,
+    /// The rows the attachment strip lists: every file but the pictures
+    /// the body draws itself, which GTK leaves out too. Save All reads
+    /// this list, so it saves exactly the rows on screen.
+    pub strip: Vec<mailrs_domain::Attachment>,
+    /// The pictures the message's own body draws by `cid:`, which the
+    /// reader's page serves. Only the macOS reader has a web view, so the
+    /// field exists where one does.
+    #[cfg(target_os = "macos")]
+    pub drawn: Vec<mailrs_domain::Attachment>,
     /// When the message arrived, in the reader's date words. Empty when
     /// the store holds no date.
     pub date: String,
@@ -81,6 +87,29 @@ pub struct ReaderBody {
     /// addresses, the sending and signing domains, and whether it
     /// crossed the network in the clear.
     pub provenance: mailrs_domain::Provenance,
+}
+
+/// The rows the attachment strip lists: every file but the pictures the
+/// message's own body draws, which GTK leaves out too. The test is
+/// [`crate::render::shown_in_body`], so the GPUI strip and the GTK strip
+/// agree on which files the body already shows.
+fn strip_rows(body: &MessageBody) -> Vec<mailrs_domain::Attachment> {
+    body.attachments
+        .iter()
+        .filter(|attachment| !crate::render::shown_in_body(attachment, body))
+        .cloned()
+        .collect()
+}
+
+/// The pictures the message's own body draws, which the page serves by
+/// `cid:` and the strip leaves out.
+#[cfg(target_os = "macos")]
+fn drawn_rows(body: &MessageBody) -> Vec<mailrs_domain::Attachment> {
+    body.attachments
+        .iter()
+        .filter(|attachment| crate::render::shown_in_body(attachment, body))
+        .cloned()
+        .collect()
 }
 
 /// What became of a draft handed to [`Bridge::send_draft`]: out, or
@@ -2141,10 +2170,9 @@ impl Bridge {
                         body.html.as_deref(),
                     )
                 });
-                let attachments = body
-                    .as_ref()
-                    .map(|body| body.attachments.clone())
-                    .unwrap_or_default();
+                let strip = body.as_ref().map_or_else(Vec::new, strip_rows);
+                #[cfg(target_os = "macos")]
+                let drawn = body.as_ref().map_or_else(Vec::new, drawn_rows);
                 let provenance = body
                     .as_ref()
                     .map(|body| body.provenance.clone())
@@ -2175,7 +2203,9 @@ impl Bridge {
                     // the card stays down until then.
                     protection: None,
                     invitation,
-                    attachments,
+                    strip,
+                    #[cfg(target_os = "macos")]
+                    drawn,
                     date,
                     at: msg.date,
                     provenance,
@@ -2850,6 +2880,70 @@ mod tests {
             "the file keeps the message's own line endings"
         );
         let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    /// A picture the body draws is not a row; a file that only carries a
+    /// Content-ID is, because Apple Mail and Outlook put one on files they
+    /// mean you to save.
+    #[::core::prelude::v1::test]
+    fn the_strip_keeps_a_file_whose_content_id_the_body_does_not_draw() {
+        use mailrs_domain::{Attachment, MessageBody};
+
+        fn file(filename: &str, content_id: Option<&str>) -> Attachment {
+            Attachment {
+                part_id: "2".to_string(),
+                filename: filename.to_string(),
+                mime_type: "image/png".to_string(),
+                size: 1_024,
+                attachment_id: Some(format!("{filename}-att")),
+                content_id: content_id.map(str::to_string),
+            }
+        }
+
+        let mut body = MessageBody {
+            html: Some(r#"<img src="cid:poster@example">"#.to_string()),
+            attachments: vec![
+                file("poster.png", Some("poster@example")),
+                file("invoice.png", Some("invoice@example")),
+                file("notes.txt", None),
+            ],
+            ..MessageBody::default()
+        };
+        let rows: Vec<String> =
+            strip_rows(&body).into_iter().map(|file| file.filename).collect();
+        assert_eq!(
+            rows,
+            ["invoice.png", "notes.txt"],
+            "the picture the body draws has no row"
+        );
+
+        body.html = Some("<p>Two files for you.</p>".to_string());
+        assert_eq!(
+            strip_rows(&body).len(),
+            3,
+            "a Content-ID alone is not a picture the body draws"
+        );
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_demo_poster_keeps_out_of_the_attachment_strip() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, account) = demo();
+        let bodies = futures::executor::block_on(bridge.thread_bodies(account, "t-arts"))
+            .expect("the demo's thread");
+        let body = bodies.first().expect("the poster message");
+        assert!(
+            body.html.as_deref().is_some_and(|html| html.contains("cid:")),
+            "the sample draws a picture"
+        );
+        assert!(
+            body.strip.iter().all(|file| file.content_id.is_none()),
+            "the picture the body draws has no row"
+        );
+        let listed: Vec<&str> = body.strip.iter().map(|file| file.filename.as_str()).collect();
+        assert_eq!(listed, ["autumn-programme.pdf", "dock-concerts.pdf"]);
     }
 
     #[::core::prelude::v1::test]
