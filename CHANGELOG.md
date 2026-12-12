@@ -26,6 +26,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- In the experimental window, the composer's attachment names open the file from the bytes the draft carries: a picture in a window of its own, anything else in the desktop's program.
+- In the experimental window, the Tags menus show each tag's colour beside its name, as the main window's Tags popover does.
 - In the experimental window, a message opened from a file carries the main window's doors: View Source shows its bytes, Export… saves it as an `.eml` file, Print… prints it, Find… counts its words, and Always Load Images… remembers a sender.
 - In the experimental window, Add to Dictionary keeps a word after a restart, and Add Attachment on the missing-file question opens the file picker and adds what you choose.
 - In the experimental window, the composer's More menu has Sign, Encrypt and Request Read Receipt, with Encrypt turned off and explained while no key or certificate reaches every recipient, and turned on by itself under Encrypt When I Can.

@@ -49,11 +49,11 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 - A sidebar row's menu opens from its ⋯ button or from the keys on the
   row, as a thread row's does; a right click on a sidebar row opens nothing
   yet either.
-- Tags and Labels list and tick from words alone, in the toolbar and in each
-  message's submenu; GTK's Tags popover draws a colour dot per tag, and the
-  shell draws none. The demo's Outlook account carries Family and Travel,
-  which the toolbar's Tags button lists and ticks, while both of its
-  empty-state sentences stay unreachable there.
+- Tags and Labels list and tick over the account's own labels, both from the
+  toolbar and from each message's submenu, and every tag wears the colour
+  dot GTK's Tags popover gives it. The demo's Outlook account carries
+  Family and Travel, which the toolbar's Tags button lists and ticks, while
+  both of its empty-state sentences stay unreachable there.
 - A rule that waits on a server that was away is queued in GTK; GPUI writes
   immediately and reports the failure.
 - Undo Send holds one pending message; GTK holds several and waits for the

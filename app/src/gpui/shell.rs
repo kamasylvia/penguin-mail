@@ -6581,9 +6581,10 @@ impl MailShell {
                 Err(err) => {
                     let reason = err.to_string();
                     let _ = this.update(cx, |this, cx| {
-                        this.error = Some(fill(
-                            &gettext("Could not open {file}"),
-                            &[("file", &reason)],
+                        this.error = Some(mailrs_domain::translate::with_reason(
+                            &gettext("Could not open {file}: {reason}"),
+                            &reason,
+                            &[("file", &name)],
                         ));
                         cx.notify();
                     });
@@ -6604,7 +6605,10 @@ impl MailShell {
                 });
                 return;
             };
-            let picture = mime_type.starts_with("image/");
+            let is_picture = mime_type.starts_with("image/");
+            // GTK draws the picture it decoded, and hands anything else
+            // to the desktop's own program: a file that is not a picture,
+            // and one that would not decode.
             let (weak, options, title) = (
                 this.clone(),
                 gpui_kit::WindowOptions {
@@ -6616,14 +6620,17 @@ impl MailShell {
                 },
                 name.clone(),
             );
+            let picture = match is_picture {
+                true => picture_from(data, &mime_type).map(Arc::new),
+                false => None,
+            };
             let _ = this.update(cx, move |this, cx| {
                 this.toast = None;
                 cx.notify();
-                if !picture {
-                    let shown = path.to_string_lossy().into_owned();
-                    open_external(&shown);
+                let Some(picture) = picture else {
+                    open_external(&path.to_string_lossy());
                     return;
-                }
+                };
                 let (path, name, target, attachment_id) = (
                     path.clone(),
                     title.clone(),
@@ -6632,11 +6639,14 @@ impl MailShell {
                 );
                 let opened = gpui_kit::open_window(options, cx, move |_, cx| {
                     cx.new(|_| PictureView {
-                        path: path.clone(),
+                        picture: picture.clone(),
                         name: name.clone(),
-                        target: target.clone(),
-                        attachment_id: attachment_id.clone(),
-                        shell: weak.clone(),
+                        saved: Some(SavedPicture {
+                            path: path.clone(),
+                            target: target.clone(),
+                            attachment_id: attachment_id.clone(),
+                            shell: weak.clone(),
+                        }),
                     })
                 });
                 if let Err(err) = opened {
@@ -6645,6 +6655,71 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// Opens one file the draft carries from the bytes it carries, the
+    /// way GTK's composer previews its own attachments: a picture in a
+    /// window of its own, anything else in the desktop's own program.
+    /// The bytes come from the draft, so neither disk nor the account is
+    /// asked for them again.
+    fn preview_draft_file(&mut self, index: usize, cx: &mut Context<Self>) {
+        let carried = self
+            .compose
+            .as_ref()
+            .and_then(|compose| compose.draft.attachments.get(index))
+            .cloned();
+        let Some(file) = carried else {
+            return;
+        };
+        let decoded = match file.mime_type.starts_with("image/") {
+            true => picture_from(file.data.to_vec(), &file.mime_type).map(Arc::new),
+            false => None,
+        };
+        if let Some(picture) = decoded {
+            let name = file.filename.clone();
+            let options = gpui_kit::WindowOptions {
+                titlebar: Some(gpui_kit::TitlebarOptions {
+                    title: Some(name.clone().into()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            };
+            let opened = gpui_kit::open_window(options, cx, move |_, cx| {
+                cx.new(|_| PictureView {
+                    picture: picture.clone(),
+                    name: name.clone(),
+                    saved: None,
+                })
+            });
+            if let Err(err) = opened {
+                tracing::error!(error = %err, "could not open the draft picture window");
+            }
+            return;
+        }
+        let (folder, shown) = (
+            crate::ui::window::previews::folder(),
+            crate::ui::window::attachment_name(&file.filename),
+        );
+        let written = std::panic::catch_unwind(|| {
+            crate::ui::window::previews::write(&folder, &shown, &file.data)
+        });
+        let path = match written {
+            Ok(Ok(path)) => path,
+            _ => {
+                self.toast = Some(fill(
+                    &gettext("Could not open {file}"),
+                    &[("file", &file.filename)],
+                ));
+                return;
+            }
+        };
+        if let Err(err) = open_external_result(&path.to_string_lossy()) {
+            self.toast = Some(mailrs_domain::translate::with_reason(
+                &gettext("Could not open {file}: {reason}"),
+                &err,
+                &[("file", &file.filename)],
+            ));
+        }
     }
 
     /// Asks for an `.eml` file and opens it as a message of its own, the
@@ -13264,13 +13339,19 @@ fn external_target(url: &str) -> Option<&str> {
 
 /// Hands `url` to the desktop: the reader never draws another page.
 fn open_external(url: &str) {
+    if let Err(err) = open_external_result(url) {
+        tracing::warn!(error = %err, "could not hand a link to the desktop");
+    }
+}
+
+/// Hands `url` to the desktop's own program, answering a failure so a
+/// caller that speaks to the person can say GTK's words.
+fn open_external_result(url: &str) -> std::io::Result<()> {
     let opener = match cfg!(target_os = "macos") {
         true => "open",
         false => "xdg-open",
     };
-    if let Err(err) = std::process::Command::new(opener).arg(url).spawn() {
-        tracing::warn!(error = %err, "could not hand a link to the desktop");
-    }
+    std::process::Command::new(opener).arg(url).spawn().map(|_| ())
 }
 
 /// What the protection card's tone stands for, in words: a colour or
@@ -14928,7 +15009,7 @@ impl Render for MailShell {
                                                             shown_label_name(&row.name)
                                                         );
                                                         // GTK's dot in the label's own
-                                                        // colour,Kit's plain item has
+                                                        // colour: Kit's plain item has
                                                         // nowhere to put it.
                                                         let dot = row.color.clone();
                                                         let label = name.clone();
@@ -14944,19 +15025,9 @@ impl Render for MailShell {
                                                                         .h_flex()
                                                                         .gap_1p5()
                                                                         .items_center()
-                                                                        .child(
-                                                                            div()
-                                                                                .size(px(8.))
-                                                                                .rounded_full()
-                                                                                .bg(gpui_kit::rgb(
-                                                                                    parse_hex_color(
-                                                                                        dot.as_deref()
-                                                                                            .unwrap_or(
-                                                                                                "",
-                                                                                            ),
-                                                                                    ),
-                                                                                )),
-                                                                        )
+                                                                        .child(label_dot(
+                                                                            dot.as_deref(),
+                                                                        ))
                                                                         .child(UiLabel::new(
                                                                             label.clone(),
                                                                         ))
@@ -20135,18 +20206,35 @@ impl Render for MailShell {
             let mut files = div().v_flex().gap_1().id("compose-files");
             for (index, file) in compose.draft.attachments.iter().enumerate() {
                 let remove = cx.entity().downgrade();
+                // GTK opens the file from its name, out of the bytes the
+                // draft carries; the name is what a screen reader reads
+                // as the way in.
+                let preview = cx.entity().downgrade();
+                let opened = fill(&gettext("Open {file}"), &[("file", &file.filename)]);
                 files = files.child(
                     div()
                         .h_flex()
                         .items_center()
                         .gap_2()
                         .child(
-                            UiLabel::new(format!(
-                                "{} · {}",
-                                file.filename,
-                                crate::format::human_size(file.data.len() as i64)
-                            ))
-                            .id(format!("compose-file-{index}")),
+                            div()
+                                .id(format!("compose-file-open-{index}"))
+                                .role(Role::Button)
+                                .aria_label(opened)
+                                .cursor_pointer()
+                                .on_click(move |_, _, cx| {
+                                    let _ = preview.update(cx, |this, cx| {
+                                        this.preview_draft_file(index, cx);
+                                    });
+                                })
+                                .child(
+                                    UiLabel::new(format!(
+                                        "{} · {}",
+                                        file.filename,
+                                        crate::format::human_size(file.data.len() as i64)
+                                    ))
+                                    .id(format!("compose-file-{index}")),
+                                ),
                         )
                         .child(
                             Button::new(format!("compose-file-remove-{index}"))
@@ -21130,6 +21218,20 @@ fn labels_menu_builder(
     }
 }
 
+/// The dot a tag wears before its name in a menu: its own colour, read
+/// the one way the shell reads a label colour, and the same dim dot
+/// GTK's `tag_dot` draws where the tag has none.
+fn label_dot(color: Option<&str>) -> impl IntoElement {
+    let dot = div()
+        .size(px(8.))
+        .rounded_full()
+        .bg(gpui_kit::rgb(parse_hex_color(color.unwrap_or(""))));
+    match color {
+        Some(_) => dot,
+        None => dot.opacity(0.35),
+    }
+}
+
 /// The Tags menu's rows, the account's tags ticked where the mail
 /// carries them. Outlook makes tags, so there is no New item.
 fn tags_menu_builder(
@@ -21156,13 +21258,36 @@ fn tags_menu_builder(
                 true => "\u{2713} ",
                 false => "",
             };
+            // The tick keeps its place at zero opacity while the tag is
+            // off, so the dot and the name start at the same x on every
+            // row, as GTK's Tags popover lays them out.
             let name = format!("{tick}{}", shown_label_name(&row.name));
-            menu = menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
-                let (id, weak) = (id.clone(), weak.clone());
-                let _ = weak.update(cx, |this, cx| {
-                    this.toggle_label(id, applied, cx);
-                });
-            }));
+            let (dot, shown) = (row.color.clone(), shown_label_name(&row.name));
+            menu = menu.item(
+                PopupMenuItem::element(move |_, _| {
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_1p5()
+                        .child(
+                            div().w(px(10.)).child(
+                                UiLabel::new("\u{2713}").opacity(match applied {
+                                    true => 1.0,
+                                    false => 0.0,
+                                }),
+                            ),
+                        )
+                        .child(label_dot(dot.as_deref()))
+                        .child(UiLabel::new(shown.clone()))
+                })
+                .accessibility_label(name)
+                .on_click(move |_, _, cx| {
+                    let (id, weak) = (id.clone(), weak.clone());
+                    let _ = weak.update(cx, |this, cx| {
+                        this.toggle_label(id, applied, cx);
+                    });
+                }),
+            );
         }
         menu
     }
@@ -22363,11 +22488,20 @@ impl Render for LooseView {
     }
 }
 
-/// One attachment's picture in a window of its own, with GTK Quick
-/// Look's two buttons.
+/// One picture in a window of its own, as GTK's Quick Look shows one.
+/// A picture that came as mail offers GTK's two buttons too; a draft's
+/// file is already on this computer, so its window shows the picture
+/// alone, the way the composer's own preview does.
 struct PictureView {
-    path: std::path::PathBuf,
+    picture: Arc<Image>,
     name: String,
+    saved: Option<SavedPicture>,
+}
+
+/// The private copy another program opens, and what Save As asks the
+/// account for again.
+struct SavedPicture {
+    path: std::path::PathBuf,
     target: mailrs_domain::Target,
     attachment_id: String,
     shell: WeakEntity<MailShell>,
@@ -22375,54 +22509,61 @@ struct PictureView {
 
 impl Render for PictureView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let (weak, target, attachment_id, name) = (
-            self.shell.clone(),
-            self.target.clone(),
-            self.attachment_id.clone(),
-            self.name.clone(),
-        );
-        let save = Button::new("picture-save")
-            .label(gettext("Save As…"))
-            .on_click(move |_, _, cx| {
-                let (target, attachment_id, name) = (
-                    target.clone(),
-                    attachment_id.clone(),
-                    name.clone(),
-                );
-                let _ = weak.update(cx, move |this, cx| {
-                    this.save_attachment(target, attachment_id, name, cx);
+        let mut toolbar = div()
+            .h_flex()
+            .gap_2()
+            .items_center()
+            .p_2()
+            .child(UiLabel::new(self.name.clone()).id("picture-title"));
+        if let Some(saved) = &self.saved {
+            let (weak, target, attachment_id, name) = (
+                saved.shell.clone(),
+                saved.target.clone(),
+                saved.attachment_id.clone(),
+                self.name.clone(),
+            );
+            let save = Button::new("picture-save")
+                .label(gettext("Save As…"))
+                .on_click(move |_, _, cx| {
+                    let (target, attachment_id, name) = (
+                        target.clone(),
+                        attachment_id.clone(),
+                        name.clone(),
+                    );
+                    let _ = weak.update(cx, move |this, cx| {
+                        this.save_attachment(target, attachment_id, name, cx);
+                    });
                 });
-            });
-        let opened = self.path.to_string_lossy().into_owned();
-        let open = Button::new("picture-open")
-            .label(gettext("Open in Another Program"))
-            .on_click(move |_, _, _| open_external(&opened));
+            let opened = saved.path.to_string_lossy().into_owned();
+            let open = Button::new("picture-open")
+                .label(gettext("Open in Another Program"))
+                .on_click(move |_, _, _| open_external(&opened));
+            toolbar = toolbar.child(open).child(save);
+        }
         let colors = cx.theme().colors;
         div()
             .v_flex()
             .size_full()
             .bg(colors.background)
+            .child(toolbar)
             .child(
                 div()
                     .h_flex()
-                    .gap_2()
-                    .items_center()
-                    .p_2()
-                    .child(UiLabel::new(self.name.clone()).id("picture-title"))
-                    .child(open)
-                    .child(save),
-            )
-            .child(
-                div()
                     .flex_1()
+                    .w_full()
                     .min_h(px(0.))
                     .items_center()
                     .justify_center()
                     .child(
-                        img(self.path.clone())
+                        img(ImageSource::Image(self.picture.clone()))
+                            .id("picture-frame")
                             .object_fit(gpui_kit::ObjectFit::Contain)
                             .max_w_full()
-                            .max_h_full(),
+                            .max_h_full()
+                            .aria_label(fill(
+                                &gettext("{file}, preview"),
+                                &[("file", &self.name)],
+                            )),
                     ),
             )
     }
