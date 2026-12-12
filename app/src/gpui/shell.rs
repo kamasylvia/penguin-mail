@@ -7015,6 +7015,40 @@ impl MailShell {
         let Some(at) = self.selected_row_bounds(cx) else {
             return false;
         };
+        self.open_row_menu_at(at, window, cx)
+    }
+
+    /// Opens the row menu of row `index`, at the row itself: what a right
+    /// click on the row does, with the highlight and the menu GTK's list
+    /// gives it.
+    fn open_row_menu_at_row(
+        &mut self,
+        index: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(at) = self
+            .list
+            .as_ref()
+            .and_then(|list| list.read(cx).delegate().rows_at.borrow().get(&index).copied())
+        else {
+            return;
+        };
+        self.open_row_menu_at(at, window, cx);
+    }
+
+    /// Opens the row menu over `at`, the row it acts on. The keys and a
+    /// right click both come here, so the menu and its anchor stay one
+    /// path. Says whether it opened.
+    fn open_row_menu_at(
+        &mut self,
+        at: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if self.row_menu.is_some() {
+            return true;
+        }
         let builder = self.more_menu(cx.entity().downgrade()).builder();
         let focus = self.focus.clone();
         let menu = PopupMenu::build(window, cx, move |menu, window, cx| {
@@ -7540,8 +7574,12 @@ impl MailShell {
             .iter()
             .position(|row| (row.account_id, row.id.clone()) == key)?;
         let list = self.list.as_ref()?;
-        let (painted, bounds) = (*list.read(cx).delegate().selected_row.borrow())?;
-        (painted == index).then_some(bounds)
+        list.read(cx)
+            .delegate()
+            .rows_at
+            .borrow()
+            .get(&index)
+            .copied()
     }
 
     /// Marks the thread on screen read after the wait the preferences
@@ -12677,9 +12715,9 @@ impl FindHost for MailShell {
 /// The link preview bubble for the reader spike.
 struct LinkTip(SharedString);
 
-/// Where the last frame painted the selected row: its index and bounds,
-/// shared between the list delegate and the shell's row menu.
-type PaintedRow = Rc<RefCell<Option<(usize, Bounds<Pixels>)>>>;
+/// Where the last frame painted each row, shared between the list
+/// delegate that fills it and the shell's row menu that points at it.
+type PaintedRows = Rc<RefCell<std::collections::HashMap<usize, Bounds<Pixels>>>>;
 
 /// The rows the virtual list draws, and the two things it reports back to
 /// the shell: a click selects, and scrolling to the end asks for the next
@@ -12693,10 +12731,11 @@ struct ThreadRows {
     show_accounts: bool,
     /// The addresses marked VIP, lowercase, as GTK matches its row stars.
     vips: Arc<std::collections::BTreeSet<String>>,
-    /// Where the last frame painted the selected row: its index and its
-    /// bounds, for the keyboard's row menu to point at the row it acts
-    /// on.
-    selected_row: PaintedRow,
+    /// Where the last frame painted each row: its index and its bounds,
+    /// for the row menu a right click or the keys open to point at the
+    /// row it acts on. The list draws only the rows on screen, so the map
+    /// holds those.
+    rows_at: PaintedRows,
     shell: WeakEntity<MailShell>,
 }
 
@@ -12917,6 +12956,21 @@ impl ListDelegate for ThreadRows {
                 shell.select_thread(index, replace, cx);
             });
         });
+        // A right click takes the row under the pointer, as GTK's list
+        // does, and opens the menu the keys open at that row.
+        let opening_row = self.shell.clone();
+        let key = (row.account_id, row.id.clone());
+        let line = line.on_mouse_down(
+            gpui_kit::MouseButton::Right,
+            move |_: &gpui_kit::MouseDownEvent, window, cx| {
+                let _ = opening_row.update(cx, |shell, cx| {
+                    if !shell.selected.contains(&key) {
+                        shell.select_thread(index, true, cx);
+                    }
+                    shell.open_row_menu_at_row(index, window, cx);
+                });
+            },
+        );
         // Dragging takes the picked rows, as GTK's DragSource carries the
         // selection: the row under the pointer alone when it is not one of
         // them. GPUI starts the drag only after the pointer moves past its
@@ -12933,20 +12987,16 @@ impl ListDelegate for ThreadRows {
         let line = line.on_drag(DragMail { targets }, |mail: &DragMail, _, _, cx| {
             cx.new(|_| DragBadge { count: mail.count() })
         });
-        // The row's painted bounds, for the keys' row menu to point at
-        // the row it acts on. Only the selected row pays for it.
-        let line = if selected {
-            let bounds = self.selected_row.clone();
-            div()
-                .on_children_prepainted(move |children, _, _| {
-                    if let Some(child) = children.first() {
-                        *bounds.borrow_mut() = Some((index, *child));
-                    }
-                })
-                .child(line)
-        } else {
-            div().child(line)
-        };
+        // The row's painted bounds, for its menu to point at the row it
+        // acts on, wherever the menu is opened from.
+        let painted = Rc::clone(&self.rows_at);
+        let line = div()
+            .on_children_prepainted(move |children, _, _| {
+                if let Some(child) = children.first() {
+                    painted.borrow_mut().insert(index, *child);
+                }
+            })
+            .child(line);
         Some(
             ListItem::new(format!("thread-row-{}", ix.row))
                 .accessibility_label(label)
@@ -13641,6 +13691,11 @@ impl Render for MailShell {
         // The same goes for the rows that carry a menu: their ⋯ button
         // and the keys anchor the menu where the row stood last frame.
         self.sidebar_bounds.borrow_mut().clear();
+        // The thread rows too: the list draws them, so the menu they
+        // carry reads the bounds the frame painted.
+        if let Some(list) = self.list.as_ref() {
+            list.read(cx).delegate().rows_at.borrow_mut().clear();
+        }
         let drag_over = self.drag_over.clone();
         let label_over = self.label_over.clone();
         for (position, entry) in self.sidebar_snapshot().into_iter().enumerate() {
@@ -13773,6 +13828,23 @@ impl Render for MailShell {
                         .h_flex()
                         .items_center()
                         .gap_1();
+                    // A right click opens the menu the row's ⋯ button
+                    // opens, at the row it landed on, and leaves the
+                    // mailbox showing alone, as GTK's popover does.
+                    if menu_row {
+                        row = row.on_mouse_down(
+                            gpui_kit::MouseButton::Right,
+                            cx.listener(
+                                move |this, _: &gpui_kit::MouseDownEvent, window, cx| {
+                                    let at =
+                                        this.sidebar_bounds.borrow().get(&position).copied();
+                                    if let Some(at) = at {
+                                        this.open_sidebar_row_menu(position, at, window, cx);
+                                    }
+                                },
+                            ),
+                        );
+                    }
                     // The row a drag is over tints, so the drop's target
                     // shows before the button comes up.
                     if drag_over.as_ref() == Some(&mailbox) {
@@ -14300,7 +14372,7 @@ impl Render for MailShell {
                         more: self.more,
                         show_accounts,
                         vips: self.vip_addresses(),
-                        selected_row: Rc::new(RefCell::new(None)),
+                        rows_at: Rc::new(RefCell::new(std::collections::HashMap::new())),
                         shell: cx.entity().downgrade(),
                     };
                     let list = cx.new(|cx| ListState::new(delegate, window, cx).selectable(false));

@@ -46,7 +46,9 @@ use gtk::{gio, glib};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSApplication, NSEvent, NSEventModifierFlags, NSEventType, NSWindow};
-use objc2_core_graphics::{CGEvent, CGEventField, CGScrollEventUnit};
+use objc2_core_graphics::{
+    CGEvent, CGEventField, CGEventType, CGMouseButton, CGScrollEventUnit,
+};
 use objc2_foundation::{NSPoint, NSString};
 
 /// One line of a script.
@@ -542,15 +544,22 @@ impl Driver {
                 sleep(Duration::from_millis(120)).await;
             }
             Step::Click { x, y, right } => {
-                let (down, up) = match right {
-                    true => (NSEventType::RightMouseDown, NSEventType::RightMouseUp),
-                    false => (NSEventType::LeftMouseDown, NSEventType::LeftMouseUp),
-                };
                 self.mouse(NSEventType::MouseMoved, x, y);
                 sleep(Duration::from_millis(40)).await;
-                self.mouse(down, x, y);
-                sleep(Duration::from_millis(40)).await;
-                self.mouse(up, x, y);
+                match right {
+                    // The right button goes out as a CGEvent, which keeps
+                    // the number GPUI reads the button from.
+                    true => {
+                        self.right_button(x, y, true);
+                        sleep(Duration::from_millis(40)).await;
+                        self.right_button(x, y, false);
+                    }
+                    false => {
+                        self.mouse(NSEventType::LeftMouseDown, x, y);
+                        sleep(Duration::from_millis(40)).await;
+                        self.mouse(NSEventType::LeftMouseUp, x, y);
+                    }
+                }
                 sleep(pause).await;
             }
             Step::DoubleClick { x, y } => {
@@ -669,6 +678,54 @@ impl Driver {
         NSPoint::new(x, height - y)
     }
 
+    /// Presses or lifts the right button at a point from the window's
+    /// top left. The press comes from Core Graphics: AppKit's
+    /// `mouseEventWithType:` leaves a right press's button number at 0,
+    /// and GPUI picks the button from that number, so a right click built
+    /// there arrives as a left one. The window takes the event itself,
+    /// since an event with no window of its own falls out of the app's
+    /// queue, and AppKit reads such an event's point as a screen point
+    /// without taking the window's origin off, so the point is worked back
+    /// into the window's own coordinates.
+    fn right_button(&mut self, x: f64, y: f64, down: bool) {
+        let Some(window) = self.target() else { return };
+        let kind = match down {
+            true => CGEventType::RightMouseDown,
+            false => CGEventType::RightMouseUp,
+        };
+        let Some(event) =
+            CGEvent::new_mouse_event(None, kind, NSPoint::new(0., 0.), CGMouseButton::Right)
+        else {
+            return;
+        };
+        let local = Driver::at(&window, x, y);
+        // Core Graphics places points from the main screen's top left.
+        let top = window
+            .screen()
+            .map_or(0.0, |screen| screen.frame().size.height);
+        CGEvent::set_location(Some(&event), NSPoint::new(local.x, top - local.y));
+        if let Some(event) = NSEvent::eventWithCGEvent(&event) {
+            window.sendEvent(&event);
+        }
+    }
+
+    /// The point a step names, in the screen coordinates CGEvent wants
+    /// (which run from the main screen's top left), with the number of the
+    /// window under it.
+    fn on_screen(window: &NSWindow, x: f64, y: f64) -> (NSPoint, i64) {
+        let on_screen = window.convertPointToScreen(Driver::at(window, x, y));
+        let top = window.screen().map_or(0.0, |screen| {
+            let main = MainThreadMarker::new()
+                .and_then(|mtm| objc2_app_kit::NSScreen::screens(mtm).firstObject())
+                .unwrap_or(screen);
+            main.frame().size.height
+        });
+        (
+            NSPoint::new(on_screen.x, top - on_screen.y),
+            i64::try_from(window.windowNumber()).unwrap_or_default(),
+        )
+    }
+
     fn mouse(&mut self, kind: NSEventType, x: f64, y: f64) {
         self.mouse_clicked(kind, x, y, 1);
     }
@@ -712,16 +769,8 @@ impl Driver {
                 phase,
             );
         }
-        // CGEvent places points from the top left of the main screen.
-        let on_screen = window.convertPointToScreen(Driver::at(&window, x, y));
-        let top = window.screen().map_or(0.0, |screen| {
-            let main = MainThreadMarker::new()
-                .and_then(|mtm| objc2_app_kit::NSScreen::screens(mtm).firstObject())
-                .unwrap_or(screen);
-            main.frame().size.height
-        });
-        CGEvent::set_location(Some(&event), NSPoint::new(on_screen.x, top - on_screen.y));
-        let number = i64::try_from(window.windowNumber()).unwrap_or_default();
+        let (point, number) = Driver::on_screen(&window, x, y);
+        CGEvent::set_location(Some(&event), point);
         // The window under the pointer, as the window server would say.
         CGEvent::set_integer_value_field(Some(&event), CGEventField(91), number);
         CGEvent::set_integer_value_field(Some(&event), CGEventField(92), number);
