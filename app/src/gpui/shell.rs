@@ -11664,33 +11664,28 @@ impl MailShell {
             let Some(files) = picked else {
                 return;
             };
-            let mut read = Vec::new();
-            for handle in files {
-                let path = handle.path().to_path_buf();
-                let Ok(data) = std::fs::read(&path) else {
-                    continue;
-                };
-                let filename = path
-                    .file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| gettext("attachment"));
-                read.push((filename, data, mime_for(&path)));
-            }
+            let paths: Vec<std::path::PathBuf> = files
+                .iter()
+                .map(|handle| handle.path().to_path_buf())
+                .collect();
+            let read = read_picked_files(&paths);
             let _ = this.update(cx, |this, cx| {
                 if let Some(compose) = this.compose.as_mut() {
-                    for (filename, data, mime_type) in read {
-                        compose.draft.attachments.push(crate::compose::OutgoingAttachment {
-                            filename,
-                            mime_type,
-                            data: data.into(),
-                            content_id: None,
-                        });
-                    }
+                    add_attachments(&mut compose.draft, read);
                 }
                 cx.notify();
             });
         })
         .detach();
+    }
+
+    /// Answers the missing-file question with Add Attachment, as GTK's
+    /// composer does: the question closes, the picker opens, and the
+    /// editor stays as it was to take the files.
+    fn attach_after_missing_file(&mut self, cx: &mut Context<Self>) {
+        self.pending_missing_file = None;
+        self.attach_files(cx);
+        cx.notify();
     }
 
     /// The draft the composer's fields hold, or nothing with the fields
@@ -19333,8 +19328,7 @@ impl Render for MailShell {
                             })
                             .on_cancel(move |_, _, cx| {
                                 let _ = back.update(cx, |this, cx| {
-                                    this.pending_missing_file = None;
-                                    cx.notify();
+                                    this.attach_after_missing_file(cx);
                                 });
                                 true
                             }),
@@ -19417,7 +19411,10 @@ impl Render for MailShell {
                         .find(|account| account.id == compose.draft.account_id)
                         .map(|account| account.email.clone())
                         .unwrap_or_default();
-                    let spelling = ComposerSpelling(dictionaries_for(&email, &settings));
+                    let spelling = ComposerSpelling {
+                        dictionaries: dictionaries_for(&email, &settings),
+                        bridge: Arc::clone(&self.bridge),
+                    };
                     let reply = compose.draft.quoted.is_some();
                     compose.body = Some(cx.new(|cx| {
                         TextareaState::new(window, cx)
@@ -20049,8 +20046,28 @@ fn dictionaries_for(
 }
 
 /// The editor's spell checker, over the dictionaries GTK's composer reads
-/// its words from: the same words, the same squiggles.
-struct ComposerSpelling(std::rc::Rc<crate::ui::composer::spell::Dictionaries>);
+/// its words from: the same words, the same squiggles. It also keeps an
+/// accepted word where the next composer reads it, as GTK's Add to
+/// Dictionary does.
+struct ComposerSpelling {
+    dictionaries: std::rc::Rc<crate::ui::composer::spell::Dictionaries>,
+    bridge: Arc<Bridge>,
+}
+
+impl ComposerSpelling {
+    /// Accepts `word` from now on and writes it to the settings file. A
+    /// file that cannot be written costs the word its memory only: the
+    /// typing goes on.
+    fn keep(&self, word: &str) {
+        self.dictionaries.remember(word);
+        if let Err(error) = self
+            .bridge
+            .change_settings(crate::settings::Change::KeepWord(word.to_string()))
+        {
+            tracing::warn!(%error, "could not keep a spelling word");
+        }
+    }
+}
 
 impl gpui_kit::base::input::SpellChecker for ComposerSpelling {
     fn misspelled_words(
@@ -20060,13 +20077,13 @@ impl gpui_kit::base::input::SpellChecker for ComposerSpelling {
     ) -> Vec<std::ops::Range<usize>> {
         crate::ui::composer::spell::words_in(text)
             .into_iter()
-            .filter(|(_, word)| !self.0.accepts(word))
+            .filter(|(_, word)| !self.dictionaries.accepts(word))
             .map(|(range, _)| range)
             .collect()
     }
 
     fn guesses(&self, word: &str, _cx: &gpui_kit::App) -> Vec<gpui_kit::SharedString> {
-        self.0
+        self.dictionaries
             .suggest(word)
             .into_iter()
             .take(6)
@@ -20075,7 +20092,7 @@ impl gpui_kit::base::input::SpellChecker for ComposerSpelling {
     }
 
     fn learn(&self, word: &str, _cx: &mut gpui_kit::App) {
-        self.0.remember(word);
+        self.keep(word);
     }
 }
 
@@ -20834,6 +20851,42 @@ fn html_text(text: &str) -> String {
 fn parse_hex_color(color: &str) -> u32 {
     let hex = color.trim().trim_start_matches('#');
     u32::from_str_radix(hex, 16).unwrap_or(0x808080)
+}
+
+/// One file as the picker answers: the name the strip shows, its bytes,
+/// and the type its extension gives them.
+type PickedFile = (String, Vec<u8>, String);
+
+/// Reads the files at `paths`, leaving out any that cannot be read, as
+/// GTK's picker does.
+fn read_picked_files(paths: &[std::path::PathBuf]) -> Vec<PickedFile> {
+    let mut read = Vec::new();
+    for path in paths {
+        let Ok(data) = std::fs::read(path) else {
+            continue;
+        };
+        let filename = path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| gettext("attachment"));
+        read.push((filename, data, mime_for(path)));
+    }
+    read
+}
+
+/// Puts the files the picker answered with in the draft being written,
+/// where Send, Save Draft and the outbox carry their bytes.
+fn add_attachments(draft: &mut crate::compose::Draft, files: Vec<PickedFile>) {
+    for (filename, data, mime_type) in files {
+        draft
+            .attachments
+            .push(crate::compose::OutgoingAttachment {
+                filename,
+                mime_type,
+                data: data.into(),
+                content_id: None,
+            });
+    }
 }
 
 /// What a file picked for an attachment says it is, by its extension:
@@ -22148,6 +22201,60 @@ mod tests {
     fn an_update_unpacks_under_the_cache_folder() {
         let version = crate::update::version::Version::parse("0.2.0").unwrap();
         assert!(update_work_dir(version).ends_with("penguin-mail/update/0.2.0"));
+    }
+
+    /// A file picked for the draft joins its attachments, and the sender's
+    /// Add to Dictionary writes the word where the next composer reads it.
+    #[::core::prelude::v1::test]
+    fn a_chosen_file_joins_the_open_draft() {
+        let folder = tempfile::tempdir().expect("a temporary folder");
+        let path = folder.path().join("notes.txt");
+        std::fs::write(&path, b"the minutes").expect("a file to attach");
+        let mut draft = crate::compose::Draft::new(
+            0,
+            mailrs_domain::Address {
+                name: None,
+                email: "dana@example.org".into(),
+            },
+        );
+        add_attachments(&mut draft, read_picked_files(&[path]));
+        assert_eq!(draft.attachments.len(), 1, "the picked file joins the draft");
+        let file = &draft.attachments[0];
+        assert_eq!(file.filename, "notes.txt");
+        assert_eq!(file.mime_type, "text/plain");
+        assert_eq!(&file.data[..], b"the minutes");
+        // A file that cannot be read adds nothing, as GTK's picker skips it.
+        let gone = folder.path().join("gone.txt");
+        add_attachments(&mut draft, read_picked_files(&[gone]));
+        assert_eq!(draft.attachments.len(), 1);
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_kept_word_lands_in_the_settings_file() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let bridge = std::sync::Arc::new(Bridge::open(true).expect("the demo opens"));
+        let dictionaries = std::rc::Rc::new(crate::ui::composer::spell::Dictionaries::load(
+            &[],
+            &[],
+        ));
+        let spelling = ComposerSpelling {
+            dictionaries: std::rc::Rc::clone(&dictionaries),
+            bridge: std::sync::Arc::clone(&bridge),
+        };
+        spelling.keep("Zebra");
+        spelling.keep("apple");
+        spelling.keep("Zebra");
+        assert!(
+            dictionaries.accepts("zebra"),
+            "the word is accepted at once"
+        );
+        // The file, not just the process: Settings::open reads it back.
+        assert_eq!(
+            bridge.settings().spell_words,
+            ["apple".to_string(), "zebra".to_string()]
+        );
     }
 }
 
