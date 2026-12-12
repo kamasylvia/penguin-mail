@@ -1657,94 +1657,103 @@ msgstr[0] "{position} din {total} potrivire"
 msgstr[1] "{position} din {total} potriviri"
 msgstr[2] "{position} din {total} de potriviri"
 
-#: app/src/gpui/mod.rs:58 app/src/gpui/shell.rs:13008
+#: app/src/gpui/mod.rs:58 app/src/gpui/shell.rs:13382
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:1036 app/src/gpui/shell.rs:1038
+#: app/src/gpui/shell.rs:998
+msgid "Moved to {mailbox}"
+msgstr "Mutat în {mailbox}"
+
+#: app/src/gpui/shell.rs:1032 app/src/gpui/shell.rs:1050
+#: app/src/gpui/shell.rs:19198 app/src/gpui/shell.rs:19218
+msgid "Mail cannot go there"
+msgstr "Mesajele nu pot fi mutate acolo"
+
+#: app/src/gpui/shell.rs:1236 app/src/gpui/shell.rs:1238
 msgid "VIPs"
 msgstr "Contacte VIP"
 
-#: app/src/gpui/shell.rs:1081 app/src/gpui/shell.rs:18058
+#: app/src/gpui/shell.rs:1281 app/src/gpui/shell.rs:18432
 msgid "Outbox"
 msgstr "De trimis"
 
-#: app/src/gpui/shell.rs:1086 app/src/gpui/shell.rs:18059
+#: app/src/gpui/shell.rs:1286 app/src/gpui/shell.rs:18433
 msgid "Send Later"
 msgstr "Trimite mai târziu"
 
-#: app/src/gpui/shell.rs:1091 app/src/gpui/shell.rs:11520
-#: app/src/gpui/shell.rs:13333 app/src/gpui/shell.rs:13378
-#: app/src/gpui/shell.rs:18060
+#: app/src/gpui/shell.rs:1291 app/src/gpui/shell.rs:11894
+#: app/src/gpui/shell.rs:13707 app/src/gpui/shell.rs:13752
+#: app/src/gpui/shell.rs:18434
 msgid "Remind Me"
 msgstr "Amintește-mi"
 
-#: app/src/gpui/shell.rs:1096 app/src/gpui/shell.rs:18061
+#: app/src/gpui/shell.rs:1296 app/src/gpui/shell.rs:18435
 msgid "Follow Up"
 msgstr "De urmărit"
 
-#: app/src/gpui/shell.rs:1554
+#: app/src/gpui/shell.rs:1756
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Căutați în corespondență, de ex. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:2402 app/src/gpui/shell.rs:14172
+#: app/src/gpui/shell.rs:2604 app/src/gpui/shell.rs:14546
 msgid "Import OpenPGP Keys"
 msgstr "Importă chei OpenPGP"
 
-#: app/src/gpui/shell.rs:2403
+#: app/src/gpui/shell.rs:2605
 msgid "OpenPGP Keys"
 msgstr "Chei OpenPGP"
 
-#: app/src/gpui/shell.rs:2405 app/src/gpui/shell.rs:14188
+#: app/src/gpui/shell.rs:2607 app/src/gpui/shell.rs:14562
 msgid "Import S/MIME Certificates"
 msgstr "Importă certificate S/MIME"
 
-#: app/src/gpui/shell.rs:2406
+#: app/src/gpui/shell.rs:2608
 msgid "Certificates"
 msgstr "Certificate"
 
-#: app/src/gpui/shell.rs:2408
+#: app/src/gpui/shell.rs:2610
 msgid "All Files"
 msgstr "Toate fișierele"
 
-#: app/src/gpui/shell.rs:2487
+#: app/src/gpui/shell.rs:2689
 msgid "Updates"
 msgstr "Actualizări"
 
-#: app/src/gpui/shell.rs:2511 app/src/gpui/shell.rs:2524
+#: app/src/gpui/shell.rs:2713 app/src/gpui/shell.rs:2726
 msgid "Check for Updates"
 msgstr "Caută actualizări"
 
-#: app/src/gpui/shell.rs:2515
+#: app/src/gpui/shell.rs:2717
 msgid "Look for a new release once a day"
 msgstr "Caută o versiune nouă o dată pe zi"
 
-#: app/src/gpui/shell.rs:2561
+#: app/src/gpui/shell.rs:2763
 msgid "The installer's log is at {path}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:2925
+#: app/src/gpui/shell.rs:3127
 #, fuzzy
 #| msgid "For example, user+shop@example.com"
 msgid "name@example.com"
 msgstr "De exemplu, user+shop@example.com"
 
-#: app/src/gpui/shell.rs:2934 app/src/gpui/shell.rs:15066
+#: app/src/gpui/shell.rs:3136 app/src/gpui/shell.rs:15440
 msgid "App Password for Calendar"
 msgstr "Parolă de aplicație pentru calendar"
 
-#: app/src/gpui/shell.rs:3061
+#: app/src/gpui/shell.rs:3263
 msgid "Add your first account"
 msgstr "Adăugați primul cont"
 
-#: app/src/gpui/shell.rs:3069
+#: app/src/gpui/shell.rs:3271
 msgid ""
 "Choose where your mail lives. You can add more later from the main menu."
 msgstr ""
 "Alegeți unde se află corespondența. Puteți adăuga mai multe conturi ulterior "
 "din meniul principal."
 
-#: app/src/gpui/shell.rs:3104
+#: app/src/gpui/shell.rs:3306
 msgid "Signs in through your browser"
 msgstr "Conectare prin navigator"
 
@@ -1752,141 +1761,141 @@ msgstr "Conectare prin navigator"
 #. tiles, the narrowest the grid gets, as on GTK's page. It is a
 #. plain div rather than a kit button, whose own content box would
 #. leave the text painted below the part the pointer lands on.
-#: app/src/gpui/shell.rs:3114
+#: app/src/gpui/shell.rs:3316
 msgid "Enter server settings by hand"
 msgstr "Introduceți manual setările serverului"
 
-#: app/src/gpui/shell.rs:3250 app/src/gpui/shell.rs:3300
+#: app/src/gpui/shell.rs:3452 app/src/gpui/shell.rs:3502
 #, fuzzy
 #| msgid "Waiting for the model…"
 msgid "Waiting for the browser…"
 msgstr "Se așteaptă modelul…"
 
-#: app/src/gpui/shell.rs:3346 app/src/gpui/shell.rs:3427
+#: app/src/gpui/shell.rs:3548 app/src/gpui/shell.rs:3629
 #, fuzzy
 #| msgid "“{address}” is not an email address."
 msgid "That is not an email address."
 msgstr "„{address}” nu este o adresă de e-mail."
 
-#: app/src/gpui/shell.rs:3375
+#: app/src/gpui/shell.rs:3577
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "Each server needs a name and a port."
 msgstr "Serverul a refuzat să-l trimită."
 
-#: app/src/gpui/shell.rs:3877
+#: app/src/gpui/shell.rs:4079
 msgid "Checking for mail"
 msgstr "Se verifică corespondența"
 
-#: app/src/gpui/shell.rs:4461 app/src/gpui/shell.rs:4527
-#: app/src/gpui/shell.rs:18518
+#: app/src/gpui/shell.rs:4741 app/src/gpui/shell.rs:4807
+#: app/src/gpui/shell.rs:18892
 msgid "Saved {file}"
 msgstr "{file} a fost salvat"
 
-#: app/src/gpui/shell.rs:4466
+#: app/src/gpui/shell.rs:4746
 msgid "Could not export the mail: {reason}"
 msgstr "Corespondența nu a putut fi exportată: {reason}"
 
-#: app/src/gpui/shell.rs:4489 app/src/gpui/shell.rs:4633
+#: app/src/gpui/shell.rs:4769 app/src/gpui/shell.rs:4913
 msgid "Downloading {file}…"
 msgstr "Se descarcă {file}…"
 
-#: app/src/gpui/shell.rs:4500 app/src/gpui/shell.rs:4808
+#: app/src/gpui/shell.rs:4780 app/src/gpui/shell.rs:5088
 msgid "That account is not connected"
 msgstr "Contul respectiv nu este conectat"
 
-#: app/src/gpui/shell.rs:4509 app/src/gpui/shell.rs:4533
-#: app/src/gpui/shell.rs:18522
+#: app/src/gpui/shell.rs:4789 app/src/gpui/shell.rs:4813
+#: app/src/gpui/shell.rs:18896
 msgid "Could not save {file}: {reason}"
 msgstr "{file} nu a putut fi salvat: {reason}"
 
-#: app/src/gpui/shell.rs:4556
+#: app/src/gpui/shell.rs:4836
 msgid "Saving {count} attachment…"
 msgid_plural "Saving {count} attachments…"
 msgstr[0] "Se salvează {count} atașament…"
 msgstr[1] "Se salvează {count} atașamente…"
 msgstr[2] "Se salvează {count} de atașamente…"
 
-#: app/src/gpui/shell.rs:4597
+#: app/src/gpui/shell.rs:4877
 msgid "Saved {count} attachment to {folder}"
 msgid_plural "Saved {count} attachments to {folder}"
 msgstr[0] "{count} atașament salvat în {folder}"
 msgstr[1] "{count} atașamente salvate în {folder}"
 msgstr[2] "{count} de atașamente salvate în {folder}"
 
-#: app/src/gpui/shell.rs:4604
+#: app/src/gpui/shell.rs:4884
 msgid "Saved {count} to {folder}. Could not save {files}"
 msgstr "Salvate în {folder}: {count}. Nu s-au putut salva: {files}"
 
-#: app/src/gpui/shell.rs:4646 app/src/gpui/shell.rs:4663
+#: app/src/gpui/shell.rs:4926 app/src/gpui/shell.rs:4943
 msgid "Could not open {file}"
 msgstr "{file} nu a putut fi deschis"
 
-#: app/src/gpui/shell.rs:4718
+#: app/src/gpui/shell.rs:4998
 #, fuzzy
 #| msgid "{detail} {files}"
 msgid "Mail file"
 msgstr "{detail} {files}"
 
-#: app/src/gpui/shell.rs:4756
+#: app/src/gpui/shell.rs:5036
 msgid "Conversation"
 msgstr "Conversație"
 
-#: app/src/gpui/shell.rs:4785 app/src/gpui/shell.rs:4786
-#: app/src/gpui/shell.rs:11637
+#: app/src/gpui/shell.rs:5065 app/src/gpui/shell.rs:5066
+#: app/src/gpui/shell.rs:12011
 msgid "Message Source"
 msgstr "Sursa mesajului"
 
-#: app/src/gpui/shell.rs:5195 app/src/gpui/shell.rs:5217
+#: app/src/gpui/shell.rs:5475 app/src/gpui/shell.rs:5497
 #, fuzzy
 #| msgid "Could not build the message: {reason}"
 msgid "Could not check sent messages: {reason}"
 msgstr "Mesajul nu a putut fi construit: {reason}"
 
-#: app/src/gpui/shell.rs:5390
+#: app/src/gpui/shell.rs:5693
 msgid "Nothing to undo"
 msgstr "Nimic de anulat"
 
-#: app/src/gpui/shell.rs:5399
+#: app/src/gpui/shell.rs:5702
 msgid "{action} undone"
 msgstr "{action}: anulat"
 
-#: app/src/gpui/shell.rs:5578
+#: app/src/gpui/shell.rs:5881
 msgid "Find in the conversation"
 msgstr "Caută în conversație"
 
-#: app/src/gpui/shell.rs:5979
+#: app/src/gpui/shell.rs:6282
 msgid "That time does not exist on this clock"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6008
+#: app/src/gpui/shell.rs:6311
 msgid "Will remind you {when}"
 msgstr "Vă va reaminti {when}"
 
-#: app/src/gpui/shell.rs:6117 app/src/gpui/shell.rs:11430
-#: app/src/gpui/shell.rs:17692 app/src/gpui/shell.rs:18402
+#: app/src/gpui/shell.rs:6420 app/src/gpui/shell.rs:11804
+#: app/src/gpui/shell.rs:18066 app/src/gpui/shell.rs:18776
 msgid "Reply"
 msgstr "Răspunde"
 
-#: app/src/gpui/shell.rs:6118 app/src/gpui/shell.rs:11433
-#: app/src/gpui/shell.rs:17693 app/src/gpui/shell.rs:18405
+#: app/src/gpui/shell.rs:6421 app/src/gpui/shell.rs:11807
+#: app/src/gpui/shell.rs:18067 app/src/gpui/shell.rs:18779
 msgid "Reply All"
 msgstr "Răspunde tuturor"
 
-#: app/src/gpui/shell.rs:6119 app/src/gpui/shell.rs:11438
-#: app/src/gpui/shell.rs:17694 app/src/gpui/shell.rs:18410
+#: app/src/gpui/shell.rs:6422 app/src/gpui/shell.rs:11812
+#: app/src/gpui/shell.rs:18068 app/src/gpui/shell.rs:18784
 msgid "Forward"
 msgstr "Redirecționează"
 
-#: app/src/gpui/shell.rs:6335 app/src/gpui/shell.rs:17174
+#: app/src/gpui/shell.rs:6638 app/src/gpui/shell.rs:17548
 msgid "this list"
 msgstr "această listă"
 
-#: app/src/gpui/shell.rs:6367 app/src/gpui/shell.rs:6388
+#: app/src/gpui/shell.rs:6670 app/src/gpui/shell.rs:6691
 msgid "Unsubscribed from {sender}"
 msgstr "V-ați dezabonat de la {sender}"
 
-#: app/src/gpui/shell.rs:6395
+#: app/src/gpui/shell.rs:6698
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -1894,192 +1903,192 @@ msgstr ""
 "Cererea de dezabonare de la {sender} așteaptă în „De trimis”. Va fi trimisă "
 "cât mai curând posibil."
 
-#: app/src/gpui/shell.rs:6403 app/src/gpui/shell.rs:6420
+#: app/src/gpui/shell.rs:6706 app/src/gpui/shell.rs:6723
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Dezabonarea de la {sender} nu a reușit: {reason}"
 
-#: app/src/gpui/shell.rs:6417
+#: app/src/gpui/shell.rs:6720
 msgid "The page needs you to finish it"
 msgstr "Pagina așteaptă să o finalizați"
 
-#: app/src/gpui/shell.rs:6451
+#: app/src/gpui/shell.rs:6754
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr ""
 "Această invitație nu numește niciun eveniment, așa că nu aveți la ce răspunde"
 
-#: app/src/gpui/shell.rs:6508
+#: app/src/gpui/shell.rs:6811
 msgid "Could not send your reply: {reason}"
 msgstr "Răspunsul nu a putut fi trimis: {reason}"
 
-#: app/src/gpui/shell.rs:6573 app/src/gpui/shell.rs:11711
-#: app/src/gpui/shell.rs:17695
+#: app/src/gpui/shell.rs:6876 app/src/gpui/shell.rs:12085
+#: app/src/gpui/shell.rs:18069
 msgid "Edit Draft"
 msgstr "Editează ciorna"
 
-#: app/src/gpui/shell.rs:6597 app/src/gpui/shell.rs:6624
-#: app/src/gpui/shell.rs:11081 app/src/gpui/shell.rs:16256
+#: app/src/gpui/shell.rs:6900 app/src/gpui/shell.rs:6927
+#: app/src/gpui/shell.rs:11455 app/src/gpui/shell.rs:16630
 msgid "New Message"
 msgstr "Mesaj nou"
 
-#: app/src/gpui/shell.rs:6600 app/src/gpui/shell.rs:6627
+#: app/src/gpui/shell.rs:6903 app/src/gpui/shell.rs:6930
 #, fuzzy
 #| msgid "Add an account to reply or forward"
 msgid "Add an account to write from"
 msgstr "Adăugați un cont pentru a răspunde sau a redirecționa"
 
-#: app/src/gpui/shell.rs:6647
+#: app/src/gpui/shell.rs:6950
 msgid "已将 {person} 标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6653
+#: app/src/gpui/shell.rs:6956
 msgid "已取消 {person} 的重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6945 app/src/gpui/shell.rs:16529
+#: app/src/gpui/shell.rs:7248 app/src/gpui/shell.rs:16903
 msgid "Title"
 msgstr "Titlu"
 
-#: app/src/gpui/shell.rs:7030
+#: app/src/gpui/shell.rs:7333
 #, fuzzy
 #| msgid "The command line does not read: {problem}"
 msgid "The date or time does not read as one."
 msgstr "Linia de comandă nu poate fi interpretată: {problem}"
 
-#: app/src/gpui/shell.rs:7035
+#: app/src/gpui/shell.rs:7338
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "The event would end before it starts."
 msgstr "Serverul a refuzat să-l trimită."
 
-#: app/src/gpui/shell.rs:7118
+#: app/src/gpui/shell.rs:7421
 #, fuzzy
 #| msgid "The list did not give one address to write to."
 msgid "There is no calendar here you may write to."
 msgstr "Lista nu a indicat nicio adresă la care să scrieți."
 
-#: app/src/gpui/shell.rs:7223
+#: app/src/gpui/shell.rs:7526
 #, fuzzy
 #| msgid "The servers you gave."
 msgid "The event was saved."
 msgstr "Serverele indicate de dumneavoastră."
 
-#: app/src/gpui/shell.rs:7320
+#: app/src/gpui/shell.rs:7623
 msgid "Away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:7321
+#: app/src/gpui/shell.rs:7624
 msgid "I am away until…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:7392
+#: app/src/gpui/shell.rs:7695
 #, fuzzy
 #| msgid "Automatic reply is on"
 msgid "The automatic reply was saved."
 msgstr "Răspunsul automat este activat"
 
-#: app/src/gpui/shell.rs:7521
+#: app/src/gpui/shell.rs:7824
 msgid "Blocked {sender}"
 msgstr "{sender} a fost blocat"
 
-#: app/src/gpui/shell.rs:7573
+#: app/src/gpui/shell.rs:7876
 msgid "Mail from {sender} now goes to {category}"
 msgstr "Corespondența de la {sender} ajunge acum în {category}"
 
-#: app/src/gpui/shell.rs:7581
+#: app/src/gpui/shell.rs:7884
 msgid "Moved mail from {sender} to {category}"
 msgstr "Corespondența de la {sender} a fost mutată în {category}"
 
-#: app/src/gpui/shell.rs:7594
+#: app/src/gpui/shell.rs:7897
 msgid ""
 "Moved mail from {sender} to {category}, but could not sort new mail: {reason}"
 msgstr ""
 "Corespondența de la {sender} a fost mutată în {category}, dar mesajele noi "
 "nu au putut fi sortate: {reason}"
 
-#: app/src/gpui/shell.rs:7624
+#: app/src/gpui/shell.rs:7927
 #, fuzzy
 #| msgid "Search models"
 msgid "Search People"
 msgstr "Caută modele"
 
-#: app/src/gpui/shell.rs:7701
+#: app/src/gpui/shell.rs:8004
 #, fuzzy
 #| msgid "Not answered yet"
 msgid "No contacts here yet"
 msgstr "Fără răspuns încă"
 
-#: app/src/gpui/shell.rs:7739 app/src/gpui/shell.rs:8556
+#: app/src/gpui/shell.rs:8042 app/src/gpui/shell.rs:8859
 msgid "People"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8001 app/src/gpui/shell.rs:11916
-#: app/src/gpui/shell.rs:15479 app/src/gpui/shell.rs:18379
+#: app/src/gpui/shell.rs:8304 app/src/gpui/shell.rs:12290
+#: app/src/gpui/shell.rs:15853 app/src/gpui/shell.rs:18753
 msgid "From"
 msgstr "De la"
 
-#: app/src/gpui/shell.rs:8002 app/src/gpui/shell.rs:15480
-#: app/src/gpui/shell.rs:16781 app/src/gpui/shell.rs:18380
+#: app/src/gpui/shell.rs:8305 app/src/gpui/shell.rs:15854
+#: app/src/gpui/shell.rs:17155 app/src/gpui/shell.rs:18754
 msgid "To"
 msgstr "Către"
 
-#: app/src/gpui/shell.rs:8003 app/src/gpui/shell.rs:11917
-#: app/src/gpui/shell.rs:15481 app/src/gpui/shell.rs:16066
-#: app/src/gpui/shell.rs:16826 app/src/gpui/shell.rs:18381
+#: app/src/gpui/shell.rs:8306 app/src/gpui/shell.rs:12291
+#: app/src/gpui/shell.rs:15855 app/src/gpui/shell.rs:16440
+#: app/src/gpui/shell.rs:17200 app/src/gpui/shell.rs:18755
 msgid "Subject"
 msgstr "Subiect"
 
-#: app/src/gpui/shell.rs:8004 app/src/gpui/shell.rs:15483
+#: app/src/gpui/shell.rs:8307 app/src/gpui/shell.rs:15857
 msgid "Has the Words"
 msgstr "Conține cuvintele"
 
-#: app/src/gpui/shell.rs:8005 app/src/gpui/shell.rs:15488
+#: app/src/gpui/shell.rs:8308 app/src/gpui/shell.rs:15862
 msgid "Doesn't Have"
 msgstr "Nu conține"
 
-#: app/src/gpui/shell.rs:8153
+#: app/src/gpui/shell.rs:8456
 msgid "Rule saved"
 msgstr "Regula a fost salvată"
 
-#: app/src/gpui/shell.rs:8154
+#: app/src/gpui/shell.rs:8457
 msgid "Rule added"
 msgstr "Regula a fost adăugată"
 
-#: app/src/gpui/shell.rs:8166
+#: app/src/gpui/shell.rs:8469
 msgid "Saved, but Gmail kept the old rule too, so both run now: {reason}"
 msgstr ""
 "Salvată, dar Gmail a păstrat și regula veche, așa că acum rulează amândouă: "
 "{reason}"
 
-#: app/src/gpui/shell.rs:8189 app/src/gpui/shell.rs:8223
+#: app/src/gpui/shell.rs:8492 app/src/gpui/shell.rs:8526
 msgid "Could not save the rule: {reason}"
 msgstr "Nu s-a putut salva regula: {reason}"
 
-#: app/src/gpui/shell.rs:8279
+#: app/src/gpui/shell.rs:8582
 #, fuzzy
 #| msgid "Search models"
 msgid "Search folders"
 msgstr "Caută modele"
 
-#: app/src/gpui/shell.rs:8384
+#: app/src/gpui/shell.rs:8687
 #, fuzzy
 #| msgid "Could not change the color: {reason}"
 msgid "Could not change the subscription: {reason}"
 msgstr "Nu s-a putut schimba culoarea: {reason}"
 
-#: app/src/gpui/shell.rs:8440
+#: app/src/gpui/shell.rs:8743
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to"
 msgstr "Outlook nu are alte calendare de adăugat."
 
-#: app/src/gpui/shell.rs:8454
+#: app/src/gpui/shell.rs:8757
 msgid ""
 "Nothing in this file can be added, since its events have no id or start time"
 msgstr ""
 "Nimic din acest fișier nu poate fi adăugat, deoarece evenimentele sale nu au "
 "id sau oră de început"
 
-#: app/src/gpui/shell.rs:8460
+#: app/src/gpui/shell.rs:8763
 #, fuzzy
 #| msgid "Added {count} events to {calendar}"
 #| msgid_plural "Added {count} events to {calendar}"
@@ -2089,151 +2098,151 @@ msgstr[0] "S-a adăugat {count} eveniment în {calendar}"
 msgstr[1] "S-au adăugat {count} evenimente în {calendar}"
 msgstr[2] "S-au adăugat {count} de evenimente în {calendar}"
 
-#: app/src/gpui/shell.rs:8470
+#: app/src/gpui/shell.rs:8773
 msgid "Some events were left out, since they have no id or start time"
 msgstr "Unele evenimente au fost omise, deoarece nu au id sau oră de început"
 
-#: app/src/gpui/shell.rs:8513
+#: app/src/gpui/shell.rs:8816
 #, fuzzy
 #| msgid "Could not make the calendar: {reason}"
 msgid "Could not keep the calendar file: {reason}"
 msgstr "Nu s-a putut crea calendarul: {reason}"
 
-#: app/src/gpui/shell.rs:8561 app/src/gpui/shell.rs:8638
-#: app/src/gpui/shell.rs:10925
+#: app/src/gpui/shell.rs:8864 app/src/gpui/shell.rs:8941
+#: app/src/gpui/shell.rs:11244
 msgid "Mailboxes"
 msgstr "Poșta"
 
-#: app/src/gpui/shell.rs:8581
+#: app/src/gpui/shell.rs:8884
 msgid "Calendars"
 msgstr "Calendare"
 
-#: app/src/gpui/shell.rs:8617
+#: app/src/gpui/shell.rs:8920
 msgid "hidden"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8631
+#: app/src/gpui/shell.rs:8934
 #, fuzzy
 #| msgid "Calendar File"
 msgid "Open Calendar File…"
 msgstr "Fișier calendar"
 
-#: app/src/gpui/shell.rs:8717 app/src/gpui/shell.rs:16641
+#: app/src/gpui/shell.rs:9020 app/src/gpui/shell.rs:17015
 msgid "New Event"
 msgstr "Eveniment nou"
 
-#: app/src/gpui/shell.rs:8726
+#: app/src/gpui/shell.rs:9029
 msgid "Month"
 msgstr "Lună"
 
-#: app/src/gpui/shell.rs:8735
+#: app/src/gpui/shell.rs:9038
 msgid "Week"
 msgstr "Săptămână"
 
-#: app/src/gpui/shell.rs:8744 app/src/gpui/shell.rs:16556
+#: app/src/gpui/shell.rs:9047 app/src/gpui/shell.rs:16930
 msgid "Day"
 msgstr "Zi"
 
-#: app/src/gpui/shell.rs:8753
+#: app/src/gpui/shell.rs:9056
 msgid "Agenda"
 msgstr "Agendă"
 
-#: app/src/gpui/shell.rs:9025
+#: app/src/gpui/shell.rs:9328
 #, fuzzy
 #| msgid "Listing the calendars"
 msgid "Nothing on the calendar"
 msgstr "Se listează calendarele"
 
-#: app/src/gpui/shell.rs:9279
+#: app/src/gpui/shell.rs:9582
 #, fuzzy
 #| msgid "Picture"
 msgid "Pictures"
 msgstr "Imagine"
 
-#: app/src/gpui/shell.rs:9294
+#: app/src/gpui/shell.rs:9597
 #, fuzzy
 #| msgid "Picture"
 msgid "picture"
 msgstr "Imagine"
 
-#: app/src/gpui/shell.rs:9388
+#: app/src/gpui/shell.rs:9691
 #, fuzzy
 #| msgid "Attachments"
 msgid "attachment"
 msgstr "Atașamente"
 
-#: app/src/gpui/shell.rs:9484
+#: app/src/gpui/shell.rs:9787
 msgid "Draft saved"
 msgstr "Ciorna a fost salvată"
 
-#: app/src/gpui/shell.rs:9886
+#: app/src/gpui/shell.rs:10189
 msgid "Copied {address}"
 msgstr "S-a copiat {address}"
 
-#: app/src/gpui/shell.rs:9895
+#: app/src/gpui/shell.rs:10198
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "S-a copiat {address}"
 
-#: app/src/gpui/shell.rs:10051
+#: app/src/gpui/shell.rs:10354
 msgid "VIP"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:10062
+#: app/src/gpui/shell.rs:10365
 msgid "Muted"
 msgstr "Ignorată"
 
-#: app/src/gpui/shell.rs:10105
+#: app/src/gpui/shell.rs:10408
 msgid "On the server"
 msgstr "Pe server"
 
-#: app/src/gpui/shell.rs:10125
+#: app/src/gpui/shell.rs:10428
 msgid "Invitation"
 msgstr "Invitație"
 
-#: app/src/gpui/shell.rs:10151
+#: app/src/gpui/shell.rs:10454
 msgid "On the server, {lines}"
 msgstr "Pe server, {lines}"
 
-#: app/src/gpui/shell.rs:10364
+#: app/src/gpui/shell.rs:10683
 msgid "Delete This Conversation Forever?"
 msgstr "Ștergeți definitiv această conversație?"
 
-#: app/src/gpui/shell.rs:10366
+#: app/src/gpui/shell.rs:10685
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Ștergeți definitiv {count} conversație?"
 msgstr[1] "Ștergeți definitiv {count} conversații?"
 msgstr[2] "Ștergeți definitiv {count} de conversații?"
 
-#: app/src/gpui/shell.rs:10371
+#: app/src/gpui/shell.rs:10690
 msgid "Delete This Message Forever?"
 msgstr "Ștergeți definitiv acest mesaj?"
 
-#: app/src/gpui/shell.rs:10373
+#: app/src/gpui/shell.rs:10692
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Ștergeți definitiv {count} mesaj?"
 msgstr[1] "Ștergeți definitiv {count} mesaje?"
 msgstr[2] "Ștergeți definitiv {count} de mesaje?"
 
-#: app/src/gpui/shell.rs:10396
+#: app/src/gpui/shell.rs:10715
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr ""
 "{provider} îl șterge de pe toate dispozitivele și nu îl mai poate recupera."
 
-#: app/src/gpui/shell.rs:10400
+#: app/src/gpui/shell.rs:10719
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr ""
 "{provider} le șterge de pe toate dispozitivele și nu le mai poate recupera."
 
-#: app/src/gpui/shell.rs:10403
+#: app/src/gpui/shell.rs:10722
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr ""
 "Serverul îl șterge de pe toate dispozitivele și nu îl mai poate recupera."
 
-#: app/src/gpui/shell.rs:10405
+#: app/src/gpui/shell.rs:10724
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -2241,7 +2250,7 @@ msgstr ""
 "Serverul fiecărui cont le șterge de pe toate dispozitivele și nu le mai "
 "poate recupera."
 
-#: app/src/gpui/shell.rs:10413
+#: app/src/gpui/shell.rs:10732
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -2258,422 +2267,422 @@ msgstr[2] ""
 "Corespondența din {accounts} rămâne în Coșul de gunoi, deoarece serverele "
 "lor nu pot șterge definitiv mesajele."
 
-#: app/src/gpui/shell.rs:10424
+#: app/src/gpui/shell.rs:10743
 msgid "Delete Forever"
 msgstr "Șterge definitiv"
 
-#: app/src/gpui/shell.rs:10475
+#: app/src/gpui/shell.rs:10794
 msgid "from"
 msgstr "de la"
 
-#: app/src/gpui/shell.rs:10476
+#: app/src/gpui/shell.rs:10795
 msgid "to"
 msgstr "către"
 
-#: app/src/gpui/shell.rs:10490
+#: app/src/gpui/shell.rs:10809
 msgid "delivered-to"
 msgstr "adresă de livrare"
 
-#: app/src/gpui/shell.rs:10491
+#: app/src/gpui/shell.rs:10810
 msgid "cc"
 msgstr "cc"
 
-#: app/src/gpui/shell.rs:10492
+#: app/src/gpui/shell.rs:10811
 msgid "date"
 msgstr "dată"
 
-#: app/src/gpui/shell.rs:10493
+#: app/src/gpui/shell.rs:10812
 msgid "subject"
 msgstr "subiect"
 
-#: app/src/gpui/shell.rs:10495
+#: app/src/gpui/shell.rs:10814
 msgid "mailed-by"
 msgstr "trimis prin"
 
-#: app/src/gpui/shell.rs:10498
+#: app/src/gpui/shell.rs:10817
 msgid "signed-by"
 msgstr "semnat de"
 
-#: app/src/gpui/shell.rs:10502
+#: app/src/gpui/shell.rs:10821
 msgid "security"
 msgstr "securitate"
 
-#: app/src/gpui/shell.rs:10504
+#: app/src/gpui/shell.rs:10823
 msgid "Standard encryption (TLS)"
 msgstr "Criptare standard (TLS)"
 
-#: app/src/gpui/shell.rs:10505
+#: app/src/gpui/shell.rs:10824
 msgid "Not encrypted in transit"
 msgstr "Necriptat în tranzit"
 
-#: app/src/gpui/shell.rs:10530
+#: app/src/gpui/shell.rs:10849
 msgid "The displayed address points to a different site."
 msgstr "Adresa afișată duce către alt site."
 
-#: app/src/gpui/shell.rs:10533
+#: app/src/gpui/shell.rs:10852
 msgid "This address contains a username that can disguise the destination."
 msgstr ""
 "Această adresă conține un nume de utilizator care poate ascunde destinația."
 
-#: app/src/gpui/shell.rs:10536
+#: app/src/gpui/shell.rs:10855
 msgid "This link contains hidden or direction-changing characters."
 msgstr ""
 "Această legătură conține caractere ascunse sau care schimbă direcția "
 "textului."
 
-#: app/src/gpui/shell.rs:10626
+#: app/src/gpui/shell.rs:10945
 msgid "Show trimmed content"
 msgstr "Afișează conținutul ascuns"
 
-#: app/src/gpui/shell.rs:10656
+#: app/src/gpui/shell.rs:10975
 msgid "Checked"
 msgstr "Verificat"
 
-#: app/src/gpui/shell.rs:10657
+#: app/src/gpui/shell.rs:10976
 msgid "Warning"
 msgstr "Avertisment"
 
-#: app/src/gpui/shell.rs:10658
+#: app/src/gpui/shell.rs:10977
 msgid "Not checked"
 msgstr "Neverificat"
 
-#: app/src/gpui/shell.rs:10914
+#: app/src/gpui/shell.rs:11233
 #, fuzzy
 #| msgid "Open Gmail Filters"
 msgid "Open Mail File…"
 msgstr "Deschide Filtrele Gmail"
 
-#: app/src/gpui/shell.rs:11017 app/src/gpui/shell.rs:15862
+#: app/src/gpui/shell.rs:11360 app/src/gpui/shell.rs:16236
 #, fuzzy
 #| msgid "Show the calendar"
 msgid "Show the folders in {folder}"
 msgstr "Afișează calendarul"
 
-#: app/src/gpui/shell.rs:11021 app/src/gpui/shell.rs:15858
+#: app/src/gpui/shell.rs:11364 app/src/gpui/shell.rs:16232
 msgid "Hide the folders in {folder}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:11057
+#: app/src/gpui/shell.rs:11431
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Mesaj"
 
-#: app/src/gpui/shell.rs:11088 app/src/gpui/shell.rs:14406
+#: app/src/gpui/shell.rs:11462 app/src/gpui/shell.rs:14780
 msgid "Calendar"
 msgstr "Calendar"
 
-#: app/src/gpui/shell.rs:11098
+#: app/src/gpui/shell.rs:11472
 msgid "Contacts"
 msgstr "Contacte"
 
-#: app/src/gpui/shell.rs:11126
+#: app/src/gpui/shell.rs:11500
 #, fuzzy
 #| msgid "More"
 msgid "More…"
 msgstr "Mai multe"
 
-#: app/src/gpui/shell.rs:11170
+#: app/src/gpui/shell.rs:11544
 msgid "Rules…"
 msgstr "Reguli…"
 
-#: app/src/gpui/shell.rs:11179
+#: app/src/gpui/shell.rs:11553
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Smart Mailboxes…"
 msgstr "Căsuțe inteligente"
 
-#: app/src/gpui/shell.rs:11187
+#: app/src/gpui/shell.rs:11561
 #, fuzzy
 #| msgid "Customize Toolbar…"
 msgid "Customize Mailboxes…"
 msgstr "Personalizează bara de instrumente…"
 
-#: app/src/gpui/shell.rs:11195
+#: app/src/gpui/shell.rs:11569
 msgid "Customize Toolbar…"
 msgstr "Personalizează bara de instrumente…"
 
-#: app/src/gpui/shell.rs:11203
+#: app/src/gpui/shell.rs:11577
 #, fuzzy
 #| msgid "New Folder…"
 msgid "Manage Folders…"
 msgstr "Dosar nou…"
 
-#: app/src/gpui/shell.rs:11212
+#: app/src/gpui/shell.rs:11586
 #, fuzzy
 #| msgid "Automatic Reply…"
 msgid "Auto Reply…"
 msgstr "Răspuns automat…"
 
-#: app/src/gpui/shell.rs:11221
+#: app/src/gpui/shell.rs:11595
 msgid "About Penguin Mail"
 msgstr "Despre Penguin Mail"
 
-#: app/src/gpui/shell.rs:11230 app/src/gpui/shell.rs:13087
+#: app/src/gpui/shell.rs:11604 app/src/gpui/shell.rs:13461
 msgid "Keyboard Shortcuts"
 msgstr "Scurtături de tastatură"
 
-#: app/src/gpui/shell.rs:11242
+#: app/src/gpui/shell.rs:11616
 #, fuzzy
 #| msgid "Preferences"
 msgid "Preferences…"
 msgstr "Preferințe"
 
-#: app/src/gpui/shell.rs:11252
+#: app/src/gpui/shell.rs:11626
 msgid "Hide My Email…"
 msgstr "Hide My Email…"
 
-#: app/src/gpui/shell.rs:11298
+#: app/src/gpui/shell.rs:11672
 msgid "Unread Only"
 msgstr "Doar necitite"
 
-#: app/src/gpui/shell.rs:11305
+#: app/src/gpui/shell.rs:11679
 msgid "Flagged Only"
 msgstr "Doar cu steguleț"
 
-#: app/src/gpui/shell.rs:11312
+#: app/src/gpui/shell.rs:11686
 msgid "With Attachments"
 msgstr "Cu atașamente"
 
-#: app/src/gpui/shell.rs:11375
+#: app/src/gpui/shell.rs:11749
 msgid "Show more"
 msgstr "Afișează mai mult"
 
-#: app/src/gpui/shell.rs:11405
+#: app/src/gpui/shell.rs:11779
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Citire"
 
-#: app/src/gpui/shell.rs:11471 app/src/gpui/shell.rs:17696
+#: app/src/gpui/shell.rs:11845 app/src/gpui/shell.rs:18070
 msgid "Archive"
 msgstr "Arhivează"
 
-#: app/src/gpui/shell.rs:11478
+#: app/src/gpui/shell.rs:11852
 msgid "Cancel Reminder"
 msgstr "Anulează mementoul"
 
-#: app/src/gpui/shell.rs:11479 app/src/gpui/shell.rs:17360
-#: app/src/gpui/shell.rs:17697
+#: app/src/gpui/shell.rs:11853 app/src/gpui/shell.rs:17734
+#: app/src/gpui/shell.rs:18071
 msgid "Move to Trash"
 msgstr "Mută în Coșul de gunoi"
 
-#: app/src/gpui/shell.rs:11495 app/src/gpui/shell.rs:17754
+#: app/src/gpui/shell.rs:11869 app/src/gpui/shell.rs:18128
 msgid "Not Junk"
 msgstr "Nu este spam"
 
-#: app/src/gpui/shell.rs:11496 app/src/gpui/shell.rs:17698
-#: app/src/gpui/shell.rs:17755
+#: app/src/gpui/shell.rs:11870 app/src/gpui/shell.rs:18072
+#: app/src/gpui/shell.rs:18129
 msgid "Junk"
 msgstr "Spam"
 
-#: app/src/gpui/shell.rs:11538
+#: app/src/gpui/shell.rs:11912
 msgid "Choose a Time…"
 msgstr "Alegeți o oră…"
 
-#: app/src/gpui/shell.rs:11552
+#: app/src/gpui/shell.rs:11926
 msgid "Mark as Unread"
 msgstr "Marchează ca necitit"
 
-#: app/src/gpui/shell.rs:11570
+#: app/src/gpui/shell.rs:11944
 msgid "Unflag"
 msgstr "Elimină stegulețul"
 
-#: app/src/gpui/shell.rs:11572 app/src/gpui/shell.rs:17700
+#: app/src/gpui/shell.rs:11946 app/src/gpui/shell.rs:18074
 msgid "Flag"
 msgstr "Marchează cu steguleț"
 
-#: app/src/gpui/shell.rs:11611 app/src/gpui/shell.rs:17702
+#: app/src/gpui/shell.rs:11985 app/src/gpui/shell.rs:18076
 msgid "Tags"
 msgstr "Etichete"
 
-#: app/src/gpui/shell.rs:11621
+#: app/src/gpui/shell.rs:11995
 msgid "Undo"
 msgstr "Anulează"
 
-#: app/src/gpui/shell.rs:11629
+#: app/src/gpui/shell.rs:12003
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:11645 app/src/gpui/shell.rs:17703
-#: app/src/gpui/shell.rs:17822
+#: app/src/gpui/shell.rs:12019 app/src/gpui/shell.rs:18077
+#: app/src/gpui/shell.rs:18196
 msgid "Print…"
 msgstr "Tipărește…"
 
-#: app/src/gpui/shell.rs:11656
+#: app/src/gpui/shell.rs:12030
 msgid "Text Size"
 msgstr "Dimensiunea textului"
 
-#: app/src/gpui/shell.rs:11691 app/src/gpui/shell.rs:11967
+#: app/src/gpui/shell.rs:12065 app/src/gpui/shell.rs:12341
 msgid "More Actions"
 msgstr "Mai multe acțiuni"
 
-#: app/src/gpui/shell.rs:11722 app/src/gpui/shell.rs:17846
+#: app/src/gpui/shell.rs:12096 app/src/gpui/shell.rs:18220
 msgid "Block Sender…"
 msgstr "Blochează expeditorul…"
 
-#: app/src/gpui/shell.rs:11730 app/src/gpui/shell.rs:17863
+#: app/src/gpui/shell.rs:12104 app/src/gpui/shell.rs:18237
 msgid "Categorize Sender"
 msgstr "Clasifică expeditorul"
 
-#: app/src/gpui/shell.rs:11791
+#: app/src/gpui/shell.rs:12165
 msgid "Pictures from the network are held back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:11799
+#: app/src/gpui/shell.rs:12173
 msgid "Load Images"
 msgstr "Încarcă imaginile"
 
-#: app/src/gpui/shell.rs:11821
+#: app/src/gpui/shell.rs:12195
 msgid "Previous Match"
 msgstr "Potrivirea anterioară"
 
-#: app/src/gpui/shell.rs:11826
+#: app/src/gpui/shell.rs:12200
 msgid "Next Match"
 msgstr "Potrivirea următoare"
 
-#: app/src/gpui/shell.rs:11831 app/src/gpui/shell.rs:12981
-#: app/src/gpui/shell.rs:13038 app/src/gpui/shell.rs:13103
-#: app/src/gpui/shell.rs:15278 app/src/gpui/shell.rs:15436
-#: app/src/gpui/shell.rs:15805 app/src/gpui/shell.rs:15965
-#: app/src/gpui/shell.rs:16300 app/src/gpui/shell.rs:16492
-#: app/src/gpui/shell.rs:16704
+#: app/src/gpui/shell.rs:12205 app/src/gpui/shell.rs:13355
+#: app/src/gpui/shell.rs:13412 app/src/gpui/shell.rs:13477
+#: app/src/gpui/shell.rs:15652 app/src/gpui/shell.rs:15810
+#: app/src/gpui/shell.rs:16179 app/src/gpui/shell.rs:16339
+#: app/src/gpui/shell.rs:16674 app/src/gpui/shell.rs:16866
+#: app/src/gpui/shell.rs:17078
 msgid "Close"
 msgstr "Închide"
 
-#: app/src/gpui/shell.rs:11873
+#: app/src/gpui/shell.rs:12247
 msgid "Undo Send"
 msgstr "Anulează trimiterea"
 
-#: app/src/gpui/shell.rs:11886
+#: app/src/gpui/shell.rs:12260
 msgid "This message is from a mailing list"
 msgstr "Acest mesaj provine de la o listă de discuții"
 
-#: app/src/gpui/shell.rs:11891 app/src/gpui/shell.rs:17210
+#: app/src/gpui/shell.rs:12265 app/src/gpui/shell.rs:17584
 msgid "Unsubscribe"
 msgstr "Dezabonare"
 
-#: app/src/gpui/shell.rs:11893
+#: app/src/gpui/shell.rs:12267
 msgid "Unsubscribe…"
 msgstr "Dezabonare…"
 
-#: app/src/gpui/shell.rs:11911
+#: app/src/gpui/shell.rs:12285
 msgid "No Preview"
 msgstr "Fără previzualizare"
 
-#: app/src/gpui/shell.rs:11912
+#: app/src/gpui/shell.rs:12286
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Nicio conversație selectată"
 
-#: app/src/gpui/shell.rs:12012
+#: app/src/gpui/shell.rs:12386
 msgid "Clear Flag"
 msgstr "Elimină stegulețul"
 
-#: app/src/gpui/shell.rs:12245
+#: app/src/gpui/shell.rs:12619
 msgid "Details"
 msgstr "Detalii"
 
-#: app/src/gpui/shell.rs:12458 app/src/gpui/shell.rs:18494
-#: app/src/gpui/shell.rs:18573
+#: app/src/gpui/shell.rs:12832 app/src/gpui/shell.rs:18868
+#: app/src/gpui/shell.rs:18947
 msgid "Save As…"
 msgstr "Salvează ca…"
 
-#: app/src/gpui/shell.rs:12487
+#: app/src/gpui/shell.rs:12861
 #, fuzzy
 #| msgid "Save As…"
 msgid "Save All…"
 msgstr "Salvează ca…"
 
-#: app/src/gpui/shell.rs:12836
+#: app/src/gpui/shell.rs:13210
 msgid "Name, or Parent/Name to nest it"
 msgstr "Nume sau Părinte/Nume pentru imbricare"
 
-#: app/src/gpui/shell.rs:12854
+#: app/src/gpui/shell.rs:13228
 msgid "Create"
 msgstr "Creează"
 
-#: app/src/gpui/shell.rs:12876
+#: app/src/gpui/shell.rs:13250
 msgid "Note (where it was given out)"
 msgstr ""
 
-#: app/src/gpui/shell.rs:12887
+#: app/src/gpui/shell.rs:13261
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No hidden addresses here yet."
 msgstr "Nicio adresă încă"
 
-#: app/src/gpui/shell.rs:12915
+#: app/src/gpui/shell.rs:13289
 #, fuzzy
 #| msgid "Turn On IMAP"
 msgid "Turn Off"
 msgstr "Activează IMAP"
 
-#: app/src/gpui/shell.rs:12916
+#: app/src/gpui/shell.rs:13290
 #, fuzzy
 #| msgid "Turn On IMAP"
 msgid "Turn On"
 msgstr "Activează IMAP"
 
-#: app/src/gpui/shell.rs:12927 app/src/gpui/shell.rs:13484
-#: app/src/gpui/shell.rs:15780 app/src/gpui/shell.rs:16681
+#: app/src/gpui/shell.rs:13301 app/src/gpui/shell.rs:13858
+#: app/src/gpui/shell.rs:16154 app/src/gpui/shell.rs:17055
 msgid "Delete"
 msgstr "Șterge"
 
-#: app/src/gpui/shell.rs:12947
+#: app/src/gpui/shell.rs:13321
 msgid "Hide My Email"
 msgstr "Hide My Email"
 
-#: app/src/gpui/shell.rs:12972
+#: app/src/gpui/shell.rs:13346
 #, fuzzy
 #| msgid "Your New Address"
 msgid "New Address"
 msgstr "Adresa dumneavoastră nouă"
 
-#: app/src/gpui/shell.rs:12998
+#: app/src/gpui/shell.rs:13372
 msgid "Donate"
 msgstr "Donează"
 
-#: app/src/gpui/shell.rs:13016
+#: app/src/gpui/shell.rs:13390
 msgid "Version {version}"
 msgstr "Versiunea {version}"
 
-#: app/src/gpui/shell.rs:13025
+#: app/src/gpui/shell.rs:13399
 msgid "Mail and calendar for Linux. Your mail stays on your computer."
 msgstr ""
 "Corespondență și calendar pentru Linux. Corespondența dumneavoastră rămâne "
 "pe calculatorul dumneavoastră."
 
-#: app/src/gpui/shell.rs:13124 app/src/gpui/shell.rs:13366
-#: app/src/gpui/shell.rs:13584 app/src/gpui/shell.rs:13718
-#: app/src/gpui/shell.rs:13878 app/src/gpui/shell.rs:14599
-#: app/src/gpui/shell.rs:15333 app/src/gpui/shell.rs:15409
-#: app/src/gpui/shell.rs:15630 app/src/gpui/shell.rs:15692
-#: app/src/gpui/shell.rs:16096 app/src/gpui/shell.rs:16141
-#: app/src/gpui/shell.rs:16406 app/src/gpui/shell.rs:17349
+#: app/src/gpui/shell.rs:13498 app/src/gpui/shell.rs:13740
+#: app/src/gpui/shell.rs:13958 app/src/gpui/shell.rs:14092
+#: app/src/gpui/shell.rs:14252 app/src/gpui/shell.rs:14973
+#: app/src/gpui/shell.rs:15707 app/src/gpui/shell.rs:15783
+#: app/src/gpui/shell.rs:16004 app/src/gpui/shell.rs:16066
+#: app/src/gpui/shell.rs:16470 app/src/gpui/shell.rs:16515
+#: app/src/gpui/shell.rs:16780 app/src/gpui/shell.rs:17723
 msgid "Cancel"
 msgstr "Anulează"
 
-#: app/src/gpui/shell.rs:13137
+#: app/src/gpui/shell.rs:13511
 msgid "From {sender}"
 msgstr "De la {sender}"
 
-#: app/src/gpui/shell.rs:13154
+#: app/src/gpui/shell.rs:13528
 msgid "From Anyone at {domain}"
 msgstr "De la oricine din {domain}"
 
-#: app/src/gpui/shell.rs:13172
+#: app/src/gpui/shell.rs:13546
 msgid "Always Load Images?"
 msgstr "Încărcați întotdeauna imaginile?"
 
-#: app/src/gpui/shell.rs:13177
+#: app/src/gpui/shell.rs:13551
 msgid "Loading a remote image tells the sender when you opened their mail."
 msgstr ""
 "Încărcarea unei imagini la distanță îi spune expeditorului când i-ați "
 "deschis mesajul."
 
-#: app/src/gpui/shell.rs:13340
+#: app/src/gpui/shell.rs:13714
 msgid ""
 "The conversation leaves the inbox now and comes back at this time, marked "
 "unread."
@@ -2681,48 +2690,48 @@ msgstr ""
 "Conversația iese acum din Mesaje primite și revine la această oră, marcată "
 "ca necitită."
 
-#: app/src/gpui/shell.rs:13408
+#: app/src/gpui/shell.rs:13782
 #, fuzzy
 #| msgid "Reading smart mailboxes"
 msgid "No smart mailboxes yet."
 msgstr "Se citesc căsuțele inteligente"
 
-#: app/src/gpui/shell.rs:13434 app/src/gpui/shell.rs:15767
+#: app/src/gpui/shell.rs:13808 app/src/gpui/shell.rs:16141
 msgid "Edit"
 msgstr "Editează"
 
-#: app/src/gpui/shell.rs:13502
+#: app/src/gpui/shell.rs:13876
 msgid "Smart Mailboxes"
 msgstr "Căsuțe inteligente"
 
-#: app/src/gpui/shell.rs:13511
+#: app/src/gpui/shell.rs:13885
 #, fuzzy
 #| msgid "Remove Condition"
 msgid "Name and conditions"
 msgstr "Elimină condiția"
 
-#: app/src/gpui/shell.rs:13521
+#: app/src/gpui/shell.rs:13895
 msgid "Name"
 msgstr "Nume"
 
-#: app/src/gpui/shell.rs:13571
+#: app/src/gpui/shell.rs:13945
 msgid "Match every condition, not any one"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13596 app/src/gpui/shell.rs:13730
-#: app/src/gpui/shell.rs:13890 app/src/gpui/shell.rs:15642
-#: app/src/gpui/shell.rs:16095 app/src/gpui/shell.rs:16198
-#: app/src/gpui/shell.rs:16643
+#: app/src/gpui/shell.rs:13970 app/src/gpui/shell.rs:14104
+#: app/src/gpui/shell.rs:14264 app/src/gpui/shell.rs:16016
+#: app/src/gpui/shell.rs:16469 app/src/gpui/shell.rs:16572
+#: app/src/gpui/shell.rs:17017
 msgid "Save"
 msgstr "Salvează"
 
-#: app/src/gpui/shell.rs:13676
+#: app/src/gpui/shell.rs:14050
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Customize Mailboxes"
 msgstr "Arată căsuțele poștale"
 
-#: app/src/gpui/shell.rs:13685
+#: app/src/gpui/shell.rs:14059
 #, fuzzy
 #| msgid ""
 #| "Choose buttons, then drag them or use the arrows to change their order."
@@ -2732,45 +2741,45 @@ msgstr ""
 "Alege butoanele, apoi trage-le sau folosește săgețile pentru a le schimba "
 "ordinea."
 
-#: app/src/gpui/shell.rs:13699 app/src/gpui/shell.rs:13864
+#: app/src/gpui/shell.rs:14073 app/src/gpui/shell.rs:14238
 msgid "Restore Defaults"
 msgstr "Restabilește valorile implicite"
 
-#: app/src/gpui/shell.rs:13766
+#: app/src/gpui/shell.rs:14140
 msgid "Drag to Reorder Buttons"
 msgstr "Trage pentru a reordona butoanele"
 
-#: app/src/gpui/shell.rs:13841
+#: app/src/gpui/shell.rs:14215
 msgid "Customize Toolbar"
 msgstr "Personalizează bara de instrumente"
 
-#: app/src/gpui/shell.rs:13850
+#: app/src/gpui/shell.rs:14224
 msgid "Choose buttons, then drag them or use the arrows to change their order."
 msgstr ""
 "Alege butoanele, apoi trage-le sau folosește săgețile pentru a le schimba "
 "ordinea."
 
-#: app/src/gpui/shell.rs:13909
+#: app/src/gpui/shell.rs:14283
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "Show conversations as threads"
 msgstr "Nicio conversație selectată"
 
-#: app/src/gpui/shell.rs:13921
+#: app/src/gpui/shell.rs:14295
 #, fuzzy
 #| msgid "Group Inbox into Categories"
 msgid "Split the inbox into categories"
 msgstr "Grupează Mesaje primite pe categorii"
 
-#: app/src/gpui/shell.rs:13933
+#: app/src/gpui/shell.rs:14307
 msgid "Suggest Follow Up for mail nobody answered"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13945
+#: app/src/gpui/shell.rs:14319
 msgid "Check for mail when the list is pulled"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13957
+#: app/src/gpui/shell.rs:14331
 #, fuzzy
 #| msgid "Ask before sending a message that promises a file and carries none"
 msgid "Ask before a message that promises a file goes without one"
@@ -2778,41 +2787,41 @@ msgstr ""
 "Întreabă înainte de a trimite un mesaj care promite un fișier, dar nu are "
 "niciunul"
 
-#: app/src/gpui/shell.rs:14009
+#: app/src/gpui/shell.rs:14383
 msgid "Mark as read"
 msgstr "Marchează ca citit"
 
-#: app/src/gpui/shell.rs:14027
+#: app/src/gpui/shell.rs:14401
 #, fuzzy
 #| msgid "Hide from the List"
 msgid "Pictures from the network"
 msgstr "Ascunde din listă"
 
-#: app/src/gpui/shell.rs:14045
+#: app/src/gpui/shell.rs:14419
 #, fuzzy
 #| msgid "Undo Send"
 msgid "Undo Send waits"
 msgstr "Anulează trimiterea"
 
-#: app/src/gpui/shell.rs:14061
+#: app/src/gpui/shell.rs:14435
 #, fuzzy
 #| msgid "Text Size"
 msgid "Text size"
 msgstr "Dimensiunea textului"
 
-#: app/src/gpui/shell.rs:14065 app/src/gpui/shell.rs:14729
+#: app/src/gpui/shell.rs:14439 app/src/gpui/shell.rs:15103
 msgid "Startup"
 msgstr "Pornire"
 
-#: app/src/gpui/shell.rs:14080 app/src/gpui/shell.rs:14103
+#: app/src/gpui/shell.rs:14454 app/src/gpui/shell.rs:14477
 msgid "Start in the Tray at Login"
 msgstr "Pornește în bara de sistem la autentificare"
 
-#: app/src/gpui/shell.rs:14088
+#: app/src/gpui/shell.rs:14462
 msgid "Not available in demo mode"
 msgstr "Indisponibil în modul demonstrativ"
 
-#: app/src/gpui/shell.rs:14134
+#: app/src/gpui/shell.rs:14508
 msgid ""
 "Penguin Mail signs and encrypts through {programs}, which holds your keys "
 "and asks for your passphrase itself."
@@ -2829,7 +2838,7 @@ msgstr[2] ""
 "Penguin Mail semnează și criptează prin {programs}, care vă păstrează cheile "
 "și vă cer singure fraza de acces."
 
-#: app/src/gpui/shell.rs:14143
+#: app/src/gpui/shell.rs:14517
 msgid ""
 "Penguin Mail signs and encrypts through GnuPG, which holds your keys and "
 "asks for your passphrase itself."
@@ -2837,290 +2846,290 @@ msgstr ""
 "Penguin Mail semnează și criptează prin GnuPG, care vă păstrează cheile și "
 "vă cere singur fraza de acces."
 
-#: app/src/gpui/shell.rs:14151
+#: app/src/gpui/shell.rs:14525
 msgid "Signing and Encryption"
 msgstr "Semnare și criptare"
 
-#: app/src/gpui/shell.rs:14166
+#: app/src/gpui/shell.rs:14540
 msgid "Asking gpg…"
 msgstr "Se interoghează gpg…"
 
-#: app/src/gpui/shell.rs:14170
+#: app/src/gpui/shell.rs:14544
 msgid "Your OpenPGP Keys"
 msgstr "Cheile dumneavoastră OpenPGP"
 
-#: app/src/gpui/shell.rs:14182
+#: app/src/gpui/shell.rs:14556
 msgid "Asking gpgsm…"
 msgstr "Se interoghează gpgsm…"
 
-#: app/src/gpui/shell.rs:14186
+#: app/src/gpui/shell.rs:14560
 msgid "Your S/MIME Certificates"
 msgstr "Certificatele dumneavoastră S/MIME"
 
-#: app/src/gpui/shell.rs:14197
+#: app/src/gpui/shell.rs:14571
 msgid "Space on the Server"
 msgstr "Spațiu pe server"
 
-#: app/src/gpui/shell.rs:14207
+#: app/src/gpui/shell.rs:14581
 msgid "Full"
 msgstr "Plin"
 
-#: app/src/gpui/shell.rs:14216
+#: app/src/gpui/shell.rs:14590
 msgid "The server has not reported its storage usage."
 msgstr "Serverul nu a raportat spațiul de stocare folosit."
 
-#: app/src/gpui/shell.rs:14217
+#: app/src/gpui/shell.rs:14591
 #, fuzzy
 #| msgid "Asking for the model list…"
 msgid "Asking the server how full it is…"
 msgstr "Se cere lista de modele…"
 
-#: app/src/gpui/shell.rs:14276
+#: app/src/gpui/shell.rs:14650
 msgid "Remove Account…"
 msgstr "Elimină contul…"
 
-#: app/src/gpui/shell.rs:14296
+#: app/src/gpui/shell.rs:14670
 msgid "Show Only Subscribed Folders"
 msgstr ""
 
-#: app/src/gpui/shell.rs:14352 app/src/gpui/shell.rs:14692
+#: app/src/gpui/shell.rs:14726 app/src/gpui/shell.rs:15066
 msgid "Accounts"
 msgstr "Conturi"
 
-#: app/src/gpui/shell.rs:14360
+#: app/src/gpui/shell.rs:14734
 msgid "Add Account…"
 msgstr "Adaugă un cont…"
 
-#: app/src/gpui/shell.rs:14376 app/src/gpui/shell.rs:14384
+#: app/src/gpui/shell.rs:14750 app/src/gpui/shell.rs:14758
 #, fuzzy
 #| msgid "Account"
 msgid "First Account"
 msgstr "Cont"
 
-#: app/src/gpui/shell.rs:14387 app/src/gpui/shell.rs:14413
-#: app/src/gpui/shell.rs:14422
+#: app/src/gpui/shell.rs:14761 app/src/gpui/shell.rs:14787
+#: app/src/gpui/shell.rs:14796
 msgid "Default Account"
 msgstr "Cont implicit"
 
-#: app/src/gpui/shell.rs:14393
+#: app/src/gpui/shell.rs:14767
 msgid "Use Default Account for All Tasks"
 msgstr "Folosește contul implicit pentru toate activitățile"
 
-#: app/src/gpui/shell.rs:14403
+#: app/src/gpui/shell.rs:14777
 #, fuzzy
 #| msgid "New message"
 msgid "New messages"
 msgstr "Mesaj nou"
 
-#: app/src/gpui/shell.rs:14404
+#: app/src/gpui/shell.rs:14778
 msgid "Replies"
 msgstr "Răspunsuri"
 
-#: app/src/gpui/shell.rs:14405
+#: app/src/gpui/shell.rs:14779
 msgid "Forwards"
 msgstr "Redirecționări"
 
-#: app/src/gpui/shell.rs:14407
+#: app/src/gpui/shell.rs:14781
 #, fuzzy
 #| msgid "Startup"
 msgid "On startup"
 msgstr "Pornire"
 
-#: app/src/gpui/shell.rs:14412 app/src/gpui/shell.rs:14417
+#: app/src/gpui/shell.rs:14786 app/src/gpui/shell.rs:14791
 msgid "Automatic"
 msgstr "Automat"
 
-#: app/src/gpui/shell.rs:14441 app/src/gpui/shell.rs:14701
+#: app/src/gpui/shell.rs:14815 app/src/gpui/shell.rs:15075
 #, fuzzy
 #| msgid "Signature"
 msgid "Signatures"
 msgstr "Semnătură"
 
-#: app/src/gpui/shell.rs:14459 app/src/gpui/shell.rs:14472
+#: app/src/gpui/shell.rs:14833 app/src/gpui/shell.rs:14846
 msgid "Use Account Signature"
 msgstr "Folosește semnătura contului"
 
-#: app/src/gpui/shell.rs:14462 app/src/gpui/shell.rs:14476
+#: app/src/gpui/shell.rs:14836 app/src/gpui/shell.rs:14850
 msgid "Custom Signature"
 msgstr "Semnătură personalizată"
 
-#: app/src/gpui/shell.rs:14464 app/src/gpui/shell.rs:14479
+#: app/src/gpui/shell.rs:14838 app/src/gpui/shell.rs:14853
 msgid "No signature"
 msgstr "Fără semnătură"
 
-#: app/src/gpui/shell.rs:14499
+#: app/src/gpui/shell.rs:14873
 msgid "Signature"
 msgstr "Semnătură"
 
-#: app/src/gpui/shell.rs:14513
+#: app/src/gpui/shell.rs:14887
 msgid "Addresses You Send From"
 msgstr "Adrese de pe care trimiteți"
 
-#: app/src/gpui/shell.rs:14562 app/src/gpui/shell.rs:15423
+#: app/src/gpui/shell.rs:14936 app/src/gpui/shell.rs:15797
 msgid "Remove"
 msgstr "Elimină"
 
-#: app/src/gpui/shell.rs:14611
+#: app/src/gpui/shell.rs:14985
 msgid "Add Address"
 msgstr "Adaugă o adresă"
 
-#: app/src/gpui/shell.rs:14626
+#: app/src/gpui/shell.rs:15000
 #, fuzzy
 #| msgid "Add Address"
 msgid "Add Address…"
 msgstr "Adaugă o adresă"
 
-#: app/src/gpui/shell.rs:14638
+#: app/src/gpui/shell.rs:15012
 #, fuzzy
 #| msgid "Add Address"
 msgid "Address"
 msgstr "Adaugă o adresă"
 
-#: app/src/gpui/shell.rs:14643
+#: app/src/gpui/shell.rs:15017
 #, fuzzy
 #| msgid "API Key (Optional)"
 msgid "Name (optional)"
 msgstr "Cheie API (opțional)"
 
-#: app/src/gpui/shell.rs:14660
+#: app/src/gpui/shell.rs:15034
 msgid "Add Account"
 msgstr "Adaugă cont"
 
-#: app/src/gpui/shell.rs:14662
+#: app/src/gpui/shell.rs:15036
 #, fuzzy
 #| msgid "Remove Account…"
 msgid "Remove Account?"
 msgstr "Elimină contul…"
 
-#: app/src/gpui/shell.rs:14664
+#: app/src/gpui/shell.rs:15038
 msgid "Preferences"
 msgstr "Preferințe"
 
-#: app/src/gpui/shell.rs:14683 app/src/gpui/shell.rs:17592
+#: app/src/gpui/shell.rs:15057 app/src/gpui/shell.rs:17966
 msgid "Reading"
 msgstr "Citire"
 
-#: app/src/gpui/shell.rs:14710
+#: app/src/gpui/shell.rs:15084
 msgid "Servers"
 msgstr "Servere"
 
-#: app/src/gpui/shell.rs:14719
+#: app/src/gpui/shell.rs:15093
 #, fuzzy
 #| msgid "Add Address"
 msgid "Addresses"
 msgstr "Adaugă o adresă"
 
-#: app/src/gpui/shell.rs:14739
+#: app/src/gpui/shell.rs:15113
 #, fuzzy
 #| msgid "Encrypt"
 msgid "Encryption"
 msgstr "Criptează"
 
-#: app/src/gpui/shell.rs:14800
+#: app/src/gpui/shell.rs:15174
 msgid "Your email address"
 msgstr "Adresa dumneavoastră de e-mail"
 
-#: app/src/gpui/shell.rs:14841
+#: app/src/gpui/shell.rs:15215
 #, fuzzy
 #| msgid "Incoming User Name"
 msgid "Incoming server"
 msgstr "Nume de utilizator pentru primire"
 
-#: app/src/gpui/shell.rs:14872
+#: app/src/gpui/shell.rs:15246
 #, fuzzy
 #| msgid "Outgoing User Name"
 msgid "Outgoing server"
 msgstr "Nume de utilizator pentru expediere"
 
-#: app/src/gpui/shell.rs:14996
+#: app/src/gpui/shell.rs:15370
 msgid "Sign In With Browser"
 msgstr "Conectare prin navigator"
 
-#: app/src/gpui/shell.rs:15016
+#: app/src/gpui/shell.rs:15390
 msgid "Sign In With a Token"
 msgstr "Conectare cu un token"
 
-#: app/src/gpui/shell.rs:15115
+#: app/src/gpui/shell.rs:15489
 msgid "Use IMAP Instead"
 msgstr "Folosește IMAP"
 
-#: app/src/gpui/shell.rs:15179
+#: app/src/gpui/shell.rs:15553
 msgid "leaves this computer, and its mail with it."
 msgstr ""
 
-#: app/src/gpui/shell.rs:15264
+#: app/src/gpui/shell.rs:15638
 msgid ""
 "Both windows read this file, so a change here shows in the GTK window too."
 msgstr ""
 
-#: app/src/gpui/shell.rs:15325
+#: app/src/gpui/shell.rs:15699
 msgid "Sign In"
 msgstr "Conectare"
 
-#: app/src/gpui/shell.rs:15326
+#: app/src/gpui/shell.rs:15700
 #, fuzzy
 #| msgid "Looking Up…"
 msgid "Looking…"
 msgstr "Se caută…"
 
-#: app/src/gpui/shell.rs:15327
+#: app/src/gpui/shell.rs:15701
 msgid "Continue"
 msgstr "Continuă"
 
-#: app/src/gpui/shell.rs:15356
+#: app/src/gpui/shell.rs:15730
 #, fuzzy
 #| msgid "Server Settings"
 msgid "Server Settings…"
 msgstr "Setările serverului"
 
-#: app/src/gpui/shell.rs:15495
+#: app/src/gpui/shell.rs:15869
 msgid "Has an Attachment"
 msgstr "Are un atașament"
 
-#: app/src/gpui/shell.rs:15496
+#: app/src/gpui/shell.rs:15870
 msgid "Skip the Inbox"
 msgstr "Omite Mesaje primite"
 
-#: app/src/gpui/shell.rs:15498
+#: app/src/gpui/shell.rs:15872
 msgid "Star It"
 msgstr "Marchează cu stea"
 
-#: app/src/gpui/shell.rs:15499
+#: app/src/gpui/shell.rs:15873
 msgid "Never Send to Spam"
 msgstr "Nu trimite niciodată în Spam"
 
-#: app/src/gpui/shell.rs:15500
+#: app/src/gpui/shell.rs:15874
 msgid "Delete It"
 msgstr "Șterge-l"
 
-#: app/src/gpui/shell.rs:15553 app/src/gpui/shell.rs:15554
-#: app/src/gpui/shell.rs:15563
+#: app/src/gpui/shell.rs:15927 app/src/gpui/shell.rs:15928
+#: app/src/gpui/shell.rs:15937
 msgid "Don't Apply a Label"
 msgstr "Nu aplica nicio etichetă"
 
-#: app/src/gpui/shell.rs:15559
+#: app/src/gpui/shell.rs:15933
 msgid "Apply Label"
 msgstr "Aplică eticheta"
 
-#: app/src/gpui/shell.rs:15597
+#: app/src/gpui/shell.rs:15971
 msgid "This rule also does things this form can't show. Saving keeps them."
 msgstr ""
 "Această regulă face și lucruri pe care acest formular nu le poate arăta. "
 "Salvarea le păstrează."
 
-#: app/src/gpui/shell.rs:15603
+#: app/src/gpui/shell.rs:15977
 msgid "Edit Rule"
 msgstr "Editează regula"
 
-#: app/src/gpui/shell.rs:15604 app/src/gpui/shell.rs:15714
+#: app/src/gpui/shell.rs:15978 app/src/gpui/shell.rs:16088
 msgid "New Rule"
 msgstr "Regulă nouă"
 
-#: app/src/gpui/shell.rs:15675
+#: app/src/gpui/shell.rs:16049
 msgid "Replace “{script}”?"
 msgstr "Înlocuiți „{script}”?"
 
-#: app/src/gpui/shell.rs:15683
+#: app/src/gpui/shell.rs:16057
 msgid ""
 "{provider} runs one set of rules at a time, and it runs “{script}” now. "
 "Penguin Mail's rules would take its place; “{script}” stays on the server, "
@@ -3130,107 +3139,107 @@ msgstr ""
 "„{script}”. Regulile Penguin Mail i-ar lua locul; „{script}” rămâne pe "
 "server, dezactivat."
 
-#: app/src/gpui/shell.rs:15689
+#: app/src/gpui/shell.rs:16063
 msgid "Replace"
 msgstr "Înlocuiește"
 
-#: app/src/gpui/shell.rs:15726
+#: app/src/gpui/shell.rs:16100
 #, fuzzy
 #| msgid "Reading the page…"
 msgid "Reading the rules…"
 msgstr "Se citește pagina…"
 
-#: app/src/gpui/shell.rs:15731
+#: app/src/gpui/shell.rs:16105
 #, fuzzy
 #| msgid "This account has no labels yet."
 msgid "This account has no rules."
 msgstr "Acest cont nu are încă etichete."
 
-#: app/src/gpui/shell.rs:15753
+#: app/src/gpui/shell.rs:16127
 msgid "Made elsewhere. Change it where you made it."
 msgstr "Creată în altă parte. Modificați-o acolo unde ați creat-o."
 
-#: app/src/gpui/shell.rs:15803
+#: app/src/gpui/shell.rs:16177
 msgid "Rules"
 msgstr "Reguli"
 
-#: app/src/gpui/shell.rs:15825
+#: app/src/gpui/shell.rs:16199
 #, fuzzy
 #| msgid "Rules for {account}"
 msgid "Folders of {account}"
 msgstr "Reguli pentru {account}"
 
-#: app/src/gpui/shell.rs:15828
+#: app/src/gpui/shell.rs:16202
 #, fuzzy
 #| msgid "New Folder"
 msgid "Folders"
 msgstr "Dosar nou"
 
-#: app/src/gpui/shell.rs:15835
+#: app/src/gpui/shell.rs:16209
 msgid "Loading…"
 msgstr "Se încarcă…"
 
-#: app/src/gpui/shell.rs:15839
+#: app/src/gpui/shell.rs:16213
 #, fuzzy
 #| msgid "Could Not Load the Rules"
 msgid "Could Not List the Folders"
 msgstr "Regulile nu au putut fi încărcate"
 
-#: app/src/gpui/shell.rs:15845
+#: app/src/gpui/shell.rs:16219
 #, fuzzy
 #| msgid "No Matching Mail"
 msgid "No Matching Folders"
 msgstr "Niciun mesaj potrivit"
 
-#: app/src/gpui/shell.rs:15900
+#: app/src/gpui/shell.rs:16274
 msgid "{folder}, always shown"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15949
+#: app/src/gpui/shell.rs:16323
 msgid ""
 "The sidebar shows the folders you subscribe to. Inbox and the folders mail "
 "is filed into always show."
 msgstr ""
 
-#: app/src/gpui/shell.rs:16023
+#: app/src/gpui/shell.rs:16397
 msgid "Answer while away"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16038
+#: app/src/gpui/shell.rs:16412
 #, fuzzy
 #| msgid "read contacts"
 msgid "Only contacts"
 msgstr "citească contactele"
 
-#: app/src/gpui/shell.rs:16054
+#: app/src/gpui/shell.rs:16428
 msgid "Only the Workspace domain"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16067 app/src/gpui/shell.rs:18271
+#: app/src/gpui/shell.rs:16441 app/src/gpui/shell.rs:18645
 msgid "Message"
 msgstr "Mesaj"
 
-#: app/src/gpui/shell.rs:16073 app/src/gpui/shell.rs:16555
+#: app/src/gpui/shell.rs:16447 app/src/gpui/shell.rs:16929
 #, fuzzy
 #| msgid "First Day"
 msgid "First day"
 msgstr "Prima zi"
 
-#: app/src/gpui/shell.rs:16078 app/src/gpui/shell.rs:16562
+#: app/src/gpui/shell.rs:16452 app/src/gpui/shell.rs:16936
 #, fuzzy
 #| msgid "Last Day"
 msgid "Last day"
 msgstr "Ultima zi"
 
-#: app/src/gpui/shell.rs:16091
+#: app/src/gpui/shell.rs:16465
 msgid "Automatic Reply"
 msgstr "Răspuns automat"
 
-#: app/src/gpui/shell.rs:16123
+#: app/src/gpui/shell.rs:16497
 msgid "Block {sender}?"
 msgstr "Blocați {sender}?"
 
-#: app/src/gpui/shell.rs:16131
+#: app/src/gpui/shell.rs:16505
 msgid ""
 "New mail from {email} goes straight to the Trash. This conversation moves "
 "there now. Remove the rule under Rules to unblock."
@@ -3239,315 +3248,319 @@ msgstr ""
 "conversație este mutată acolo acum. Pentru deblocare, eliminați regula din "
 "Reguli."
 
-#: app/src/gpui/shell.rs:16137
+#: app/src/gpui/shell.rs:16511
 msgid "Block"
 msgstr "Blochează"
 
-#: app/src/gpui/shell.rs:16177
+#: app/src/gpui/shell.rs:16551
 msgid "Save them now, or turn the offer down and never hear of them again."
 msgstr ""
 
-#: app/src/gpui/shell.rs:16187 app/src/gpui/shell.rs:17286
+#: app/src/gpui/shell.rs:16561 app/src/gpui/shell.rs:17660
 msgid "Not Now"
 msgstr "Nu acum"
 
-#: app/src/gpui/shell.rs:16242
+#: app/src/gpui/shell.rs:16616
 msgid "取消重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16243
+#: app/src/gpui/shell.rs:16617
 msgid "标为重要联系人"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16278
+#: app/src/gpui/shell.rs:16652
 msgid "All Their Mail"
 msgstr "Toată corespondența lor"
 
-#: app/src/gpui/shell.rs:16319
+#: app/src/gpui/shell.rs:16693
 msgid "Tell the guests about this change?"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16328 app/src/gpui/shell.rs:16606
+#: app/src/gpui/shell.rs:16702 app/src/gpui/shell.rs:16980
 msgid "Guests"
 msgstr "Invitați"
 
-#: app/src/gpui/shell.rs:16332
+#: app/src/gpui/shell.rs:16706
 #, fuzzy
 #| msgid "Guests"
 msgid "Tell Guests"
 msgstr "Invitați"
 
-#: app/src/gpui/shell.rs:16333
+#: app/src/gpui/shell.rs:16707
 #, fuzzy
 #| msgid "Keep Old Time"
 msgid "Keep Quiet"
 msgstr "Păstrează ora veche"
 
-#: app/src/gpui/shell.rs:16379
+#: app/src/gpui/shell.rs:16753
 #, fuzzy
 #| msgid "What changes"
 msgid "Which events change?"
 msgstr "Ce se schimbă"
 
-#: app/src/gpui/shell.rs:16388
+#: app/src/gpui/shell.rs:16762
 msgid "This Event"
 msgstr "Acest eveniment"
 
-#: app/src/gpui/shell.rs:16394
+#: app/src/gpui/shell.rs:16768
 #, fuzzy
 #| msgid "This and following events"
 msgid "This and Following"
 msgstr "Acesta și evenimentele următoare"
 
-#: app/src/gpui/shell.rs:16400
+#: app/src/gpui/shell.rs:16774
 msgid "All Events"
 msgstr "Toate evenimentele"
 
-#: app/src/gpui/shell.rs:16438
+#: app/src/gpui/shell.rs:16812
 #, fuzzy
 #| msgid "This file holds no OpenPGP key."
 msgid "The file holds no events."
 msgstr "Acest fișier nu conține nicio cheie OpenPGP."
 
-#: app/src/gpui/shell.rs:16459
+#: app/src/gpui/shell.rs:16833
 #, fuzzy
 #| msgid "Outlook has no other calendars to add."
 msgid "No account here has a calendar to add to."
 msgstr "Outlook nu are alte calendare de adăugat."
 
-#: app/src/gpui/shell.rs:16470
+#: app/src/gpui/shell.rs:16844
 msgid "Calendar File"
 msgstr "Fișier calendar"
 
-#: app/src/gpui/shell.rs:16483
+#: app/src/gpui/shell.rs:16857
 #, fuzzy
 #| msgid "Show in Calendar"
 msgid "Open in Calendar App"
 msgstr "Arată în calendar"
 
-#: app/src/gpui/shell.rs:16491
+#: app/src/gpui/shell.rs:16865
 msgid "Add to Calendar"
 msgstr "Adaugă în calendar"
 
-#: app/src/gpui/shell.rs:16532
+#: app/src/gpui/shell.rs:16906
 msgid "All day"
 msgstr "Toată ziua"
 
-#: app/src/gpui/shell.rs:16567
+#: app/src/gpui/shell.rs:16941
 msgid "Starts"
 msgstr "Începe"
 
-#: app/src/gpui/shell.rs:16568
+#: app/src/gpui/shell.rs:16942
 msgid "Ends"
 msgstr "Se termină"
 
-#: app/src/gpui/shell.rs:16609
+#: app/src/gpui/shell.rs:16983
 #, fuzzy
 #| msgid "{count} minute before"
 #| msgid_plural "{count} minutes before"
 msgid "Remind (minutes before)"
 msgstr "Cu {count} minut înainte"
 
-#: app/src/gpui/shell.rs:16620
+#: app/src/gpui/shell.rs:16994
 msgid "Repeats"
 msgstr "Se repetă"
 
-#: app/src/gpui/shell.rs:16703
+#: app/src/gpui/shell.rs:17077
 msgid "Edit…"
 msgstr "Editează…"
 
-#: app/src/gpui/shell.rs:16734
+#: app/src/gpui/shell.rs:17108
 msgid "Attachment Missing?"
 msgstr "Lipsește atașamentul?"
 
-#: app/src/gpui/shell.rs:16740
+#: app/src/gpui/shell.rs:17114
 msgid "The message says “{sentence}” and carries no file."
 msgstr "Mesajul spune „{sentence}”, dar nu conține niciun fișier."
 
-#: app/src/gpui/shell.rs:16746
+#: app/src/gpui/shell.rs:17120
 msgid "Send Anyway"
 msgstr "Trimite oricum"
 
-#: app/src/gpui/shell.rs:16747
+#: app/src/gpui/shell.rs:17121
 msgid "Add Attachment"
 msgstr "Adaugă atașament"
 
-#: app/src/gpui/shell.rs:16804 app/src/gpui/shell.rs:16924
+#: app/src/gpui/shell.rs:17178 app/src/gpui/shell.rs:17298
 msgid "Cc"
 msgstr "Cc"
 
-#: app/src/gpui/shell.rs:16818 app/src/gpui/shell.rs:16943
+#: app/src/gpui/shell.rs:17192 app/src/gpui/shell.rs:17317
 msgid "Bcc"
 msgstr "Bcc"
 
-#: app/src/gpui/shell.rs:16969
+#: app/src/gpui/shell.rs:17343
 msgid "Bold"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16970
+#: app/src/gpui/shell.rs:17344
 #, fuzzy
 #| msgid "Italian"
 msgid "Italic"
 msgstr "Italiană"
 
-#: app/src/gpui/shell.rs:16971
+#: app/src/gpui/shell.rs:17345
 msgid "Code"
 msgstr ""
 
-#: app/src/gpui/shell.rs:16972
+#: app/src/gpui/shell.rs:17346
 #, fuzzy
 #| msgid "Delete it"
 msgid "Bulleted List"
 msgstr "Șterge-l"
 
-#: app/src/gpui/shell.rs:16973
+#: app/src/gpui/shell.rs:17347
 #, fuzzy
 #| msgid "Number of times"
 msgid "Numbered List"
 msgstr "Număr de repetări"
 
-#: app/src/gpui/shell.rs:16974
+#: app/src/gpui/shell.rs:17348
 msgid "Quote"
 msgstr ""
 
-#: app/src/gpui/shell.rs:17002
+#: app/src/gpui/shell.rs:17376
 msgid "Attach Files…"
 msgstr "Atașează fișiere…"
 
-#: app/src/gpui/shell.rs:17009
+#: app/src/gpui/shell.rs:17383
 #, fuzzy
 #| msgid "Describe Picture…"
 msgid "Insert Picture…"
 msgstr "Descrie imaginea…"
 
-#: app/src/gpui/shell.rs:17019
+#: app/src/gpui/shell.rs:17393
 msgid "Templates"
 msgstr "Șabloane"
 
-#: app/src/gpui/shell.rs:17023
+#: app/src/gpui/shell.rs:17397
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No saved replies yet"
 msgstr "Nicio adresă încă"
 
-#: app/src/gpui/shell.rs:17081
+#: app/src/gpui/shell.rs:17455
 msgid "Save Draft"
 msgstr "Salvează ciorna"
 
-#: app/src/gpui/shell.rs:17152
+#: app/src/gpui/shell.rs:17526
 msgid "Send"
 msgstr "Trimite"
 
-#: app/src/gpui/shell.rs:17177
+#: app/src/gpui/shell.rs:17551
 msgid "ask the sender to take you off the list"
 msgstr "cere expeditorului să vă scoată de pe listă"
 
-#: app/src/gpui/shell.rs:17186
+#: app/src/gpui/shell.rs:17560
 msgid "send this request from {address}"
 msgstr "trimite această cerere de la {address}"
 
-#: app/src/gpui/shell.rs:17203
+#: app/src/gpui/shell.rs:17577
 msgid "Unsubscribe from {sender}?"
 msgstr "Vă dezabonați de la {sender}?"
 
-#: app/src/gpui/shell.rs:17298
+#: app/src/gpui/shell.rs:17672
 msgid "Grant Access"
 msgstr "Acordă acces"
 
-#: app/src/gpui/shell.rs:17322
+#: app/src/gpui/shell.rs:17696
 #, fuzzy
 #| msgid "Moved {count} message to Trash"
 #| msgid_plural "Moved {count} messages to Trash"
 msgid "Also Move Sent Messages to Trash?"
 msgstr "{count} mesaj mutat în Coșul de gunoi"
 
-#: app/src/gpui/shell.rs:17328
+#: app/src/gpui/shell.rs:17702
 msgid ""
 "Sent messages keep these conversations in “{mailbox}”. Move the matching "
 "sent messages to Trash too? You can undo this action."
 msgstr ""
 
-#: app/src/gpui/shell.rs:17338
+#: app/src/gpui/shell.rs:17712
 msgid "Don't Ask Again for This Smart Mailbox"
 msgstr ""
 
-#: app/src/gpui/shell.rs:17614
+#: app/src/gpui/shell.rs:17988
 msgid "Organizing"
 msgstr "Organizare"
 
-#: app/src/gpui/shell.rs:17629
+#: app/src/gpui/shell.rs:18003
 msgid "Writing"
 msgstr "Scriere"
 
-#: app/src/gpui/shell.rs:17666
+#: app/src/gpui/shell.rs:18040
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Google signs you in on its own page, which opens in your browser."
 msgstr "Finalizați conectarea pe pagina {provider} din navigator."
 
-#: app/src/gpui/shell.rs:17669
+#: app/src/gpui/shell.rs:18043
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Microsoft signs you in on its own page, which opens in your browser."
 msgstr "Finalizați conectarea pe pagina {provider} din navigator."
 
-#: app/src/gpui/shell.rs:17699 app/src/gpui/shell.rs:17780
+#: app/src/gpui/shell.rs:18073 app/src/gpui/shell.rs:18154
 msgid "Mark Read or Unread"
 msgstr "Marchează ca citit sau necitit"
 
-#: app/src/gpui/shell.rs:17701
+#: app/src/gpui/shell.rs:18075
 msgid "Labels or Move to Folder"
 msgstr "Etichete sau mutare în dosar"
 
-#: app/src/gpui/shell.rs:17704 app/src/gpui/shell.rs:17832
+#: app/src/gpui/shell.rs:18078 app/src/gpui/shell.rs:18206
 msgid "View Source"
 msgstr "Vezi sursa"
 
-#: app/src/gpui/shell.rs:17770
+#: app/src/gpui/shell.rs:18144
 msgid "Flag or Unflag"
 msgstr "Marchează sau demarchează cu steguleț"
 
-#: app/src/gpui/shell.rs:17807
+#: app/src/gpui/shell.rs:18181
 msgid "Tags…"
 msgstr "Etichete…"
 
-#: app/src/gpui/shell.rs:17971
+#: app/src/gpui/shell.rs:18345
 msgid "Select mail from one account to tag it."
 msgstr "Selectați mesaje dintr-un singur cont pentru a le eticheta."
 
-#: app/src/gpui/shell.rs:17976
+#: app/src/gpui/shell.rs:18350
 msgid "This account has no tags yet. Make one in Outlook."
 msgstr "Acest cont nu are încă etichete. Creați una în Outlook."
 
-#: app/src/gpui/shell.rs:18056
+#: app/src/gpui/shell.rs:18430
 #, fuzzy
 #| msgid "read contacts"
 msgid "Important Contacts"
 msgstr "citească contactele"
 
-#: app/src/gpui/shell.rs:18057
+#: app/src/gpui/shell.rs:18431
 #, fuzzy
 #| msgid "Flag Color"
 msgid "Flag Colours"
 msgstr "Culoarea stegulețului"
 
-#: app/src/gpui/shell.rs:18133
+#: app/src/gpui/shell.rs:18507
 msgid "Import…"
 msgstr "Importă…"
 
-#: app/src/gpui/shell.rs:18382
+#: app/src/gpui/shell.rs:18756
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "Date"
 
-#: app/src/gpui/shell.rs:18446 app/src/gpui/shell.rs:18452
+#: app/src/gpui/shell.rs:18820 app/src/gpui/shell.rs:18826
 msgid "Add an account to reply or forward"
 msgstr "Adăugați un cont pentru a răspunde sau a redirecționa"
 
-#: app/src/gpui/shell.rs:18586
+#: app/src/gpui/shell.rs:18960
 msgid "Open in Another Program"
 msgstr "Deschide în alt program"
+
+#: app/src/gpui/shell.rs:19171 app/src/gpui/shell.rs:19185
+msgid "The mail is already there"
+msgstr "Mesajele sunt deja acolo"
 
 #: app/src/keyring_plug.rs:160
 msgid ""
@@ -8958,15 +8971,6 @@ msgstr "Acest cont nu se sincronizează încă"
 msgid "Gray"
 msgstr "Gri"
 
-#: app/src/ui/moving.rs:40
-msgid "The mail is already there"
-msgstr "Mesajele sunt deja acolo"
-
-#: app/src/ui/moving.rs:64 app/src/ui/moving.rs:106
-#: app/src/ui/window/press.rs:357 app/src/ui/window/press.rs:376
-msgid "Mail cannot go there"
-msgstr "Mesajele nu pot fi mutate acolo"
-
 #: app/src/ui/moving.rs:101
 msgid "The mail is already in All Mail"
 msgstr "Mesajele sunt deja în „Toată corespondența”"
@@ -11123,10 +11127,6 @@ msgstr "Șterse. Nu vor fi trimise."
 #: app/src/ui/window/press.rs:292
 msgid "Back in the Inbox"
 msgstr "Din nou în Mesaje primite"
-
-#: app/src/ui/window/press.rs:417
-msgid "Moved to {mailbox}"
-msgstr "Mutat în {mailbox}"
 
 #: app/src/ui/window/press.rs:489
 msgid "Cancel Send (Delete)"

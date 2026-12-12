@@ -24,6 +24,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- The experimental window moves conversations when you drag their rows onto a mailbox, holding a drag on a folded account's name to open it.
+
 - The experimental window opens a conversation's menu from the keyboard, with Shift+F10 or the Menu key on the selected row.
 
 - The experimental window's first run offers to add your first account, with the provider tiles and the row for typing a server's settings, each opening Add Account on its own step.

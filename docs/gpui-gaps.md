@@ -23,6 +23,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Smart Trash consent (trash a Sent match from a smart mailbox)~~ | `app/src/ui/window/smart_trash.rs` | Done: trashing from a smart mailbox reads the sent matches first and asks GTK's question, with Don't Ask Again remembered on the mailbox. |
 | ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
 | Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | `LinkTip` exists as a stub; nothing fetches or draws a preview. |
+| ~~Dragging a thread onto a sidebar mailbox~~ | `app/src/ui/thread_list.rs` (`DragSource`), `sidebar.rs` (`DropTarget`, `Holds`) | Done for the rows that take mail: a drag carries the picked threads and drops them on a standard mailbox or folder row, tinted under the pointer, holding on a folded account's name to open it. A label row takes no drop yet; GTK files the mail into the label there. |
 | In-flight rows and aftermath | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Rows an action takes out leave at once and stay out of refreshes until it ends; toasts still land on finish, and undo-during-flight, joined toasts and aftermath pruning follow. |
 
 ## 2. Keys

@@ -417,6 +417,11 @@ pub struct MailShell {
     details: std::collections::BTreeSet<String>,
     /// Accounts whose folders are folded away in the sidebar.
     folded: std::collections::BTreeSet<AccountId>,
+    /// The sidebar row a drag is over, tinted as the drop's target, or
+    /// nothing when the drag is elsewhere.
+    drag_over: Option<Mailbox>,
+    /// Drags resting on closed accounts' rows, waiting to open them.
+    mail_holds: MailHolds,
     /// The reader's place in its column: another thread opens at the top,
     /// and Page Up and Page Down move the column.
     reader_scroll: ScrollHandle,
@@ -880,6 +885,201 @@ enum SidebarRow {
         count: i64,
     },
 }
+
+/// Mail on the move from the list: the threads a drag carries, as GTK's
+/// `dragged` rows carry the picked threads.
+#[derive(Clone)]
+struct DragMail {
+    targets: Vec<mailrs_domain::Target>,
+}
+
+impl DragMail {
+    fn count(&self) -> usize {
+        self.targets.len()
+    }
+}
+
+/// The badge GTK's drag icon shows: how many threads the drag carries.
+struct DragBadge {
+    count: usize,
+}
+
+impl Render for DragBadge {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let colors = cx.theme().colors;
+        div()
+            .px_2()
+            .py_0p5()
+            .rounded_full()
+            .bg(colors.accent)
+            .child(
+                UiLabel::new(self.count.to_string())
+                    .text_size(rems(0.75))
+                    .text_color(colors.accent_foreground),
+            )
+    }
+}
+
+/// How long a drag rests on a closed account's row before it opens: GTK's
+/// `HOLD` in `ui/sidebar.rs`.
+const MAIL_HOLD: Duration = Duration::from_millis(2000);
+
+/// Drags resting on closed accounts' rows, each with the beat after which
+/// its account opens, the way GTK's `Holds` keeps them: only one waits
+/// because only one pointer exists, moving on calls the beat off, and a
+/// beat that rang takes itself away.
+#[derive(Default)]
+struct MailHolds {
+    resting: Option<(AccountId, u64)>,
+    serial: u64,
+}
+
+impl MailHolds {
+    /// A drag has come to rest on `account`'s row: the ticket of its beat.
+    fn arrived(&mut self, account: AccountId) -> u64 {
+        self.serial += 1;
+        self.resting = Some((account, self.serial));
+        self.serial
+    }
+
+    fn resting_on(&self, account: AccountId) -> bool {
+        self.resting.is_some_and(|(resting, _)| resting == account)
+    }
+
+    /// The drag left `account`'s row before its beat was up.
+    fn left(&mut self, account: AccountId) {
+        if self.resting_on(account) {
+            self.resting = None;
+        }
+    }
+
+    fn left_all(&mut self) {
+        self.resting = None;
+    }
+
+    /// Whether `ticket` is still the beat waiting on `account`; a beat
+    /// that rang takes itself away.
+    fn rang(&mut self, account: AccountId, ticket: u64) -> bool {
+        if self.resting == Some((account, ticket)) {
+            self.resting = None;
+            true
+        } else {
+            false
+        }
+    }
+}
+
+/// What dropping mail on a sidebar row comes to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum DropStep {
+    /// No mail was carried.
+    Nothing,
+    /// The drop cannot be taken, and the toast says why in GTK's words.
+    Refuse(String),
+    /// Run the action, with the toast naming the mailbox when `Some`.
+    Act(MailAction, Option<String>),
+}
+
+/// Whether mail may land on `mailbox` from the sidebar: GTK's `takes_mail`
+/// rows, less the label rows this round leaves out.
+fn takes_dropped_mail(mailbox: &Mailbox) -> bool {
+    matches!(
+        mailbox,
+        Mailbox::Unified(_)
+            | Mailbox::Standard { .. }
+            | Mailbox::Folder { .. }
+            | Mailbox::Flag(_)
+    )
+}
+
+/// The toast after mail went into the mailbox named `name`, in GTK's
+/// words for the same drop.
+fn moved_to(name: &str) -> String {
+    fill(&gettext("Moved to {mailbox}"), &[("mailbox", name)])
+}
+
+/// What dropping `targets`, listed in `from`, on `to` comes to: GTK's
+/// `dropped` rule in `ui/window/press.rs`, word for word. `moves` says
+/// whether an account files mail in folders rather than labels, and
+/// `lands` whether the destination's account takes a copy of mail carried
+/// in from another account.
+fn drop_decision(
+    targets: &[mailrs_domain::Target],
+    from: &Mailbox,
+    to: &Mailbox,
+    moves: &dyn Fn(AccountId) -> bool,
+    lands: bool,
+) -> DropStep {
+    if targets.is_empty() {
+        return DropStep::Nothing;
+    }
+    // Mail dropped on a mailbox of another account is carried there,
+    // date and marks riding along, if that account's server takes the
+    // copy. Only a folder, a label or the Inbox of one account can
+    // receive it; the rest have no place to file it.
+    if let Some(account_id) = to.account()
+        && targets.iter().any(|target| target.account_id != account_id)
+    {
+        let receivable = matches!(
+            to,
+            Mailbox::Label { .. }
+                | Mailbox::Standard {
+                    which: Standard::Inbox,
+                    ..
+                }
+        );
+        if !receivable || !lands {
+            return DropStep::Refuse(gettext("Mail cannot go there"));
+        }
+        return DropStep::Act(
+            MailAction::MoveTo {
+                at: Box::new(to.clone()),
+            },
+            Some(moved_to(&to.title())),
+        );
+    }
+    if matches!(
+        to,
+        Mailbox::Unified(Standard::Sent | Standard::Drafts)
+            | Mailbox::Standard {
+                which: Standard::Sent | Standard::Drafts,
+                ..
+            }
+    ) && targets.iter().any(|target| !moves(target.account_id))
+    {
+        return DropStep::Refuse(gettext("Mail cannot go there"));
+    }
+    if let Mailbox::Flag(color) = to {
+        return DropStep::Act(MailAction::Flag(Some(*color)), None);
+    }
+    let triage = match crate::ui::moving::move_action(from, to) {
+        Ok(triage) => triage,
+        Err(reason) => return DropStep::Refuse(reason),
+    };
+    // A folder account keeps a message in one folder, so mail dropped on
+    // one of its labels moves there rather than gaining the label.
+    let triage = match (triage, to) {
+        (
+            TriageAction::Relabel { .. },
+            Mailbox::Label {
+                account_id,
+                label_id,
+                ..
+            },
+        ) if moves(*account_id) => TriageAction::MoveTo(label_id.clone()),
+        (triage, _) => triage,
+    };
+    let words = matches!(
+        triage,
+        TriageAction::AddLabel(_)
+            | TriageAction::RemoveLabel(_)
+            | TriageAction::MoveTo(_)
+            | TriageAction::Relabel { .. }
+    )
+    .then(|| moved_to(&to.title()));
+    DropStep::Act(MailAction::Triage(triage), words)
+}
+
 /// The sidebar's rows and the counts their badges show, built together
 /// so the counts can never belong to older rows.
 struct BuiltSidebar {
@@ -1414,6 +1614,8 @@ impl MailShell {
             find: None,
             details: std::collections::BTreeSet::new(),
             folded: std::collections::BTreeSet::new(),
+            drag_over: None,
+            mail_holds: MailHolds::default(),
             reader_scroll: ScrollHandle::new(),
             narrow_reader: false,
             collapsed: std::collections::BTreeSet::new(),
@@ -3957,6 +4159,84 @@ impl MailShell {
         }
     }
 
+    /// Tracks the sidebar row a drag is over, so it tints as the drop's
+    /// target, and stops tinting the one it left. Every droppable row
+    /// hears every pointer move of the drag, and clears only its own
+    /// tint, so the row under the pointer keeps its word.
+    fn row_dragged(
+        &mut self,
+        mailbox: &Mailbox,
+        event: &DragMoveEvent<DragMail>,
+        cx: &mut Context<Self>,
+    ) {
+        let changed = match event.bounds.contains(&event.event.position) {
+            true if self.drag_over.as_ref() != Some(mailbox) => {
+                self.drag_over = Some(mailbox.clone());
+                true
+            }
+            false if self.drag_over.as_ref() == Some(mailbox) => {
+                self.drag_over = None;
+                true
+            }
+            _ => false,
+        };
+        if changed {
+            cx.notify();
+        }
+    }
+
+    /// A drag over a closed account's row: resting there for GTK's two
+    /// seconds opens the account, and moving on calls the beat off.
+    fn heading_dragged(
+        &mut self,
+        account: AccountId,
+        event: &DragMoveEvent<DragMail>,
+        cx: &mut Context<Self>,
+    ) {
+        if !event.bounds.contains(&event.event.position) {
+            self.mail_holds.left(account);
+            return;
+        }
+        if self.mail_holds.resting_on(account) {
+            return;
+        }
+        let ticket = self.mail_holds.arrived(account);
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(MAIL_HOLD).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.mail_holds.rang(account, ticket) && this.folded.remove(&account) {
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Carries out mail dropped on a sidebar row: GTK's `drop_on`, which
+    /// moves the dragged threads there by the same rule and in the same
+    /// words, and says why when they stay.
+    fn drop_mail(&mut self, mail: DragMail, to: Mailbox, cx: &mut Context<Self>) {
+        self.mail_holds.left_all();
+        self.drag_over = None;
+        let Some(from) = self.showing().cloned() else {
+            cx.notify();
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        let moves = |id: AccountId| !bridge.offers(id).labels;
+        let lands = to.account().is_some_and(|id| bridge.offers(id).lands_mail);
+        match drop_decision(&mail.targets, &from, &to, &moves, lands) {
+            DropStep::Nothing => cx.notify(),
+            DropStep::Refuse(words) => {
+                self.toast = Some(words);
+                cx.notify();
+            }
+            DropStep::Act(action, words) => {
+                let from = from.moved_from();
+                self.run_targets_words(mail.targets, action, from, words, cx);
+            }
+        }
+    }
 
     fn reload_all(&mut self, cx: &mut Context<Self>) {
         self.error = None;
@@ -5314,6 +5594,21 @@ impl MailShell {
         from: MovedFrom,
         cx: &mut Context<Self>,
     ) {
+        self.run_targets_words(targets, action, from, None, cx);
+    }
+
+    /// As [`Self::run_targets_from`], with `words` in place of the action's
+    /// own toast. A drop names the mailbox it carried the mail to, and
+    /// says the account's own words when the mail did not go, as GTK's
+    /// `say_now` does.
+    fn run_targets_words(
+        &mut self,
+        targets: Vec<mailrs_domain::Target>,
+        action: MailAction,
+        from: MovedFrom,
+        words: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
         if targets.is_empty() {
             return;
         }
@@ -5355,7 +5650,15 @@ impl MailShell {
                 }
                 match outcome {
                     Ok(outcome) => {
-                        this.toast = done_message(&action, outcome.done.len(), threading);
+                        // A drop says the account's own words when the
+                        // mail did not go, in place of its mailbox toast,
+                        // as GTK's `say_now` does.
+                        this.toast = match (words.is_some(), outcome.first_error()) {
+                            (true, Some(error)) => Some(error.to_string()),
+                            _ => words.clone().or_else(|| {
+                                done_message(&action, outcome.done.len(), threading)
+                            }),
+                        };
                         // A filed label must tick when its menu opens
                         // again, so reread the picker's rows and ticks.
                         if matches!(action, MailAction::Triage(_)) {
@@ -10234,6 +10537,22 @@ impl ListDelegate for ThreadRows {
                 shell.select_thread(index, replace, cx);
             });
         });
+        // Dragging takes the picked rows, as GTK's DragSource carries the
+        // selection: the row under the pointer alone when it is not one of
+        // them. GPUI starts the drag only after the pointer moves past its
+        // threshold, so a click still selects.
+        let targets: Vec<mailrs_domain::Target> = if selected {
+            self.rows
+                .iter()
+                .filter(|row| self.selected.contains(&(row.account_id, row.id.clone())))
+                .map(mailrs_domain::Target::from_row)
+                .collect()
+        } else {
+            vec![mailrs_domain::Target::from_row(&row)]
+        };
+        let line = line.on_drag(DragMail { targets }, |mail: &DragMail, _, _, cx| {
+            cx.new(|_| DragBadge { count: mail.count() })
+        });
         // The row's painted bounds, for the keys' row menu to point at
         // the row it acts on. Only the selected row pays for it.
         let line = if selected {
@@ -10925,6 +11244,11 @@ impl Render for MailShell {
             .child(UiLabel::new(gettext("Mailboxes")).id("mailboxes-heading"))
             .child(open_file);
 
+        // A drag that ended without a drop leaves no row tinted.
+        if !cx.has_active_drag() {
+            self.drag_over = None;
+        }
+        let drag_over = self.drag_over.clone();
         for (position, entry) in self.sidebar_snapshot().into_iter().enumerate() {
             match entry {
                 SidebarRow::Heading(name) => {
@@ -10964,6 +11288,12 @@ impl Render for MailShell {
                         continue;
                     }
                     let selected = self.showing() == Some(&mailbox);
+                    // A closed account's row stands in for GTK's heading:
+                    // resting a drag on it opens the account after a beat,
+                    // and a drop there takes nothing. Every other row that
+                    // takes mail is a drop target.
+                    let heading = door && folded;
+                    let droppable = !heading && takes_dropped_mail(&mailbox);
                     // Adwaita's sidebar row: flat, quiet, and filled
                     // with the accent's tint when it is the one shown.
                     let colors = cx.theme().colors;
@@ -11000,11 +11330,24 @@ impl Render for MailShell {
                         );
                     }
                     let picked = mailbox.clone();
+                    // The release that ends a drag is not a click: the row
+                    // under the pointer is the drop's target, not a
+                    // mailbox to open. GPUI fires the inner button's click
+                    // before the row hears the drop, so the tint decides.
+                    let released = mailbox.clone();
                     button = button.on_click(cx.listener(move |this, _, _, cx| {
+                        if this.drag_over.as_ref() == Some(&released) {
+                            return;
+                        }
                         this.select_sidebar(picked.clone(), cx);
                         cx.notify();
                     }));
                     let mut row = div().h_flex().items_center().gap_1();
+                    // The row a drag is over tints, so the drop's target
+                    // shows before the button comes up.
+                    if drag_over.as_ref() == Some(&mailbox) {
+                        row = row.bg(colors.list_active);
+                    }
                     if door {
                         let arrow = match folded {
                             true => "▸",
@@ -11028,7 +11371,11 @@ impl Render for MailShell {
                             .label(arrow)
                             .accessibility_label(said);
                         if let Some(account) = account {
+                            let released = mailbox.clone();
                             fold = fold.on_click(cx.listener(move |this, _, _, cx| {
+                                if this.drag_over.as_ref() == Some(&released) {
+                                    return;
+                                }
                                 if !this.folded.remove(&account) {
                                     this.folded.insert(account);
                                 }
@@ -11036,6 +11383,33 @@ impl Render for MailShell {
                             }));
                         }
                         row = row.child(fold);
+                    }
+                    if heading {
+                        let id = account.expect("a door row belongs to an account");
+                        row = row.on_drag_move(cx.listener(
+                            move |this, event: &DragMoveEvent<DragMail>, _, cx| {
+                                this.heading_dragged(id, event, cx);
+                            },
+                        ));
+                        // Releasing on the heading leaves the drop to the
+                        // rows the opening reveals, as GTK's heading does.
+                        row = row.on_drop(cx.listener(move |this, _: &DragMail, _, cx| {
+                            this.mail_holds.left_all();
+                            cx.notify();
+                        }));
+                    } else if droppable {
+                        let over = mailbox.clone();
+                        row = row.on_drag_move(cx.listener(
+                            move |this, event: &DragMoveEvent<DragMail>, _, cx| {
+                                this.row_dragged(&over, event, cx);
+                            },
+                        ));
+                        let dest = mailbox.clone();
+                        row = row.on_drop(cx.listener(
+                            move |this, mail: &DragMail, _, cx| {
+                                this.drop_mail(mail.clone(), dest.clone(), cx);
+                            },
+                        ));
                     }
                     mailbox_pane = mailbox_pane.child(row.child(button));
                 }
@@ -18771,6 +19145,152 @@ mod tests {
         assert!(!pull.scroll(true, 0.0, 100.0, start + Duration::from_millis(400)));
         assert!(!pull.scroll(false, 0.0, 100.0, start + Duration::from_millis(800)));
         assert_eq!(pull.fraction(), 0.0);
+    }
+
+    fn thread(account_id: AccountId, id: &str) -> mailrs_domain::Target {
+        mailrs_domain::Target::thread(account_id, id)
+    }
+
+    fn folder(account_id: Option<AccountId>, folder: Folder) -> Mailbox {
+        Mailbox::Folder { account_id, folder }
+    }
+
+    fn label(account_id: AccountId, id: &str) -> Mailbox {
+        Mailbox::Label {
+            account_id,
+            label_id: id.to_string(),
+            name: id.to_string(),
+        }
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_drop_on_the_mailbox_the_mail_is_already_in_says_so() {
+        let inbox = Mailbox::Unified(Standard::Inbox);
+        assert_eq!(
+            drop_decision(&[thread(1, "t1")], &inbox, &inbox, &|_| false, false),
+            DropStep::Refuse(gettext("The mail is already there"))
+        );
+        let account_inbox = Mailbox::Standard {
+            account_id: 1,
+            which: Standard::Inbox,
+        };
+        assert_eq!(
+            drop_decision(
+                &[thread(1, "t1")],
+                &account_inbox,
+                &account_inbox,
+                &|_| false,
+                false
+            ),
+            DropStep::Refuse(gettext("The mail is already there"))
+        );
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_drop_on_another_account_needs_its_server_to_take_the_copy() {
+        let inbox = Mailbox::Unified(Standard::Inbox);
+        let elsewhere = Mailbox::Standard {
+            account_id: 2,
+            which: Standard::Inbox,
+        };
+        assert_eq!(
+            drop_decision(&[thread(1, "t1")], &inbox, &elsewhere, &|_| false, false),
+            DropStep::Refuse(gettext("Mail cannot go there")),
+            "Microsoft's server takes no copy"
+        );
+        assert_eq!(
+            drop_decision(&[thread(1, "t1")], &inbox, &elsewhere, &|_| false, true),
+            DropStep::Act(
+                MailAction::MoveTo {
+                    at: Box::new(elsewhere.clone()),
+                },
+                Some(moved_to(&elsewhere.title())),
+            )
+        );
+        // Only a folder, a label or the Inbox of one account receives a
+        // copy; the Sent folder has nowhere to file it.
+        let sent = Mailbox::Standard {
+            account_id: 2,
+            which: Standard::Sent,
+        };
+        assert_eq!(
+            drop_decision(&[thread(1, "t1")], &inbox, &sent, &|_| false, true),
+            DropStep::Refuse(gettext("Mail cannot go there"))
+        );
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_drop_on_a_folder_accounts_label_moves_the_mail_there() {
+        let inbox = Mailbox::Standard {
+            account_id: 1,
+            which: Standard::Inbox,
+        };
+        let receipts = label(1, "Receipts");
+        assert_eq!(
+            drop_decision(&[thread(1, "t1")], &inbox, &receipts, &|_| true, false),
+            DropStep::Act(
+                MailAction::Triage(TriageAction::MoveTo("Receipts".into())),
+                Some(moved_to(&receipts.title())),
+            )
+        );
+        // A label account gains the label instead.
+        assert_eq!(
+            drop_decision(&[thread(1, "t1")], &inbox, &receipts, &|_| false, false),
+            DropStep::Act(
+                MailAction::Triage(TriageAction::Relabel {
+                    add: vec![mailrs_domain::MailSet::Mailbox("Receipts".into())],
+                    remove: vec![mailrs_domain::MailSet::Role(
+                        mailrs_domain::Role::Inbox
+                    )],
+                }),
+                Some(moved_to(&receipts.title())),
+            )
+        );
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_drop_on_archive_archives_and_a_flag_row_flags() {
+        let inbox = Mailbox::Unified(Standard::Inbox);
+        let archive = folder(None, Folder::Archive);
+        assert_eq!(
+            drop_decision(&[thread(1, "t1")], &inbox, &archive, &|_| false, false),
+            DropStep::Act(MailAction::Triage(TriageAction::Archive), None)
+        );
+        let red = Mailbox::Flag(FlagColor::Red);
+        assert_eq!(
+            drop_decision(&[thread(1, "t1")], &inbox, &red, &|_| false, false),
+            DropStep::Act(MailAction::Flag(Some(FlagColor::Red)), None)
+        );
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_drop_that_carries_nothing_does_nothing() {
+        let inbox = Mailbox::Unified(Standard::Inbox);
+        assert_eq!(
+            drop_decision(&[], &inbox, &folder(None, Folder::Archive), &|_| false, false),
+            DropStep::Nothing
+        );
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_hold_rings_once_and_another_rows_beat_takes_its_place() {
+        let mut holds = MailHolds::default();
+        let ticket = holds.arrived(1);
+        assert!(holds.rang(1, ticket));
+        assert!(!holds.rang(1, ticket), "a beat rings once");
+        let first = holds.arrived(1);
+        let second = holds.arrived(2);
+        assert!(!holds.rang(1, first), "another row's beat takes over");
+        assert!(holds.rang(2, second));
+        let ticket = holds.arrived(3);
+        holds.left(4);
+        assert!(holds.rang(3, ticket), "another row leaving calls off nothing");
+        let ticket = holds.arrived(5);
+        holds.left(5);
+        assert!(!holds.rang(5, ticket), "moving on calls the beat off");
+        let ticket = holds.arrived(6);
+        holds.left_all();
+        assert!(!holds.rang(6, ticket), "a drop calls every beat off");
     }
 
     fn row(account_id: AccountId, id: &str, at: i64) -> ThreadSummary {
