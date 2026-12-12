@@ -69,6 +69,7 @@ static REMINDERS_STARTED: std::sync::atomic::AtomicBool =
 use super::bridge::{Bridge, Keyring, ReaderBody, SendOutcome};
 use super::find::{count_matches, plain_text, Find, FindPlace};
 use crate::ui::key_import::{self, Kind, Report};
+use crate::ui::sidebar::tree;
 
 /// How long an installed update waits for sync or Undo Send before it
 /// looks again, as GTK's window does.
@@ -420,6 +421,13 @@ pub struct MailShell {
     /// The sidebar row a drag is over, tinted as the drop's target, or
     /// nothing when the drag is elsewhere.
     drag_over: Option<Mailbox>,
+    /// The label row a dragged label is over and which third of it, or
+    /// nothing when no label is being dragged or the pointer is elsewhere.
+    label_over: Option<LabelOver>,
+    /// Where the label rows stood on the last frame, by account and label,
+    /// so a drop takes its third from the release point even when no move
+    /// crossed the row.
+    label_bounds: Rc<RefCell<Vec<PaintedLabel>>>,
     /// Drags resting on closed accounts' rows, waiting to open them.
     mail_holds: MailHolds,
     /// The reader's place in its column: another thread opens at the top,
@@ -920,6 +928,67 @@ impl Render for DragBadge {
     }
 }
 
+/// A label dragged from the sidebar: the account whose labels it belongs
+/// to and which label, as GTK's `Dragged` holds the same two.
+#[derive(Clone)]
+struct DragLabel {
+    account_id: AccountId,
+    label_id: String,
+}
+
+/// The badge a dragged label carries: its name, where GTK drags the row
+/// itself.
+struct DragLabelChip {
+    leaf: String,
+}
+
+impl Render for DragLabelChip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let colors = cx.theme().colors;
+        div()
+            .px_2()
+            .py_0p5()
+            .rounded_full()
+            .bg(colors.accent)
+            .child(
+                UiLabel::new(self.leaf.clone())
+                    .text_size(rems(0.75))
+                    .text_color(colors.accent_foreground),
+            )
+    }
+}
+
+/// The label row a dragged label is over, and which third of it: the mark
+/// GTK's `show_zone` paints, kept in the window because a drop carries no
+/// position to take the zone from.
+#[derive(Clone, PartialEq, Eq)]
+struct LabelOver {
+    account_id: AccountId,
+    label_id: String,
+    zone: tree::Zone,
+}
+
+/// A label row as the last frame drew it: whose account, which label, and
+/// where it stood, so a drop can read the row under the release.
+struct PaintedLabel {
+    account_id: AccountId,
+    label_id: String,
+    bounds: Bounds<Pixels>,
+}
+
+/// The account and label a sidebar row stands for, or nothing for a row
+/// that is not a label.
+fn label_of(mailbox: &Mailbox) -> Option<(AccountId, &str)> {
+    match mailbox {
+        Mailbox::Label {
+            account_id,
+            label_id,
+            ..
+        } => Some((*account_id, label_id.as_str())),
+        _ => None,
+    }
+}
+
 /// How long a drag rests on a closed account's row before it opens: GTK's
 /// `HOLD` in `ui/sidebar.rs`.
 const MAIL_HOLD: Duration = Duration::from_millis(2000);
@@ -981,12 +1050,13 @@ enum DropStep {
 }
 
 /// Whether mail may land on `mailbox` from the sidebar: GTK's `takes_mail`
-/// rows, less the label rows this round leaves out.
+/// rows.
 fn takes_dropped_mail(mailbox: &Mailbox) -> bool {
     matches!(
         mailbox,
         Mailbox::Unified(_)
             | Mailbox::Standard { .. }
+            | Mailbox::Label { .. }
             | Mailbox::Folder { .. }
             | Mailbox::Flag(_)
     )
@@ -1615,6 +1685,8 @@ impl MailShell {
             details: std::collections::BTreeSet::new(),
             folded: std::collections::BTreeSet::new(),
             drag_over: None,
+            label_over: None,
+            label_bounds: Rc::new(RefCell::new(Vec::new())),
             mail_holds: MailHolds::default(),
             reader_scroll: ScrollHandle::new(),
             narrow_reader: false,
@@ -4185,6 +4257,64 @@ impl MailShell {
         }
     }
 
+    /// Tracks where a dragged label would land: the row under the pointer
+    /// and which third of it, the mark GTK's `show_zone` paints. Every
+    /// label row hears every move of the drag and clears only its own
+    /// mark, so the row under the pointer keeps its word. Another
+    /// account's label and the row the drag started from mark nothing, as
+    /// GTK turns them away at the row.
+    fn label_dragged(
+        &mut self,
+        row: &Mailbox,
+        event: &DragMoveEvent<DragLabel>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((account_id, label_id)) = label_of(row) else {
+            return;
+        };
+        let dragged = event.drag(cx);
+        let over = (dragged.account_id == account_id
+            && dragged.label_id != label_id
+            && event.bounds.contains(&event.event.position))
+        .then(|| LabelOver {
+            account_id,
+            label_id: label_id.to_string(),
+            zone: tree::zone(
+                f64::from(event.event.position.y - event.bounds.origin.y),
+                f64::from(event.bounds.size.height),
+            ),
+        });
+        let changed = match &over {
+            Some(over) => self.label_over.as_ref() != Some(over),
+            None => self
+                .label_over
+                .as_ref()
+                .is_some_and(|held| held.account_id == account_id && held.label_id == label_id),
+        };
+        if changed {
+            self.label_over = over;
+            cx.notify();
+        }
+    }
+
+    /// The label row under the pointer and which third of it, from where
+    /// the rows stood on the last frame. A drop lands where it is let go,
+    /// as GTK's drop event does, rather than on the row a pointer move
+    /// last reached.
+    fn label_under(&self, window: &Window) -> Option<(AccountId, String, tree::Zone)> {
+        let at = window.mouse_position();
+        let rows = self.label_bounds.borrow();
+        let row = rows.iter().find(|row| row.bounds.contains(&at))?;
+        Some((
+            row.account_id,
+            row.label_id.clone(),
+            tree::zone(
+                f64::from(at.y - row.bounds.origin.y),
+                f64::from(row.bounds.size.height),
+            ),
+        ))
+    }
+
     /// A drag over a closed account's row: resting there for GTK's two
     /// seconds opens the account, and moving on calls the beat off.
     fn heading_dragged(
@@ -4236,6 +4366,125 @@ impl MailShell {
                 self.run_targets_words(mail.targets, action, from, words, cx);
             }
         }
+    }
+
+    /// Whether a release on `mailbox` belongs to the drag rather than to
+    /// a person: the marks the drag left name its target, and GPUI fires
+    /// the row's button before the row hears the drop.
+    fn drop_lands_on(&self, mailbox: &Mailbox) -> bool {
+        if self.drag_over.as_ref() == Some(mailbox) {
+            return true;
+        }
+        match (self.label_over.as_ref(), label_of(mailbox)) {
+            (Some(over), Some((account_id, label_id))) => {
+                over.account_id == account_id && over.label_id == label_id
+            }
+            _ => false,
+        }
+    }
+
+    /// Carries out a label dropped on another row of its account: moves
+    /// it among its siblings, nests it under the row it landed inside or
+    /// takes it out of one, and says why when it stays. GTK's
+    /// `drop_label`, over the same `tree::place`.
+    fn drop_label(&mut self, drag: DragLabel, window: &Window, cx: &mut Context<Self>) {
+        self.label_over = None;
+        // The row the release landed on, and which third of it, decided
+        // from where the pointer let go: GTK's drop carries the point too.
+        let Some((account_id, label_id, zone)) = self.label_under(window) else {
+            cx.notify();
+            return;
+        };
+        // A label of another account, and the row the drag started from,
+        // take no drop, as GTK turns them away at the row.
+        if account_id != drag.account_id || label_id == drag.label_id {
+            cx.notify();
+            return;
+        }
+        let filing = crate::offered::Filing::of([self.bridge.offers(account_id)]);
+        let root = self
+            .accounts
+            .iter()
+            .find(|account| account.id == account_id)
+            .map(|account| format!("account:{}", account.email.to_lowercase()));
+        let bridge = Arc::clone(&self.bridge);
+        let (dragged, target) = (drag.label_id, label_id);
+        cx.spawn(async move |this, cx| {
+            let labels = bridge.account_labels(account_id).await;
+            // The rows as the sidebar built them: the settings' order over
+            // the store's.
+            let settings = bridge.settings();
+            let _ = this.update(cx, |this, cx| {
+                let (labels, mut order) = match labels {
+                    Ok(read) => read,
+                    Err(err) => {
+                        this.error = Some(err.to_string());
+                        cx.notify();
+                        return;
+                    }
+                };
+                if let Some(ids) = root
+                    .as_deref()
+                    .and_then(|root| settings.sidebar.label_order.get(root))
+                {
+                    order = ids
+                        .iter()
+                        .enumerate()
+                        .map(|(position, id)| (id.clone(), position as i64))
+                        .collect();
+                }
+                let rows = tree::label_rows(&labels, &order);
+                match tree::place(&rows, &dragged, &target, zone) {
+                    Ok(None) => {}
+                    Ok(Some(placement)) => this.place_label(account_id, dragged, placement, cx),
+                    Err(tree::Refusal::OwnSubtree) => {
+                        this.toast = Some(filing.inside_itself());
+                    }
+                    Err(tree::Refusal::Taken(name)) => {
+                        this.toast = Some(filing.name_taken(&name));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Puts `label_id` where the tree says it goes, by its new name and
+    /// its siblings' order, through the account's own service, and says
+    /// GTK's words when the server refuses.
+    fn place_label(
+        &mut self,
+        account_id: AccountId,
+        label_id: String,
+        placement: tree::Placement,
+        cx: &mut Context<Self>,
+    ) {
+        let core = Arc::clone(self.bridge.core());
+        let Some(sync) = core.account(account_id) else {
+            self.toast = Some(gettext("That account is not connected"));
+            cx.notify();
+            return;
+        };
+        let filing = crate::offered::Filing::of([self.bridge.offers(account_id)]);
+        cx.spawn(async move |this, cx| {
+            let tree::Placement { name, order } = placement;
+            let placed = core
+                .call_for(account_id, async move {
+                    sync.place_label(&label_id, &name, &order).await
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if let Err(err) = placed {
+                    this.toast = Some(fill(
+                        &filing.rename_failed(),
+                        &[("reason", &err.to_string())],
+                    ));
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn reload_all(&mut self, cx: &mut Context<Self>) {
@@ -11247,8 +11496,13 @@ impl Render for MailShell {
         // A drag that ended without a drop leaves no row tinted.
         if !cx.has_active_drag() {
             self.drag_over = None;
+            self.label_over = None;
         }
+        // The label rows are measured anew each frame, so a drop reads
+        // where they stand now rather than where a move last saw them.
+        self.label_bounds.borrow_mut().clear();
         let drag_over = self.drag_over.clone();
+        let label_over = self.label_over.clone();
         for (position, entry) in self.sidebar_snapshot().into_iter().enumerate() {
             match entry {
                 SidebarRow::Heading(name) => {
@@ -11294,6 +11548,8 @@ impl Render for MailShell {
                     // takes mail is a drop target.
                     let heading = door && folded;
                     let droppable = !heading && takes_dropped_mail(&mailbox);
+                    let label = label_of(&mailbox)
+                        .map(|(account_id, label_id)| (account_id, label_id.to_owned()));
                     // Adwaita's sidebar row: flat, quiet, and filled
                     // with the accent's tint when it is the one shown.
                     let colors = cx.theme().colors;
@@ -11333,20 +11589,42 @@ impl Render for MailShell {
                     // The release that ends a drag is not a click: the row
                     // under the pointer is the drop's target, not a
                     // mailbox to open. GPUI fires the inner button's click
-                    // before the row hears the drop, so the tint decides.
+                    // before the row hears the drop, so the marks the drag
+                    // left decide.
                     let released = mailbox.clone();
                     button = button.on_click(cx.listener(move |this, _, _, cx| {
-                        if this.drag_over.as_ref() == Some(&released) {
+                        if cx.has_active_drag() || this.drop_lands_on(&released) {
                             return;
                         }
                         this.select_sidebar(picked.clone(), cx);
                         cx.notify();
                     }));
-                    let mut row = div().h_flex().items_center().gap_1();
+                    // Each row is keyed apart, so a drag that starts on a
+                    // label row carries that row's label.
+                    let mut row = div()
+                        .id(format!("sidebar-row-outer-{position}"))
+                        .h_flex()
+                        .items_center()
+                        .gap_1();
                     // The row a drag is over tints, so the drop's target
                     // shows before the button comes up.
                     if drag_over.as_ref() == Some(&mailbox) {
                         row = row.bg(colors.list_active);
+                    }
+                    // Where a dragged label would land: a line along the
+                    // row's edge for beside it, a tint for inside it, as
+                    // GTK's `show_zone` marks the same thirds.
+                    let mut zone_line = None;
+                    if let Some(over) = label.as_ref().and_then(|(account_id, label_id)| {
+                        label_over.as_ref().filter(|over| {
+                            over.account_id == *account_id && over.label_id == *label_id
+                        })
+                    }) {
+                        match over.zone {
+                            tree::Zone::Before => zone_line = Some(true),
+                            tree::Zone::Inside => row = row.bg(colors.accent.opacity(0.18)),
+                            tree::Zone::After => zone_line = Some(false),
+                        }
                     }
                     if door {
                         let arrow = match folded {
@@ -11410,6 +11688,54 @@ impl Render for MailShell {
                                 this.drop_mail(mail.clone(), dest.clone(), cx);
                             },
                         ));
+                    }
+
+                    // A label row carries its label, and takes another of
+                    // its account; its painted bounds are kept so a drop
+                    // can read the third of the row it landed on.
+                    if let Some((account_id, label_id)) = &label {
+                        let leaf = name.clone();
+                        row = row.on_drag(
+                            DragLabel {
+                                account_id: *account_id,
+                                label_id: label_id.clone(),
+                            },
+                            move |_, _, _, cx| cx.new(|_| DragLabelChip { leaf: leaf.clone() }),
+                        );
+                        let over = mailbox.clone();
+                        row = row.on_drag_move(cx.listener(
+                            move |this, event: &DragMoveEvent<DragLabel>, _, cx| {
+                                this.label_dragged(&over, event, cx);
+                            },
+                        ));
+                        row = row.on_drop(
+                            cx.listener(move |this, drag: &DragLabel, window, cx| {
+                                this.drop_label(drag.clone(), window, cx);
+                            }),
+                        );
+                        let painted = Rc::clone(&self.label_bounds);
+                        let (place_account, place_label) = (*account_id, label_id.clone());
+                        row = row.child(
+                            canvas(
+                                move |bounds, _, _| {
+                                    painted.borrow_mut().push(PaintedLabel {
+                                        account_id: place_account,
+                                        label_id: place_label.clone(),
+                                        bounds,
+                                    });
+                                },
+                                |_, _, _, _| {},
+                            )
+                            .absolute()
+                            .size_full(),
+                        );
+                    }
+                    if let Some(on_top) = zone_line {
+                        let line = match on_top {
+                            true => div().absolute().top_0(),
+                            false => div().absolute().bottom_0(),
+                        };
+                        row = row.child(line.left_0().right_0().h(px(2.)).bg(colors.accent));
                     }
                     mailbox_pane = mailbox_pane.child(row.child(button));
                 }
@@ -19270,6 +19596,14 @@ mod tests {
             drop_decision(&[], &inbox, &folder(None, Folder::Archive), &|_| false, false),
             DropStep::Nothing
         );
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_label_row_takes_mail_and_carries_a_label() {
+        let receipts = label(1, "Receipts");
+        assert!(takes_dropped_mail(&receipts));
+        assert_eq!(label_of(&receipts), Some((1, "Receipts")));
+        assert_eq!(label_of(&folder(None, Folder::Archive)), None);
     }
 
     #[::core::prelude::v1::test]

@@ -24,6 +24,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- The experimental window files a conversation dropped on a label row, and moves or nests a label dragged onto another, with a line or tint showing where it lands.
+
 - The experimental window moves conversations when you drag their rows onto a mailbox, holding a drag on a folded account's name to open it.
 
 - The experimental window opens a conversation's menu from the keyboard, with Shift+F10 or the Menu key on the selected row.
