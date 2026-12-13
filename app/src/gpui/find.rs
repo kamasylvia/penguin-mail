@@ -185,7 +185,7 @@ mark.pm-find-current{background:#ff922b;color:inherit;outline:1px solid #e67700;
         range.setEnd(node, spans[i] + needle.length);\
         var mark = document.createElement('mark');\
         mark.className = 'pm-find';\
-        range.surroundWith(mark);\
+        range.surroundContents(mark);\
       } catch (e) {\
         break;\
       }\
