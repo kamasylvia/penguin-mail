@@ -32,7 +32,8 @@ GTK binds 33 window actions to keys. The shell answers the same letters and
 chords for all of them (`run_shortcut` in `app/src/gpui/shell.rs`, and the
 dialog on Cmd+? lists them), and the composer answers GTK's writing keys too:
 Cmd+Return or Cmd+Shift+D sends, Cmd+S saves the draft, Cmd+Shift+A attaches,
-Cmd+Shift+P inserts a picture, and Cmd+B/I/K mark the body up.
+Cmd+Shift+P inserts a picture, and Cmd+B/I/E/K, Cmd+Shift+X and
+Cmd+Shift+8/7/9 mark the body up, as GTK's own keys do.
 
 Cmd+B puts the sidebar away and brings it back, as GTK's
 `win.toggle-mailboxes` does; the pages that took its place (contacts, the
@@ -76,6 +77,14 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   reads the calendar's copy once when the message opens where GTK reads it
   again when the copy lands. Its guest list opens under the meta line
   rather than in a popover.
+- The composer writes Markdown, as GTK's Write in Markdown mode does, so its
+  bar's marks sit in the body as `**` and `- ` rather than as bold words and
+  bullets: the editor has no styled runs to style. With one writing mode
+  there is nothing for GTK's Turn Markdown into Formatting and Write in
+  Markdown switch to switch to, GTK's Clear Formatting item goes too (it
+  does nothing in GTK's own Markdown mode), and a clipboard HTML flavour is
+  unread, since GPUI hands over the text. A draft written as rich text opens
+  as the Markdown that carries its styles, and keeps them on the way out.
 
 ## 4. Platform pieces with no GPUI surface
 

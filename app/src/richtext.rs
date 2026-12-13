@@ -898,6 +898,18 @@ impl HtmlBuilder {
                     }
                     if kind == BlockKind::Code {
                         self.pre = step(self.pre, true);
+                        // The newline that ends a code block's last line
+                        // ends the block, rather than opening a blank line
+                        // in it.
+                        while self.pre == 0
+                            && self
+                                .body
+                                .blocks
+                                .last()
+                                .is_some_and(|b| b.kind == BlockKind::Code && b.spans.is_empty())
+                        {
+                            self.body.blocks.pop();
+                        }
                     }
                     self.gap();
                 }
@@ -1308,6 +1320,18 @@ mod tests {
         let read_back = RichBody::from_html(&wanted.to_html());
         assert_eq!(read_back, wanted, "{}", read_back.to_markdown());
         assert_eq!(read_back.to_html(), wanted.to_html());
+    }
+
+    /// The newline that ends a code block's last line is the end of the
+    /// block, not a blank line inside it, so the block's Markdown comes
+    /// back as it went in.
+    #[test]
+    fn a_code_block_reads_back_without_a_blank_last_line() {
+        let two = RichBody::from_html("<pre><code>a\n\nb\n</code></pre>");
+        assert_eq!(two.to_markdown(), "```\na\n\nb\n```");
+        let one = RichBody::from_html("<pre><code>cargo test\n</code></pre>");
+        assert_eq!(one.to_markdown(), "```\ncargo test\n```");
+        assert_eq!(one.to_plain(), "cargo test");
     }
 
     #[test]

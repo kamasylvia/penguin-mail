@@ -283,6 +283,78 @@ pub fn toggle_prefix(text: &str, prefix: LinePrefix) -> String {
         .join("\n")
 }
 
+/// The Markdown block styles GTK's paragraph menu offers that are neither
+/// lists nor a quote: a heading level, plain text, or a code block.
+#[cfg(feature = "gpui")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockStyle {
+    Paragraph,
+    Heading(u8),
+    Code,
+}
+
+/// The heading this line already is, with the level and the words below
+/// its marks. `#tag` is a tag, not a heading.
+#[cfg(feature = "gpui")]
+fn heading_of(line: &str) -> Option<(u8, &str)> {
+    let trimmed = line.trim_start();
+    let hashes = trimmed.chars().take_while(|c| *c == '#').count();
+    match trimmed[hashes..].strip_prefix(' ') {
+        Some(rest) if hashes > 0 => Some((hashes.min(3) as u8, rest)),
+        None if hashes > 0 && trimmed.len() == hashes => Some((hashes.min(3) as u8, "")),
+        _ => None,
+    }
+}
+
+/// `text` with `style`'s Markdown on every line, as GTK's paragraph menu
+/// changes the lines the cursor touches: a heading's `#`s replace any
+/// there, a paragraph takes a heading off, and a code block fences the
+/// run, or takes the fences off when all of it is already fenced.
+#[cfg(feature = "gpui")]
+pub fn set_block(text: &str, style: BlockStyle) -> String {
+    let lines: Vec<&str> = text.split('\n').collect();
+    let filled = lines.iter().filter(|l| !l.trim().is_empty()).count();
+    match style {
+        BlockStyle::Code => {
+            let fenced = filled > 1
+                && lines.iter().find(|l| !l.trim().is_empty()) == Some(&"```")
+                && lines.iter().rev().find(|l| !l.trim().is_empty()) == Some(&"```");
+            if fenced {
+                let first = lines.iter().position(|l| l.trim() == "```").unwrap_or(0);
+                let last = lines.iter().rposition(|l| l.trim() == "```").unwrap_or(0);
+                return lines[..first]
+                    .iter()
+                    .chain(&lines[first + 1..last])
+                    .chain(&lines[last + 1..])
+                    .copied()
+                    .collect::<Vec<_>>()
+                    .join("\n");
+            }
+            if filled == 0 {
+                return text.to_string();
+            }
+            format!("```\n{text}\n```")
+        }
+        BlockStyle::Paragraph | BlockStyle::Heading(_) => lines
+            .iter()
+            .map(|line| {
+                if line.trim().is_empty() {
+                    return line.to_string();
+                }
+                let indent = &line[..line.len() - line.trim_start().len()];
+                let words = heading_of(line).map_or(*line, |(_, words)| words);
+                match style {
+                    BlockStyle::Heading(level) => {
+                        format!("{indent}{} {words}", "#".repeat(level.clamp(1, 3) as usize))
+                    }
+                    _ => format!("{indent}{words}"),
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
 /// The message a forward carries, kept as it arrived.
 ///
 /// A forwarded newsletter read as plain text and written back out as
@@ -765,6 +837,22 @@ impl Draft {
                 }))
             }
         };
+    }
+
+    /// Writes the body as Markdown, as GTK's "Write in Markdown" switch
+    /// does: a body that arrived styled becomes the Markdown that carries
+    /// its styles, and every form of the message follows the writer's own
+    /// edits from then on. The quote, when one is folded, stays where it
+    /// is.
+    #[cfg(feature = "gpui")]
+    pub fn write_as_markdown(&mut self) {
+        let Some(rich) = self.rich.take() else {
+            return;
+        };
+        let markdown = rich.to_markdown();
+        if !markdown.trim().is_empty() {
+            self.markdown = markdown;
+        }
     }
 
     /// Whether the message still shows the inline image `cid`, in what the
@@ -3282,6 +3370,23 @@ mod tests {
         assert_eq!(toggle_prefix("> said", LinePrefix::Quote), "said");
     }
 
+    #[cfg(feature = "gpui")]
+    #[test]
+    fn the_paragraph_menu_writes_a_heading_or_a_code_block() {
+        assert_eq!(set_block("Title", BlockStyle::Heading(2)), "## Title");
+        assert_eq!(set_block("## Title", BlockStyle::Heading(1)), "# Title");
+        assert_eq!(set_block("### Title", BlockStyle::Paragraph), "Title");
+        assert_eq!(set_block("one\ntwo", BlockStyle::Code), "```\none\ntwo\n```");
+        assert_eq!(
+            set_block("```\none\ntwo\n```", BlockStyle::Code),
+            "one\ntwo"
+        );
+        // A tag is a tag, not a heading, and a code block of nothing stays.
+        assert_eq!(set_block("#tag", BlockStyle::Paragraph), "#tag");
+        assert_eq!(set_block("  \n", BlockStyle::Code), "  \n");
+        assert_eq!(set_block("  # Title", BlockStyle::Paragraph), "  Title");
+    }
+
     #[test]
     fn inline_images_go_in_as_related_parts() {
         let mut draft = Draft::new(1, me());
@@ -3450,6 +3555,82 @@ mod tests {
         let again = build_mime(&reopened, 0, "id@example.com").unwrap();
         let parsed_again = MessageParser::default().parse(&again).unwrap();
         assert_eq!(parsed_again.body_html(0), parsed.body_html(0));
+    }
+
+    #[cfg(feature = "gpui")]
+    #[test]
+    fn writing_a_rich_draft_as_markdown_keeps_its_styles() {
+        let mut draft = Draft::new(1, me());
+        draft.to = vec![addr(None, "ann@example.com")];
+        draft.markdown = "Hi Ann".into();
+        draft.rich = Some(RichBody::from_html(
+            "<h2 style=\"margin:0 0 0.5em\">Order</h2>\
+             <p style=\"margin:0 0 1em\">Hi <strong>Ann</strong>, <em>Friday</em> or \
+             <del>Monday</del> works: <code>cargo test</code>, see \
+             <a href=\"https://e.com/menu?x=1&amp;y=2\">the menu</a>.</p>\
+             <ul style=\"margin:0 0 1em\"><li>soup</li><li>salad</li></ul>\
+             <blockquote style=\"margin:0 0 0 0.8ex\"><p style=\"margin:0 0 1em\">she said</p>\
+             </blockquote>",
+        ));
+        draft.write_as_markdown();
+        assert!(draft.rich.is_none(), "the editor owns the body now");
+        for mark in [
+            "## Order",
+            "**Ann**",
+            "*Friday*",
+            "~~Monday~~",
+            "`cargo test`",
+            "[the menu](https://e.com/menu?x=1&y=2)",
+            "- soup",
+            "> she said",
+        ] {
+            assert!(
+                draft.markdown.contains(mark),
+                "{mark} is missing from {:?}",
+                draft.markdown
+            );
+        }
+        // What goes out carries the styles once, escaped once.
+        let (text, html) = parts(&build_mime(&draft, 0, "id@example.com").unwrap());
+        for tag in [
+            "<h2",
+            "<strong>Ann</strong>",
+            "<em>Friday</em>",
+            "<del>Monday</del>",
+            "<code>cargo test</code>",
+            "href=\"https://e.com/menu?x=1&amp;y=2\"",
+            "<li>soup</li>",
+            "<blockquote",
+        ] {
+            assert!(html.contains(tag), "{tag} is missing from {html}");
+        }
+        assert_eq!(text, draft.markdown, "the text part is the Markdown");
+    }
+
+    #[cfg(feature = "gpui")]
+    #[test]
+    fn a_markdown_draft_reopens_and_writes_out_the_same_message() {
+        let mut draft = Draft::new(1, me());
+        draft.to = vec![addr(None, "ann@example.com")];
+        draft.subject = "Order".into();
+        draft.markdown = "## Order\n\nHi **Ann**, a < b & c.\n\n- soup\n- salad\n\n\
+             > she said\n\n```\ncargo test\n```"
+            .into();
+        let sent_before = parts(&build_mime(&draft, 0, "id@example.com").unwrap());
+        let (mut reopened, _) = saved_and_reopened(&draft);
+        reopened.write_as_markdown();
+        assert!(reopened.rich.is_none());
+        let sent_after = parts(&build_mime(&reopened, 0, "id@example.com").unwrap());
+        assert_eq!(sent_after.1, sent_before.1, "the HTML changed");
+        assert_eq!(
+            sent_after.0.trim_end(),
+            sent_before.0.trim_end(),
+            "the Markdown changed"
+        );
+        // An ampersand is escaped once, and the quote is still a quote.
+        assert!(sent_after.1.contains("&lt; b &amp; c"), "{}", sent_after.1);
+        assert!(!sent_after.1.contains("&amp;amp;"), "{}", sent_after.1);
+        assert!(sent_after.1.contains("<blockquote"), "{}", sent_after.1);
     }
 
     #[test]

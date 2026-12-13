@@ -1167,6 +1167,11 @@ impl Compose {
         settings: &crate::settings::Settings,
     ) -> Compose {
         let protection = ProtectionChoices::opening(&draft, has_engine, settings);
+        // The body here is Markdown the writer can read and change, so a
+        // draft written as rich text opens as the Markdown that carries
+        // its styles, and what goes out follows the edits on screen.
+        let mut draft = draft;
+        draft.write_as_markdown();
         let (show_cc, show_bcc) = (!draft.cc.is_empty(), !draft.bcc.is_empty());
         Compose {
             protection,
@@ -11599,11 +11604,22 @@ impl MailShell {
                 BodyFormat::Bold => wrap_selection(&text, range, "**", "**"),
                 BodyFormat::Italic => wrap_selection(&text, range, "*", "*"),
                 BodyFormat::Monospace => wrap_selection(&text, range, "`", "`"),
+                BodyFormat::Strike => wrap_selection(&text, range, "~~", "~~"),
+                BodyFormat::Link => wrap_selection(&text, range, "[", "]()"),
                 BodyFormat::Bullet => prefix_lines(&text, range, crate::compose::LinePrefix::Bullet),
                 BodyFormat::Numbered => {
                     prefix_lines(&text, range, crate::compose::LinePrefix::Numbered)
                 }
                 BodyFormat::Quote => prefix_lines(&text, range, crate::compose::LinePrefix::Quote),
+                BodyFormat::Paragraph => {
+                    block_lines(&text, range, crate::compose::BlockStyle::Paragraph)
+                }
+                BodyFormat::Heading(level) => {
+                    block_lines(&text, range, crate::compose::BlockStyle::Heading(level))
+                }
+                BodyFormat::CodeBlock => {
+                    block_lines(&text, range, crate::compose::BlockStyle::Code)
+                }
             };
             state.replace_all(next, window, cx);
         });
@@ -23129,6 +23145,7 @@ impl Render for MailShell {
             for (format, letter, id, name) in [
                 (BodyFormat::Bold, "B", "bold", gettext("Bold")),
                 (BodyFormat::Italic, "I", "italic", gettext("Italic")),
+                (BodyFormat::Strike, "S", "strike", gettext("Strikethrough")),
                 (BodyFormat::Monospace, "</>", "code", gettext("Code")),
                 (BodyFormat::Bullet, "•", "bullet", gettext("Bulleted List")),
                 (BodyFormat::Numbered, "1.", "numbered", gettext("Numbered List")),
@@ -23148,6 +23165,48 @@ impl Render for MailShell {
                         }),
                 );
             }
+            let link_weak = format_weak.clone();
+            styles = styles.child(
+                Button::new("compose-style-link")
+                    .ghost()
+                    .compact()
+                    .icon(gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Link))
+                    .accessibility_label(gettext("Link"))
+                    .on_click(move |_, window, cx| {
+                        let _ = link_weak.update(cx, |this, cx| {
+                            this.format_body(BodyFormat::Link, window, cx);
+                        });
+                    }),
+            );
+            // GTK's paragraph menu: Paragraph, Heading 1 to 3, and Code
+            // Block, which write the Markdown block the selection becomes.
+            let paragraph_weak = cx.entity().downgrade();
+            styles = styles.child(
+                Button::new("compose-style-paragraphs")
+                    .ghost()
+                    .compact()
+                    .label("¶")
+                    .accessibility_label(gettext("More Formatting"))
+                    .dropdown_menu(move |mut menu, _window, _cx| {
+                        for (name, format) in [
+                            (gettext("Paragraph"), BodyFormat::Paragraph),
+                            (gettext("Heading 1"), BodyFormat::Heading(1)),
+                            (gettext("Heading 2"), BodyFormat::Heading(2)),
+                            (gettext("Heading 3"), BodyFormat::Heading(3)),
+                            (gettext("Code Block"), BodyFormat::CodeBlock),
+                        ] {
+                            let weak = paragraph_weak.clone();
+                            menu = menu.item(PopupMenuItem::new(name).on_click(
+                                move |_, window, cx| {
+                                    let _ = weak.update(cx, |this, cx| {
+                                        this.format_body(format, window, cx);
+                                    });
+                                },
+                            ));
+                        }
+                        menu
+                    }),
+            );
             fields = fields
                 .child(Input::new(&subject).id("compose-subject"))
                 .child(styles)
@@ -23355,7 +23414,9 @@ impl Render for MailShell {
                 dialog_layer()
                     // GTK's composer keys: Cmd+Return or Cmd+Shift+D
                     // sends, Cmd+S saves the draft, Cmd+Shift+A attaches,
-                    // and Cmd+B/I/K mark the body up.
+                    // Cmd+Shift+P inserts a picture, and the writing keys
+                    // style the body. A shifted digit arrives as the
+                    // character it types, so both spellings count.
                     .on_key_down(cx.listener(
                         |this, event: &gpui_kit::KeyDownEvent, window, cx| {
                             if !event.keystroke.modifiers.secondary(cx) {
@@ -23391,8 +23452,28 @@ impl Render for MailShell {
                                     this.format_body(BodyFormat::Italic, window, cx);
                                     true
                                 }
-                                (false, "k") => {
+                                (false, "e") => {
                                     this.format_body(BodyFormat::Monospace, window, cx);
+                                    true
+                                }
+                                (false, "k") => {
+                                    this.format_body(BodyFormat::Link, window, cx);
+                                    true
+                                }
+                                (true, "x") => {
+                                    this.format_body(BodyFormat::Strike, window, cx);
+                                    true
+                                }
+                                (true, "8") | (false, "*") => {
+                                    this.format_body(BodyFormat::Bullet, window, cx);
+                                    true
+                                }
+                                (true, "7") | (false, "&") => {
+                                    this.format_body(BodyFormat::Numbered, window, cx);
+                                    true
+                                }
+                                (true, "9") | (false, "(") => {
+                                    this.format_body(BodyFormat::Quote, window, cx);
                                     true
                                 }
                                 _ => false,
@@ -23995,7 +24076,7 @@ fn shortcuts() -> Vec<(String, Vec<(&'static str, &'static str)>)> {
                 ("⌘S", "Save Draft"),
                 ("⌘⇧A", "Attach Files…"),
                 ("⌘⇧P", "Insert Picture…"),
-                ("⌘B / ⌘I / ⌘K", "Bold (Ctrl+B)"),
+                ("⌘B / ⌘I / ⌘K", "Bold, italic, link"),
             ],
         ),
     ]
@@ -25232,16 +25313,22 @@ fn mime_for(path: &std::path::Path) -> String {
 }
 
 /// What a body button does to the text: wrap the selection in markers,
-/// or add a Markdown prefix to its lines. GTK's composer styles the text
-/// itself; a plain body carries the Markdown that becomes those styles.
+/// add a Markdown prefix to its lines, or change their block. GTK's
+/// composer styles the text itself; a plain body carries the Markdown
+/// that becomes those styles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum BodyFormat {
     Bold,
     Italic,
     Monospace,
+    Strike,
+    Link,
     Bullet,
     Numbered,
     Quote,
+    Paragraph,
+    Heading(u8),
+    CodeBlock,
 }
 
 /// `text` with `open` and `close` around the selected bytes, or the empty
@@ -25259,20 +25346,47 @@ fn wrap_selection(text: &str, range: std::ops::Range<usize>, open: &str, close: 
     )
 }
 
-/// `text` with the Markdown prefix toggled on the lines the selection
-/// touches, as GTK changes the blocks under the cursor.
-fn prefix_lines(text: &str, range: std::ops::Range<usize>, prefix: crate::compose::LinePrefix) -> String {
+/// The bytes of the complete lines `range` touches, which is what a block
+/// button changes.
+fn touched_lines(text: &str, range: std::ops::Range<usize>) -> std::ops::Range<usize> {
     let start = text[..range.start.min(text.len())]
         .rfind('\n')
         .map_or(0, |at| at + 1);
     let end = text[range.end.min(text.len())..]
         .find('\n')
         .map_or(text.len(), |at| range.end.min(text.len()) + at);
+    start..end
+}
+
+/// `text` with the Markdown prefix toggled on the lines the selection
+/// touches, as GTK changes the blocks under the cursor.
+fn prefix_lines(
+    text: &str,
+    range: std::ops::Range<usize>,
+    prefix: crate::compose::LinePrefix,
+) -> String {
+    let lines = touched_lines(text, range);
     format!(
         "{}{}{}",
-        &text[..start],
-        crate::compose::toggle_prefix(&text[start..end], prefix),
-        &text[end..]
+        &text[..lines.start],
+        crate::compose::toggle_prefix(&text[lines.clone()], prefix),
+        &text[lines.end..]
+    )
+}
+
+/// `text` with `style`'s Markdown on the lines the selection touches, as
+/// GTK's paragraph menu changes them.
+fn block_lines(
+    text: &str,
+    range: std::ops::Range<usize>,
+    style: crate::compose::BlockStyle,
+) -> String {
+    let lines = touched_lines(text, range);
+    format!(
+        "{}{}{}",
+        &text[..lines.start],
+        crate::compose::set_block(&text[lines.clone()], style),
+        &text[lines.end..]
     )
 }
 
