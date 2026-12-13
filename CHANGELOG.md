@@ -7,6 +7,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### Fixed
 
+- In the experimental window, an action's toast now appears as the action starts with an Undo button of its own, and a remote folder drops the rows the action changed instead of listing again.
 - In the experimental window, pressing Undo while a mail action is still on its way takes that action back once it lands, instead of undoing an older one.
 - In the experimental window, an action that changed nothing no longer says it did, a target the server refused says why, and two actions of one kind in a row share one toast that counts them both.
 - In the experimental window, a message that arrived encrypted or signed shows the words and files the engine opened instead of the ciphertext, with Save As…, Save All and Quick Look reading those bytes, and a reply to an encrypted one starts encrypted.

@@ -24,7 +24,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
 | Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | `LinkTip` exists as a stub; nothing fetches or draws a preview. |
 | ~~Dragging a thread onto a sidebar mailbox~~ | `app/src/ui/thread_list.rs` (`DragSource`), `sidebar.rs` (`DropTarget`, `Holds`) | Done: a drag carries the picked threads and drops them on a standard mailbox, folder or label row, tinted under the pointer, holding on a folded account's name to open it. A label dragged from the sidebar onto another of its account's rows moves and nests there, with the zone the drop would land in marked on the row and GTK's words when it is refused. |
-| In-flight rows and aftermath | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Rows an action takes out leave at once and stay out of refreshes until it ends, and an action that changed nothing leaves the list alone. Undo pressed while an action runs is remembered and takes that action back when it lands; two actions of one kind in a row share one count worded toast; an undo reads the list and the counts again. Still GTK-only: an Undo button on the toast itself, toasts shown when the action starts, and pruning a remote folder's changed rows instead of listing it again. |
+| ~~In-flight rows and aftermath~~ | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Done: rows an action takes out leave at once and stay out of refreshes until it ends, and an action that changed nothing leaves the list alone. A toast shows at the action's start with an Undo button of its own, which takes back the actions the toast speaks for, newest first, waiting when one is still on its way; it counts what changed when the action lands, and a remote folder prunes the changed rows instead of listing again. |
 
 ## 2. Keys
 
@@ -104,6 +104,3 @@ largest first:
 3. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
    arrange and colour pages.
 4. Link previews: `LinkTip` is still a stub.
-5. In-flight rows, continued: a toast still lands when the action ends
-   instead of when it starts, its own Undo button is missing, and a remote
-   folder is listed again where GTK prunes the changed rows.
