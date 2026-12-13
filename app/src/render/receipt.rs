@@ -28,7 +28,7 @@ pub enum Receipt<'a> {
 
 /// The line above a message that asked for a receipt. It stays after the
 /// answer, so the message still says it asked.
-pub(super) fn note(html: &mut String) {
+pub fn note(html: &mut String) {
     let _ = write!(
         html,
         "<p class=\"receipt-note\"><span class=\"bell\" aria-hidden=\"true\"></span>{}</p>",
@@ -38,7 +38,7 @@ pub(super) fn note(html: &mut String) {
 
 /// The card. Neither answer is suggested: sending tells the sender
 /// something, and the app leans neither way.
-pub(super) fn card(html: &mut String, message_id: &str, to: &str, working: bool) {
+pub fn card(html: &mut String, message_id: &str, to: &str, working: bool) {
     let detail = fill(
         &gettext(
             "Sending a receipt tells {address} that you opened this message. Nothing is sent unless you choose.",
@@ -124,7 +124,7 @@ pub(super) fn report_line(html: &mut String, report: &ReadReport, when: &str) {
 /// from the approved mockup (`phase6_mock.py`): the card's 18 px padding,
 /// 36 px icon disc and 34 px pills, and the receipt line's 52 px strip in
 /// the palette's `ok` green. The accent is the desktop's.
-pub(super) fn css(dark: bool) -> String {
+pub fn css(dark: bool) -> String {
     // The mockup tints the icon disc with 14 % of the accent in light and
     // 24 % in dark, and the green strip, its stroke and its disc with 7 %,
     // 25 % and 22 % (28 % in dark) of `ok`.

@@ -56,6 +56,13 @@ pub struct ReaderBody {
     pub sender: Option<String>,
     /// A draft, which nobody has received yet, so nothing answers it.
     pub draft: bool,
+    /// The address the message asks a read receipt at, when it asks its
+    /// own sender: GTK's rule for offering one, so a request naming
+    /// anyone else offers nothing. `None` for a message that asks for
+    /// nothing. Only the macOS reader draws the card, so the Linux
+    /// build reads it in tests alone.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub receipt: Option<String>,
     /// The way off the sender's list, when the message offers one: a
     /// `List-Unsubscribe` header, or a link in the body that reads as
     /// leaving.
@@ -2592,6 +2599,17 @@ impl Bridge {
                     }
                 }
             }
+            // Only the sender's own address counts (RFC 8098: a receipt
+            // sent anywhere else tells a stranger the mail was opened),
+            // and mail from one of the reader's own addresses asks
+            // nothing.
+            let me = db
+                .read(move |c| accounts::account(c, account_id))
+                .await
+                .ok()
+                .flatten()
+                .map(|account| account.email)
+                .unwrap_or_default();
             let mut bodies = Vec::with_capacity(held.len());
             for msg in &held {
                 let body = cached.get(&msg.id).and_then(|b| b.clone());
@@ -2603,6 +2621,12 @@ impl Bridge {
                     None => None,
                 };
                 let view = body_view(body.as_ref(), &msg.snippet);
+                let receipt = body.as_ref().and_then(|body| {
+                    let to = body.receipt_to.as_deref()?;
+                    let from = msg.from.as_ref()?;
+                    (to.eq_ignore_ascii_case(&from.email) && !me.eq_ignore_ascii_case(to))
+                        .then(|| to.to_string())
+                });
                 let date = crate::format::full_date(msg.date);
                 bodies.push(ReaderBody {
                     from: msg.from.as_ref().map_or("", |a| a.display()).to_string(),
@@ -2618,6 +2642,7 @@ impl Bridge {
                         .map(|from| from.email.clone())
                         .filter(|email| !email.trim().is_empty()),
                     draft: msg.in_role(Role::Drafts),
+                    receipt,
                     unsubscribe: view.unsubscribe,
                     to: msg.to.iter().map(|a| a.email.clone()).collect(),
                     cc: msg.cc.iter().map(|a| a.email.clone()).collect(),
@@ -2635,6 +2660,38 @@ impl Bridge {
                 });
             }
             Ok::<_, anyhow::Error>(bodies)
+        })
+        .await
+    }
+
+    /// Whether the receipt a message asks for still waits on the person:
+    /// nobody answered it, and the mail reached one of the account's
+    /// addresses, so a receipt can name it to the sender.
+    #[cfg(target_os = "macos")]
+    pub async fn receipt_open(&self, account_id: AccountId, message_id: String) -> Result<bool> {
+        let core = Arc::clone(&self.core);
+        let sync = core
+            .account(account_id)
+            .ok_or_else(|| anyhow::anyhow!("this account is not syncing yet"))?;
+        core.call_for(account_id, async move { sync.receipt_open(&message_id).await })
+            .await
+    }
+
+    /// Sends the receipt a message asks for, or declines it, recording
+    /// the answer the way GTK's thread run does.
+    #[cfg(target_os = "macos")]
+    pub async fn answer_receipt(
+        &self,
+        account_id: AccountId,
+        message_id: String,
+        send: bool,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let sync = core
+            .account(account_id)
+            .ok_or_else(|| anyhow::anyhow!("this account is not syncing yet"))?;
+        core.call_for(account_id, async move {
+            sync.answer_receipt(&message_id, send).await
         })
         .await
     }

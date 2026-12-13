@@ -658,6 +658,12 @@ pub struct MailShell {
     /// A link whose destination claims another site, waiting for the
     /// person to agree.
     pending_link: Option<PendingLink>,
+    /// The read receipt the open thread asks about, while the person has
+    /// not answered it: the message and whether its answer is on its way.
+    /// The card sits in the page of the message it answers, and only the
+    /// macOS reader draws a page.
+    #[cfg(target_os = "macos")]
+    receipt: Option<ReceiptAsk>,
     /// The last action's toast line, in GTK's words, or nothing when the
     /// change speaks for itself.
     toast: Option<String>,
@@ -2553,6 +2559,8 @@ impl MailShell {
             #[cfg(target_os = "macos")]
             links: links.clone(),
             pending_link: None,
+            #[cfg(target_os = "macos")]
+            receipt: None,
             toast: None,
             action_toast: None,
             seen_toast: None,
@@ -7262,13 +7270,19 @@ impl MailShell {
         }
     }
 
-    /// Shows the open thread's newest message as it arrived, in a window
-    /// of its own: GTK's source window, monospace and scrolled.
-    fn open_source_window(&mut self, cx: &mut Context<Self>) {
+    /// Shows one message of the open thread as it arrived, in a window of
+    /// its own: GTK's source window, monospace and scrolled. `None` is
+    /// the newest message, which the toolbar's button and the shortcut
+    /// ask for.
+    fn open_source_window(&mut self, message_id: Option<String>, cx: &mut Context<Self>) {
         let Some((account_id, _thread)) = self.open.clone() else {
             return;
         };
-        let Some(body) = self.bodies.last() else {
+        let body = match &message_id {
+            Some(message_id) => self.bodies.iter().find(|body| body.id == *message_id),
+            None => self.bodies.last(),
+        };
+        let Some(body) = body else {
             return;
         };
         let (message_id, subject) = (body.id.clone(), body.subject.clone());
@@ -7288,6 +7302,75 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// Opens the card for one address: what the address book knows, or
+    /// the message header alone when the book never heard of them. GTK's
+    /// sender door, which its page carries as a `mailrs:contact` link.
+    fn open_contact(&mut self, address: String, cx: &mut Context<Self>) {
+        let address = address.trim().to_string();
+        if address.is_empty() {
+            return;
+        }
+        let Some((account_id, _)) = self.open.clone() else {
+            return;
+        };
+        let name = self
+            .bodies
+            .iter()
+            .find(|body| {
+                body.sender
+                    .as_deref()
+                    .is_some_and(|sender| sender.eq_ignore_ascii_case(&address))
+            })
+            .map(|body| body.from.trim().to_string())
+            .filter(|name| !name.is_empty() && !name.eq_ignore_ascii_case(&address));
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let looked_up = bridge
+                .address_book()
+                .await
+                .ok()
+                .and_then(|book| {
+                    book.into_iter().find(|contact| {
+                        contact
+                            .emails
+                            .iter()
+                            .any(|email| email.eq_ignore_ascii_case(&address))
+                    })
+                });
+            let person = looked_up.unwrap_or_else(|| mailrs_store::address_book::Contact {
+                account_id,
+                resource: String::new(),
+                name: name.clone(),
+                emails: vec![address.clone()],
+                organization: None,
+                phone: None,
+                photo_url: None,
+                photo_file: None,
+            });
+            let _ = this.update(cx, |this, cx| {
+                this.contact_open = Some(person);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Runs one `mailrs:` link from a reader page. `toggle`, `preview`
+    /// and the attachment doors never reach here: the shell draws that
+    /// chrome itself, so its pages hold no link for them.
+    fn open_door(&mut self, door: Door, cx: &mut Context<Self>) {
+        match door {
+            Door::Source(message_id) => self.open_source_window(Some(message_id), cx),
+            Door::Contact(address) => self.open_contact(address, cx),
+            Door::Receipt { message_id, send } => {
+                #[cfg(target_os = "macos")]
+                self.answer_receipt(message_id, send, cx);
+                #[cfg(not(target_os = "macos"))]
+                let _ = (message_id, send);
+            }
+        }
     }
 
     fn open_thread(&mut self, key: (AccountId, String), cx: &mut Context<Self>) {
@@ -7332,6 +7415,8 @@ impl MailShell {
                             this.find_typed(query, cx);
                         }
                         this.ask_protection(cx);
+                        #[cfg(target_os = "macos")]
+                        this.ask_receipt(wanted.clone(), cx);
                     }
                     Err(err) => {
                         this.error = Some(err.to_string());
@@ -9026,16 +9111,24 @@ impl MailShell {
         }
     }
 
-    /// A page asked to leave for `url`. A link whose address can pass
-    /// itself off asks first; every other one goes to the desktop.
-    #[cfg(target_os = "macos")]
+    /// A page asked for `url`. A `mailrs:` link runs its action here; a
+    /// link whose address can pass itself off asks first; every other one
+    /// the desktop answers goes to it, and a scheme with no one behind it
+    /// goes nowhere.
     fn link_clicked(&mut self, url: String, cx: &mut Context<Self>) {
-        match link_warning(&url) {
+        if let Some(door) = reader_door(&url) {
+            self.open_door(door, cx);
+            return;
+        }
+        let Some(target) = external_target(&url) else {
+            return;
+        };
+        match link_warning(target) {
             Some(pending) => {
                 self.pending_link = Some(pending);
                 cx.notify();
             }
-            None => open_external(&url),
+            None => open_external(target),
         }
     }
 
@@ -9682,10 +9775,17 @@ impl MailShell {
 
     /// The page one message's web view shows: cleaned the way the GTK
     /// reader cleans it, laid in the reader's own column, with remote
-    /// pictures gated by the preference. The print run reads the same
-    /// page, so a printed thread looks like the reader.
+    /// pictures gated by the preference. A message that asks for a read
+    /// receipt carries GTK's note, and the one being answered carries
+    /// GTK's card above its body. The print run reads the same page, so a
+    /// printed thread looks like the reader.
     #[cfg(target_os = "macos")]
-    fn message_page(&self, body: &ReaderBody, account: Option<mailrs_domain::AccountId>) -> String {
+    fn message_page(
+        &self,
+        body: &ReaderBody,
+        account: Option<mailrs_domain::AccountId>,
+        dark: bool,
+    ) -> String {
         let page = match &body.html {
             Some(html) => match account {
                 Some(account_id) => self.inline.page(account_id, &body.id, html),
@@ -9693,7 +9793,28 @@ impl MailShell {
             },
             None => crate::render::render_text(&body.text),
         };
-        let page = format!("<style>{READER_CSS}</style>{page}");
+        let (receipt_css, above) = match body.receipt.is_some() {
+            true => (
+                crate::render::receipt::css(dark),
+                receipt_above(body, self.receipt.as_ref()),
+            ),
+            false => (String::new(), String::new()),
+        };
+        // The note tucks under GTK's in-page header with a negative top
+        // margin. The shell draws that header itself, so the wrapper
+        // keeps the note a line of its own above the card.
+        let above = match above.is_empty() {
+            true => above,
+            false => format!("<div class=\"receipt-top\">{above}</div>"),
+        };
+        // One box holds the whole page, the card and a plain body alike.
+        // The height report walks the page's elements, and a plain body
+        // is bare text with none of its own: without this box the reader
+        // measured only the card, or nothing, and cut the words off.
+        let page = format!(
+            "<style>{READER_CSS}{receipt_css}</style>\
+             <div class=\"reader-page\">{above}{page}</div>"
+        );
         match self.bridge.settings().remote_images {
             crate::settings::RemoteImages::Always => page,
             crate::settings::RemoteImages::Ask => {
@@ -9706,6 +9827,150 @@ impl MailShell {
                 }
             }
         }
+    }
+
+    /// Draws the reader page of one message again, after the receipt card
+    /// went up or its answer went out. A web view keeps the page it was
+    /// built with, so the change has to be loaded into it.
+    #[cfg(target_os = "macos")]
+    fn reload_page(&self, message_id: &str, cx: &Context<Self>) {
+        let Some(index) = self.bodies.iter().position(|body| body.id == message_id) else {
+            return;
+        };
+        let (Some(body), Some(view)) = (self.bodies.get(index), self.views.get(&index)) else {
+            return;
+        };
+        let account = self.open.as_ref().map(|(account_id, _)| *account_id);
+        let dark = cx.theme().mode == gpui_kit::component::theme::ThemeMode::Dark;
+        let page = self.message_page(body, account, dark);
+        view.read_with(cx, |view, _| {
+            if let Err(err) = view.raw().load_html(&page) {
+                tracing::warn!(error = %err, "could not reload the reader page");
+            }
+        });
+        // The reloaded page measures itself as it lays out, and that
+        // report can come before the card has a size. Ask the settled
+        // page again, the way a zoom change asks the pages it scales.
+        let view = view.clone();
+        cx.spawn(async move |_, cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(500))
+                .await;
+            view.read_with(cx, |view, _| {
+                let _ = view.raw().evaluate_script(&page_scripts());
+            });
+        })
+        .detach();
+    }
+
+    /// Asks whether the receipt the thread's newest asking message wants
+    /// was answered already, and puts the card up when it still waits.
+    /// The preference that turns receipts off keeps it down, as GTK's
+    /// thread run does.
+    #[cfg(target_os = "macos")]
+    fn ask_receipt(&mut self, wanted: (AccountId, String), cx: &mut Context<Self>) {
+        self.receipt = None;
+        if self.bridge.settings().read_receipts != crate::settings::ReadReceipts::Ask {
+            return;
+        }
+        let (account_id, _) = wanted;
+        let Some(message_id) = self.bodies.iter().rev().find_map(|body| {
+            body.receipt.as_ref().map(|_| body.id.clone())
+        }) else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let open = bridge.receipt_open(account_id, message_id.clone()).await;
+            let _ = this.update(cx, |this, cx| {
+                if !matches!(open, Ok(true)) || this.open.as_ref() != Some(&wanted) {
+                    return;
+                }
+                if !this.bodies.iter().any(|body| body.id == message_id) {
+                    return;
+                }
+                this.receipt = Some(ReceiptAsk {
+                    message_id: message_id.clone(),
+                    working: false,
+                });
+                this.reload_page(&message_id, cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// The card's two answers. One answer at a time, and only for the
+    /// message the card asks about, so a second press cannot send a
+    /// second receipt. A refusal that recorded nothing offers the card
+    /// again; one that may have gone keeps its answer and says so.
+    #[cfg(target_os = "macos")]
+    fn answer_receipt(&mut self, message_id: String, send: bool, cx: &mut Context<Self>) {
+        let Some(ask) = self.receipt.clone() else {
+            return;
+        };
+        if ask.message_id != message_id || ask.working {
+            return;
+        }
+        let Some((account_id, _)) = self.open.clone() else {
+            return;
+        };
+        self.receipt = Some(ReceiptAsk {
+            message_id: message_id.clone(),
+            working: true,
+        });
+        self.reload_page(&message_id, cx);
+        cx.notify();
+        let bridge = Arc::clone(&self.bridge);
+        let asked = message_id.clone();
+        cx.spawn(async move |this, cx| {
+            let done = bridge.answer_receipt(account_id, asked.clone(), send).await;
+            let (card, said) = match done {
+                Ok(()) => (None, send.then(|| gettext("Read receipt sent"))),
+                Err(problem) => {
+                    let if_open = || ReceiptAsk {
+                        message_id: asked.clone(),
+                        working: false,
+                    };
+                    let answered = bridge.receipt_open(account_id, asked.clone()).await;
+                    match answered {
+                        Ok(false) => (
+                            Some(if_open()),
+                            Some(fill(
+                                &gettext(
+                                    "The receipt was not sent, and you can try again: {reason}",
+                                ),
+                                &[("reason", &problem.to_string())],
+                            )),
+                        ),
+                        _ => (
+                            None,
+                            Some(fill(
+                                &gettext(
+                                    "The receipt may have gone out, so Penguin Mail will not send it again: {reason}",
+                                ),
+                                &[("reason", &problem.to_string())],
+                            )),
+                        ),
+                    }
+                }
+            };
+            let _ = this.update(cx, |this, cx| {
+                if this.open.as_ref().map(|(account, _)| *account) != Some(account_id) {
+                    return;
+                }
+                if !this.bodies.iter().any(|body| body.id == asked) {
+                    return;
+                }
+                this.receipt = card;
+                if let Some(said) = said {
+                    this.toast = Some(said);
+                }
+                this.reload_page(&asked, cx);
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Prints the whole open conversation, the way GTK prints one: every
@@ -9723,6 +9988,7 @@ impl MailShell {
                 return;
             };
             let account = self.open.as_ref().map(|(account_id, _)| *account_id);
+            let dark = cx.theme().mode == gpui_kit::component::theme::ThemeMode::Dark;
             let sections: Vec<(String, String, String)> = self
                 .bodies
                 .iter()
@@ -9730,14 +9996,14 @@ impl MailShell {
                     (
                         body.from.clone(),
                         body.subject.clone(),
-                        self.message_page(body, account),
+                        self.message_page(body, account, dark),
                     )
                 })
                 .collect();
             let page = print_page(&sections);
             // The newest view prints the combined page, then carries the
             // message it showed before, so the reader is left as it was.
-            let restore = self.message_page(&self.bodies[index], account);
+            let restore = self.message_page(&self.bodies[index], account, dark);
             let _ = view.read_with(cx, |view, _| view.raw().load_html(&page));
             cx.spawn(async move |_, cx| {
                 // A local page with no pictures from the network needs
@@ -15379,9 +15645,62 @@ struct PendingLink {
     reason: String,
 }
 
+/// The read receipt the open thread asks about: the message whose card
+/// is up, and whether its answer is on its way.
+#[cfg(any(target_os = "macos", test))]
+#[derive(Clone)]
+struct ReceiptAsk {
+    message_id: String,
+    working: bool,
+}
+
+/// GTK's note and card above a message's body: the note for every message
+/// that asked, the card on the one being answered.
+#[cfg(any(target_os = "macos", test))]
+fn receipt_above(body: &ReaderBody, ask: Option<&ReceiptAsk>) -> String {
+    let Some(to) = body.receipt.as_deref() else {
+        return String::new();
+    };
+    let mut html = String::new();
+    crate::render::receipt::note(&mut html);
+    if let Some(ask) = ask.filter(|ask| ask.message_id == body.id) {
+        crate::render::receipt::card(&mut html, &body.id, to, ask.working);
+    }
+    html
+}
+
+/// A `mailrs:` link inside a reader page: an action the window runs,
+/// rather than a place the desktop opens. `toggle`, `preview` and the
+/// attachment doors are not here: the shell draws that chrome itself, so
+/// its pages carry no link for them.
+enum Door {
+    /// Show one message's bytes in the source window.
+    Source(String),
+    /// Open the card of the address the link names.
+    Contact(String),
+    /// Answer the read receipt a message asks for.
+    Receipt { message_id: String, send: bool },
+}
+
+/// What a reader link asks for, when it is one of the shell's own doors.
+fn reader_door(url: &str) -> Option<Door> {
+    if let Some(message_id) = crate::render::source_of(url) {
+        return Some(Door::Source(message_id.to_string()));
+    }
+    if let Some(address) = url.strip_prefix("mailrs:contact/")
+        && !address.trim().is_empty()
+    {
+        return Some(Door::Contact(address.to_string()));
+    }
+    crate::render::receipt::answer_of(url)
+        .map(|(message_id, send)| Door::Receipt {
+            message_id: message_id.to_string(),
+            send,
+        })
+}
+
 /// What the check says about a link with no words beside it: where it
 /// goes and, when the address is suspicious, the reason in GTK's words.
-#[cfg(any(target_os = "macos", test))]
 fn link_warning(url: &str) -> Option<PendingLink> {
     let link = crate::link_safety::inspect(url, "")?;
     let concern = link.concern?;
@@ -15408,7 +15727,10 @@ fn link_warning(url: &str) -> Option<PendingLink> {
 /// most 980 points wide with 36 at each side, pictures inside it, and a
 /// blockquote that reads as a quote.
 #[cfg(target_os = "macos")]
-const READER_CSS: &str = "html{background:#fff}\
+const READER_CSS: &str = "\
+:root{--bg:#fff;--fg:rgba(0,0,6,0.84);--dim:rgba(0,0,6,0.6);--card:rgba(0,0,6,0.05);\
+--line:rgba(0,0,6,0.08);--surface:#f4f4f6;--accent:#1c71d8;--accent-text:#1c71d8}\
+html{background:#fff}\
 body{margin:0 auto;padding:8px 36px;max-width:980px;box-sizing:border-box;\
 font:14px/1.5 -apple-system,BlinkMacSystemFont,\"Helvetica Neue\",Arial,sans-serif;\
 color:#1d1d20;overflow-wrap:break-word}\
@@ -15417,7 +15739,10 @@ table{max-width:100%}a{color:#1c71d8}\
 blockquote{margin:0 0 0 8px;padding-left:10px;border-left:2px solid #dadce0;color:#3d3d40}\
 pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px}\
 .signature{color:#5f6368}\
+.receipt-top .receipt-note{margin:0 0 18px}\
 @media (prefers-color-scheme:dark){\
+:root{--bg:#1e1e21;--fg:#e6e6e9;--dim:rgba(255,255,255,0.58);--card:rgba(255,255,255,0.08);\
+--line:rgba(255,255,255,0.09);--surface:#2b2b30;--accent:#78aeed;--accent-text:#78aeed}\
 html{background:transparent}body{color:#e6e6e9}\
 a{color:#78aeed}blockquote{border-left-color:#3d3d40;color:#c5c5c9}\
 .signature{color:#9a9aa0}}";
@@ -15426,7 +15751,7 @@ a{color:#78aeed}blockquote{border-left-color:#3d3d40;color:#c5c5c9}\
 /// whenever its content resizes. The reader gives the web view that
 /// height, so every message stands open in one scrolling column instead
 /// of a fixed box.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 const MEASURE_PAGE: &str = "(function(){\
   function report(){\
     var bottom = 0, scroll = window.scrollY || 0;\
@@ -15446,7 +15771,7 @@ const MEASURE_PAGE: &str = "(function(){\
 /// Folds a reply's quoted history behind GTK's "•••" button, the way the
 /// page GTK builds folds it server-side. The last quote that names who
 /// wrote is the history under the reply.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 const FOLD_SCRIPT: &str = r#"
 (function(){
   var name = %NAME%;
@@ -15479,13 +15804,36 @@ const FOLD_SCRIPT: &str = r#"
 })();
 "#;
 
-/// What one reader page runs as it opens: its height report, and the fold
-/// over its quoted history, with the words GTK gives that button.
-#[cfg(target_os = "macos")]
+/// A `mailrs:` link the page's own click takes, before WebKit decides
+/// what an unknown scheme means: the address goes to the window over the
+/// page's IPC channel, the way its height does. A page that loads again
+/// gets a fresh document, so the listener is added once per document.
+#[cfg(any(target_os = "macos", test))]
+const DOOR_SCRIPT: &str = r#"
+(function(){
+  if (window.pmDoors) return;
+  window.pmDoors = true;
+  document.addEventListener('click', function(event){
+    var target = event.target;
+    var link = target && target.closest ? target.closest('a[href^="mailrs:"]') : null;
+    if (!link) return;
+    event.preventDefault();
+    try { window.ipc.postMessage('door ' + link.getAttribute('href')); } catch (e) {}
+  }, true);
+})();
+"#;
+
+/// What one reader page runs as it opens: its height report, the fold over
+/// its quoted history with the words GTK gives that button, and the
+/// `mailrs:` doors its own click hands back.
+#[cfg(any(target_os = "macos", test))]
 fn page_scripts() -> String {
     let name = serde_json::to_string(&gettext("Show trimmed content"))
         .unwrap_or_else(|_| "\"\"".to_string());
-    format!("{MEASURE_PAGE}{}", FOLD_SCRIPT.replace("%NAME%", &name))
+    format!(
+        "{MEASURE_PAGE}{}{DOOR_SCRIPT}",
+        FOLD_SCRIPT.replace("%NAME%", &name)
+    )
 }
 
 /// The address a link leaves for, when the desktop is the one that
@@ -15755,6 +16103,8 @@ impl Render for MailShell {
         #[cfg(target_os = "macos")]
         let open_account = self.open.as_ref().map(|(account_id, _)| *account_id);
         #[cfg(target_os = "macos")]
+        let dark = cx.theme().mode == gpui_kit::component::theme::ThemeMode::Dark;
+        #[cfg(target_os = "macos")]
         for (index, body) in self.bodies.iter().enumerate() {
             if self.views.contains_key(&index) {
                 continue;
@@ -15763,9 +16113,10 @@ impl Render for MailShell {
             // its `cid:` pictures point at the scheme served below. A body
             // with no HTML part goes through the text renderer GTK uses:
             // quoted lines become a blockquote and addresses become links.
-            let gated = self.message_page(body, open_account);
+            let gated = self.message_page(body, open_account, dark);
             let inline = Arc::clone(&self.inline);
             let links = self.links.clone();
+            let doors = self.links.clone();
             let heights = self.heights.clone();
             // The page paints its own background; a transparent view
             // keeps the reader's column one surface instead of a card.
@@ -15775,7 +16126,10 @@ impl Render for MailShell {
                 .with_html(gated)
                 .with_initialization_script(page_scripts())
                 .with_ipc_handler(move |request: wry::http::Request<String>| {
-                    if let Ok(height) = request.body().trim().parse::<f32>() {
+                    let body = request.body().trim().to_string();
+                    if let Some(url) = body.strip_prefix("door ") {
+                        let _ = doors.try_send(url.to_string());
+                    } else if let Ok(height) = body.parse::<f32>() {
                         let _ = heights.try_send((index, height));
                     }
                 })
@@ -15789,11 +16143,12 @@ impl Render for MailShell {
                     let links = links.clone();
                     move |url: String| {
                         // A link leaves the reader: the page itself never
-                        // navigates. `mailrs:` links wait for their actions.
+                        // navigates. A `mailrs:` link is an action the
+                        // window runs; the rest go where the desktop does.
                         if url.starts_with("about:") {
                             return true;
                         }
-                        if external_target(&url).is_some() {
+                        if external_target(&url).is_some() || reader_door(&url).is_some() {
                             let _ = links.try_send(url.clone());
                         }
                         false
@@ -16848,7 +17203,7 @@ impl Render for MailShell {
             .label(gettext("Message Source"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
-                this.open_source_window(cx);
+                this.open_source_window(None, cx);
             }));
         let print = Button::new("toolbar-print")
             .ghost()
@@ -17126,6 +17481,20 @@ impl Render for MailShell {
                 // The sender and subject fold the message: GTK's reader
                 // closes a message from its header, and so does this one.
                 let toggled = body.id.clone();
+                // A click on the sender opens their card, as GTK's sender
+                // door does; the rest of the header folds the message.
+                let contact = {
+                    let weak = weak.clone();
+                    let address = body.sender.clone().filter(|email| !email.trim().is_empty());
+                    move |_: &gpui_kit::ClickEvent,
+                          _: &mut gpui_kit::Window,
+                          cx: &mut gpui_kit::App| {
+                        if let Some(address) = address.clone() {
+                            let _ = weak.update(cx, |this, cx| this.open_contact(address, cx));
+                        }
+                        cx.stop_propagation();
+                    }
+                };
                 let lines = div()
                     .id(format!("reader-who-{index}"))
                     .v_flex()
@@ -17135,10 +17504,16 @@ impl Render for MailShell {
                     // the body, the way the web view's own zoom scales an
                     // HTML body.
                     .child(
-                        UiLabel::new(format!("{}: {}", from_label, body.from))
+                        div()
                             .id(format!("reader-from-{index}"))
-                            .text_size(rems(reader_zoom))
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+                            .cursor_pointer()
+                            .on_click(contact)
+                            .child(
+                                UiLabel::new(format!("{}: {}", from_label, body.from))
+                                    .id(format!("reader-from-name-{index}"))
+                                    .text_size(rems(reader_zoom))
+                                    .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+                            ),
                     )
                     .child(
                         UiLabel::new(format!("{}: {}", subject_label, body.subject))
@@ -17524,13 +17899,18 @@ impl Render for MailShell {
                         // Cleaned the same way; without a scheme to serve
                         // them on, a body's `cid:` pictures stay unfetched.
                         let page = crate::sanitize::sanitize_html(html, None);
+                        let weak = weak.clone();
                         reader_messages = reader_messages.child(
                             TextView::html(format!("reader-body-{index}"), page)
                                 .image_source(block_remote_images)
-                                .on_link_click(|url, _, _, cx| {
-                                    if let Some(target) = external_target(url) {
-                                        open_external(target);
-                                    }
+                                // A link that hides its site asks first, as
+                                // the macOS page's does; a `mailrs:` link is
+                                // an action the window runs.
+                                .on_link_click(move |url, _, _, cx| {
+                                    let url = url.to_string();
+                                    let _ = weak.update(cx, |this, cx| {
+                                        this.link_clicked(url, cx);
+                                    });
                                     cx.stop_propagation();
                                 })
                                 .link_tooltip(|url, _, cx| cx.new(|_| LinkTip(url.clone())).into()),
@@ -18013,7 +18393,7 @@ impl Render for MailShell {
                         .unwrap_or(false),
                     
                     (true, "u") if event.keystroke.modifiers.alt => {
-                        let _ = weak.update(cx, |this, cx| this.open_source_window(cx));
+                        let _ = weak.update(cx, |this, cx| this.open_source_window(None, cx));
                         true
                     }
                     // The conversation's own window closes on Cmd+W, the
@@ -23812,7 +24192,7 @@ impl MoreMenu {
                     .disabled(empty)
                     .on_click(move |_, _, cx| {
                         let _ = source_weak.update(cx, |this, cx| {
-                            this.open_source_window(cx);
+                            this.open_source_window(None, cx);
                         });
                     }),
             );
@@ -26975,6 +27355,95 @@ mod tests {
         assert_eq!(external_target("mailrs-cid:1/m/0/logo"), None);
         assert_eq!(external_target("javascript:alert(1)"), None);
         assert_eq!(external_target("about:blank"), None);
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_reader_door_names_an_action_the_window_runs() {
+        assert!(matches!(
+            reader_door("mailrs:source/m/1"),
+            Some(Door::Source(id)) if id == "m/1"
+        ));
+        assert!(matches!(
+            reader_door("mailrs:contact/ann@example.com"),
+            Some(Door::Contact(address)) if address == "ann@example.com"
+        ));
+        assert!(matches!(
+            reader_door("mailrs:receipt/send/m/1"),
+            Some(Door::Receipt { message_id, send }) if message_id == "m/1" && send
+        ));
+        assert!(matches!(
+            reader_door("mailrs:receipt/decline/m1"),
+            Some(Door::Receipt { message_id, send }) if message_id == "m1" && !send
+        ));
+        // Empty and malformed addresses ask for nothing, and a link the
+        // desktop answers is not a door.
+        assert!(reader_door("mailrs:contact/").is_none());
+        assert!(reader_door("mailrs:receipt/send/").is_none());
+        assert!(reader_door("https://example.com/").is_none());
+        assert!(reader_door("mailrs-cid:1/m/0/logo").is_none());
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_receipt_card_sits_on_the_message_it_answers() {
+        let body = ReaderBody {
+            id: "m1".into(),
+            receipt: Some("ann@example.com".into()),
+            ..ReaderBody::default()
+        };
+        // Every message that asked carries GTK's note; only the one the
+        // card answers carries its buttons.
+        let note = receipt_above(&body, None);
+        assert!(note.contains("receipt-note"), "{note}");
+        assert!(!note.contains("mailrs:receipt"), "{note}");
+        let asked = receipt_above(
+            &body,
+            Some(&ReceiptAsk {
+                message_id: "m1".into(),
+                working: false,
+            }),
+        );
+        assert!(asked.contains("href=\"mailrs:receipt/send/m1\""), "{asked}");
+        assert!(
+            asked.contains("href=\"mailrs:receipt/decline/m1\""),
+            "{asked}"
+        );
+        // A card at work offers nothing to press, and a card for another
+        // message leaves this one its note alone.
+        let working = receipt_above(
+            &body,
+            Some(&ReceiptAsk {
+                message_id: "m1".into(),
+                working: true,
+            }),
+        );
+        assert!(!working.contains("mailrs:receipt"), "{working}");
+        assert!(working.contains("aria-disabled"), "{working}");
+        let other = receipt_above(
+            &body,
+            Some(&ReceiptAsk {
+                message_id: "m2".into(),
+                working: false,
+            }),
+        );
+        assert!(!other.contains("mailrs:receipt"), "{other}");
+        // A message that asked for nothing carries neither.
+        assert!(receipt_above(&ReaderBody::default(), None).is_empty());
+    }
+
+    /// The page runs its three scripts as one document-start script, so a
+    /// syntax error in any of them leaves the height report unrun and the
+    /// reader silently falls back to a fixed height. Count the wrappers
+    /// and the door's own words.
+    #[::core::prelude::v1::test]
+    fn the_page_scripts_close_what_they_open() {
+        let scripts = page_scripts();
+        assert_eq!(
+            scripts.matches("(function(){").count(),
+            scripts.matches("})();").count(),
+            "{scripts}"
+        );
+        assert!(scripts.contains("pmDoors"), "{scripts}");
+        assert!(scripts.contains("ipc.postMessage('door '"), "{scripts}");
     }
 
     #[::core::prelude::v1::test]

@@ -7,6 +7,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### Fixed
 
+- In the experimental window, a link on Linux whose address hides its destination asks before the browser opens it, as it does on macOS.
 - In the experimental window, Find counts and marks matches in an HTML body's own words, so the number beside its entry matches the marks on the page.
 - In the experimental window, an action's toast now appears as the action starts with an Undo button of its own, and a remote folder drops the rows the action changed instead of listing again.
 - In the experimental window, pressing Undo while a mail action is still on its way takes that action back once it lands, instead of undoing an older one.
@@ -32,6 +33,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- In the experimental window, a message that asks for a read receipt shows the main window's card above it, and the sender's name opens their contact card.
 - In the experimental window, an invitation card carries the hours around the event in its calendar's colour with what else is on then, the guest list with each guest's answer, a note to send with your answer, and This Event or All Events for one occurrence of a series.
 - In the experimental window, an invitation's card carries its calendar doors and Propose New Time, as the main window's card does: Show in Calendar jumps to the event, Add to Calendar files the message's events on your own calendar or hands the file to the desktop's, Grant Access asks for the calendar permission the account left out, and Propose New Time asks the organizer for another time.
 - In the experimental window, the composer has a From row: pick any account's address, and the message and its signature move there, with New Masked Address for an account that makes them.
