@@ -89,6 +89,23 @@ the desktop: a Linux notification service that sends no `ActionInvoked`
 leaves the notice a plain banner, and its body click opens the conversation
 only where the service delivers the `default` action.
 
+## The reader's web view on Linux
+
+The reader cannot move to the web view macOS uses yet. `gpui-webview`
+0.12's Linux backend is wry on WebKitGTK 4.1, which runs on GTK 3, while
+this binary links GTK 4 and WebKitGTK 6 for the GTK window. With both
+stacks loaded, the GTK init the web view runs aborts the process on its
+first reader frame: `GTK 2/3 symbols detected. Using GTK 2/3 and GTK 4
+in the same process is not supported`. A WebView on its own renders and
+measures a page under Xvfb, reporting its height over IPC and serving a
+custom `cid:` scheme, so the library is not the problem; the linking is.
+Unblocking it needs a GPUI shell that does not link GTK 4 / WebKitGTK 6
+(its own binary or crate, or a helper process owning the GTK 3 views),
+which also decides whether the GTK window keeps its WebKitGTK 6. Until
+then the Linux reader stays on the kit's `TextView`, and fold, measured
+heights, `cid:` pictures, find highlighting and the read receipt card
+stay macOS-only.
+
 ## Suggested order
 
 The first three are done: the key table, Mute and Remind Me. What is left,
@@ -104,3 +121,5 @@ largest first:
 3. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
    arrange and colour pages.
 4. Link previews: `LinkTip` is still a stub.
+5. Split the GPUI shell from GTK 4 so the Linux reader can take the web
+   view; the GTK 3/4 abort is written up above.
