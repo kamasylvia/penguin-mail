@@ -7,6 +7,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### Fixed
 
+- In the experimental window, pressing Undo while a mail action is still on its way takes that action back once it lands, instead of undoing an older one.
+- In the experimental window, an action that changed nothing no longer says it did, a target the server refused says why, and two actions of one kind in a row share one toast that counts them both.
 - In the experimental window, a message that arrived encrypted or signed shows the words and files the engine opened instead of the ciphertext, with Save As…, Save All and Quick Look reading those bytes, and a reply to an encrypted one starts encrypted.
 - A picture the message body already shows no longer gets a second copy as an attachment row, and Save All counts only the files left.
 - The invitation card in a message shows its words in your language again.
@@ -87,6 +89,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### Improved
 
+- In the experimental window, the Undo Send countdown sits at the foot of the sidebar as in the main window, instead of over the reader.
 - Paste clipboard images into a draft with Paste or Cmd/Ctrl+V, and open attached files from their rows before sending.
 
 - Deleting a conversation from a smart mailbox asks before also moving matching sent messages to Trash, with a separate remember choice for each smart mailbox.

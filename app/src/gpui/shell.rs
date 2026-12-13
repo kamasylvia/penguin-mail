@@ -3,7 +3,7 @@
 //! the UI thread; a late answer for a mailbox no longer on screen is
 //! dropped. One feed task relists while the window is open.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -44,8 +44,8 @@ use mailrs_domain::invitation::{
 use mailrs_mcp::MailId;
 use mailrs_sync::mailbox::Standard;
 use mailrs_sync::{
-    Counts, History, Loaded, MailAction, Mailbox, MovedFrom, Offers, Scope, Stop, TriageAction,
-    View, now_millis,
+    Counts, History, Loaded, MailAction, Mailbox, MovedFrom, Offers, Recorded, Scope, Stop,
+    TriageAction, Undone, View, now_millis,
 };
 use crate::settings::Choice as _;
 use crate::update::{self, Blockers, Restart, State, Updater};
@@ -548,6 +548,9 @@ pub struct MailShell {
     /// Threads an action already took out of the list, held back from
     /// every refresh until the action ends, as GTK's in-flight rows are.
     inflight: std::collections::BTreeSet<(AccountId, String)>,
+    /// The newest recorded action while it still runs, which Undo
+    /// reaches before the stack, as GTK's window does.
+    run: Option<Rc<Run>>,
     /// What the last page load left: rows cursor for the next page, and
     /// whether more rows follow.
     held: Loaded,
@@ -658,6 +661,9 @@ pub struct MailShell {
     /// The last action's toast line, in GTK's words, or nothing when the
     /// change speaks for itself.
     toast: Option<String>,
+    /// The action toast above, while the toast on screen is still its
+    /// own, so the same action joins it as GTK's runs share one toast.
+    action_toast: Option<ActionToast>,
     /// The toast the last frame drew, so a new one starts its own count.
     seen_toast: Option<String>,
     /// Counts toast changes, so an older toast's timer leaves a newer
@@ -2203,6 +2209,112 @@ struct ProtectionAnswer {
     invitation: Option<mailrs_sync::invitations::Opened>,
 }
 
+/// What a press of Undo did to one recorded action, as GTK's in-flight
+/// `Run` answers it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Pressed {
+    /// Reverse this record now.
+    Now(Recorded),
+    /// The action still runs; it is reversed when it ends.
+    Later,
+    Nothing,
+}
+
+/// Where one recorded action stands: on its way, on the undo stack, or
+/// gone, which is failed, recorded nothing, or undone already.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Standing {
+    Running,
+    Recorded(Recorded),
+    Gone,
+}
+
+/// One recorded action, from the moment it starts, as Undo reaches it
+/// while the server still works on it. GTK's `Run`: a press before the
+/// action ends is remembered, and the action is reversed as soon as it
+/// lands.
+#[derive(Debug)]
+struct Run {
+    standing: Cell<Standing>,
+    undo_wanted: Cell<bool>,
+}
+
+impl Run {
+    fn new() -> Run {
+        Run {
+            standing: Cell::new(Standing::Running),
+            undo_wanted: Cell::new(false),
+        }
+    }
+
+    fn running(&self) -> bool {
+        self.standing.get() == Standing::Running
+    }
+
+    /// The action ended. Answers the record to undo now when Undo was
+    /// pressed while it ran.
+    fn finish(&self, recorded: Option<Recorded>) -> Option<Recorded> {
+        if self.undo_wanted.get() {
+            self.standing.set(Standing::Gone);
+            return recorded;
+        }
+        self.standing
+            .set(recorded.map_or(Standing::Gone, Standing::Recorded));
+        None
+    }
+
+    fn undo(&self) -> Pressed {
+        match self.standing.get() {
+            Standing::Running => {
+                self.undo_wanted.set(true);
+                Pressed::Later
+            }
+            Standing::Recorded(recorded) => {
+                self.standing.set(Standing::Gone);
+                Pressed::Now(recorded)
+            }
+            Standing::Gone => Pressed::Nothing,
+        }
+    }
+}
+
+/// The toast an action put up, while the toast on screen is still that
+/// one: what it speaks for, how many conversations it counts, and the
+/// line it shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ActionToast {
+    action: MailAction,
+    count: usize,
+    text: String,
+}
+
+/// What the toast becomes after `action` changed `count` more
+/// conversations, given the count worded toast on screen: the count it
+/// speaks for now, and its words. `None` when no toast goes up, which is
+/// an action that changed nothing or one whose change speaks for itself.
+fn joined_action_toast(
+    shown: Option<&ActionToast>,
+    action: &MailAction,
+    count: usize,
+    threaded: bool,
+) -> Option<(usize, String)> {
+    let total = match shown {
+        Some(shown) if shown.action == *action => shown.count + count,
+        _ => count,
+    };
+    if total == 0 {
+        return None;
+    }
+    done_message(action, total, threaded).map(|title| (total, title))
+}
+
+/// Whether the toast on screen has not been drawn yet, so this frame
+/// starts its time: a line put up again is new even when it says what
+/// the line before it said.
+fn toast_starts(toast: &Option<String>, seen: &Option<String>) -> bool {
+    toast != seen
+}
+
 impl MailShell {
     /// Opens over `bridge` and loads the unified inbox on a background
     /// task, with the feed following behind it.
@@ -2313,6 +2425,7 @@ impl MailShell {
             pull: Pull::default(),
             rows: Vec::new(),
             inflight: std::collections::BTreeSet::new(),
+            run: None,
             held: Loaded::nothing(),
             more: false,
             title: String::new(),
@@ -2356,6 +2469,7 @@ impl MailShell {
             links: links.clone(),
             pending_link: None,
             toast: None,
+            action_toast: None,
             seen_toast: None,
             toast_serial: 0,
             pending_erase: None,
@@ -8269,7 +8383,11 @@ impl MailShell {
             self.keep_reader_or_open(cx);
             cx.notify();
         }
-        let threading = self.bridge.settings().threading;
+        // Undo pressed before this lands means this action: it is not on
+        // the stack yet, so the press is remembered here, as GTK's run
+        // remembers it.
+        let run = Rc::new(Run::new());
+        self.run = Some(Rc::clone(&run));
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let outcome =
@@ -8279,65 +8397,157 @@ impl MailShell {
                 for key in held {
                     this.inflight.remove(&key);
                 }
-                match outcome {
-                    Ok(outcome) => {
-                        // A drop says the account's own words when the
-                        // mail did not go, in place of its mailbox toast,
-                        // as GTK's `say_now` does.
-                        this.toast = match (words.is_some(), outcome.first_error()) {
-                            (true, Some(error)) => Some(error.to_string()),
-                            _ => words.clone().or_else(|| {
-                                done_message(&action, outcome.done.len(), threading)
-                            }),
-                        };
-                        // A filed label must tick when its menu opens
-                        // again, so reread the picker's rows and ticks.
-                        if matches!(action, MailAction::Triage(_)) {
-                            this.open_labels(cx);
-                        }
-                        // The sidebar's counts follow the mail, the way
-                        // GTK's do: a reminder taken back drops its badge.
-                        this.refresh_sidebar(cx);
-                        this.request_listing(cx);
-                    }
+                let outcome = match outcome {
+                    Ok(outcome) => outcome,
                     Err(err) => {
+                        run.finish(None);
                         this.error = Some(err.to_string());
                         match held_any {
                             true => this.request_listing(cx),
                             false => cx.notify(),
                         }
+                        return;
                     }
+                };
+                // Undo pressed while the action ran takes this record
+                // back once the action is on the stack.
+                let undo_now = run.finish(outcome.recorded);
+                // A target that did not change says why in place of the
+                // action's toast, as GTK's `say_now` does; one that
+                // changed nothing shows no toast at all.
+                match outcome.first_error() {
+                    Some(error) => this.show_toast(error.to_string()),
+                    None => this.say_action(&action, outcome.done.len(), words.clone()),
+                }
+                // What changed leaves the rest of the window stale: a
+                // filed label must tick when its menu opens again, the
+                // sidebar's counts follow the mail, and the rows list
+                // again. An action that changed nothing and held nothing
+                // back leaves them all as they were, as GTK's aftermath
+                // does.
+                if outcome.done.is_empty() && !held_any {
+                    cx.notify();
+                } else {
+                    if matches!(action, MailAction::Triage(_)) {
+                        this.open_labels(cx);
+                    }
+                    this.refresh_sidebar(cx);
+                    this.request_listing(cx);
+                }
+                if let Some(recorded) = undo_now {
+                    this.undo_recorded(recorded, cx);
                 }
             });
         })
         .detach();
     }
 
-    /// Reverses the action on top of the undo stack, with GTK's words for
-    /// what it took back.
+    /// Reverses the newest action: the one still on its way, which waits
+    /// for the server and is reversed when it lands, or the top of the
+    /// stack, with GTK's words for what it took back.
     fn undo(&mut self, cx: &mut Context<Self>) {
+        // An action still on its way is not on the stack yet, and pressing
+        // Undo right after it means that one, as GTK's window reads it.
+        if let Some(run) = self.run.as_ref().filter(|run| run.running()) {
+            if run.undo() == Pressed::Later {
+                self.show_toast(gettext("Undo will run when this finishes"));
+                cx.notify();
+            }
+            return;
+        }
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let undone = bridge.undo().await;
-            let _ = this.update(cx, |this, cx| {
-                let Some(undone) = undone else {
-                    this.toast = Some(gettext("Nothing to undo"));
-                    cx.notify();
-                    return;
-                };
-                if let Some(error) = undone.outcome.first_error() {
-                    this.toast = Some(error.to_string());
-                    cx.notify();
-                } else {
-                    this.toast = Some(fill(
-                        &gettext("{action} undone"),
-                        &[("action", &undone.words)],
-                    ));
-                    this.request_listing(cx);
-                }
-            });
+            let _ = this.update(cx, |this, cx| this.land_undone(undone, cx));
         })
         .detach();
+    }
+
+    /// Reverses the one action `recorded` names, for Undo pressed while
+    /// it ran.
+    fn undo_recorded(&mut self, recorded: Recorded, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let undone = bridge.undo_this(recorded).await;
+            let _ = this.update(cx, |this, cx| this.land_undone(undone, cx));
+        })
+        .detach();
+    }
+
+    /// Puts up what an undo did, with GTK's words: the action it took
+    /// back, or why it could not. The list and the counts are read again
+    /// whenever mail moved, whether or not one target refused.
+    fn land_undone(&mut self, undone: Option<Undone>, cx: &mut Context<Self>) {
+        let Some(undone) = undone else {
+            self.show_toast(gettext("Nothing to undo"));
+            cx.notify();
+            return;
+        };
+        match undone.outcome.first_error() {
+            Some(error) => self.show_toast(error.to_string()),
+            None => self.show_toast(fill(
+                &gettext("{action} undone"),
+                &[("action", &undone.words)],
+            )),
+        }
+        if !undone.outcome.done.is_empty() {
+            self.refresh_sidebar(cx);
+            self.request_listing(cx);
+        }
+        cx.notify();
+    }
+
+    /// Shows what `action` changed: a new toast, or the count worded one
+    /// on screen counting this run too and starting its time again, as
+    /// GTK's runs share one toast. `words` stands alone in place of the
+    /// count, the way a drop's own words do.
+    fn say_action(&mut self, action: &MailAction, count: usize, words: Option<String>) {
+        if let Some(words) = words {
+            return self.show_toast(words);
+        }
+        let threaded = self.bridge.settings().threading;
+        match joined_action_toast(self.action_toast(), action, count, threaded) {
+            Some((total, text)) => {
+                self.toast = Some(text.clone());
+                self.seen_toast = None;
+                self.action_toast = Some(ActionToast {
+                    action: action.clone(),
+                    count: total,
+                    text,
+                });
+            }
+            // An action that changed nothing, or one whose change speaks
+            // for itself, shows no toast; the action toast it would have
+            // taken the place of steps down, as GTK's shown toast does.
+            None => {
+                if self.action_toast().is_some() {
+                    self.clear_toast();
+                }
+            }
+        }
+    }
+
+    /// The action toast on screen, while the toast is still its own and
+    /// no later line has taken its place.
+    fn action_toast(&self) -> Option<&ActionToast> {
+        self.action_toast
+            .as_ref()
+            .filter(|shown| self.toast.as_deref() == Some(shown.text.as_str()))
+    }
+
+    /// A line that stands alone, as GTK's `say_now` toasts do. Its time
+    /// starts now even when the toast before it said the same.
+    fn show_toast(&mut self, words: String) {
+        self.toast = Some(words);
+        self.seen_toast = None;
+        self.action_toast = None;
+    }
+
+    /// Takes the toast on screen down.
+    fn clear_toast(&mut self) {
+        self.toast = None;
+        self.seen_toast = None;
+        self.action_toast = None;
     }
 
     /// The accounts the selected threads belong to, in order: what the
@@ -12695,8 +12905,9 @@ impl MailShell {
     fn contacts_sidebar(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
         div()
             .v_flex()
-            .h_full()
-            .w(px(self.sidebar_width))
+            .flex_1()
+            .min_h_0()
+            .w_full()
             .p_2()
             .gap_1()
             .child(UiLabel::new(gettext("People")).id("contacts-sidebar-heading"))
@@ -12719,8 +12930,9 @@ impl MailShell {
         use gpui_kit::component::scroll::ScrollableElement as _;
         let mut pane = div()
             .v_flex()
-            .h_full()
-            .w(px(self.sidebar_width))
+            .flex_1()
+            .min_h_0()
+            .w_full()
             .p_2()
             .gap_1()
             .overflow_y_scrollbar()
@@ -13917,6 +14129,46 @@ impl MailShell {
             self.open_draft(draft, title, cx);
         }
         cx.notify();
+    }
+
+    /// Where GTK puts Undo Send: the pill at the sidebar's foot while the
+    /// sidebar is on screen beside the list, and the toast's own place
+    /// when the window is narrow, a window of its own, the first-run page
+    /// or a hidden sidebar, the way GTK's `undo_send::surface` decides.
+    fn undo_send_surface(&self, window: &Window) -> crate::ui::window::undo_send::Surface {
+        use crate::ui::window::undo_send::surface;
+        let collapsed = f32::from(window.viewport_size().width) < 900.0;
+        let first_run = !self.detached && self.shows_first_run();
+        let shown = !first_run && !self.detached && !self.sidebar_hidden;
+        surface(collapsed, shown)
+    }
+
+    /// GTK's Undo Send pill: the time left, rounded up to the second, and
+    /// the way to call the message back.
+    fn undo_send_pill(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
+        let (_, _, at) = self.pending_send.as_ref()?;
+        let left = (*at - mailrs_sync::now_millis()).max(0);
+        let undo = cx.entity().downgrade();
+        Some(
+            div()
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .id("undo-send-pill")
+                .child(
+                    UiLabel::new(crate::ui::window::undo_send::countdown(left))
+                        .id("undo-send-count"),
+                )
+                .child(
+                    Button::new("undo-send")
+                        .compact()
+                        .label(gettext("Undo Send"))
+                        .on_click(move |_, _, cx| {
+                            let _ = undo.update(cx, |this, cx| this.undo_send(cx));
+                        }),
+                )
+                .into_any_element(),
+        )
     }
 
     /// Sends the draft now, with GTK's words for each outcome.
@@ -15316,7 +15568,7 @@ impl Render for MailShell {
         }
         // A toast is a note, not a label: it goes away after a few
         // seconds, and a newer one keeps its own time.
-        if self.toast != self.seen_toast {
+        if toast_starts(&self.toast, &self.seen_toast) {
             self.seen_toast = self.toast.clone();
             if self.toast.is_some() {
                 let serial = self.toast_serial + 1;
@@ -15327,8 +15579,7 @@ impl Render for MailShell {
                         .await;
                     let _ = this.update(cx, |this, cx| {
                         if this.toast_serial == serial && this.toast.is_some() {
-                            this.toast = None;
-                            this.seen_toast = None;
+                            this.clear_toast();
                             cx.notify();
                         }
                     });
@@ -15346,10 +15597,11 @@ impl Render for MailShell {
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.open_mail_file(cx);
             }));
-        let mut mailbox_pane = div()
+        let mut mailbox_rows = div()
             .v_flex()
-            .h_full()
-            .w(px(self.sidebar_width))
+            .flex_1()
+            .min_h_0()
+            .w_full()
             .p_2()
             .gap_1()
             .overflow_y_scrollbar()
@@ -15379,7 +15631,7 @@ impl Render for MailShell {
                 SidebarRow::Heading(name) => {
                     // GTK's section headings are small and quiet; the
                     // rows under them carry the weight.
-                    mailbox_pane = mailbox_pane.child(
+                    mailbox_rows = mailbox_rows.child(
                         div()
                             .mt_3()
                             .px_2()
@@ -15722,7 +15974,7 @@ impl Render for MailShell {
                     // the row it acts on, wherever it is opened from.
                     if menu_row {
                         let painted = Rc::clone(&self.sidebar_bounds);
-                        mailbox_pane = mailbox_pane.child(
+                        mailbox_rows = mailbox_rows.child(
                             div()
                                 .on_children_prepainted(move |children, _, _| {
                                     if let Some(bounds) = children.first() {
@@ -15732,19 +15984,32 @@ impl Render for MailShell {
                                 .child(row),
                         );
                     } else {
-                        mailbox_pane = mailbox_pane.child(row);
+                        mailbox_rows = mailbox_rows.child(row);
                     }
                 }
             }
         }
 
-        let mailbox_pane = if self.calendar_open {
+        // GTK's sidebar holds the mailboxes, or the calendars or people
+        // that stand in for them, with Undo Send's pill at its foot.
+        let sidebar_body = if self.calendar_open {
             self.calendar_sidebar(cx)
         } else if self.contacts_view.is_some() {
             self.contacts_sidebar(cx)
         } else {
-            mailbox_pane.into_any_element()
+            mailbox_rows.into_any_element()
         };
+        let mut mailbox_pane = div()
+            .v_flex()
+            .h_full()
+            .w(px(self.sidebar_width))
+            .child(sidebar_body);
+        if self.undo_send_surface(window) == crate::ui::window::undo_send::Surface::Pill
+            && let Some(pill) = self.undo_send_pill(cx)
+        {
+            mailbox_pane = mailbox_pane.child(div().px_2().pb_2().child(pill));
+        }
+        let mailbox_pane = mailbox_pane.into_any_element();
         let search = self.search_field(window, cx);
         // The mailbox's own title and unread line, the words the store
         // writes for the GTK header. The spike's static "Messages" stands
@@ -16548,30 +16813,12 @@ impl Render for MailShell {
             reader_pane =
                 reader_pane.child(UiLabel::new(error.as_str()).id("reader-error"));
         }
-        if let Some((_, _, at)) = &self.pending_send {
-            // The Undo Send pill: the time left, rounded up to the second,
-            // and the way to call the message back.
-            let left = (*at - mailrs_sync::now_millis()).max(0);
-            let undo = cx.entity().downgrade();
-            reader_pane = reader_pane.child(
-                div()
-                    .h_flex()
-                    .items_center()
-                    .gap_2()
-                    .id("undo-send-pill")
-                    .child(
-                        UiLabel::new(crate::ui::window::undo_send::countdown(left))
-                            .id("undo-send-count"),
-                    )
-                    .child(
-                        Button::new("undo-send")
-                            .compact()
-                            .label(gettext("Undo Send"))
-                            .on_click(move |_, _, cx| {
-                                let _ = undo.update(cx, |this, cx| this.undo_send(cx));
-                            }),
-                    ),
-            );
+        // The sidebar carries the pill at its foot; anywhere else the
+        // window's toasts show it instead, as GTK falls back to a toast.
+        if self.undo_send_surface(window) == crate::ui::window::undo_send::Surface::Toast
+            && let Some(pill) = self.undo_send_pill(cx)
+        {
+            reader_pane = reader_pane.child(pill);
         }
         if let Some((index, way)) = self.unsubscribe_way() {
             let strip = div()
@@ -17286,6 +17533,16 @@ impl Render for MailShell {
         // hold it.
         let first_run = !self.detached && self.shows_first_run();
         let first_page = first_run.then(|| self.first_account_page(cx));
+        // The pill a narrow window's list carries at its foot, where the
+        // sidebar's foot would show it. Built here, before the dividers
+        // take the context.
+        let list_pill = if self.undo_send_surface(window)
+            == crate::ui::window::undo_send::Surface::Toast
+        {
+            self.undo_send_pill(cx)
+        } else {
+            None
+        };
         // The dividers between the columns: dragging one widens the
         // column before it, inside the bounds MailColumn keeps, and the
         // width is saved when the button comes up.
@@ -17365,10 +17622,17 @@ impl Render for MailShell {
                 // A window of its own shows the conversation and nothing else.
                 (_, _) if self.detached => content.child(reader_pane),
                 (true, true) => content.child(reader_pane),
-                // Very narrow: the mailbox list would leave the rows a strip,
-                // so the list stands alone and the sidebar waits for Back.
-                (true, false) if very_narrow => content.child(message_pane),
-                (true, false) => content.child(message_pane),
+                // Very narrow: the mailbox list would leave the rows a
+                // strip, so the list stands alone and the sidebar waits
+                // for Back. Undo Send's pill keeps its foot, where the
+                // window's toasts would show instead.
+                (true, false) => {
+                    let mut pane = content.child(message_pane);
+                    if let Some(pill) = list_pill {
+                        pane = pane.child(div().px_2().pb_2().child(pill));
+                    }
+                    pane
+                }
                 (false, _) => content
                     .child(message_pane)
                     .child(divider(crate::settings::MailColumn::Messages))
@@ -25926,6 +26190,80 @@ mod tests {
         let rows = without_inflight(vec![row(1, "a", 10), row(1, "b", 20)], &held);
         let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
         assert_eq!(ids, vec!["a"]);
+    }
+
+    #[::core::prelude::v1::test]
+    fn undo_pressed_while_the_action_runs_waits_for_it() {
+        let run = Run::new();
+        assert_eq!(run.undo(), Pressed::Later, "nothing to undo yet");
+        assert!(run.running());
+        let recorded = Recorded::for_tests(7);
+        assert_eq!(
+            run.finish(Some(recorded)),
+            Some(recorded),
+            "the action is reversed once it lands"
+        );
+        assert_eq!(run.undo(), Pressed::Nothing, "and only once");
+    }
+
+    #[::core::prelude::v1::test]
+    fn undo_after_the_action_ended_takes_its_own_record() {
+        let run = Run::new();
+        let recorded = Recorded::for_tests(7);
+        assert_eq!(run.finish(Some(recorded)), None);
+        assert_eq!(run.undo(), Pressed::Now(recorded));
+        assert_eq!(run.undo(), Pressed::Nothing);
+    }
+
+    #[::core::prelude::v1::test]
+    fn an_action_that_changed_nothing_leaves_nothing_to_undo() {
+        let run = Run::new();
+        assert_eq!(run.finish(None), None);
+        assert_eq!(run.undo(), Pressed::Nothing);
+    }
+
+    #[::core::prelude::v1::test]
+    fn one_action_after_another_of_its_kind_counts_them_in_one_toast() {
+        let archive = MailAction::Triage(TriageAction::Archive);
+        let (count, text) =
+            joined_action_toast(None, &archive, 1, true).expect("one conversation");
+        assert_eq!((count, text.as_str()), (1, "Archived"));
+        // The frame drew that toast, so its line is what the window saw.
+        let seen = Some(text.clone());
+        let shown = ActionToast {
+            action: archive.clone(),
+            count,
+            text,
+        };
+        let (count, text) =
+            joined_action_toast(Some(&shown), &archive, 1, true).expect("joined");
+        assert_eq!(count, 2, "one toast counts both");
+        assert_eq!(text, "Archived 2 conversations");
+        assert!(
+            toast_starts(&Some(text), &seen),
+            "the joined toast starts its time again"
+        );
+        assert!(
+            !toast_starts(&Some("Muted".to_string()), &Some("Muted".to_string())),
+            "a frame that drew the line leaves its time alone"
+        );
+        assert!(
+            toast_starts(&Some("Muted".to_string()), &None),
+            "a line put up again is new even when it says the same"
+        );
+        let trash = MailAction::Triage(TriageAction::Trash);
+        let (count, text) =
+            joined_action_toast(Some(&shown), &trash, 1, true).expect("a toast of its own");
+        assert_eq!(
+            (count, text.as_str()),
+            (1, "Moved to Trash"),
+            "another action starts fresh"
+        );
+        assert_eq!(
+            joined_action_toast(None, &archive, 0, true),
+            None,
+            "an action that changed nothing shows no toast"
+        );
     }
 
     #[::core::prelude::v1::test]
