@@ -38,6 +38,9 @@ use mailrs_domain::translate::{fill, fill_plural, gettext};
 use mailrs_domain::{
     Account, AccountId, Category, FlagColor, Folder, Label, ListFilter, SmartMailbox, ThreadSummary,
 };
+use mailrs_domain::invitation::{
+    Invitation, Scope as InvitationScope, When as InvitationWhen,
+};
 use mailrs_mcp::MailId;
 use mailrs_sync::mailbox::Standard;
 use mailrs_sync::{
@@ -47,8 +50,10 @@ use mailrs_sync::{
 use crate::settings::Choice as _;
 use crate::update::{self, Blockers, Restart, State, Updater};
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
-use crate::ui::window::done_message;
+use crate::ui::window::{done_message, file_name, moved, replied, went};
 use crate::ui::window::message_menu::{self, Item};
+use crate::ui::invitation::{clash, joined, nearby, organizer_line};
+use crate::open_thread::strip::{self, Strip};
 use crate::tray::{AccountUnread, release_notes_label};
 #[cfg(target_os = "linux")]
 use crate::tray::{MailTray, TrayCommand};
@@ -69,7 +74,7 @@ const COALESCE: Duration = Duration::from_millis(150);
 static REMINDERS_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-use super::bridge::{Bridge, Keyring, OpenedBody, ReaderBody, SendOutcome, StripRow};
+use super::bridge::{Bridge, InvitationLook, Keyring, OpenedBody, ReaderBody, SendOutcome, StripRow};
 use super::find::{count_matches, plain_text, Find, FindPlace};
 use crate::ui::key_import::{self, Kind, Report};
 use crate::ui::sidebar::tree;
@@ -577,6 +582,16 @@ pub struct MailShell {
     /// bytes live no longer than the open thread, the way GTK's open thread
     /// keeps them.
     opened: HashMap<String, Arc<OpenedBody>>,
+    /// What the calendar says about each invitation in the open thread,
+    /// by message id: the hours strip, its clash titles, the series line,
+    /// where Show in Calendar lands, and the calendars a file can go on.
+    /// Read once the bodies land, and dropped with them.
+    invitation_looks: HashMap<String, InvitationLook>,
+    /// The invitation strip's own state, by message id: the note, the
+    /// occurrences an answer covers, and the guest list.
+    invitation_strips: HashMap<String, InvitationStrip>,
+    /// The Propose New Time dialog, while it is open.
+    propose_form: Option<ProposeForm>,
     /// The pictures the attachment rows draw, by account, message and
     /// file, fetched once each.
     thumbnails: Thumbnails,
@@ -923,6 +938,29 @@ struct OpenedEvent {
     place: String,
     description: String,
     calendar: String,
+}
+
+/// The invitation strip's own state for one message: the note a person
+/// opened, which occurrences an answer covers, whether the guest list
+/// shows, and where the last answer or proposal went.
+#[derive(Default)]
+struct InvitationStrip {
+    note: Option<Entity<InputState>>,
+    /// Which of the two an answer or a proposal covers. Nothing yet means
+    /// this occurrence, which is what the organizer asked about.
+    scope: Option<mailrs_domain::invitation::Scope>,
+    guests_open: bool,
+    /// The line under the buttons saying where the answer or proposal
+    /// went, in GTK's words.
+    went: Option<String>,
+}
+
+/// The Propose New Time dialog: the time the person typed for the
+/// invitation `message_id` names.
+struct ProposeForm {
+    message_id: String,
+    day: Entity<InputState>,
+    start: Entity<InputState>,
 }
 
 struct Compose {
@@ -2289,6 +2327,9 @@ impl MailShell {
             filter: ListFilter::default(),
             bodies: Vec::new(),
             opened: HashMap::new(),
+            invitation_looks: HashMap::new(),
+            invitation_strips: HashMap::new(),
+            propose_form: None,
             thumbnails: Thumbnails::default(),
             #[cfg(target_os = "macos")]
             views: HashMap::new(),
@@ -7076,7 +7117,11 @@ impl MailShell {
                         let had_unread = bodies.iter().any(|body| body.unread);
                         this.bodies = bodies;
                         this.opened.clear();
+                        this.invitation_looks.clear();
+                        this.invitation_strips.clear();
+                        this.propose_form = None;
                         this.reader_scroll.set_offset(point(px(0.), px(0.)));
+                        this.look_up_invitations(cx);
                         if had_unread {
                             this.mark_read_after_open(wanted.clone(), cx);
                         }
@@ -7092,6 +7137,49 @@ impl MailShell {
                     Err(err) => {
                         this.error = Some(err.to_string());
                     }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+
+    /// Asks the calendar what it knows about each invitation in the open
+    /// thread, in one pass, and keeps the answers for the strip. The
+    /// reads land under the open thread, so one for a thread the person
+    /// has left is dropped, the way the thread run's are.
+    fn look_up_invitations(&mut self, cx: &mut Context<Self>) {
+        let Some((account_id, _)) = self.open.clone() else {
+            return;
+        };
+        let wanted = self.open.clone();
+        let asked: Vec<(String, mailrs_domain::invitation::Invitation)> = self
+            .bodies
+            .iter()
+            .filter_map(|body| {
+                body.invitation
+                    .as_ref()
+                    .map(|opened| (body.id.clone(), opened.invitation.clone()))
+            })
+            .collect();
+        if asked.is_empty() {
+            return;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let mut looks = Vec::with_capacity(asked.len());
+            for (id, invitation) in asked {
+                if let Ok(look) = bridge.invitation_look(account_id, &invitation).await {
+                    looks.push((id, look));
+                }
+            }
+            let _ = this.update(cx, |this, cx| {
+                if this.open != wanted {
+                    return;
+                }
+                for (id, look) in looks {
+                    this.invitation_looks.insert(id, look);
                 }
                 cx.notify();
             });
@@ -7914,6 +8002,7 @@ impl MailShell {
                 if this.open != wanted {
                     return;
                 }
+                let mut found_invitation = false;
                 for ProtectionAnswer {
                     id,
                     read,
@@ -7942,6 +8031,7 @@ impl MailShell {
                     if let Some(body) = this.bodies.iter_mut().find(|b| b.id == id) {
                         body.show_opened(&opened);
                         if body.invitation.is_none() {
+                            found_invitation |= invitation.is_some();
                             body.invitation = invitation;
                         }
                     }
@@ -7953,6 +8043,12 @@ impl MailShell {
                         &opened.files,
                     );
                     this.opened.insert(id, opened);
+                }
+                // An invitation inside an encrypted message lives in the
+                // text the engine opened, so the card's facts are read
+                // again now that it is there.
+                if found_invitation {
+                    this.look_up_invitations(cx);
                 }
                 // The pages were built from what arrived, and an opened
                 // message draws its own.
@@ -9383,6 +9479,7 @@ impl MailShell {
         let Some((account_id, _)) = self.open.clone() else {
             return;
         };
+        let wanted = self.open.clone();
         let Some(body) = self.bodies.get(index).cloned() else {
             return;
         };
@@ -9396,48 +9493,59 @@ impl MailShell {
             cx.notify();
             return;
         }
-        let account = self
-            .accounts
-            .iter()
-            .find(|a| a.id == account_id)
-            .map(|a| a.email.clone())
-            .unwrap_or_default();
-        let me = opened
+        let Some(me) = self.answering_as(account_id, &opened.invitation) else {
+            return;
+        };
+        let message_id = body.id.clone();
+        let scope = self.invitation_scope(&message_id);
+        let note = self.invitation_note(&message_id, cx);
+        let organizer = opened
             .invitation
-            .me(&[account])
-            .map(|guest| guest.who.clone())
-            .unwrap_or(mailrs_domain::Address {
-                name: None,
-                email: self
-                    .accounts
-                    .iter()
-                    .find(|a| a.id == account_id)
-                    .map(|a| a.email.clone())
-                    .unwrap_or_default(),
-            });
+            .organizer
+            .as_ref()
+            .map(|who| who.display().to_string());
+        let before = opened.answer;
         let invitation = opened.invitation.clone();
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let sent = bridge
-                .answer_invitation(account_id, &invitation, &me, answer)
+                .answer_invitation(account_id, &invitation, &me, answer, scope, note)
                 .await;
             let _ = this.update(cx, |this, cx| {
+                if this.open != wanted {
+                    return;
+                }
                 match sent {
-                    Ok(said) => {
-                        if let Some(body) = this.bodies.get_mut(index)
-                            && let Some(opened) = body.invitation.as_mut()
-                        {
-                            opened.answer = Some(answer);
+                    Ok(sent) => {
+                        match sent.told {
+                            mailrs_sync::Told::Nobody => {
+                                this.set_invitation_answer(&message_id, before);
+                                this.toast = Some(gettext(
+                                    "This invitation names no organizer, so there is nobody \
+                                     to reply to",
+                                ));
+                            }
+                            told => {
+                                this.set_invitation_answer(&message_id, Some(answer));
+                                this.invitation_strips
+                                    .entry(message_id.clone())
+                                    .or_default()
+                                    .went = Some(went(told, organizer.as_deref()));
+                                this.toast = Some(replied(answer, told));
+                            }
                         }
-                        this.toast = Some(said);
+                        // An answer the calendar took is already in its
+                        // copy, so the page reads it again.
+                        if sent.told == mailrs_sync::Told::Calendar
+                            && this.calendar.is_some()
+                        {
+                            this.load_calendar(cx);
+                        }
                         // The answer went out as mail either way; the
                         // permission is what puts the event on the
                         // person's own calendar, so it comes as an
                         // offer, the way the window asks after answering.
-                        if crate::permission::card_offers_calendar_access(
-                            this.bridge.offers(account_id),
-                            this.withheld(account_id),
-                        ) {
+                        if sent.needs_permission {
                             this.ask_permission(
                                 account_id,
                                 crate::permission::Permission::Calendar,
@@ -9447,6 +9555,7 @@ impl MailShell {
                         }
                     }
                     Err(err) => {
+                        this.set_invitation_answer(&message_id, before);
                         this.toast = Some(fill(
                             &gettext("Could not send your reply: {reason}"),
                             &[("reason", &err.to_string())],
@@ -9457,6 +9566,740 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// The address an answer goes out as: the one the invitation reached,
+    /// under the name the organizer put on the guest list, so a reply
+    /// matches the guest it answers for. An invitation that lists none of
+    /// the account's addresses answers as the account itself.
+    fn answering_as(
+        &self,
+        account_id: AccountId,
+        invitation: &Invitation,
+    ) -> Option<mailrs_domain::Address> {
+        let account = self.accounts.iter().find(|a| a.id == account_id)?;
+        let guest = invitation.me(std::slice::from_ref(&account.email));
+        Some(mailrs_domain::Address {
+            name: guest.and_then(|guest| guest.who.name.clone()),
+            email: guest
+                .map(|guest| guest.who.email.clone())
+                .unwrap_or_else(|| account.email.clone()),
+        })
+    }
+
+    /// Which occurrences the strip's answers cover. Nothing chosen means
+    /// the one the invitation names, which is what the organizer asked.
+    fn invitation_scope(&self, message_id: &str) -> InvitationScope {
+        self.invitation_strips
+            .get(message_id)
+            .and_then(|strip| strip.scope)
+            .unwrap_or(InvitationScope::Occurrence)
+    }
+
+    /// The note under the buttons, when one is open and holds words.
+    fn invitation_note(&self, message_id: &str, cx: &gpui_kit::App) -> Option<String> {
+        let note = self
+            .invitation_strips
+            .get(message_id)?
+            .note
+            .as_ref()?
+            .read(cx)
+            .value()
+            .trim()
+            .to_string();
+        (!note.is_empty()).then_some(note)
+    }
+
+    /// Puts the given answer on the message, or takes it back when an
+    /// answer did not go out.
+    fn set_invitation_answer(
+        &mut self,
+        message_id: &str,
+        answer: Option<mailrs_domain::invitation::Answer>,
+    ) {
+        if let Some(body) = self.bodies.iter_mut().find(|body| body.id == message_id)
+            && let Some(opened) = body.invitation.as_mut()
+        {
+            opened.answer = answer;
+        }
+    }
+
+    /// Opens the note above the answers, the way GTK's Add a Note does,
+    /// and puts the keyboard in it.
+    fn open_invitation_note(
+        &mut self,
+        message_id: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let note =
+            cx.new(|cx| InputState::new(window, cx).placeholder(gettext("Add a note")));
+        window.focus(&note.read(cx).focus_handle(cx), cx);
+        self.invitation_strips
+            .entry(message_id.to_string())
+            .or_default()
+            .note = Some(note);
+        cx.notify();
+    }
+
+    /// Turns the reach of the next answer between this occurrence and
+    /// the whole series.
+    fn toggle_invitation_scope(&mut self, message_id: &str, cx: &mut Context<Self>) {
+        let strip = self
+            .invitation_strips
+            .entry(message_id.to_string())
+            .or_default();
+        strip.scope = Some(match strip.scope.unwrap_or(InvitationScope::Occurrence) {
+            InvitationScope::Occurrence => InvitationScope::Series,
+            InvitationScope::Series => InvitationScope::Occurrence,
+        });
+        cx.notify();
+    }
+
+    /// Opens or folds the guest list under the meta line.
+    fn toggle_invitation_guests(&mut self, message_id: &str, cx: &mut Context<Self>) {
+        let strip = self
+            .invitation_strips
+            .entry(message_id.to_string())
+            .or_default();
+        strip.guests_open = !strip.guests_open;
+        cx.notify();
+    }
+
+    /// Switches to the calendar, on the day of the event the strip names,
+    /// with its details open, the way GTK's Show in Calendar does.
+    fn show_invitation_in_calendar(
+        &mut self,
+        spot: mailrs_sync::Spot,
+        all_day: bool,
+        cx: &mut Context<Self>,
+    ) {
+        // The reader's pages are drawn by the system's web views, which sit
+        // above everything the shell paints; leaving them up would float a
+        // conversation over the calendar.
+        #[cfg(target_os = "macos")]
+        self.views.clear();
+        cx.activate(true);
+        if self.calendar.is_none() {
+            self.calendar = Some(CalendarPage {
+                kind: CalendarKind::Month,
+                range: crate::ui::calendar::range::Range::around(
+                    crate::ui::calendar::range::ViewKind::Month,
+                    chrono::Local::now().date_naive(),
+                ),
+                occurrences: Vec::new(),
+                focus: None,
+            });
+        }
+        self.calendar_open = true;
+        let day = crate::ui::calendar::run::date_of(spot.start, all_day);
+        if let Some(page) = self.calendar.as_mut() {
+            page.kind = CalendarKind::Day;
+            page.range = crate::ui::calendar::range::Range::around(
+                crate::ui::calendar::range::ViewKind::Day,
+                day,
+            );
+            // The page matches a focus on the account, calendar, event and
+            // start alone, so the minutes a reminder uses say nothing
+            // here.
+            page.focus = Some(Key {
+                account_id: spot.account_id,
+                calendar: spot.calendar,
+                event: spot.id,
+                start: spot.start,
+                minutes: 0,
+            });
+        }
+        self.load_calendar(cx);
+        cx.notify();
+    }
+
+    /// Add to Calendar: the file's events go on the account's own
+    /// writable calendar, the way GTK's picker starts on it; an account
+    /// with no calendar, or one that withheld the permission, hands the
+    /// file to the desktop instead.
+    fn add_invitation_to_calendar(&mut self, message_id: &str, cx: &mut Context<Self>) {
+        let wanted = self.open.clone();
+        let Some(body) = self
+            .bodies
+            .iter()
+            .find(|body| body.id == message_id)
+            .cloned()
+        else {
+            return;
+        };
+        let Some(opened) = body.invitation.clone() else {
+            return;
+        };
+        let events: Vec<Invitation> = std::iter::once(opened.invitation)
+            .chain(opened.also)
+            .collect();
+        let Some(target) = self
+            .invitation_looks
+            .get(message_id)
+            .and_then(|look| look.targets.first().cloned())
+        else {
+            self.hand_off_invitation(message_id, body.calendar.clone());
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        let id = message_id.to_string();
+        let account = target.account_id;
+        let calendar = target.calendar;
+        cx.spawn(async move |this, cx| {
+            let added = bridge.import_invitations(account, calendar, events).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.open != wanted {
+                    return;
+                }
+                match added {
+                    Ok(added) if added.spots.is_empty() => {
+                        this.toast = Some(gettext(
+                            "Nothing in this file can be added, since its events have no id \
+                             or start time",
+                        ));
+                    }
+                    Ok(added) => {
+                        let line = added_to_calendar_line(&added.calendar, added.spots.len());
+                        this.invitation_strips.entry(id.clone()).or_default().went = Some(line);
+                        if let Some(first) = added.spots.first().cloned() {
+                            this.invitation_looks.entry(id).or_default().on_calendar = Some(first);
+                        }
+                        if added.skipped > 0 {
+                            this.toast = Some(gettext(
+                                "Some events were left out, since they have no id or start \
+                                 time",
+                            ));
+                        }
+                        if this.calendar.is_some() {
+                            this.load_calendar(cx);
+                        }
+                    }
+                    Err(err) => {
+                        if !ask_for_denied(this, account, &err, cx) {
+                            this.error = Some(err.to_string());
+                        }
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Writes the message's calendar part to a file and opens it with the
+    /// desktop's handler, which on GNOME is Calendar, as GTK does for an
+    /// account with no calendar of its own.
+    fn hand_off_invitation(&mut self, message_id: &str, calendar: Option<String>) {
+        let summary = self
+            .bodies
+            .iter()
+            .find(|body| body.id == message_id)
+            .and_then(|body| body.invitation.as_ref())
+            .map(|opened| opened.invitation.summary.clone())
+            .unwrap_or_default();
+        let Some(ics) = calendar else {
+            return;
+        };
+        let dir = dirs::cache_dir()
+            .unwrap_or_else(std::env::temp_dir)
+            .join("penguin-mail")
+            .join("invitations");
+        let path = dir.join(file_name(&summary));
+        match std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&path, ics)) {
+            Ok(()) => open_external(&path.to_string_lossy()),
+            Err(err) => {
+                self.error = Some(fill(
+                    &gettext("Could not save the invitation: {reason}"),
+                    &[("reason", &err.to_string())],
+                ))
+            }
+        }
+    }
+
+    /// Opens GTK's Propose New Time dialog on the invitation, its day and
+    /// hour filled from the time the organizer asked for.
+    fn open_propose_form(
+        &mut self,
+        message_id: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use mailrs_domain::invitation::When;
+        let Some(opened) = self
+            .bodies
+            .iter()
+            .find(|body| body.id == message_id)
+            .and_then(|body| body.invitation.as_ref())
+        else {
+            return;
+        };
+        let Some(When::At { starts_at, .. }) = opened.invitation.when else {
+            return;
+        };
+        let Some(local) = chrono::Local.timestamp_millis_opt(starts_at).single() else {
+            return;
+        };
+        let mut field = |value: &str, placeholder: &str, cx: &mut Context<Self>| {
+            cx.new(|cx| {
+                InputState::new(window, cx)
+                    .default_value(value.to_string())
+                    .placeholder(placeholder.to_string())
+            })
+        };
+        let day = field("%Y-%m-%d", "YYYY-MM-DD", cx);
+        let start = field(&local.format("%H:%M").to_string(), "HH:MM", cx);
+        self.propose_form = Some(ProposeForm {
+            message_id: message_id.to_string(),
+            day,
+            start,
+        });
+        cx.notify();
+    }
+
+    /// Answers the Propose New Time dialog: the local day and time become
+    /// the moment the organizer is asked for.
+    fn confirm_propose_form(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.propose_form.take() else {
+            return;
+        };
+        let day =
+            chrono::NaiveDate::parse_from_str(form.day.read(cx).value().trim(), "%Y-%m-%d");
+        let time =
+            chrono::NaiveTime::parse_from_str(form.start.read(cx).value().trim(), "%H:%M");
+        let (Ok(day), Ok(time)) = (day, time) else {
+            self.error = Some(gettext("The date or time does not read as one."));
+            cx.notify();
+            return;
+        };
+        let Some(local) = chrono::Local
+            .from_local_datetime(&day.and_time(time))
+            .earliest()
+        else {
+            self.error = Some(gettext("The date or time does not read as one."));
+            cx.notify();
+            return;
+        };
+        let Some(opened) = self
+            .bodies
+            .iter()
+            .find(|body| body.id == form.message_id)
+            .and_then(|body| body.invitation.as_ref())
+        else {
+            return;
+        };
+        let Some(when) = moved(&opened.invitation, local.timestamp_millis()) else {
+            return;
+        };
+        self.send_proposal(&form.message_id, when, cx);
+    }
+
+    /// Asks the organizer for another time, and says on the strip and in a
+    /// toast where the proposal went. A proposal is a question, so the
+    /// answers keep the state they had.
+    fn send_proposal(
+        &mut self,
+        message_id: &str,
+        when: InvitationWhen,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((account_id, _)) = self.open.clone() else {
+            return;
+        };
+        let wanted = self.open.clone();
+        let Some(opened) = self
+            .bodies
+            .iter()
+            .find(|body| body.id == message_id)
+            .and_then(|body| body.invitation.as_ref())
+            .cloned()
+        else {
+            return;
+        };
+        let Some(me) = self.answering_as(account_id, &opened.invitation) else {
+            return;
+        };
+        let organizer = opened
+            .invitation
+            .organizer
+            .as_ref()
+            .map(|who| who.display().to_string());
+        let scope = self.invitation_scope(message_id);
+        let id = message_id.to_string();
+        let invitation = opened.invitation;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let sent = bridge
+                .propose_invitation(account_id, &invitation, &me, &when, scope)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if this.open != wanted {
+                    return;
+                }
+                match sent {
+                    Ok(mailrs_sync::Told::Nobody) => {
+                        this.toast = Some(gettext(
+                            "This invitation names no organizer, so there is nobody to ask",
+                        ));
+                    }
+                    Ok(_) => {
+                        let line = match &organizer {
+                            Some(organizer) => fill(
+                                &gettext("Proposed a new time to {organizer}"),
+                                &[("organizer", organizer)],
+                            ),
+                            None => gettext("Proposed a new time"),
+                        };
+                        this.invitation_strips.entry(id).or_default().went = Some(line);
+                        this.toast =
+                            Some(gettext("New time proposed. The organizer decides."));
+                    }
+                    Err(err) => {
+                        this.toast = Some(fill(
+                            &gettext("Could not send your proposal: {reason}"),
+                            &[("reason", &err.to_string())],
+                        ));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Asks for the nearby time the menu offered, for the invitation the
+    /// strip holds.
+    fn propose_at(
+        &mut self,
+        message_id: &str,
+        at: mailrs_domain::EpochMillis,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(opened) = self
+            .bodies
+            .iter()
+            .find(|body| body.id == message_id)
+            .and_then(|body| body.invitation.as_ref())
+        else {
+            return;
+        };
+        let Some(when) = moved(&opened.invitation, at) else {
+            return;
+        };
+        self.send_proposal(message_id, when, cx);
+    }
+
+    /// The invitation strip in the reader: the card's own colour bar,
+    /// the title and when, the series and organizer line with the guest
+    /// list behind it, the hours around the event, the answers with the
+    /// note and the proposal menu, the row that says which occurrences an
+    /// answer covers, and the calendar's door.
+    // A big builder called from `render`: inlining it there grows that
+    // frame, which the window's event path cannot spare.
+    #[inline(never)]
+    fn invitation_strip(
+        &self,
+        index: usize,
+        message_id: &str,
+        opened: &mailrs_sync::invitations::Opened,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let colors = cx.theme().colors;
+        // The bar beside the title takes the colour of the calendar that
+        // holds the event, as the calendar's own blocks do; a card whose
+        // event the copy lacks keeps the theme's accent.
+        let own = self
+            .invitation_looks
+            .get(message_id)
+            .and_then(|look| look.strip.as_ref())
+            .and_then(|strip| strip.blocks.iter().find(|block| block.this))
+            .map(|block| block.colour.clone())
+            .unwrap_or_default();
+        let bar = match own.trim().is_empty() {
+            true => colors.accent,
+            false => gpui_kit::rgb(parse_hex_color(&own)).into(),
+        };
+        let column = div()
+            .v_flex()
+            .gap_1()
+            .flex_1()
+            .min_w_0()
+            .child(self.invitation_head(index, message_id, opened, cx))
+            .child(self.invitation_body(index, message_id, opened, cx));
+        div()
+            .v_flex()
+            .gap_2()
+            .p_3()
+            .rounded(px(10.))
+            .border_1()
+            .border_color(colors.border)
+            .bg(colors.secondary)
+            .id(format!("invitation-{index}"))
+            .child(
+                div()
+                    .h_flex()
+                    .items_stretch()
+                    .gap_3()
+                    .child(
+                        div()
+                            .w(px(4.))
+                            .flex_shrink_0()
+                            .rounded_full()
+                            .bg(bar),
+                    )
+                    .child(column),
+            )
+            .into_any_element()
+    }
+
+    /// The card's face: the title, when and where, the series line with
+    /// the guest count, the guest list behind it, and the hours around
+    /// the event.
+    #[inline(never)]
+    fn invitation_head(
+        &self,
+        index: usize,
+        message_id: &str,
+        opened: &mailrs_sync::invitations::Opened,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        use mailrs_domain::invitation::Answer;
+        let colors = cx.theme().colors;
+        let invitation = &opened.invitation;
+        let look = self.invitation_looks.get(message_id);
+        let state = self.invitation_strips.get(message_id);
+        let account_id = self.open.as_ref().map(|(account_id, _)| *account_id);
+        let title = match (opened.also.is_empty(), invitation.summary.trim().is_empty()) {
+            (false, _) => fill_plural(
+                "{count} events",
+                "{count} events",
+                opened.also.len() + 1,
+                &[("count", &(opened.also.len() + 1).to_string())],
+            ),
+            (true, true) => gettext("Untitled event"),
+            (true, false) => invitation.summary.clone(),
+        };
+        let when = invitation
+            .when
+            .as_ref()
+            .map(|when| crate::format::event_when(when, chrono::Local::now()));
+        let when_line = match opened.also.is_empty() {
+            true => joined(&[when, invitation.location.clone()]),
+            false => String::new(),
+        };
+        let mut column = div()
+            .v_flex()
+            .gap_1()
+            .min_w_0()
+            .child(UiLabel::new(title).id(format!("invitation-title-{index}")));
+        if !when_line.is_empty() {
+            column = column.child(
+                UiLabel::new(when_line)
+                    .id(format!("invitation-when-{index}"))
+                    .text_size(rems(0.9))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        // The line under the time: how the series runs, who organizes it,
+        // and the guest count, which opens the list.
+        let repeats = invitation
+            .repeats
+            .clone()
+            .or_else(|| look.and_then(|look| look.series.clone()));
+        let meta = joined(&[repeats, organizer_line(invitation)]);
+        let mine = account_id
+            .and_then(|account_id| self.accounts.iter().find(|a| a.id == account_id))
+            .and_then(|account| {
+                invitation
+                    .me(std::slice::from_ref(&account.email))
+                    .map(|guest| guest.who.email.clone())
+            });
+        let attending: Vec<(String, Option<Answer>)> = invitation
+            .guests
+            .iter()
+            .map(|guest| {
+                let is_me = mine.as_deref() == Some(guest.who.email.as_str());
+                (
+                    match is_me {
+                        true => gettext("You"),
+                        false => guest.who.display().to_string(),
+                    },
+                    match is_me {
+                        true => opened.answer.or(guest.answer),
+                        false => guest.answer,
+                    },
+                )
+            })
+            .collect();
+        let said = match attending.is_empty() {
+            true => String::new(),
+            false => crate::ui::calendar::words::said_yes_words(
+                attending.iter().map(|(_, answer)| *answer),
+            ),
+        };
+        if !meta.is_empty() || !said.is_empty() {
+            let mut row = div()
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .flex_wrap()
+                .min_w_0()
+                ;
+            if !meta.is_empty() {
+                row = row.child(
+                    UiLabel::new(meta)
+                        .id(format!("invitation-meta-line-{index}"))
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                );
+            }
+            if !said.is_empty() {
+                let id = message_id.to_string();
+                row = row.child(
+                    Button::new(format!("invitation-guests-{index}"))
+                        .ghost()
+                        .compact()
+                        .label(said)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.toggle_invitation_guests(&id, cx);
+                        })),
+                );
+            }
+            column = column.child(row);
+        }
+        if state.is_some_and(|state| state.guests_open) && !attending.is_empty() {
+            let mut list = div().v_flex().gap_1();
+            for (slot, (name, answer)) in attending.iter().enumerate() {
+                let said = match answer {
+                    Some(answer) => answer.said(),
+                    None => gettext("No reply yet"),
+                };
+                list = list.child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div().flex_1().min_w_0().truncate().child(
+                                UiLabel::new(name.clone())
+                                    .id(format!("invitation-guest-{index}-{slot}")),
+                            ),
+                        )
+                        .child(
+                            UiLabel::new(said)
+                                .id(format!("invitation-guest-answer-{index}-{slot}"))
+                                .text_size(rems(0.8))
+                                .text_color(colors.muted_foreground),
+                        ),
+                );
+            }
+            column = column.child(list);
+        }
+        if let Some(strip) = look.and_then(|look| look.strip.as_ref()) {
+            column = column.child(invitation_hours(index, strip, opened.answer, colors));
+        } else if let Some(line) = look.and_then(|look| clash(&look.busy)) {
+            column = column.child(
+                UiLabel::new(line)
+                    .id(format!("invitation-clash-{index}"))
+                    .text_size(rems(0.85))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        column.into_any_element()
+    }
+
+    /// The card's doors: the note, the answers with the calendar's
+    /// gate and the reach, and where the last answer went.
+    #[inline(never)]
+    fn invitation_body(
+        &self,
+        index: usize,
+        message_id: &str,
+        opened: &mailrs_sync::invitations::Opened,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        use mailrs_domain::invitation::{Answer, Card, Scope as Reach};
+        let colors = cx.theme().colors;
+        let invitation = &opened.invitation;
+        let state = self.invitation_strips.get(message_id);
+        let answerable = invitation.card() == Card::Answer;
+        let mut column = div().v_flex().gap_1().min_w_0();
+        // The note sits over the buttons that send it, as GTK's entry
+        // does.
+        if let Some(note) = state.and_then(|state| state.note.as_ref()) {
+            column = column.child(
+                Input::new(note)
+                    .id(gpui_kit::SharedString::from(format!("invitation-note-{index}")))
+                    .aria_label(gettext("Note with your answer")),
+            );
+        }
+        let mut answers = div().h_flex().items_center().gap_1().flex_wrap();
+        if answerable {
+            // Yes, Maybe, No: the card's order, not ALL's.
+            for answer in [Answer::Yes, Answer::Maybe, Answer::No] {
+                let mut button = Button::new(format!("invitation-answer-{index}-{answer:?}"))
+                    .label(answer.label());
+                if opened.answer == Some(answer) {
+                    button = button.primary();
+                }
+                button = button.on_click(cx.listener(move |this, _, _, cx| {
+                    this.answer_invitation(index, answer, cx);
+                    cx.notify();
+                }));
+                answers = answers.child(button);
+            }
+            // GTK keeps Add a Note one step deeper, in a More Answers
+            // menu; the shell draws it as a button on the card, so the
+            // note sits one click away.
+            let id = message_id.to_string();
+            answers = answers.child(
+                Button::new(format!("invitation-note-button-{index}"))
+                    .ghost()
+                    .compact()
+                    .label(gettext("Add a Note"))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.open_invitation_note(&id, window, cx);
+                    })),
+            );
+            // One button for a series, naming what the next answer
+            // covers and turning to the other on a click, rather than
+            // GTK's pair of toggles.
+            if invitation.occurrence.is_some() {
+                let scope = state
+                    .and_then(|state| state.scope)
+                    .unwrap_or(Reach::Occurrence);
+                let id = message_id.to_string();
+                answers = answers.child(
+                    Button::new(format!("invitation-reach-{index}-{scope:?}"))
+                        .ghost()
+                        .compact()
+                        .label(match scope {
+                            Reach::Occurrence => gettext("This Event"),
+                            Reach::Series => gettext("All Events"),
+                        })
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.toggle_invitation_scope(&id, cx);
+                        })),
+                );
+            }
+        }
+        column = column.child(answers);
+        if let Some(line) = state.and_then(|state| state.went.clone()) {
+            column = column.child(
+                UiLabel::new(line)
+                    .id(format!("invitation-went-{index}"))
+                    .text_size(rems(0.85))
+                    .text_color(colors.muted_foreground),
+            );
+        } else if let Some(said) = opened.answer {
+            column = column.child(
+                UiLabel::new(said.said())
+                    .id(format!("invitation-said-{index}"))
+                    .text_size(rems(0.85))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        column.into_any_element()
     }
 
     /// Opens the reply dialog for the ⋯ menu's `target`. The draft
@@ -13103,11 +13946,7 @@ impl MailShell {
     /// shell can tell a missing permission from any other failure
     /// without the bridge changing shape.
     fn withheld(&self, account_id: AccountId) -> mailrs_sync::Withheld {
-        self.bridge
-            .core()
-            .account(account_id)
-            .map(|sync| crate::offered::withheld_for(Some(sync.services())))
-            .unwrap_or(mailrs_sync::Withheld::NONE)
+        self.bridge.withheld(account_id)
     }
 
     /// Runs the provider's consent in the browser again for the account
@@ -14140,6 +14979,53 @@ fn selection_state(
 
 /// The ⋯ menu's entries: GTK's groups of item and what each entry does.
 type MessageEntries = Vec<Vec<(Item, MessageOp)>>;
+
+/// What the invitation's calendar gate offers from the message's ⋯ menu,
+/// since the card cannot take another control without the reader's layout
+/// looping.
+#[derive(Clone)]
+enum CalendarDoor {
+    /// Opens the day the event sits on, with its details.
+    Show {
+        spot: mailrs_sync::Spot,
+        all_day: bool,
+    },
+    /// Files the message's events on the account's own calendar.
+    Add { message_id: String },
+    /// Asks for the calendar permission the account withheld.
+    Grant,
+}
+
+impl CalendarDoor {
+    fn label(&self) -> String {
+        match self {
+            CalendarDoor::Show { .. } => gettext("Show in Calendar"),
+            CalendarDoor::Add { .. } => gettext("Add to Calendar"),
+            CalendarDoor::Grant => gettext("Grant Access"),
+        }
+    }
+
+    fn run(self, shell: &mut MailShell, cx: &mut Context<MailShell>) {
+        match self {
+            CalendarDoor::Show { spot, all_day } => {
+                shell.show_invitation_in_calendar(spot, all_day, cx);
+            }
+            CalendarDoor::Add { message_id } => {
+                shell.add_invitation_to_calendar(&message_id, cx);
+            }
+            CalendarDoor::Grant => {
+                if let Some((account_id, _)) = shell.open.clone() {
+                    shell.ask_permission(
+                        account_id,
+                        crate::permission::Permission::Calendar,
+                        crate::permission::Occasion::Offer,
+                        cx,
+                    );
+                }
+            }
+        }
+    }
+}
 
 /// What one ⋯ menu entry does: a mail action on its message, an erase
 /// behind the delete question, a reply in the compose dialog, or a
@@ -15674,6 +16560,41 @@ impl Render for MailShell {
                             .text_color(cx.theme().colors.muted_foreground),
                     );
                 }
+                // What the calendar's gate offers for this message, if
+                // anything: the copy holds the event, or it can be filed,
+                // or the permission is still to ask for.
+                let door = body.invitation.as_ref().and_then(|_| {
+                    let look = self.invitation_looks.get(&body.id)?;
+                    Some(match look.on_calendar.clone() {
+                        _ if look.pending => CalendarDoor::Grant,
+                        Some(spot) => CalendarDoor::Show {
+                            spot,
+                            all_day: body
+                                .invitation
+                                .as_ref()
+                                .and_then(|opened| opened.invitation.when.as_ref())
+                                .is_some_and(|when| when.all_day()),
+                        },
+                        None => CalendarDoor::Add {
+                            message_id: body.id.clone(),
+                        },
+                    })
+                });
+                let propose = body.invitation.as_ref().and_then(|opened| {
+                    matches!(
+                        opened.invitation.card(),
+                        mailrs_domain::invitation::Card::Answer
+                    )
+                        .then_some(())
+                        .filter(|_| {
+                            opened
+                                .invitation
+                                .when
+                                .as_ref()
+                                .is_some_and(|when| matches!(when, InvitationWhen::At { .. }))
+                        })
+                        .map(|_| body.id.clone())
+                });
                 if let Some((heading, entries)) = self.message_menu(index) {
                     let weak = weak.clone();
                     header = header.child(
@@ -15938,6 +16859,36 @@ impl Render for MailShell {
                                         menu = menu.item(entry);
                                     }
                                 }
+                                // The invitation's calendar gate and its
+                                // proposal ride in this menu: the card
+                                // itself cannot take another control
+                                // without the reader's layout looping.
+                                if let Some(door) = door.clone() {
+                                    let menu_weak = weak.clone();
+                                    menu = menu.separator().item(
+                                        PopupMenuItem::new(door.label()).on_click(
+                                            move |_, _, cx| {
+                                                let door = door.clone();
+                                                let _ = menu_weak.update(cx, move |this, cx| {
+                                                    door.run(this, cx);
+                                                });
+                                            },
+                                        ),
+                                    );
+                                }
+                                if let Some(id) = propose.clone() {
+                                    let menu_weak = weak.clone();
+                                    menu = menu.item(
+                                        PopupMenuItem::new(gettext("Propose New Time")).on_click(
+                                            move |_, window, cx| {
+                                                let id = id.clone();
+                                                let _ = menu_weak.update(cx, move |this, cx| {
+                                                    this.open_propose_form(&id, window, cx);
+                                                });
+                                            },
+                                        ),
+                                    );
+                                }
                                 menu
                             }),
                     );
@@ -15991,55 +16942,6 @@ impl Render for MailShell {
                         );
                     }
                     reader_messages = reader_messages.child(rows);
-                }
-                if let Some(opened) = body.invitation.clone() {
-                    // The invitation strip: the event's title and when, the
-                    // three answers in the card's order with the given one
-                    // filled, and what was already said.
-                    let invitation = &opened.invitation;
-                    let mut strip = div()
-                        .v_flex()
-                        .gap_1()
-                        .id(format!("invitation-{index}"))
-                        .child(
-                            UiLabel::new(invitation.summary.clone())
-                                .id(format!("invitation-title-{index}")),
-                        );
-                    if let Some(when) = &invitation.when {
-                        strip = strip.child(
-                            UiLabel::new(crate::format::event_when(
-                                when,
-                                chrono::Local::now(),
-                            ))
-                            .id(format!("invitation-when-{index}")),
-                        );
-                    }
-                    let mut answers = div().h_flex().gap_1().id(format!("invitation-answers-{index}"));
-                    // Yes, Maybe, No: the card's order, not ALL's.
-                    for answer in [
-                        mailrs_domain::invitation::Answer::Yes,
-                        mailrs_domain::invitation::Answer::Maybe,
-                        mailrs_domain::invitation::Answer::No,
-                    ] {
-                        let mut button =
-                            Button::new(format!("invitation-answer-{index}-{answer:?}"))
-                                .label(answer.label());
-                        if opened.answer == Some(answer) {
-                            button = button.primary();
-                        }
-                        button = button.on_click(cx.listener(move |this, _, _, cx| {
-                            this.answer_invitation(index, answer, cx);
-                            cx.notify();
-                        }));
-                        answers = answers.child(button);
-                    }
-                    strip = strip.child(answers);
-                    if let Some(said) = opened.answer {
-                        strip = strip.child(
-                            UiLabel::new(said.said()).id(format!("invitation-said-{index}")),
-                        );
-                    }
-                    reader_messages = reader_messages.child(strip);
                 }
                 if let Some(mark) = body.protection.clone() {
 
@@ -16289,6 +17191,18 @@ impl Render for MailShell {
                     strip = strip.child(rows);
                     reader_messages = reader_messages.child(strip);
                 }
+            }
+        }
+
+        // GTK's invitation card sits over the message it came in. The
+        // shell draws one card for the open thread above the scrolling
+        // messages: a card built inside that scroll column recursed
+        // through the window's layout until the stack ran out.
+        if let Some(index) = self.bodies.iter().position(|body| body.invitation.is_some()) {
+            let body = &self.bodies[index];
+            if let Some(opened) = body.invitation.clone() {
+                reader_pane =
+                    reader_pane.child(self.invitation_strip(index, &body.id, &opened, cx));
             }
         }
 
@@ -20576,6 +21490,95 @@ impl Render for MailShell {
                     ),
             );
         }
+        if let Some(form) = self.propose_form.as_ref() {
+            let propose = cx.entity().downgrade();
+            let cancel = cx.entity().downgrade();
+            let organizer = self
+                .bodies
+                .iter()
+                .find(|body| body.id == form.message_id)
+                .and_then(|body| body.invitation.as_ref())
+                .and_then(|opened| opened.invitation.organizer.as_ref())
+                .map(|who| who.display().to_string())
+                .unwrap_or_else(|| gettext("Nobody"));
+            let description = fill(
+                &gettext("The organizer decides. {organizer} hears what you suggest."),
+                &[("organizer", &organizer)],
+            );
+            // GTK offers the nearby times in the card's menu; here they
+            // sit over the two fields, and either road sends at once.
+            let nearby_times = self
+                .bodies
+                .iter()
+                .find(|body| body.id == form.message_id)
+                .and_then(|body| body.invitation.as_ref())
+                .and_then(|opened| match opened.invitation.when {
+                    Some(InvitationWhen::At { starts_at, .. }) => Some(nearby(starts_at)),
+                    _ => None,
+                })
+                .unwrap_or_default();
+            let mut choices = div().h_flex().flex_wrap().gap_1();
+            for (slot, (label, at)) in nearby_times.into_iter().enumerate() {
+                let pick = cancel.clone();
+                let id = form.message_id.clone();
+                choices = choices.child(
+                    Button::new(format!("propose-near-{slot}"))
+                        .ghost()
+                        .compact()
+                        .label(label)
+                        .on_click(move |_, _, cx| {
+                            let id = id.clone();
+                            let _ = pick.update(cx, |this, cx| {
+                                this.propose_at(&id, at, cx);
+                                this.propose_form = None;
+                                cx.notify();
+                            });
+                        }),
+                );
+            }
+            let row = |label: String, input: &Entity<InputState>, id: &str| {
+                let id = id.to_string();
+                div()
+                    .v_flex()
+                    .gap_0p5()
+                    .child(UiLabel::new(label).id(format!("{id}-label")))
+                    .child(Input::new(input).id(gpui_kit::SharedString::from(id.clone())))
+            };
+            return panes.child(
+                dialog_layer()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(420.))
+                            .title(
+                                UiLabel::new(gettext("Propose New Time"))
+                                    .id("propose-heading"),
+                            )
+                            .description(
+                                div()
+                                    .v_flex()
+                                    .gap_2()
+                                    .child(UiLabel::new(description).id("propose-body"))
+                                    .child(choices)
+                                    .child(row(gettext("Day"), &form.day, "propose-day"))
+                                    .child(row(gettext("Starts"), &form.start, "propose-start")),
+                            )
+                            .ok_text(gettext("Propose"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = propose
+                                    .update(cx, |this, cx| this.confirm_propose_form(cx));
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = cancel.update(cx, |this, cx| {
+                                    this.propose_form = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
         if let Some(form) = self.event_form.as_ref() {
             let save = cx.entity().downgrade();
             let cancel = cx.entity().downgrade();
@@ -23054,6 +24057,170 @@ fn print_page(sections: &[(String, String, String)]) -> String {
     page
 }
 
+
+/// The hours around an invitation's event, drawn as GTK's card draws
+/// them: a hairline on each whole hour with its label under it, this
+/// meeting and what else is on as blocks in their calendars' colours,
+/// and this meeting outlined until somebody answers it.
+#[inline(never)]
+fn invitation_hours(
+    index: usize,
+    hours: &Strip,
+    answer: Option<mailrs_domain::invitation::Answer>,
+    colors: gpui_kit::component::theme::ThemeColor,
+) -> gpui_kit::AnyElement {
+    const LANE: f32 = 22.0;
+    let lanes = hours.lanes.max(1);
+    let cells = strip::COLUMNS as usize;
+    // The strip is a grid of quarter hours drawn with flex weights rather
+    // than with fractions and absolute positions: a block placed by
+    // fraction inside a scrolled column recursed through layout until
+    // the stack ran out.
+    let mut taken: Vec<Vec<Option<usize>>> = vec![vec![None; cells]; lanes];
+    for (slot, block) in hours.blocks.iter().enumerate() {
+        let (start, span) = strip::columns(block.from, block.to);
+        let lane = block.lane.min(lanes - 1);
+        for column in start..(start + span).min(strip::COLUMNS) {
+            taken[lane][column as usize] = Some(slot);
+        }
+    }
+    let mut grid = div()
+        .v_flex()
+        .w_full()
+        .min_w_0()
+        .rounded(px(6.))
+        .overflow_hidden()
+        .bg(colors.muted)
+        .id(format!("invitation-hours-{index}"));
+    for cells_in_lane in &taken {
+        let mut row = div().h_flex().w_full().h(px(LANE));
+        let mut column = 0;
+        while column < cells {
+            let Some(slot) = cells_in_lane[column] else {
+                // A hairline where a whole hour begins, as GTK's grid
+                // draws one under the events' colours.
+                let mut cell = div().flex_basis(px(0.)).flex_grow(1.).h_full();
+                if column > 0 && column % 4 == 0 {
+                    cell = cell.border_l_1().border_color(colors.border);
+                }
+                row = row.child(cell);
+                column += 1;
+                continue;
+            };
+            let mut span = 1;
+            while column + span < cells && cells_in_lane[column + span] == Some(slot) {
+                span += 1;
+            }
+            let block = &hours.blocks[slot];
+            let colour = match block.colour.trim().is_empty() {
+                true => colors.accent,
+                false => gpui_kit::rgb(parse_hex_color(&block.colour)).into(),
+            };
+            let dashed = block.this && answer.is_none();
+            let mut card = div()
+                .flex_basis(px(0.))
+                .flex_grow(span as f32)
+                .h(px(LANE - 2.))
+                .m_0p5()
+                .rounded(px(4.))
+                .overflow_hidden()
+                .bg(colour.opacity(0.22))
+                ;
+            card = match dashed {
+                true => card.border_1().border_dashed().border_color(colour),
+                false => card.child(
+                    div()
+                        .h_full()
+                        .h_flex()
+                        .items_center()
+                        .gap_1()
+                        .child(div().w(px(3.)).h_full().bg(colour))
+                        .child(
+                            div().flex_1().min_w_0().truncate().child(
+                                UiLabel::new(block.title.clone())
+                                    .id(format!("invitation-block-title-{index}-{slot}"))
+                                    .text_size(rems(0.7)),
+                            ),
+                        ),
+                ),
+            };
+            row = row.child(card);
+            column += span;
+        }
+        grid = grid.child(row);
+    }
+    let tone = match hours.verdict {
+        strip::Verdict::Free => colors.success,
+        strip::Verdict::Clashes(_) => colors.warning,
+    };
+    let mut labels = div().h_flex().w_full().h(px(16.)).items_start();
+    for cell in 0..(strip::HOURS as usize) {
+        let hour = cell
+            .checked_sub(1)
+            .and_then(|mark| hours.hours.get(mark))
+            .map(|(_, hour)| hour.clone());
+        let mut column = div().flex_1().min_w_0().pl_1();
+        if let Some(hour) = hour {
+            column = column.child(
+                UiLabel::new(hour)
+                    .id(format!("invitation-hour-{index}-{cell}"))
+                    .text_size(rems(0.7))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        labels = labels.child(column);
+    }
+    div()
+        .v_flex()
+        .gap_0p5()
+        .w_full()
+        .min_w_0()
+        .child(
+            div()
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .child(
+                    div().flex_1().min_w_0().child(
+                        UiLabel::new(hours.heading.clone())
+                            .id(format!("invitation-hours-heading-{index}"))
+                            .text_size(rems(0.8))
+                            .text_color(colors.muted_foreground),
+                    ),
+                )
+                .child(
+                    UiLabel::new(hours.verdict.words())
+                        .id(format!("invitation-verdict-{index}"))
+                        .text_size(rems(0.8))
+                        .text_color(tone),
+                ),
+        )
+        .child(grid)
+        .child(labels)
+        .into_any_element()
+}
+
+/// "Added to your calendar", or the count and the calendar GTK's card
+/// names once the events land.
+fn added_to_calendar_line(calendar: &str, count: usize) -> String {
+    let count_words = count.to_string();
+    match (calendar.trim().is_empty(), count) {
+        (true, 1) => gettext("Added to your calendar"),
+        (true, _) => fill_plural(
+            "Added {count} events to your calendar",
+            "Added {count} events to your calendar",
+            count,
+            &[("count", &count_words)],
+        ),
+        (false, 1) => fill(&gettext("Added to {calendar}"), &[("calendar", calendar)]),
+        (false, _) => fill_plural(
+            "Added {count} events to {calendar}",
+            "Added {count} events to {calendar}",
+            count,
+            &[("count", &count_words), ("calendar", calendar)],
+        ),
+    }
+}
 /// The colour a calendar's `#rrggbb` names, or grey when it names none.
 fn parse_hex_color(color: &str) -> u32 {
     let hex = color.trim().trim_start_matches('#');

@@ -27,6 +27,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- In the experimental window, an invitation card carries the hours around the event in its calendar's colour with what else is on then, the guest list with each guest's answer, a note to send with your answer, and This Event or All Events for one occurrence of a series.
+- In the experimental window, an invitation can ask the organizer for another time, add the event to your own calendar or hand it to the desktop's, jump to it in Calendar, and ask for the calendar permission the account left out.
 - In the experimental window, the composer has a From row: pick any account's address, and the message and its signature move there, with New Masked Address for an account that makes them.
 - In the experimental window, the composer's recipient fields offer a floating list of matching contacts as you type: Up and Down move, Enter or Tab picks, Escape closes, and a pick writes the address with a comma.
 - In the experimental window, a right click on a thread or on a sidebar row opens its menu at the row you pressed.

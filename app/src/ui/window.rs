@@ -395,6 +395,13 @@ fn flagged_message(color: mailrs_domain::FlagColor) -> String {
     }
 }
 
+/// The invitation card's own words, shared with the GPUI strip: where an
+/// answer went, what an answer leaves as a toast, the event moved to a
+/// proposed time, and the file name an `.ics` gets when it goes to the
+/// desktop.
+#[cfg(feature = "gpui")]
+pub(crate) use invitation::{file_name, moved, replied, went};
+
 /// The toast after an action, or `None` when the change speaks for itself.
 pub(crate) fn done_message(action: &MailAction, count: usize, threaded: bool) -> Option<String> {
     let number = count.to_string();

@@ -366,7 +366,7 @@ impl MainWindow {
 /// The event moved to `starts_at`, keeping the length the organizer gave
 /// it. An event with no end of its own is proposed as an hour, which is
 /// what the calendar on the other side will draw.
-fn moved(invitation: &Invitation, starts_at: EpochMillis) -> Option<When> {
+pub(crate) fn moved(invitation: &Invitation, starts_at: EpochMillis) -> Option<When> {
     let Some(When::At {
         starts_at: was,
         ends_at,
@@ -383,7 +383,7 @@ fn moved(invitation: &Invitation, starts_at: EpochMillis) -> Option<When> {
 
 /// The toast an answer leaves: the answer the user gave, and that the
 /// organizer now knows it.
-fn replied(answer: Answer, told: Told) -> String {
+pub(crate) fn replied(answer: Answer, told: Told) -> String {
     let said = match answer {
         Answer::Yes => gettext("Replied Yes"),
         Answer::No => gettext("Replied No"),
@@ -399,7 +399,7 @@ fn replied(answer: Answer, told: Told) -> String {
 /// The line under the buttons: where the answer went. Google files the
 /// answer on the user's own calendar as well, so the two roads leave the
 /// user in different places and the card says which.
-fn went(told: Told, organizer: Option<&str>) -> String {
+pub(crate) fn went(told: Told, organizer: Option<&str>) -> String {
     match (told, organizer) {
         (Told::Calendar, _) => gettext("Answered on your calendar"),
         (_, Some(organizer)) => fill(
@@ -412,7 +412,7 @@ fn went(told: Told, organizer: Option<&str>) -> String {
 
 /// A file name for the event, so the calendar app shows something better
 /// than a random string while it imports.
-fn file_name(summary: &str) -> String {
+pub(crate) fn file_name(summary: &str) -> String {
     let stem: String = summary
         .chars()
         .map(|c| if c.is_alphanumeric() { c } else { '-' })

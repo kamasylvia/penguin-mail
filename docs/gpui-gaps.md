@@ -66,6 +66,22 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   that already carries one keeps it. GTK's sender preview line and Masked
   chip are folded into the button, which names the address the message goes
   from.
+- An invitation's calendar doors and Propose New Time live in the
+  message's ⋯ menu rather than on the card: any control added to the card
+  past the answers, the note and the series toggle sends the shell's
+  layout into a loop and overflows the stack on macOS (a Button added to
+  the message's header line does the same), so the card keeps the controls
+  it had and the menu carries the rest. A label in the same place draws
+  fine, which points at the shell's focus or accessibility tree rather
+  than at the card's contents.
+- An invitation's Add to Calendar goes on the account's own writable
+  calendar, which is where GTK's picker starts, but GTK lists every
+  calendar the file's events could go on and a tick on each of its events
+  to leave one out. The card also leaves out GTK's line above it saying a
+  meeting moved, changed or was canceled, and reads the calendar's copy
+  once when the message opens where GTK reads it again when the copy
+  lands. Its guest list opens under the meta line rather than in a
+  popover.
 
 ## 4. Platform pieces with no GPUI surface
 

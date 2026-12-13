@@ -1100,7 +1100,7 @@ fn calendar_button(showing: &Showing) -> CalendarButton {
 /// The times the propose list offers, each the same meeting moved whole.
 /// A day and a week go through the local calendar rather than through
 /// arithmetic on the instant, so the hour stays put across a clock change.
-fn nearby(starts_at: EpochMillis) -> Vec<(String, EpochMillis)> {
+pub(crate) fn nearby(starts_at: EpochMillis) -> Vec<(String, EpochMillis)> {
     let Some(start) = DateTime::from_timestamp_millis(starts_at).map(|at| at.with_timezone(&Local))
     else {
         return Vec::new();
@@ -1128,7 +1128,7 @@ fn nearby(starts_at: EpochMillis) -> Vec<(String, EpochMillis)> {
 /// "You have Design crit then", for an event the user already has while
 /// this one runs. Two clashes name both; more than two name the first and
 /// count the rest, since the point is that the hour is taken.
-fn clash(busy: &[String]) -> Option<String> {
+pub(crate) fn clash(busy: &[String]) -> Option<String> {
     Some(match busy {
         [] => return None,
         [one] => fill(&gettext("You have {event} then"), &[("event", one)]),
@@ -1146,7 +1146,7 @@ fn clash(busy: &[String]) -> Option<String> {
 }
 
 /// "Priya Raman, organizer", or nothing when the organizer is missing.
-fn organizer_line(event: &Invitation) -> Option<String> {
+pub(crate) fn organizer_line(event: &Invitation) -> Option<String> {
     let who = event.organizer.as_ref()?;
     Some(match event.method {
         Method::Reply => fill(
@@ -1160,7 +1160,7 @@ fn organizer_line(event: &Invitation) -> Option<String> {
 
 /// The parts of one line on the card that have words, with a dot
 /// between each two.
-fn joined(parts: &[Option<String>]) -> String {
+pub(crate) fn joined(parts: &[Option<String>]) -> String {
     parts
         .iter()
         .flatten()

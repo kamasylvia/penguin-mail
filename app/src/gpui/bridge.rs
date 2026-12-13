@@ -69,6 +69,10 @@ pub struct ReaderBody {
     /// The invitation the message carries, opened the way the thread run
     /// opens one. `None` for a message with no `text/calendar` part.
     pub invitation: Option<mailrs_sync::invitations::Opened>,
+    /// The message's own `text/calendar` part, kept for handing an
+    /// invitation to the desktop's calendar app when the account has no
+    /// calendar of its own to add it to.
+    pub calendar: Option<String>,
     /// The rows the attachment strip lists: every file but the pictures
     /// the body draws itself, which GTK leaves out too. Save All reads
     /// this list, so it saves exactly the rows on screen.
@@ -97,6 +101,77 @@ pub struct ReaderBody {
 pub struct StripRow {
     pub index: usize,
     pub file: mailrs_domain::Attachment,
+}
+
+/// What the calendar on this computer says about one invitation. The
+/// shell reads it once the message carrying the invitation is on screen,
+/// and draws the strip's hours, series line and calendar gate from it.
+#[derive(Debug, Clone, Default)]
+pub struct InvitationLook {
+    /// Where the event sits in the local copy, for Show in Calendar.
+    pub on_calendar: Option<mailrs_sync::Spot>,
+    /// How the series runs, for an invitation to one of its occurrences.
+    pub series: Option<String>,
+    /// The hours around the event, with what else is on then.
+    pub strip: Option<crate::open_thread::strip::Strip>,
+    /// What else is on while the event runs, when no strip can say it.
+    pub busy: Vec<String>,
+    /// The calendars a file's events can go on.
+    pub targets: Vec<crate::open_thread::AddTo>,
+    /// Whether the card offers the calendar permission instead of a way
+    /// in, because the account has a calendar and withheld it.
+    pub pending: bool,
+}
+
+/// The hours around one invitation's event, from the calendar's copy on
+/// this computer, the way GTK's thread run builds them for its card.
+/// `None` for an event with no clock hour, an all-day event, and an
+/// account whose copy was never read.
+async fn strip_around(
+    db: &mailrs_store::Db,
+    account_id: AccountId,
+    invitation: &mailrs_domain::invitation::Invitation,
+    at: Option<mailrs_domain::EpochMillis>,
+) -> Option<crate::open_thread::strip::Strip> {
+    use crate::open_thread::strip;
+    use mailrs_domain::invitation::When;
+    let Some(When::At { starts_at, ends_at }) = invitation.when else {
+        return None;
+    };
+    // An invitation with no end runs an hour, as the clash line assumes.
+    // A series keeps its length on the occurrence the calendar found.
+    let length = ends_at.unwrap_or(starts_at + 3_600_000) - starts_at;
+    let start = at.unwrap_or(starts_at);
+    let end = start + length;
+    let span = strip::window(start, &chrono::Local)?;
+    let read = (span.0.min(start), span.1.max(end));
+    let found = db
+        .read(move |c| {
+            if !mailrs_store::calendar::synced(c, account_id)? {
+                return Ok(None);
+            }
+            let around = mailrs_store::calendar::occurrences(
+                c,
+                &[account_id],
+                read.0,
+                read.1,
+                mailrs_store::calendar::CalendarScope::Owned,
+            )?;
+            let colours: std::collections::HashMap<String, String> =
+                mailrs_store::calendar::calendars(c, account_id)?
+                    .into_iter()
+                    .map(|calendar| (calendar.id, calendar.color))
+                    .collect();
+            Ok(Some((around, colours)))
+        })
+        .await
+        .ok()??;
+    let asked = strip::Asked {
+        uid: &invitation.uid,
+        start,
+        end,
+    };
+    Some(strip::build(&asked, span, &found.0, &found.1, &chrono::Local))
 }
 
 /// What an engine cut out of a message, as the reader and a reply to it
@@ -167,6 +242,9 @@ impl ReaderBody {
         self.text = crate::compose::body_text(&opened.body);
         self.unsubscribe = view.unsubscribe;
         self.strip = view.strip;
+        if self.calendar.is_none() {
+            self.calendar = opened.body.calendar.clone();
+        }
         #[cfg(target_os = "macos")]
         {
             self.drawn = view.drawn;
@@ -1033,44 +1111,129 @@ impl Bridge {
 
 
     /// Sends the answer to the invitation's organizer and says where it
-    /// went, in GTK's words.
+    /// went: the calendar's queue where the copy holds the event, mail to
+    /// the organizer where it does not. `scope` says whether an answer to
+    /// one occurrence of a series covers that occurrence or every one,
+    /// and `note` rides with the reply for the organizer to read.
     pub async fn answer_invitation(
         &self,
         account_id: AccountId,
         invitation: &mailrs_domain::invitation::Invitation,
         me: &mailrs_domain::Address,
         answer: mailrs_domain::invitation::Answer,
-    ) -> Result<String> {
+        scope: mailrs_domain::invitation::Scope,
+        note: Option<String>,
+    ) -> Result<mailrs_sync::Sent> {
         let core = Arc::clone(&self.core);
         let invitations = core.invitations();
         let (invitation, me) = (invitation.clone(), me.clone());
-        let sent = core
-            .call(async move {
-                invitations
-                    .answer(
-                        account_id,
-                        &invitation,
-                        &me,
-                        answer,
-                        mailrs_domain::invitation::Scope::Occurrence,
-                        None,
-                        mailrs_sync::now_millis(),
-                    )
+        core.call(async move {
+            invitations
+                .answer(
+                    account_id,
+                    &invitation,
+                    &me,
+                    answer,
+                    scope,
+                    note,
+                    mailrs_sync::now_millis(),
+                )
+                .await
+        })
+        .await
+    }
+
+    /// What the calendar on this computer says about one invitation, read
+    /// once the message carrying it is on screen: where its event sits,
+    /// how the series runs, the hours around it with what else is on
+    /// then, and the calendars a file of events can go on. GTK asks these
+    /// one at a time through its thread run; the shell asks them in one
+    /// call so the strip draws whole.
+    pub async fn invitation_look(
+        &self,
+        account_id: AccountId,
+        invitation: &mailrs_domain::invitation::Invitation,
+    ) -> Result<InvitationLook> {
+        let core = Arc::clone(&self.core);
+        let invitations = core.invitations();
+        let db = core.db.clone();
+        let calendar = Arc::clone(&core).calendar();
+        let offers = self.offers(account_id);
+        let withheld = self.withheld(account_id);
+        let invitation = invitation.clone();
+        core.call(async move {
+            use mailrs_domain::invitation::Card;
+            let now = mailrs_sync::now_millis();
+            let mut look = InvitationLook {
+                on_calendar: invitations
+                    .on_calendar(account_id, &invitation, now)
                     .await
-            })
-            .await?;
-        use mailrs_domain::translate::{fill, gettext};
-        use mailrs_sync::Told;
-        let said = match answer {
-            mailrs_domain::invitation::Answer::Yes => gettext("Replied Yes"),
-            mailrs_domain::invitation::Answer::No => gettext("Replied No"),
-            mailrs_domain::invitation::Answer::Maybe => gettext("Replied Maybe"),
-        };
-        let pattern = match sent.told {
-            Told::Calendar => gettext("{answer}. The organizer has been told."),
-            _ => gettext("{answer}. Your reply is on its way to the organizer."),
-        };
-        Ok(fill(&pattern, &[("answer", &said)]))
+                    .map_err(|err| anyhow::anyhow!(err))?,
+                pending: crate::permission::card_offers_calendar_access(offers, withheld),
+                ..InvitationLook::default()
+            };
+            // A series line, the hours and the clash titles are the
+            // calendar speaking where it can; an account without the
+            // permission simply has none of them, as in GTK.
+            look.series = invitations
+                .series(account_id, &invitation, now)
+                .await
+                .unwrap_or(None);
+            if invitation.card() == Card::Add
+                && offers.calendar
+                && !withheld.calendar
+                && let Ok(mailrs_sync::Permitted::Done(list)) =
+                    calendar.calendars(account_id).await
+            {
+                look.targets = crate::open_thread::targets_of(account_id, list, None);
+            }
+            if invitation.card() == Card::Answer {
+                look.strip = strip_around(
+                    &db,
+                    account_id,
+                    &invitation,
+                    look.on_calendar.as_ref().map(|spot| spot.start),
+                )
+                .await;
+                if look.strip.is_none() {
+                    look.busy = invitations
+                        .busy(account_id, &invitation)
+                        .await
+                        .unwrap_or_default();
+                }
+            }
+            Ok::<_, anyhow::Error>(look)
+        })
+        .await
+    }
+
+    /// Asks the organizer for another time. The proposal is a question,
+    /// not an answer, so nothing on either calendar changes until the
+    /// organizer says so.
+    pub async fn propose_invitation(
+        &self,
+        account_id: AccountId,
+        invitation: &mailrs_domain::invitation::Invitation,
+        me: &mailrs_domain::Address,
+        when: &mailrs_domain::invitation::When,
+        scope: mailrs_domain::invitation::Scope,
+    ) -> Result<mailrs_sync::Told> {
+        let core = Arc::clone(&self.core);
+        let invitations = core.invitations();
+        let (invitation, me, when) = (invitation.clone(), me.clone(), *when);
+        core.call(async move {
+            invitations
+                .propose(
+                    account_id,
+                    &invitation,
+                    &me,
+                    &when,
+                    scope,
+                    mailrs_sync::now_millis(),
+                )
+                .await
+        })
+        .await
     }
 
     /// The message as it arrived: headers and body, the bytes the source
@@ -2208,6 +2371,16 @@ impl Bridge {
             .unwrap_or(crate::offered::offers_for(None))
     }
 
+    /// What one account's consent left out, the same grants the GTK
+    /// window reads for its banner and the invitation card's Grant
+    /// Access line.
+    pub fn withheld(&self, account_id: AccountId) -> mailrs_sync::Withheld {
+        self.core
+            .account(account_id)
+            .map(|sync| crate::offered::withheld_for(Some(sync.services())))
+            .unwrap_or(mailrs_sync::Withheld::NONE)
+    }
+
     /// Unread counts for every mailbox on a sidebar listing `sidebar`
     /// while `shown` is on screen, the numbers the sidebar badges show.
     /// `shown` and the view shape the counts, the way the list feed reads
@@ -2452,6 +2625,7 @@ impl Bridge {
                     // the card stays down until then.
                     protection: None,
                     invitation,
+                    calendar: body.as_ref().and_then(|body| body.calendar.clone()),
                     strip: view.strip,
                     #[cfg(target_os = "macos")]
                     drawn: view.drawn,
