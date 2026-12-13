@@ -75,7 +75,7 @@ static REMINDERS_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 use super::bridge::{Bridge, InvitationLook, Keyring, OpenedBody, ReaderBody, SendOutcome, StripRow};
-use super::find::{count_matches, plain_text, Find, FindPlace};
+use super::find::{count_matches, find_text, Find, FindPlace};
 use crate::ui::key_import::{self, Kind, Report};
 use crate::ui::sidebar::tree;
 
@@ -8992,8 +8992,8 @@ impl MailShell {
 
     /// The query changed: recount over the bodies on screen and move the
     /// web views' highlight to the first match. Every body counts over
-    /// its plain text in Rust; the web views only mark what the bar
-    /// counted.
+    /// the words its reader draws in Rust; the web views only mark what
+    /// the bar counted.
     fn find_typed(&mut self, query: String, cx: &mut Context<Self>) {
         let Some(find) = self.find.as_mut() else {
             return;
@@ -9002,7 +9002,7 @@ impl MailShell {
         if !query.is_empty() {
             let mut total = 0;
             for body in &self.bodies {
-                total += count_matches(plain_text(body).as_str(), &query);
+                total += count_matches(find_text(body).as_str(), &query);
             }
             find.place.counted(total);
         }
@@ -9089,9 +9089,9 @@ impl MailShell {
     fn find_local_at(&self, index: usize, query: &str, at: usize) -> usize {
         let mut before = 0;
         for body in self.bodies.iter().take(index) {
-            before += count_matches(plain_text(body).as_str(), query);
+            before += count_matches(find_text(body).as_str(), query);
         }
-        let count = self.bodies.get(index).map(|body| count_matches(plain_text(body).as_str(), query)).unwrap_or(0);
+        let count = self.bodies.get(index).map(|body| count_matches(find_text(body).as_str(), query)).unwrap_or(0);
         match at > before && at <= before + count {
             true => at - before,
             false => 0,

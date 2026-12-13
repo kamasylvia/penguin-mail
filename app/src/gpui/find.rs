@@ -1,13 +1,14 @@
 //! The find bar over an open conversation.
 //!
 //! The web engine does the finding on macOS, through a script each web
-//! view runs; plain bodies count over their text in Rust, since labels
-//! hold no highlight of their own. What is kept here is the query, the
+//! view runs; the count reads the same words in Rust, since only the
+//! page can say where they are. What is kept here is the query, the
 //! place among the matches, and the words the count reads.
 
 use gpui_kit::component::input::InputState;
 use gpui_kit::Entity;
 use mailrs_domain::translate::{fill_plural, gettext};
+use mailrs_mime::html::html_to_text;
 
 use super::bridge::ReaderBody;
 
@@ -82,10 +83,17 @@ impl FindPlace {
 }
 
 /// The text a find counts over, in the order it shows on screen: the
-/// From line, the Subject line, then the plain part, which is the
-/// snippet when no body has arrived yet.
-pub(super) fn plain_text(body: &ReaderBody) -> String {
-    format!("From: {}\nSubject: {}\n{}", body.from, body.subject, body.text)
+/// From line, the Subject line, then the body the reader draws. A body
+/// with HTML counts as the words of its HTML, since both readers show
+/// that in place of the plain part, which stays out so nothing counts
+/// twice; the plain part counts when it is what the reader draws, the
+/// snippet while no body has arrived.
+pub(super) fn find_text(body: &ReaderBody) -> String {
+    let drawn = match &body.html {
+        Some(html) => html_to_text(html),
+        None => body.text.clone(),
+    };
+    format!("From: {}\nSubject: {}\n{drawn}", body.from, body.subject)
 }
 
 /// Whether the query asks for the capitals it carries. Every editor reads
@@ -224,6 +232,35 @@ mod tests {
         // \u{130} lower-cases to two characters; the walk never splits one.
         assert_eq!(count_matches("a\u{130}b", "i\u{307}b"), 1);
         assert_eq!(count_matches("a\u{130}b", "A\u{130}B"), 0);
+    }
+
+    fn body_with(html: Option<&str>, text: &str) -> ReaderBody {
+        ReaderBody {
+            html: html.map(str::to_string),
+            text: text.to_string(),
+            ..ReaderBody::default()
+        }
+    }
+
+    #[::core::prelude::v1::test]
+    fn find_counts_an_html_bodys_own_words() {
+        // Tags and entities fall away, so the words read as the page
+        // draws them, under the case rule the script runs: a capital in
+        // the query asks for a capital, a lower-case one takes either.
+        let body = body_with(Some("<p>Am <b>sterdam</b> &amp; caf\u{e9}</p>"), "");
+        let text = find_text(&body);
+        assert_eq!(count_matches(&text, "am"), 2);
+        assert_eq!(count_matches(&text, "Am"), 1);
+    }
+
+    #[::core::prelude::v1::test]
+    fn find_counts_only_the_body_the_reader_shows() {
+        // A message carrying both parts draws its HTML, as GTK's page
+        // does, so its plain part must not count a second time.
+        let both = body_with(Some("<p>alpha</p>"), "alpha alpha");
+        assert_eq!(count_matches(&find_text(&both), "alpha"), 1);
+        let plain = body_with(None, "alpha alpha");
+        assert_eq!(count_matches(&find_text(&plain), "alpha"), 2);
     }
 
     #[::core::prelude::v1::test]
