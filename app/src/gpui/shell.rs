@@ -48,6 +48,7 @@ use mailrs_sync::{
     TriageAction, Undone, View, now_millis,
 };
 use crate::settings::Choice as _;
+use crate::settings::ComposeFormat;
 use crate::update::{self, Blockers, Restart, State, Updater};
 use crate::ui::list_feed::{Coalesce, ListFeed, Named, Refresh, Splice, Ticket};
 use crate::ui::window::{done_message, file_name, moved, replied, went};
@@ -74,6 +75,7 @@ const COALESCE: Duration = Duration::from_millis(150);
 static REMINDERS_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+use super::body::{Body, Entered, Inline};
 use super::bridge::{Bridge, InvitationLook, Keyring, OpenedBody, ReaderBody, SendOutcome, StripRow};
 use super::find::{count_matches, find_text, Find, FindPlace};
 use crate::ui::key_import::{self, Kind, Report};
@@ -538,6 +540,8 @@ pub struct MailShell {
     sidebar_handles: std::collections::HashMap<usize, FocusHandle>,
     /// The label dialog: a rename, or a new label nested inside another.
     label_form: Option<LabelForm>,
+    /// The Add a Link dialog: the words being linked and the address.
+    link_form: Option<LinkForm>,
     /// The label waiting on its delete question.
     label_delete: Option<LabelDelete>,
     /// The pull-to-check gesture over the list, fed by wheel events the
@@ -1000,9 +1004,10 @@ struct Compose {
     /// The saved replies the Templates menu offers, read when the
     /// composer opens.
     templates: Vec<mailrs_store::templates::Template>,
-    /// Markdown a picture left for the body, inserted on the next frame
-    /// where the window is at hand.
-    pending_insert: Option<String>,
+    /// Pictures a drop or a pick left for the body, put in on the next
+    /// frame where the window is at hand: the words that describe each,
+    /// and the `cid:` its bytes are attached under.
+    pending_insert: Vec<(String, String)>,
     /// Every address every account may send from, read when the dialog
     /// opens; empty until the bridge answers. Shared with the From menu,
     /// which the frame builds owned.
@@ -1034,6 +1039,38 @@ struct Compose {
     /// Readable clears it, Cancel keeps it so the next Send asks again. A
     /// draft that arrives encrypted starts with it.
     secret: bool,
+    /// Whether the body is written as styled words or as its Markdown
+    /// source, as GTK's Format Markdown switch chooses.
+    format: ComposeFormat,
+    /// The body's words, the kinds of its lines and the styles over them,
+    /// while `format` is Rich. The textarea shows this body's words and
+    /// the Markdown is read back out of it.
+    markup: Option<Body>,
+    /// A change to the body that needs the window, made at the next
+    /// frame: an Enter that starts or leaves a list, or words the styles
+    /// have already changed the body to.
+    body_change: Option<BodyChange>,
+}
+
+/// A change to the composer's body waiting for the window.
+#[derive(Clone, Debug, PartialEq)]
+enum BodyChange {
+    /// Words to put at the cursor: the marker an Enter opens the next
+    /// list item with.
+    Insert(String),
+    /// The line an Enter left steps out of its block, its marker and its
+    /// kind going.
+    Leave(usize),
+    /// Words to put in whole, with the caret and the place the selection
+    /// goes: what a style, a link, a template or a switch of the two ways
+    /// of writing leaves behind.
+    Replace {
+        text: String,
+        selection: std::ops::Range<usize>,
+        /// Whether the styles over the words are the model's, which they
+        /// are not once the body is Markdown source.
+        styled: bool,
+    },
 }
 
 /// Which address field a recipient completion hangs under.
@@ -1192,12 +1229,15 @@ impl Compose {
             completion_live: false,
             field_bounds: Rc::new(RefCell::new(std::collections::HashMap::new())),
             templates: Vec::new(),
-            pending_insert: None,
+            pending_insert: Vec::new(),
             identities: Rc::new(Vec::new()),
             showing: 0,
             masked: None,
             pending_signature: None,
             error: None,
+            format: settings.compose_format,
+            markup: None,
+            body_change: None,
         }
     }
 
@@ -1469,6 +1509,15 @@ struct LabelForm {
     renaming: Option<(String, String)>,
     /// The dialog's entry, holding the name it starts with.
     entry: Entity<InputState>,
+}
+
+/// The Add a Link dialog, as GTK's holds them: the words the link goes on,
+/// the address it names, and where the words stand in the body.
+struct LinkForm {
+    /// Where the linked words go in the body.
+    range: std::ops::Range<usize>,
+    text: Entity<InputState>,
+    url: Entity<InputState>,
 }
 
 /// A label waiting on its delete question, with the words the question
@@ -2517,6 +2566,7 @@ impl MailShell {
             sidebar_bounds: Rc::new(RefCell::new(std::collections::HashMap::new())),
             sidebar_handles: std::collections::HashMap::new(),
             label_form: None,
+            link_form: None,
             label_delete: None,
             pull: Pull::default(),
             rows: Vec::new(),
@@ -11335,7 +11385,7 @@ impl MailShell {
     /// Picks an identity in the From row: the draft goes from its address
     /// and the body takes that address's signature, as GTK's From picker
     /// does.
-    fn switch_identity(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+    fn switch_identity(&mut self, at: usize, cx: &mut Context<Self>) {
         let Some(compose) = self.compose.as_mut() else {
             return;
         };
@@ -11347,11 +11397,19 @@ impl MailShell {
         let Some(body) = compose.body.clone() else {
             return;
         };
-        let text = body.read(cx).value().to_string();
-        let Some(next) = compose.choose_identity(at, &text) else {
+        let caret = body.read(cx).selected_range().start;
+        let (markdown, caret) = match compose.markup.as_ref() {
+            Some(markup) => markup.markdown_at(caret),
+            None => {
+                let text = body.read(cx).value().to_string();
+                let at = caret.min(text.len());
+                (text, at)
+            }
+        };
+        let Some(next) = compose.choose_identity(at, &markdown) else {
             return;
         };
-        body.update(cx, |state, cx| state.replace_all(next, window, cx));
+        self.put_compose_body(&next, caret, cx);
         self.check_compose_keys(cx);
         self.check_compose_signer(cx);
         cx.notify();
@@ -11588,12 +11646,20 @@ impl MailShell {
         cx.notify();
     }
 
-    /// Applies a Markdown prefix or wrapper to the body where the cursor
-    /// is, the way GTK's style buttons change the text under it.
+    /// Applies a style to the words the cursor is on, the way GTK's style
+    /// buttons change them: in Markdown by writing its marks into the
+    /// words, and in rich text by changing the styles over them.
     fn format_body(&mut self, format: BodyFormat, window: &mut Window, cx: &mut Context<Self>) {
         let Some(compose) = self.compose.as_ref() else {
             return;
         };
+        if compose.format == ComposeFormat::Rich {
+            match format {
+                BodyFormat::Link => self.ask_link(window, cx),
+                other => self.style_body(other, cx),
+            }
+            return;
+        }
         let Some(body) = compose.body.clone() else {
             return;
         };
@@ -11622,6 +11688,311 @@ impl MailShell {
                 }
             };
             state.replace_all(next, window, cx);
+            // The mark goes in with the caret still in the words.
+            let handle = state.focus_handle(cx);
+            window.focus(&handle, cx);
+        });
+        cx.notify();
+    }
+
+    /// Changes the styles over the words a body written as rich text
+    /// carries, or the kind of the lines the cursor touches. The frame
+    /// that draws next puts the words in, where the window is at hand.
+    fn style_body(&mut self, format: BodyFormat, cx: &mut Context<Self>) {
+        use crate::richtext::BlockKind;
+        let Some(body) = self
+            .compose
+            .as_ref()
+            .and_then(|compose| compose.body.clone())
+        else {
+            return;
+        };
+        let range = body.read(cx).selected_range();
+        let Some(compose) = self.compose.as_mut() else {
+            return;
+        };
+        let Some(markup) = compose.markup.as_mut() else {
+            return;
+        };
+        let moved = match format {
+            BodyFormat::Bold => {
+                markup.toggle(Inline::Bold, range.clone());
+                None
+            }
+            BodyFormat::Italic => {
+                markup.toggle(Inline::Italic, range.clone());
+                None
+            }
+            BodyFormat::Strike => {
+                markup.toggle(Inline::Strike, range.clone());
+                None
+            }
+            BodyFormat::Monospace => {
+                markup.toggle(Inline::Code, range.clone());
+                None
+            }
+            BodyFormat::Bullet => markup.set_block(range.clone(), BlockKind::Bullet),
+            BodyFormat::Numbered => markup.set_block(range.clone(), BlockKind::Numbered),
+            BodyFormat::Quote => markup.set_block(range.clone(), BlockKind::Quote),
+            BodyFormat::Paragraph => markup.set_block(range.clone(), BlockKind::Paragraph),
+            BodyFormat::Heading(level) => {
+                markup.set_block(range.clone(), BlockKind::Heading(level))
+            }
+            BodyFormat::CodeBlock => markup.set_block(range.clone(), BlockKind::Code),
+            BodyFormat::Link => None,
+        };
+        let text = markup.text().to_string();
+        let selection = moved.unwrap_or(range);
+        compose.body_change = Some(BodyChange::Replace {
+            text,
+            selection,
+            styled: true,
+        });
+        cx.notify();
+    }
+
+    /// The body's words changed: the styles and the kinds of its lines
+    /// follow them, and an Enter that starts or leaves a list waits for
+    /// the next frame, where the window is at hand.
+    fn compose_body_changed(&mut self, body: Entity<TextareaState>, cx: &mut Context<Self>) {
+        let ink = ink_of(cx);
+        let Some(compose) = self.compose.as_mut() else {
+            return;
+        };
+        if compose.body.as_ref() != Some(&body) || compose.markup.is_none() {
+            return;
+        }
+        let words = body.read(cx).value().to_string();
+        let caret = body.read(cx).selected_range().start;
+        let Some(markup) = compose.markup.as_mut() else {
+            return;
+        };
+        let Some(splice) = markup.resync(&words, caret) else {
+            return;
+        };
+        if let Some(entered) = markup.entered(splice, caret) {
+            compose.body_change = Some(match entered {
+                Entered::Starts(marker) => BodyChange::Insert(marker),
+                Entered::Leaves { line } => BodyChange::Leave(line),
+            });
+        }
+        let decorations = markup.decorations(&ink);
+        body.update(cx, |state, cx| state.set_decorations(decorations, cx));
+        cx.notify();
+    }
+
+    /// Puts `markdown` in the body, styled when the composer writes rich
+    /// text, with the caret where `caret` stands in its words. The frame
+    /// that draws next puts it in, where the window is at hand.
+    fn put_compose_body(&mut self, markdown: &str, caret: usize, cx: &mut Context<Self>) {
+        let Some(compose) = self.compose.as_mut() else {
+            return;
+        };
+        let caret = caret.min(markdown.len());
+        let change = match compose.markup.as_mut() {
+            Some(markup) => {
+                let (next, at) = Body::from_markdown_at(markdown, caret);
+                *markup = next;
+                let text = markup.text().to_string();
+                BodyChange::Replace {
+                    text,
+                    selection: at..at,
+                    styled: true,
+                }
+            }
+            None => BodyChange::Replace {
+                text: markdown.to_string(),
+                selection: caret..caret,
+                styled: false,
+            },
+        };
+        compose.body_change = Some(change);
+        cx.notify();
+    }
+
+    /// Turns the Markdown in the body into the styles it spells, as GTK's
+    /// Turn Markdown into Formatting does; a body already written as
+    /// Markdown source takes the styles the marks spell.
+    fn turn_markdown_into_formatting(&mut self, cx: &mut Context<Self>) {
+        let Some(compose) = self.compose.as_ref() else {
+            return;
+        };
+        if compose.format == ComposeFormat::Markdown {
+            self.switch_compose_format(ComposeFormat::Rich, cx);
+            self.toast = Some(gettext("Markdown formatted"));
+            return;
+        }
+        let Some(body) = compose.body.clone() else {
+            return;
+        };
+        let Some(markup) = compose.markup.as_ref() else {
+            return;
+        };
+        let caret = body.read(cx).selected_range().start;
+        // Each run of loose lines is read as Markdown and put back styled;
+        // the lines the writer already styled, the quoted history and the
+        // signature stay as they are.
+        let mut rich = markup.to_rich();
+        let conversions = crate::stray_markdown::every_conversion(&rich);
+        if conversions.is_empty() {
+            return;
+        }
+        for conversion in conversions.into_iter().rev() {
+            rich.blocks.splice(conversion.lines, conversion.body.blocks);
+        }
+        let next = Body::from_rich(&rich);
+        let caret = Body::moved(markup, &next, caret);
+        let text = next.text().to_string();
+        if let Some(compose) = self.compose.as_mut() {
+            compose.markup = Some(next);
+            compose.body_change = Some(BodyChange::Replace {
+                text,
+                selection: caret..caret,
+                styled: true,
+            });
+        }
+        self.toast = Some(gettext("Markdown formatted"));
+        cx.notify();
+    }
+
+    /// Moves the body to the other way of writing, as GTK's Write in
+    /// Markdown and Turn Markdown into Formatting do, keeping the caret on
+    /// its words. Nothing is lost: the two forms of the body carry the
+    /// same words and the same styles.
+    fn switch_compose_format(&mut self, to: ComposeFormat, cx: &mut Context<Self>) {
+        let Some(compose) = self.compose.as_ref() else {
+            return;
+        };
+        let Some(body) = compose.body.clone() else {
+            return;
+        };
+        let caret = body.read(cx).selected_range().start;
+        let change = match (compose.format, compose.markup.as_ref(), to) {
+            (ComposeFormat::Markdown, _, ComposeFormat::Rich) => {
+                let markdown = body.read(cx).value().to_string();
+                let (next, at) = Body::from_markdown_at(&markdown, caret);
+                let text = next.text().to_string();
+                if let Some(compose) = self.compose.as_mut() {
+                    compose.format = ComposeFormat::Rich;
+                    compose.markup = Some(next);
+                }
+                BodyChange::Replace {
+                    text,
+                    selection: at..at,
+                    styled: true,
+                }
+            }
+            (ComposeFormat::Rich, Some(markup), ComposeFormat::Markdown) => {
+                let (markdown, at) = markup.markdown_at(caret);
+                if let Some(compose) = self.compose.as_mut() {
+                    compose.format = ComposeFormat::Markdown;
+                    compose.markup = None;
+                }
+                BodyChange::Replace {
+                    text: markdown,
+                    selection: at..at,
+                    styled: false,
+                }
+            }
+            _ => return,
+        };
+        if let Some(compose) = self.compose.as_mut() {
+            compose.body_change = Some(change);
+        }
+        cx.notify();
+    }
+
+    /// Takes every style off the selection, or off the whole body, as
+    /// GTK's Clear Formatting does. It does nothing in a body written as
+    /// Markdown, as GTK's item does nothing there.
+    fn clear_compose_format(&mut self, cx: &mut Context<Self>) {
+        let Some(body) = self
+            .compose
+            .as_ref()
+            .and_then(|compose| compose.body.clone())
+        else {
+            return;
+        };
+        let range = body.read(cx).selected_range();
+        let Some(compose) = self.compose.as_mut() else {
+            return;
+        };
+        let Some(markup) = compose.markup.as_mut() else {
+            return;
+        };
+        let moved = markup.clear(range.clone());
+        let text = markup.text().to_string();
+        let selection = moved.unwrap_or(range);
+        compose.body_change = Some(BodyChange::Replace {
+            text,
+            selection,
+            styled: true,
+        });
+        cx.notify();
+    }
+
+    /// Asks for the address the words the writer picked go to, as GTK's
+    /// Add a Link dialog does, and links them when the dialog is done.
+    fn ask_link(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(body) = self
+            .compose
+            .as_ref()
+            .and_then(|compose| compose.body.clone())
+        else {
+            return;
+        };
+        let range = body.read(cx).selected_range();
+        let words = body.read(cx).selected_value().to_string();
+        let text = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("Text"))
+                .default_value(words)
+        });
+        let url = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder("https://example.com")
+                .default_value("")
+        });
+        url.update(cx, |url, cx| url.focus(window, cx));
+        self.link_form = Some(LinkForm { range, text, url });
+        cx.notify();
+    }
+
+    /// Links the words the dialog holds to the address it names, and puts
+    /// the body back with them on it.
+    fn link_words(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.link_form.take() else {
+            return;
+        };
+        let words = form.text.read(cx).value().trim().to_string();
+        let address = form.url.read(cx).value().trim().to_string();
+        let Some(compose) = self.compose.as_mut() else {
+            return;
+        };
+        let Some(markup) = compose.markup.as_mut() else {
+            return;
+        };
+        if address.is_empty() {
+            cx.notify();
+            return;
+        }
+        let address = match address.contains(':') || address.starts_with("//") {
+            true => address,
+            false if address.contains('@') => format!("mailto:{address}"),
+            false => format!("https://{address}"),
+        };
+        let words = match words.is_empty() {
+            true => address.clone(),
+            false => words,
+        };
+        let start = form.range.start.min(markup.text().len());
+        let end = form.range.end.min(markup.text().len()).max(start);
+        markup.link(start..end, &words, &address);
+        let text = markup.text().to_string();
+        compose.body_change = Some(BodyChange::Replace {
+            text,
+            selection: start + words.len()..start + words.len(),
+            styled: true,
         });
         cx.notify();
     }
@@ -14188,7 +14559,6 @@ impl MailShell {
             }
             let _ = this.update(cx, |this, cx| {
                 if let Some(compose) = this.compose.as_mut() {
-                    let mut words = String::new();
                     for (filename, data, mime_type, cid, alt) in found {
                         compose.draft.attachments.push(crate::compose::OutgoingAttachment {
                             filename,
@@ -14196,9 +14566,8 @@ impl MailShell {
                             data: data.into(),
                             content_id: Some(cid.clone()),
                         });
-                        words.push_str(&format!("![{alt}](cid:{cid})\n"));
+                        compose.pending_insert.push((alt, cid));
                     }
-                    compose.pending_insert = Some(words);
                 }
                 cx.notify();
             });
@@ -14218,7 +14587,7 @@ impl MailShell {
         let Some(compose) = self.compose.as_ref() else {
             return;
         };
-        let (Some(subject), Some(body)) = (compose.subject.clone(), compose.body.clone()) else {
+        let Some(subject) = compose.subject.clone() else {
             return;
         };
         let recipient = compose.to.clone().and_then(|field| {
@@ -14247,13 +14616,13 @@ impl MailShell {
         subject.update(cx, |state, cx| {
             state.set_value(next_subject.clone(), window, cx);
         });
-        body.update(cx, |state, cx| {
-            state.set_value(text.clone(), window, cx);
-        });
         if let Some(compose) = self.compose.as_mut() {
-            compose.draft.markdown = text;
+            compose.draft.markdown = text.clone();
             compose.draft.subject = next_subject;
         }
+        // A body written as rich text takes the template's words styled,
+        // so its Markdown shows as the styles it spells.
+        self.put_compose_body(&text, 0, cx);
         cx.notify();
     }
 
@@ -14294,10 +14663,21 @@ impl MailShell {
     /// missing or the draft failing GTK's checks, which it says in the
     /// dialog.
     fn composed_draft(&mut self, cx: &mut Context<Self>) -> Option<crate::compose::Draft> {
+        // The words the textarea holds are the truth; the styles over them
+        // follow a change the next frame may not have reached yet.
+        let words = {
+            let compose = self.compose.as_ref()?;
+            compose.body.as_ref()?.read(cx).value().to_string()
+        };
+        if let Some(markup) = self
+            .compose
+            .as_mut()
+            .and_then(|compose| compose.markup.as_mut())
+        {
+            markup.resync(&words, words.len());
+        }
         let compose = self.compose.as_ref()?;
-        let (Some(to), Some(subject), Some(body)) =
-            (compose.to.clone(), compose.subject.clone(), compose.body.clone())
-        else {
+        let (Some(to), Some(subject)) = (compose.to.clone(), compose.subject.clone()) else {
             return None;
         };
         let mut draft = compose.draft.clone();
@@ -14340,8 +14720,13 @@ impl MailShell {
         }
         draft.subject = subject.read(cx).value().trim().to_string();
         // The quote went into the body text, where the writer may have
-        // changed it; it sends as written rather than folded.
-        draft.markdown = body.read(cx).value().to_string();
+        // changed it; it sends as written rather than folded. A body
+        // written as rich text sends the Markdown its styles spell, which
+        // is what GTK's editor reads out of its own tags.
+        draft.markdown = match compose.markup.as_ref() {
+            Some(markup) => markup.to_markdown(),
+            None => words,
+        };
         draft.quoted = None;
         // GTK's `collect`: what the menu says is what the message
         // carries, with Encrypt only while a standard can take it.
@@ -18569,6 +18954,36 @@ impl Render for MailShell {
                         .on_cancel(move |_, _, cx| {
                             let _ = close.update(cx, |this, cx| {
                                 this.label_form = None;
+                                cx.notify();
+                            });
+                            true
+                        }),
+                ),
+            );
+        }
+        if let Some(form) = self.link_form.as_ref() {
+            let (text, url) = (form.text.clone(), form.url.clone());
+            let fields = div()
+                .v_flex()
+                .gap_2()
+                .child(Input::new(&text).cleanable(true).id("link-form-text"))
+                .child(Input::new(&url).cleanable(true).id("link-form-url"));
+            let weak = cx.entity().downgrade();
+            let close = weak.clone();
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .title(UiLabel::new(gettext("Add a Link")).id("link-form-heading"))
+                        .description(fields)
+                        .ok_text(gettext("Add Link"))
+                        .on_ok(move |_, _, cx| {
+                            let _ = weak.update(cx, |this, cx| this.link_words(cx));
+                            true
+                        })
+                        .on_cancel(move |_, _, cx| {
+                            let _ = close.update(cx, |this, cx| {
+                                this.link_form = None;
                                 cx.notify();
                             });
                             true
@@ -22969,11 +23384,33 @@ impl Render for MailShell {
                         bridge: Arc::clone(&self.bridge),
                     };
                     let reply = compose.draft.quoted.is_some();
-                    compose.body = Some(cx.new(|cx| {
+                    let rich = compose.format == ComposeFormat::Rich;
+                    let markup = rich.then(|| Body::from_markdown(&initial));
+                    let words = markup
+                        .as_ref()
+                        .map_or_else(|| initial.clone(), |markup| markup.text().to_string());
+                    let ink = ink_of(cx);
+                    let decorations = markup
+                        .as_ref()
+                        .map(|markup| markup.decorations(&ink))
+                        .unwrap_or_default();
+                    let input = cx.new(|cx| {
                         TextareaState::new(window, cx)
-                            .default_value(initial)
+                            .default_value(words)
                             .spell_checker(spelling)
-                    }));
+                    });
+                    input.update(cx, |state, cx| state.set_decorations(decorations, cx));
+                    // The styles and the line kinds follow the words as
+                    // they change, and an Enter that starts or leaves a
+                    // list waits for the next frame, where the window is.
+                    cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+                        if matches!(event, InputEvent::Change) {
+                            this.compose_body_changed(state, cx);
+                        }
+                    })
+                    .detach();
+                    compose.body = Some(input);
+                    compose.markup = markup;
                     // A reply opens on its body, as GTK's composer does:
                     // the person is about to write, not to address.
                     if reply && let Some(body) = compose.body.as_ref() {
@@ -22981,17 +23418,136 @@ impl Render for MailShell {
                         window.focus(&handle, cx);
                     }
                 }
-                if let Some(words) = compose.pending_insert.take()
+                if let Some(change) = compose.body_change.take()
                     && let Some(body) = compose.body.clone()
                 {
-                    body.update(cx, |state, cx| state.insert(words, window, cx));
+                    match change {
+                        BodyChange::Insert(words) => {
+                            body.update(cx, |state, cx| state.insert(words, window, cx));
+                            if let Some(markup) = compose.markup.as_mut() {
+                                let words = body.read(cx).value().to_string();
+                                let caret = body.read(cx).selected_range().start;
+                                markup.resync(&words, caret);
+                            }
+                        }
+                        BodyChange::Leave(line) => {
+                            // The line Enter left steps out of its block:
+                            // its marker goes and it becomes a paragraph.
+                            let caret = body.read(cx).selected_range().start;
+                            let ink = ink_of(cx);
+                            if let Some(markup) = compose.markup.as_mut()
+                                && let Some(selection) = markup.leave(line, caret..caret)
+                            {
+                                let text = markup.text().to_string();
+                                let decorations = markup.decorations(&ink);
+                                body.update(cx, |state, cx| {
+                                    state.replace_all(text, window, cx);
+                                    state.set_selected_range(selection, cx);
+                                    state.set_decorations(decorations, cx);
+                                });
+                            }
+                        }
+                        BodyChange::Replace {
+                            text,
+                            selection,
+                            styled,
+                        } => {
+                            let ink = ink_of(cx);
+                            // A body written as rich text goes in as its
+                            // model reads now, so words typed between the
+                            // change and this frame are not lost.
+                            let (text, decorations) = match styled {
+                                true => match compose.markup.as_ref() {
+                                    Some(markup) => {
+                                        (markup.text().to_string(), markup.decorations(&ink))
+                                    }
+                                    None => (text, Vec::new()),
+                                },
+                                false => (text, Vec::new()),
+                            };
+                            body.update(cx, |state, cx| {
+                                state.replace_all(text, window, cx);
+                                state.set_selected_range(selection, cx);
+                                state.set_decorations(decorations, cx);
+                            });
+                        }
+                    }
+                    // GTK's bar hands the words back with the caret in
+                    // them: the button the person pressed lets go.
+                    body.update(cx, |state, cx| {
+                        let handle = state.focus_handle(cx);
+                        window.focus(&handle, cx);
+                    });
+                }
+                if !compose.pending_insert.is_empty()
+                    && let Some(body) = compose.body.clone()
+                {
+                    let pictures = std::mem::take(&mut compose.pending_insert);
+                    match compose.markup.as_mut() {
+                        Some(markup) => {
+                            let start = body.read(cx).selected_range().start;
+                            let mut end = start;
+                            for (alt, src) in &pictures {
+                                end = markup.picture(end, alt, src).end;
+                            }
+                            let text = markup.text().to_string();
+                            body.update(cx, |state, cx| {
+                                state.replace_all(text, window, cx);
+                                state.set_selected_range(end..end, cx);
+                            });
+                            let ink = ink_of(cx);
+                            if let Some(markup) = compose.markup.as_ref() {
+                                let decorations = markup.decorations(&ink);
+                                body.update(cx, |state, cx| {
+                                    state.set_decorations(decorations, cx)
+                                });
+                            }
+                        }
+                        None => {
+                            let words: String = pictures
+                                .iter()
+                                .map(|(alt, src)| format!("![{alt}](cid:{src})\n"))
+                                .collect();
+                            body.update(cx, |state, cx| state.insert(words, window, cx));
+                        }
+                    }
+                    // The pictures land where the person was writing.
+                    body.update(cx, |state, cx| {
+                        let handle = state.focus_handle(cx);
+                        window.focus(&handle, cx);
+                    });
                 }
                 if let Some((old, new)) = compose.pending_signature.take()
                     && let Some(body) = compose.body.clone()
                 {
-                    let text = body.read(cx).value().to_string();
-                    let next = crate::compose::restyle_signature(&text, &old, &new);
-                    body.update(cx, |state, cx| state.replace_all(next, window, cx));
+                    // The signature is restyled in the Markdown the body
+                    // writes, so the styles the writer gave the words
+                    // around it come back on the way in.
+                    let caret = body.read(cx).selected_range().start;
+                    let (markdown, caret) = match compose.markup.as_ref() {
+                        Some(markup) => markup.markdown_at(caret),
+                        None => {
+                            let text = body.read(cx).value().to_string();
+                            let at = caret.min(text.len());
+                            (text, at)
+                        }
+                    };
+                    let next = crate::compose::restyle_signature(&markdown, &old, &new);
+                    let ink = ink_of(cx);
+                    let (text, at, decorations) = match compose.markup.as_mut() {
+                        Some(markup) => {
+                            let (restyled, at) =
+                                Body::from_markdown_at(&next, caret.min(next.len()));
+                            *markup = restyled;
+                            (markup.text().to_string(), at, markup.decorations(&ink))
+                        }
+                        None => (next, caret, Vec::new()),
+                    };
+                    body.update(cx, |state, cx| {
+                        state.replace_all(text, window, cx);
+                        state.set_selected_range(at..at, cx);
+                        state.set_decorations(decorations, cx);
+                    });
                 }
             }
             let Some(compose) = self.compose.as_ref() else {
@@ -23041,10 +23597,10 @@ impl Render for MailShell {
                             menu = menu.item(
                                 PopupMenuItem::new(label)
                                     .checked(at == showing)
-                                    .on_click(move |_, window, cx| {
+                                    .on_click(move |_, _, cx| {
                                         let pick = pick.clone();
                                         let _ = pick.update(cx, |this, cx| {
-                                            this.switch_identity(at, window, cx);
+                                            this.switch_identity(at, cx);
                                         });
                                     }),
                             );
@@ -23178,8 +23734,9 @@ impl Render for MailShell {
                         });
                     }),
             );
-            // GTK's paragraph menu: Paragraph, Heading 1 to 3, and Code
-            // Block, which write the Markdown block the selection becomes.
+            // GTK's paragraph menu, under the same words: the kinds a
+            // line can be, then what turns the Markdown in a body into
+            // styles, takes them off, or writes the body as source.
             let paragraph_weak = cx.entity().downgrade();
             styles = styles.child(
                 Button::new("compose-style-paragraphs")
@@ -23204,6 +23761,36 @@ impl Render for MailShell {
                                 },
                             ));
                         }
+                        let format = paragraph_weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(gettext("Turn Markdown into Formatting")).on_click(
+                                move |_, _, cx| {
+                                    let _ = format.update(cx, |this, cx| {
+                                        this.turn_markdown_into_formatting(cx);
+                                    });
+                                },
+                            ),
+                        );
+                        let clear = paragraph_weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(gettext("Clear Formatting")).on_click(
+                                move |_, _, cx| {
+                                    let _ = clear.update(cx, |this, cx| {
+                                        this.clear_compose_format(cx);
+                                    });
+                                },
+                            ),
+                        );
+                        let switch = paragraph_weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(gettext("Write in Markdown")).on_click(
+                                move |_, _, cx| {
+                                    let _ = switch.update(cx, |this, cx| {
+                                        this.switch_compose_format(ComposeFormat::Markdown, cx);
+                                    });
+                                },
+                            ),
+                        );
                         menu
                     }),
             );
@@ -23464,15 +24051,19 @@ impl Render for MailShell {
                                     this.format_body(BodyFormat::Strike, window, cx);
                                     true
                                 }
-                                (true, "8") | (false, "*") => {
+                                // A shifted digit arrives as the
+                                // character it types, with or without the
+                                // shift flag, so the digit and the mark it
+                                // types both count.
+                                (_, "8" | "*") => {
                                     this.format_body(BodyFormat::Bullet, window, cx);
                                     true
                                 }
-                                (true, "7") | (false, "&") => {
+                                (_, "7" | "&") => {
                                     this.format_body(BodyFormat::Numbered, window, cx);
                                     true
                                 }
-                                (true, "9") | (false, "(") => {
+                                (_, "9" | "(") => {
                                     this.format_body(BodyFormat::Quote, window, cx);
                                     true
                                 }
@@ -25344,6 +25935,18 @@ fn wrap_selection(text: &str, range: std::ops::Range<usize>, open: &str, close: 
         close,
         &text[end..]
     )
+}
+
+/// The colors the composer's styles are drawn in: a code run's fill and
+/// words, a link's blue, and the gray GTK gives quoted words.
+fn ink_of(cx: &gpui_kit::App) -> super::body::Ink {
+    let theme = cx.theme().colors;
+    super::body::Ink {
+        code: theme.muted_foreground,
+        code_fill: theme.muted,
+        link: theme.blue,
+        quote: theme.muted_foreground,
+    }
 }
 
 /// The bytes of the complete lines `range` touches, which is what a block

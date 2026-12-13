@@ -1,0 +1,85 @@
+# The composer as a rich body: a heading, the four word styles, a list, a
+# quote and a code block typed into a reply, then the same body as its
+# Markdown source and back. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-compose.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). The bar's ¶
+# button sits at 649, and the menu opens under it with Paragraph at 332,
+# Heading 1 at 359, Code Block at 446, Turn Markdown into Formatting at
+# 474, Clear Formatting at 501 and Write in Markdown at 529.
+wait 15000
+resize 1200 800
+wait 3000
+click 350 335
+wait 3000
+key r
+wait 4000
+type Monthly report
+wait 500
+click 649 295
+wait 1200
+click 677 359
+wait 1200
+key Return
+wait 400
+type Some
+key space
+key b cmd
+type bold
+key b cmd
+key space
+type and
+key space
+key i cmd
+type italic
+key i cmd
+key space
+key e cmd
+type code
+key e cmd
+key space
+key x cmd shift
+type struck
+key x cmd shift
+wait 500
+key Return
+wait 300
+click 517 295
+wait 800
+type first point
+wait 300
+key Return
+wait 500
+type second point
+wait 300
+key Return
+wait 300
+key Return
+wait 300
+click 578 295
+wait 800
+type quoted words
+wait 400
+key Return
+wait 300
+key Return
+wait 500
+click 649 295
+wait 1200
+click 674 446
+wait 1200
+type let x = 1;
+wait 800
+shot compose-rich
+click 649 295
+wait 1200
+click 699 529
+wait 1500
+shot compose-markdown
+click 649 295
+wait 1200
+click 743 474
+wait 1500
+shot compose-back
+quit

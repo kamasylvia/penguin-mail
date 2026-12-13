@@ -91,6 +91,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - Copy a message's mail ID from its right-click menu or the reader's More Actions, for an external agent to read back through the MCP server.
 - In the experimental window, Preferences has GTK's Templates group: list the saved replies, add one with a name, an optional subject and a Markdown body, edit it, and delete it behind the same question, and the composer's Templates menu offers it the next time it opens.
 - In the experimental window, the composer writes styled mail: strikethrough, links, headings and code blocks join the bold, italic and list buttons, with the main window's keys for each, and a message written as rich text opens as Markdown that keeps its styles and sends them.
+- In the experimental window, the composer shows the message as the styled words it will send: bold, italics, strikethrough, code, links, headings, lists, quotes and code blocks are drawn as such instead of sitting in the body as Markdown marks, while what goes out is still the Markdown those styles spell. Turn Markdown into Formatting, Clear Formatting and Write in Markdown join the bar's ¶ menu, and switching between the two ways of writing keeps the words, their styles and the caret.
 
 ### Improved
 

@@ -77,14 +77,21 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   reads the calendar's copy once when the message opens where GTK reads it
   again when the copy lands. Its guest list opens under the meta line
   rather than in a popover.
-- The composer writes Markdown, as GTK's Write in Markdown mode does, so its
-  bar's marks sit in the body as `**` and `- ` rather than as bold words and
-  bullets: the editor has no styled runs to style. With one writing mode
-  there is nothing for GTK's Turn Markdown into Formatting and Write in
-  Markdown switch to switch to, GTK's Clear Formatting item goes too (it
-  does nothing in GTK's own Markdown mode), and a clipboard HTML flavour is
-  unread, since GPUI hands over the text. A draft written as rich text opens
-  as the Markdown that carries its styles, and keeps them on the way out.
+- The composer shows a rich body now, as GTK's Formatting mode does: its
+  words carry their styles and the Markdown is read back out of them, as
+  GTK reads its own tags, and Turn Markdown into Formatting, Write in
+  Markdown and Clear Formatting sit in the bar's paragraph menu in GTK's
+  order and words. Two of GTK's looks cannot be drawn, because the kit's
+  input element shapes a run of text with a color, a weight, a style, an
+  underline, a strikethrough and a background and nothing else
+  (`HighlightStyle`, `gpui-base` 0.12 `src/input/base/element.rs`;
+  `FontSpan::font` takes the weight and the style alone): a heading is
+  heavy rather than large, and code and a code block are tinted runs rather
+  than monospace. The left margin GTK gives lists, quotes and code is a
+  line's layout, which an input state cannot set per line, so those lines
+  start at the margin and the bullet or number carries the list. A picture
+  shows its alt words where GTK draws the picture, and a clipboard HTML
+  flavour is still unread, since GPUI hands over the text.
 
 ## 4. Platform pieces with no GPUI surface
 

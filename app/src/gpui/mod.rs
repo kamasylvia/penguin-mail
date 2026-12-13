@@ -2,6 +2,7 @@
 //! through the bridge and shows one window. GTK stays the default
 //! until the parity tracker in `docs/gpui-parity.md` closes.
 
+mod body;
 mod bridge;
 mod contacts;
 mod month;
@@ -17,6 +18,33 @@ mod find;
 mod inline;
 mod shell;
 
+// The kit's icons, plus the chain the composer's link button draws: the
+// default bundle leaves `icons/link.svg` out, so the button drew nothing
+// and logged a missing asset on every frame.
+gpui_kit::assets::icon_assets!(OwnIcons, [Link]);
+
+/// What the shell's icons come from.
+struct IconAssets;
+
+impl gpui_kit::AssetSource for IconAssets {
+    fn load(
+        &self,
+        path: &str,
+    ) -> gpui_kit::Result<Option<std::borrow::Cow<'static, [u8]>>> {
+        if let Some(bytes) = OwnIcons.load(path)? {
+            return Ok(Some(bytes));
+        }
+        gpui_kit::assets::Assets.load(path)
+    }
+
+    fn list(&self, path: &str) -> gpui_kit::Result<Vec<gpui_kit::SharedString>> {
+        let mut paths = gpui_kit::assets::Assets.list(path)?;
+        paths.extend(OwnIcons.list(path)?);
+        paths.sort();
+        paths.dedup();
+        Ok(paths)
+    }
+}
 use std::sync::Arc;
 
 use anyhow::Result;
@@ -34,7 +62,7 @@ pub fn run(demo: bool, mail_file: Option<std::path::PathBuf>) -> Result<()> {
     // Without the kit's assets every icon draws blank, which leaves an
     // icon-only control (the reader's ⋯ menu) with nothing to hit.
     gpui_kit::application()
-        .with_assets(gpui_kit::assets::Assets)
+        .with_assets(IconAssets)
         .run(move |cx| {
             gpui_kit::init(cx);
             // Follow the desktop's appearance the way GTK's Adwaita does:
