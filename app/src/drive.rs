@@ -10,7 +10,11 @@
 //! folder `PENGUIN_MAIL_DRIVE_SHOTS` names, or the script's own.
 //!
 //! The steps, one a line, `#` starting a comment. Points count from the
-//! window's top left:
+//! content view's top left. A shot carries the window's titlebar too, so
+//! a point read off a screenshot sits about 32 points below the step
+//! that reaches it. A control that moved since the shot, as a card does
+//! when an answer lands and adds a line, needs a new shot rather than
+//! the old point:
 //!
 //! ```text
 //! wait 500              milliseconds

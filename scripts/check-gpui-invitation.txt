@@ -1,0 +1,33 @@
+# The invitation card's answers and its calendar door. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-invitation.txt <shots>.
+#
+# Points count from the content view's top left, but a shot from
+# `screencapture -l` carries the window's 32 point titlebar above it, so a
+# point read off a shot is 32 less here. The answer row moves down a line
+# once an answer lands, because the card then says where it went.
+wait 12000
+resize 1200 800
+wait 2000
+key Down
+wait 800
+key Down
+wait 800
+key Down
+wait 800
+key Down
+wait 800
+key Down
+wait 800
+key Down
+wait 6000
+shot invitation
+click 692 328
+wait 2500
+shot invitation-yes
+click 744 346
+wait 2500
+shot invitation-maybe
+click 1073 346
+wait 3000
+shot invitation-calendar
+quit

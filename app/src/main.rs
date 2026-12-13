@@ -123,11 +123,38 @@ fn usage() -> String {
     text
 }
 
+/// Gives this process a stack big enough for a window's layout. A debug
+/// build spends it: `MailShell::render` is entered with 8,064,753 bytes
+/// of an 8 MiB stack already used, so any element added to the shell's
+/// tree runs into the guard page. macOS fixes the main thread's stack at
+/// link time instead (see `app/build.rs`); Linux grows it on demand, up
+/// to this limit, so it has to be raised before the stack is touched
+/// that deep.
+#[cfg(target_os = "linux")]
+fn raise_stack_limit() {
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    let wanted = 64 << 20;
+    // SAFETY: getrlimit and setrlimit read and write only this process's
+    // own limits.
+    unsafe {
+        if libc::getrlimit(libc::RLIMIT_STACK, &mut limit) != 0 || limit.rlim_cur >= wanted {
+            return;
+        }
+        limit.rlim_cur = wanted.min(limit.rlim_max);
+        libc::setrlimit(libc::RLIMIT_STACK, &limit);
+    }
+}
+
 fn main() -> glib::ExitCode {
     #[cfg(feature = "packaging-appimage")]
     appimage::prepare().expect("could not prepare the AppImage");
     #[cfg(target_os = "macos")]
     bundle::prepare().expect("could not prepare the application bundle");
+    #[cfg(target_os = "linux")]
+    raise_stack_limit();
 
     #[cfg(all(target_os = "macos", debug_assertions))]
     drive::from_env();

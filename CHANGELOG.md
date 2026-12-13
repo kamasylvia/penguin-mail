@@ -24,11 +24,12 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - In the experimental window, trashing from a smart mailbox asks whether to move the matching sent messages too, with Don't Ask Again as in the main window.
 - In the experimental window, the demo leaves your real login item alone, the Startup switch carries the main window's subtitle, and the Block and Replace questions use its words.
 - In the experimental window, a message you meant to encrypt that cannot be asks before it goes out readable, instead of only saying it was not sent.
+- In the experimental window, a conversation whose invitation card carries every control no longer aborts with a stack overflow: the window asks for the stack its layout needs in a debug build.
 
 ### New
 
 - In the experimental window, an invitation card carries the hours around the event in its calendar's colour with what else is on then, the guest list with each guest's answer, a note to send with your answer, and This Event or All Events for one occurrence of a series.
-- In the experimental window, an invitation can ask the organizer for another time, add the event to your own calendar or hand it to the desktop's, jump to it in Calendar, and ask for the calendar permission the account left out.
+- In the experimental window, an invitation's card carries its calendar doors and Propose New Time, as the main window's card does: Show in Calendar jumps to the event, Add to Calendar files the message's events on your own calendar or hands the file to the desktop's, Grant Access asks for the calendar permission the account left out, and Propose New Time asks the organizer for another time.
 - In the experimental window, the composer has a From row: pick any account's address, and the message and its signature move there, with New Masked Address for an account that makes them.
 - In the experimental window, the composer's recipient fields offer a floating list of matching contacts as you type: Up and Down move, Enter or Tab picks, Escape closes, and a pick writes the address with a comma.
 - In the experimental window, a right click on a thread or on a sidebar row opens its menu at the row you pressed.

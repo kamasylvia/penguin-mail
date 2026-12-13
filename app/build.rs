@@ -2,6 +2,14 @@ use std::fmt::Write as _;
 use std::process::Command;
 
 fn main() {
+    // A window's layout in a debug build spends nearly the whole 8 MiB
+    // main-thread stack that macOS gives an executable: `MailShell::render`
+    // is entered with 8,064,753 of the 8,388,608 bytes already used, so
+    // any element added to the shell's tree tips it into the guard page.
+    // The link step is the only place the main thread's stack is decided.
+    if std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "macos") {
+        println!("cargo:rustc-link-arg=-Wl,-stack_size,0x4000000");
+    }
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     let status = Command::new("glib-compile-resources")
         .args([

@@ -10208,6 +10208,19 @@ impl MailShell {
         column.into_any_element()
     }
 
+    /// What the card's calendar door offers for this message: the
+    /// calendar's copy holds the event, the file still has to be filed,
+    /// or the permission is still to ask for. Nothing until the calendar
+    /// has answered for the message, as GTK shows no door until then.
+    fn invitation_door(
+        &self,
+        message_id: &str,
+        opened: &mailrs_sync::invitations::Opened,
+    ) -> Option<CalendarDoor> {
+        let look = self.invitation_looks.get(message_id)?;
+        Some(card_door(look, opened.invitation.when.as_ref(), message_id))
+    }
+
     /// The card's doors: the note, the answers with the calendar's
     /// gate and the reach, and where the last answer went.
     #[inline(never)]
@@ -10283,6 +10296,45 @@ impl MailShell {
                 );
             }
         }
+        // GTK's calendar pill rides in the answer row, at its right end:
+        // Show in Calendar once the copy holds the event, Add to
+        // Calendar while the file still has to be filed. Grant Access
+        // goes under the row instead, beside the sentence that says why
+        // the permission is missing, which is where GTK puts it.
+        let mut grant = None;
+        if let Some(door) = self.invitation_door(message_id, opened) {
+            let under_the_row = matches!(door, CalendarDoor::Grant);
+            let button = Button::new(format!("invitation-door-{index}"))
+                .label(door.label())
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    door.clone().run(this, cx);
+                }));
+            if under_the_row {
+                grant = Some(button.ghost().compact());
+            } else {
+                answers = answers.child(button.compact());
+            }
+        }
+        // GTK keeps Propose New Time in the card's More Answers menu;
+        // the shell opens the dialog of that name from the card, so the
+        // presets sit one click away.
+        if answerable
+            && invitation
+                .when
+                .as_ref()
+                .is_some_and(|when| matches!(when, InvitationWhen::At { .. }))
+        {
+            let id = message_id.to_string();
+            answers = answers.child(
+                Button::new(format!("invitation-propose-{index}"))
+                    .ghost()
+                    .compact()
+                    .label(gettext("Propose New Time"))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.open_propose_form(&id, window, cx);
+                    })),
+            );
+        }
         column = column.child(answers);
         if let Some(line) = state.and_then(|state| state.went.clone()) {
             column = column.child(
@@ -10297,6 +10349,26 @@ impl MailShell {
                     .id(format!("invitation-said-{index}"))
                     .text_size(rems(0.85))
                     .text_color(colors.muted_foreground),
+            );
+        }
+        // GTK's line under the card when the account withheld the
+        // calendar: what that costs the card, and the way to ask again.
+        if let Some(grant) = grant {
+            column = column.child(
+                div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .flex_wrap()
+                    .child(
+                        UiLabel::new(gettext(
+                            "Penguin Mail needs permission to show this event in Calendar.",
+                        ))
+                        .id(format!("invitation-access-{index}"))
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                    )
+                    .child(grant),
             );
         }
         column.into_any_element()
@@ -14980,9 +15052,9 @@ fn selection_state(
 /// The ⋯ menu's entries: GTK's groups of item and what each entry does.
 type MessageEntries = Vec<Vec<(Item, MessageOp)>>;
 
-/// What the invitation's calendar gate offers from the message's ⋯ menu,
-/// since the card cannot take another control without the reader's layout
-/// looping.
+/// What the invitation card's calendar gate offers: the copy holds the
+/// event, the file still has to be filed, or the permission is still to
+/// ask for.
 #[derive(Clone)]
 enum CalendarDoor {
     /// Opens the day the event sits on, with its details.
@@ -15024,6 +15096,26 @@ impl CalendarDoor {
                 }
             }
         }
+    }
+}
+
+/// The door the card offers for what the calendar said about the
+/// invitation: the permission it withheld comes first, then the event's
+/// place in the copy, and the file itself when the copy has none.
+fn card_door(
+    look: &InvitationLook,
+    when: Option<&InvitationWhen>,
+    message_id: &str,
+) -> CalendarDoor {
+    match look.on_calendar.clone() {
+        _ if look.pending => CalendarDoor::Grant,
+        Some(spot) => CalendarDoor::Show {
+            spot,
+            all_day: when.is_some_and(|when| when.all_day()),
+        },
+        None => CalendarDoor::Add {
+            message_id: message_id.to_string(),
+        },
     }
 }
 
@@ -16560,41 +16652,6 @@ impl Render for MailShell {
                             .text_color(cx.theme().colors.muted_foreground),
                     );
                 }
-                // What the calendar's gate offers for this message, if
-                // anything: the copy holds the event, or it can be filed,
-                // or the permission is still to ask for.
-                let door = body.invitation.as_ref().and_then(|_| {
-                    let look = self.invitation_looks.get(&body.id)?;
-                    Some(match look.on_calendar.clone() {
-                        _ if look.pending => CalendarDoor::Grant,
-                        Some(spot) => CalendarDoor::Show {
-                            spot,
-                            all_day: body
-                                .invitation
-                                .as_ref()
-                                .and_then(|opened| opened.invitation.when.as_ref())
-                                .is_some_and(|when| when.all_day()),
-                        },
-                        None => CalendarDoor::Add {
-                            message_id: body.id.clone(),
-                        },
-                    })
-                });
-                let propose = body.invitation.as_ref().and_then(|opened| {
-                    matches!(
-                        opened.invitation.card(),
-                        mailrs_domain::invitation::Card::Answer
-                    )
-                        .then_some(())
-                        .filter(|_| {
-                            opened
-                                .invitation
-                                .when
-                                .as_ref()
-                                .is_some_and(|when| matches!(when, InvitationWhen::At { .. }))
-                        })
-                        .map(|_| body.id.clone())
-                });
                 if let Some((heading, entries)) = self.message_menu(index) {
                     let weak = weak.clone();
                     header = header.child(
@@ -16858,36 +16915,6 @@ impl Render for MailShell {
                                         };
                                         menu = menu.item(entry);
                                     }
-                                }
-                                // The invitation's calendar gate and its
-                                // proposal ride in this menu: the card
-                                // itself cannot take another control
-                                // without the reader's layout looping.
-                                if let Some(door) = door.clone() {
-                                    let menu_weak = weak.clone();
-                                    menu = menu.separator().item(
-                                        PopupMenuItem::new(door.label()).on_click(
-                                            move |_, _, cx| {
-                                                let door = door.clone();
-                                                let _ = menu_weak.update(cx, move |this, cx| {
-                                                    door.run(this, cx);
-                                                });
-                                            },
-                                        ),
-                                    );
-                                }
-                                if let Some(id) = propose.clone() {
-                                    let menu_weak = weak.clone();
-                                    menu = menu.item(
-                                        PopupMenuItem::new(gettext("Propose New Time")).on_click(
-                                            move |_, window, cx| {
-                                                let id = id.clone();
-                                                let _ = menu_weak.update(cx, move |this, cx| {
-                                                    this.open_propose_form(&id, window, cx);
-                                                });
-                                            },
-                                        ),
-                                    );
                                 }
                                 menu
                             }),
@@ -26070,6 +26097,47 @@ mod tests {
         assert_eq!(Answer::No.label(), "No");
         assert_eq!(Answer::Yes.said(), "Going");
         assert_eq!(Answer::No.said(), "Not going");
+    }
+
+    #[::core::prelude::v1::test]
+    fn the_cards_door_names_what_the_calendar_can_do() {
+        use mailrs_domain::invitation::When;
+        let spot = mailrs_sync::Spot {
+            account_id: 1,
+            calendar: "primary".to_string(),
+            id: "sprint".to_string(),
+            start: 1_766_000_000_000,
+        };
+        // An account with a calendar it withheld is asked for the
+        // permission, even when the copy already holds the event.
+        let withheld = InvitationLook {
+            pending: true,
+            on_calendar: Some(spot.clone()),
+            ..InvitationLook::default()
+        };
+        assert_eq!(card_door(&withheld, None, "m1").label(), "Grant Access");
+        // A copy that holds the event opens its day, all day when the
+        // invitation covers days rather than hours.
+        let held = InvitationLook {
+            on_calendar: Some(spot.clone()),
+            ..InvitationLook::default()
+        };
+        let days = When::Days {
+            first: chrono::NaiveDate::from_ymd_opt(2026, 12, 17).expect("a date"),
+            last: chrono::NaiveDate::from_ymd_opt(2026, 12, 17).expect("a date"),
+        };
+        match card_door(&held, Some(&days), "m1") {
+            CalendarDoor::Show { spot: at, all_day } => {
+                assert_eq!(at, spot);
+                assert!(all_day);
+            }
+            _ => panic!("Show in Calendar"),
+        }
+        // Nothing in the copy yet files the message's own events.
+        match card_door(&InvitationLook::default(), None, "m1") {
+            CalendarDoor::Add { message_id } => assert_eq!(message_id, "m1"),
+            _ => panic!("Add to Calendar"),
+        }
     }
 
     #[::core::prelude::v1::test]
