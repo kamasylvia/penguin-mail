@@ -511,6 +511,32 @@ impl Bridge {
         );
         signed
     }
+    /// Signs in to Gmail with an app password, through the same check
+    /// the GTK app-password page runs.
+    pub async fn sign_in_with_app_password(
+        &self,
+        address: String,
+        pasted: String,
+    ) -> Result<Account> {
+        let core = Arc::clone(&self.core);
+        core.sign_in_with_app_password(address, pasted).await
+    }
+
+    /// The desktop's Online Accounts, for the route page's Google row.
+    /// An error means the computer does not answer about them.
+    pub async fn goa_accounts(
+        &self,
+    ) -> Result<Vec<mailrs_sync::goa::GoaAccount>, mailrs_sync::goa::GoaError> {
+        let core = Arc::clone(&self.core);
+        core.goa_accounts().await
+    }
+
+    /// The Google project kept from an earlier own-project setup, for
+    /// the route page's saved-project row. `None` when there is none.
+    pub async fn saved_project(&self) -> Option<mailrs_sync::sign_in::own_client::OwnClient> {
+        let core = Arc::clone(&self.core);
+        core.saved_project().await
+    }
 
     /// GTK's calendar, contacts and rules lines for an account: what
     /// discovery found, and where rules run.

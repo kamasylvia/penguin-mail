@@ -33,6 +33,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- In the experimental window, adding a Google account walks through how to sign in first, and a Gmail address can sign in with an app password made in the Google account. A mistyped domain on the address step offers the correction, and the step names what the provider already says about the address.
 - In the experimental window, a message that asks for a read receipt shows the main window's card above it, and the sender's name opens their contact card.
 - In the experimental window, an invitation card carries the hours around the event in its calendar's colour with what else is on then, the guest list with each guest's answer, a note to send with your answer, and This Event or All Events for one occurrence of a series.
 - In the experimental window, an invitation's card carries its calendar doors and Propose New Time, as the main window's card does: Show in Calendar jumps to the event, Add to Calendar files the message's events on your own calendar or hands the file to the desktop's, Grant Access asks for the calendar permission the account left out, and Propose New Time asks the organizer for another time.

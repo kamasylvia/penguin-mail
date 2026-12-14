@@ -1,0 +1,26 @@
+# Add Account's Google route page and app-password page: the pick
+# page's Google tile opens GTK's route page (the own project first,
+# then an app password on this Mac), and the app-password row opens
+# the shell's own app-password step. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-add-routes.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). Preferences is a
+# tab over the same file GTK reads; Cmd+, opens it.
+wait 15000
+resize 1200 800
+wait 2000
+key , cmd
+wait 2500
+click 405 137
+wait 2000
+click 858 180
+wait 2500
+shot add-route-pick
+click 340 235
+wait 3000
+shot add-route-routes
+click 620 285
+wait 2500
+shot add-route-apppw
+quit

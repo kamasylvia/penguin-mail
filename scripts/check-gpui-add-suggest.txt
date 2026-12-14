@@ -1,0 +1,28 @@
+# Add Account's address step: the iCloud tile opens the address
+# step with the provider's own advice card (app passwords, with the
+# link and the source line), and a typed domain one slip from a listed
+# one offers GTK's did-you-mean row with the button that takes the
+# correction. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-add-suggest.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). The address
+# field takes the keys when the address step opens, so the typo is
+# typed with no click.
+wait 15000
+resize 1200 800
+wait 2000
+key , cmd
+wait 2500
+click 405 137
+wait 2000
+click 858 180
+wait 2500
+shot add-suggest-pick
+click 642 235
+wait 2500
+shot add-suggest-advice
+type dana@gmial.com
+wait 1500
+shot add-suggest-typo
+quit

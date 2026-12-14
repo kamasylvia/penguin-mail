@@ -14,7 +14,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Remind Me… (`remind-custom`)~~ | `app/src/ui/window/reminders.rs`, `MailAction::Remind` | Done: GTK's presets, a month grid and a time picker of one's own, and Remind Me's Delete cancels. |
 | ~~Keyboard Shortcuts dialog~~ | `app/src/ui/window/shortcuts.rs` (`SHORTCUTS`) | Done: Cmd+? lists what the window binds. |
 | Preferences | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Partial: More… Preferences… or Cmd+, opens one modal whose tabs carry Reading, Accounts, Signatures, Addresses, Servers, Startup and Encryption, as the parity table says. Writing's compose format and signing switches, the Notifications, Calendar and Appearance pages, Sync's checking and storage rows, and GTK's search, sidebar and phone layout follow. |
-| Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Spike: the dialog opens at the pick page with GTK's tiles and the row that types a server's settings by hand, then discovers an address and signs in over IMAP or POP3, typed servers, Google/Microsoft browser, or JMAP password/token with its browser offer and Use IMAP Instead. Missing: the pick page's calendar row, the did-you-mean and advice card, the full Server Settings form (protocol, user names, outgoing password, POP3 removal), Gmail app passwords, Online Accounts, own project, the Google route page, calendar accounts, the Account Added page, sign-in again, and the Gmail calendar and contacts consent. |
+| Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Partial: the dialog opens at the pick page with GTK's tiles and the row that types a server's settings by hand, then discovers an address and signs in over IMAP or POP3, typed servers, Google/Microsoft browser (Google through GTK's route page), JMAP password/token with its browser offer and Use IMAP Instead, or a Gmail app password with GTK's three steps and failure words. The address step shows the provider list's advice card with its link and source line, and a domain one slip from a listed one offers GTK's did-you-mean row with the button that takes the correction (shown live while the field holds the typo, where GTK shows it on Continue). Missing: the pick page's calendar row, the full Server Settings form (protocol, per-server user names, outgoing password, POP3 removal), Online Accounts (the row names it, the page is missing), own project (the route row is there; the setup pages are missing), calendar accounts, the Account Added page with its first-sync progress, sign-in again, and the Gmail calendar and contacts consent. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots in the header's order, with the tick, the drag handle, the arrows and Restore Defaults; the header draws the shared default of ten or the saved order, and the buttons GTK's list has no name for follow it. |
 | ~~Customize Mailboxes~~ | `app/src/ui/window/customize_mailboxes.rs` | Done for the rows under Mailboxes: More… opens a dialog over them with the tick, the arrows and Restore Defaults, and the sidebar draws the saved order. Favorites and per-account folders follow. |
@@ -22,7 +22,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Save the sent message's new recipients to Contacts~~ | `app/src/ui/window/save_contacts.rs` | Done: the shell asks after sending to someone new (bridge's `new_recipients`/`save_recipients`). |
 | ~~Smart Trash consent (trash a Sent match from a smart mailbox)~~ | `app/src/ui/window/smart_trash.rs` | Done: trashing from a smart mailbox reads the sent matches first and asks GTK's question, with Don't Ask Again remembered on the mailbox. |
 | ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
-| Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | Partial: on macOS the page watches its own pointer and keyboard focus and draws GTK's site, address and warning bubble; on Linux the kit HTML view shows the inspected site, address and warning. Still missing: keyboard or long-press entry on a link, and text-mode cards for links the checker does not inspect. |
+| Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | Partial: on macOS the page watches its own pointer and keyboard focus and draws GTK's site, address and warning bubble; on Linux the kit HTML view shows the inspected site, address and warning. Keyboard focus already reports the link on both sides (macOS `focusin` in the hover script, same in GTK's `link_preview.js`); long-press exists in neither, so it is not a gap. Still missing: text-mode cards for links the checker does not inspect. |
 | ~~Dragging a thread onto a sidebar mailbox~~ | `app/src/ui/thread_list.rs` (`DragSource`), `sidebar.rs` (`DropTarget`, `Holds`) | Done: a drag carries the picked threads and drops them on a standard mailbox, folder or label row, tinted under the pointer, holding on a folded account's name to open it. A label dragged from the sidebar onto another of its account's rows moves and nests there, with the zone the drop would land in marked on the row and GTK's words when it is refused. |
 | ~~In-flight rows and aftermath~~ | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Done: rows an action takes out leave at once and stay out of refreshes until it ends, and an action that changed nothing leaves the list alone. A toast shows at the action's start with an Undo button of its own, which takes back the actions the toast speaks for, newest first, waiting when one is still on its way; it counts what changed when the action lands, and a remote folder prunes the changed rows instead of listing again. |
 
@@ -124,20 +124,30 @@ stay macOS-only.
 
 ## Suggested order
 
-The first three are done: the key table, Mute and Remind Me. What is left,
-largest first:
+The first three are done: the key table, Mute and Remind Me. This knife
+also closed the did-you-mean row, the address advice card, the Google
+route page and the Gmail app-password step (drive: `scripts/check-gpui-add-routes.txt`,
+`scripts/check-gpui-add-suggest.txt`). What is left, largest first:
 
-1. Add Account's remaining pages: the pick page's calendar row, the
-   did-you-mean and advice card, the full Server Settings form, Gmail app
-   passwords, Online Accounts, own project, the Google route page, calendar
-   accounts, the Account Added page, sign-in again and the Gmail calendar
-   and contacts consent.
+1. Add Account's remaining pages: the pick page's calendar row (a
+   CalDAV-only account; `Core::sign_in_calendar` exists but the GPUI
+   bridge has no passthrough and no calendar step UI), the full Server
+   Settings form (protocol switch, per-server user names, outgoing
+   password, POP3 removal; the shell types host, port, TLS/STARTTLS
+   and one password only), Online Accounts (the route row names it;
+   the `GoaPage` states and `link_goa` flow have no GPUI twin), own
+   project (the route row falls back to the browser sign-in; the six
+   setup pages in `own_project.rs` have no GPUI twin), calendar
+   accounts, the Account Added page with its first-sync progress, the
+   sign-in-again entries (no expired-credential banner opens Add
+   Account in the shell), and the Gmail calendar and contacts consent.
 2. The Preferences pages with no twin: Writing's compose format and signing
    switches, Notifications, Calendar, Appearance, and Sync's checking and
    storage rows.
 3. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
    arrange and colour pages.
-4. Link safety entry beyond hover cards: keyboard or long-press entry on a
-   link, and text-mode cards for links the checker does not inspect.
+4. Link safety's text-mode cards for links the checker does not
+   inspect. (Keyboard focus already reports the link on both sides;
+   long-press exists in neither.)
 5. Split the GPUI shell from GTK 4 so the Linux reader can take the web
    view; the GTK 3/4 abort is written up above.
