@@ -1,0 +1,34 @@
+# The composer's From row: a permitted +suffix moves the sender as it is
+# typed, and an unpermitted suffix refuses Send with GTK's sentence.
+# Run with a settings file that permits suffixes on the first account:
+#   cat >/tmp/gpui-suffix.toml <<'EOF'
+#   [send_as]
+#   "dana.reyes@example.com" = [{ email = "dana.reyes@example.com", default = true, suffixes = { plus = true, dot = true } }]
+#   EOF
+#   MAILRS_SETTINGS=/tmp/gpui-suffix.toml scripts/drive-gpui-macos.sh scripts/check-gpui-suffix.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). Cmd+N opens a
+# blank composer, the suffix entry sits beside the From picker at 690,
+# and Cmd+Return runs Send.
+wait 15000
+move 40 60
+resize 1200 800
+wait 3000
+key n cmd
+wait 2500
+shot compose-from
+click 690 136
+wait 800
+type +shop
+wait 1200
+shot compose-suffix-valid
+key a cmd
+wait 300
+type shop
+wait 800
+shot compose-suffix-invalid
+key Return cmd
+wait 1500
+shot compose-suffix-refused
+quit

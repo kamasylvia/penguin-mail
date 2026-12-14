@@ -1,0 +1,39 @@
+# Contacts: a contact's card with its photo (Mara Okafor) and its
+# initials when no photo is kept (Jonas Weber), then Preferences' Servers
+# tab and the account's Contacts switch turned on. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-contacts.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). Contacts in the
+# header opens the address books; a row opens its card, whose Close
+# button sits near the panel's foot. Cmd+, opens Preferences and its
+# Servers tab sits at 665; the first account's Contacts switch is at 367,
+# 207.
+wait 15000
+move 40 60
+resize 1200 800
+wait 3000
+click 485 55
+wait 2500
+shot contacts
+click 270 248
+wait 2500
+shot contact-card-photo
+click 764 445
+wait 1200
+click 485 55
+wait 2500
+click 270 194
+wait 2500
+shot contact-card-initials
+click 763 401
+wait 1200
+key , cmd
+wait 3000
+click 665 74
+wait 2500
+shot pref-servers
+click 367 207
+wait 2500
+shot pref-servers-contacts-on
+quit

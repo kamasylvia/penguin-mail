@@ -289,6 +289,26 @@ fn picture_signature(bytes: &[u8]) -> Option<ImageFormat> {
     }
 }
 
+/// The initials GTK's avatar puts in a contact's circle when the store
+/// holds no photo for them.
+fn contact_initials(name: &str) -> String {
+    let mut out = String::new();
+    for word in name.split_whitespace() {
+        if let Some(letter) = word.chars().find(|ch| ch.is_alphanumeric()) {
+            out.extend(letter.to_uppercase());
+            if out.chars().count() == 2 {
+                break;
+            }
+        }
+    }
+    if out.is_empty()
+        && let Some(letter) = name.chars().find(|ch| ch.is_alphanumeric())
+    {
+        out.extend(letter.to_uppercase());
+    }
+    out
+}
+
 /// The picture beside one row's name, asking the account once for a file
 /// the shell has not seen. `None` while the bytes come and when they do
 /// not, so the row reads as its name and size meanwhile.
@@ -361,6 +381,8 @@ pub struct MailShell {
     contacts_view: Option<ContactsPage>,
     /// The contact whose card a click opened.
     contact_open: Option<mailrs_store::address_book::Contact>,
+    /// The photo on the open contact's card, when the store has one.
+    contact_photo: Option<std::sync::Arc<Image>>,
     /// New recipients a sent draft went to that the account's address
     /// book lacks, waiting for the person to save them.
     save_offer: Option<(mailrs_domain::AccountId, Vec<mailrs_domain::Address>)>,
@@ -426,6 +448,9 @@ pub struct MailShell {
     pref_servers: std::collections::HashMap<mailrs_domain::AccountId, Vec<(String, String)>>,
     /// Whether each IMAP account lists every folder, by account.
     pref_all_folders: std::collections::HashMap<mailrs_domain::AccountId, bool>,
+    /// Whether each account is a shared Microsoft 365 mailbox, read when
+    /// Preferences opens.
+    pref_shared: std::collections::HashMap<mailrs_domain::AccountId, bool>,
     /// What each account's server said its mailbox holds, by account.
     pref_space: std::collections::HashMap<mailrs_domain::AccountId, Option<mailrs_sync::Storage>>,
     /// Whether the space reads were asked for, so opening the dialog
@@ -1152,9 +1177,16 @@ struct Compose {
     /// The masked address this message goes from, when New Masked Address
     /// made one or the draft arrived from one.
     masked: Option<mailrs_domain::Address>,
+    /// The suffix entry's words, as GTK's `+suffix or .suffix` entry
+    /// holds them.
+    suffix_text: String,
+    /// The suffix entry, once the window has built it.
+    suffix: Option<Entity<InputState>>,
+    /// The sender address the body's signature is filled in for.
+    signature_email: String,
     /// A signature to put in the body on the next frame, where the window
-    /// is at hand: the mask answer lands off the drawing thread.
-    pending_signature: Option<(String, String)>,
+    /// is at hand: the old and new text, and the address the new one is for.
+    pending_signature: Option<(String, String, String)>,
     /// Why the last Send did not go, shown under the body.
     error: Option<String>,
     /// Sign, Encrypt and Request Read Receipt, as GTK's More menu holds
@@ -1345,6 +1377,7 @@ impl Compose {
         let mut draft = draft;
         draft.write_as_markdown();
         let (show_cc, show_bcc) = (!draft.cc.is_empty(), !draft.bcc.is_empty());
+        let signature_email = draft.from.email.clone();
         Compose {
             protection,
             has_engine,
@@ -1369,6 +1402,9 @@ impl Compose {
             identities: Rc::new(Vec::new()),
             showing: 0,
             masked: None,
+            suffix_text: String::new(),
+            suffix: None,
+            signature_email,
             pending_signature: None,
             error: None,
             format: settings.compose_format,
@@ -1431,16 +1467,33 @@ impl Compose {
                 .any(|identity| identity.suffixes.enabled() || identity.masks)
     }
 
-    /// The identity the From row is on, with the masked address in the
-    /// sender's place when the message goes from one, as GTK's `identity`.
+    /// The identity the From row is on, with the masked address or the
+    /// typed suffix in the sender's place, as GTK's `identity`.
     fn identity(&self) -> Option<crate::compose::Identity> {
         let chosen = self.identities.get(self.showing)?;
-        Some(crate::compose::sender_with_mask(chosen, self.masked.as_ref()))
+        if self.masked.is_some() {
+            return Some(crate::compose::sender_with_mask(chosen, self.masked.as_ref()));
+        }
+        let address = chosen
+            .suffixes
+            .address(&chosen.address, &self.suffix_text)?;
+        let mut identity = chosen.clone();
+        identity.address = address;
+        Some(identity)
     }
 
     /// Reads the accounts' addresses into the row and puts it on `at`.
     fn set_identities(&mut self, identities: Vec<crate::compose::Identity>, at: usize) {
         self.showing = at.min(identities.len().saturating_sub(1));
+        self.suffix_text = identities
+            .get(self.showing)
+            .and_then(|chosen| {
+                chosen
+                    .suffixes
+                    .suffix(&chosen.address.email, &self.draft.from.email)
+            })
+            .unwrap_or("")
+            .to_string();
         self.identities = Rc::new(identities);
     }
 
@@ -1455,6 +1508,7 @@ impl Compose {
         let body = crate::compose::restyle_signature(body, &old, &new);
         self.showing = at;
         self.masked = None;
+        self.suffix_text.clear();
         self.draft.use_account(chosen.account_id, chosen.address.clone());
         self.draft.html_signature =
             crate::compose::expand_html_signature(&chosen.signature, &chosen.address.email);
@@ -1478,6 +1532,33 @@ impl Compose {
         self.draft.html_signature = crate::compose::expand_html_signature(&chosen.signature, &email);
         self.masked = Some(address);
         (old, new)
+    }
+
+    /// Applies the suffix entry's words, as GTK's `suffix.connect_changed`
+    /// does: a permitted suffix moves the sender and its signature, and
+    /// anything else leaves `identity` answering `None`.
+    fn set_suffix(&mut self, text: &str) -> Option<(String, String, String)> {
+        self.suffix_text = text.to_string();
+        if self.masked.is_some() {
+            return None;
+        }
+        let chosen = self.identities.get(self.showing)?.clone();
+        let Some(address) = chosen.suffixes.address(&chosen.address, text) else {
+            self.draft.from = chosen.address;
+            return None;
+        };
+        let old = self
+            .pending_signature
+            .as_ref()
+            .map(|(old, _, _)| old.clone())
+            .unwrap_or_else(|| {
+                crate::compose::expand_signature(&chosen.signature, &self.signature_email)
+            });
+        let new = crate::compose::expand_signature(&chosen.signature, &address.email);
+        self.draft.html_signature =
+            crate::compose::expand_html_signature(&chosen.signature, &address.email);
+        self.draft.from = address.clone();
+        Some((old, new, address.email))
     }
 }
 
@@ -2677,6 +2758,7 @@ impl MailShell {
             ics_status: None,
             contacts_view: None,
             contact_open: None,
+            contact_photo: None,
             save_offer: None,
             block_question: None,
             vacation: None,
@@ -2703,6 +2785,7 @@ impl MailShell {
             smart_edit: None,
             pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
+            pref_shared: std::collections::HashMap::new(),
             pref_space: std::collections::HashMap::new(),
             pref_space_asked: false,
             pref_pgp: None,
@@ -3962,8 +4045,10 @@ impl MailShell {
             for id in accounts {
                 let all = bridge.all_folders(id).await;
                 let lines = bridge.server_lines(id).await;
+                let shared = bridge.shared_mailbox(id).await;
                 let _ = this.update(cx, |this, cx| {
                     this.pref_all_folders.insert(id, all);
+                    this.pref_shared.insert(id, shared);
                     this.pref_servers.insert(
                         id,
                         lines
@@ -8212,11 +8297,32 @@ impl MailShell {
                 photo_file: None,
             });
             let _ = this.update(cx, |this, cx| {
-                this.contact_open = Some(person);
-                cx.notify();
+                this.open_contact_card(person, cx);
             });
         })
         .detach();
+    }
+
+    /// The photo on `contact`'s card, when the store kept a file for it.
+    fn photo_for_contact(
+        &self,
+        contact: &mailrs_store::address_book::Contact,
+    ) -> Option<std::sync::Arc<Image>> {
+        let file = contact.photo_file.as_deref()?;
+        let path = self.bridge.contacts().photo_dir().join(file);
+        let bytes = std::fs::read(path).ok()?;
+        picture_from(bytes, "image/png").map(std::sync::Arc::new)
+    }
+
+    /// Opens `contact`'s card with its photo, as GTK's contact card does.
+    fn open_contact_card(
+        &mut self,
+        contact: mailrs_store::address_book::Contact,
+        cx: &mut Context<Self>,
+    ) {
+        self.contact_photo = self.photo_for_contact(&contact);
+        self.contact_open = Some(contact);
+        cx.notify();
     }
 
     /// Runs one `mailrs:` link from a reader page. `toggle`, `preview`
@@ -12592,7 +12698,7 @@ impl MailShell {
     /// Picks an identity in the From row: the draft goes from its address
     /// and the body takes that address's signature, as GTK's From picker
     /// does.
-    fn switch_identity(&mut self, at: usize, cx: &mut Context<Self>) {
+    fn switch_identity(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(compose) = self.compose.as_mut() else {
             return;
         };
@@ -12613,13 +12719,34 @@ impl MailShell {
                 (text, at)
             }
         };
+        let suffix = compose.suffix.clone();
         let Some(next) = compose.choose_identity(at, &markdown) else {
             return;
         };
+        compose.signature_email = compose.draft.from.email.clone();
+        if let Some(suffix) = suffix {
+            suffix.update(cx, |state, cx| state.set_value("", window, cx));
+        }
         self.put_compose_body(&next, caret, cx);
         self.check_compose_keys(cx);
         self.check_compose_signer(cx);
         cx.notify();
+    }
+
+    /// Applies what the From row's suffix entry holds, as GTK's
+    /// `suffix.connect_changed` does: a permitted suffix moves the sender
+    /// and its signature; anything else leaves the message unsendable.
+    fn suffix_changed(&mut self, text: String, cx: &mut Context<Self>) {
+        let Some(compose) = self.compose.as_mut() else {
+            return;
+        };
+        if let Some((old, new, email)) = compose.set_suffix(&text)
+            && old != new
+        {
+            compose.pending_signature = Some((old, new, email));
+        }
+        cx.notify();
+        self.check_compose_signer(cx);
     }
 
     /// Makes a masked address for the first recipient's site and sends
@@ -12670,7 +12797,8 @@ impl MailShell {
                             return;
                         };
                         let (old, new) = compose.set_masked(&chosen, made.email.clone());
-                        compose.pending_signature = Some((old, new));
+                        compose.pending_signature =
+                            Some((old, new, made.email.clone()));
                         this.toast = Some(fill(
                             &gettext("Sending from {address}"),
                             &[("address", &made.email)],
@@ -14282,8 +14410,7 @@ impl MailShell {
                         .id(format!("contact-name-{at}")),
                 )
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    this.contact_open = Some(shown.clone());
-                    cx.notify();
+                    this.open_contact_card(shown.clone(), cx);
                 }));
             if let Some(email) = contact.email() {
                 line = line.child(
@@ -16371,6 +16498,15 @@ impl MailShell {
         {
             markup.resync(&words, words.len());
         }
+        let Some(identity) = self.compose.as_ref().and_then(Compose::identity) else {
+            if let Some(compose) = self.compose.as_mut() {
+                compose.error = Some(gettext(
+                    "Choose a sender and enter a permitted address suffix.",
+                ));
+            }
+            cx.notify();
+            return None;
+        };
         let compose = self.compose.as_ref()?;
         let (Some(to), Some(subject)) = (compose.to.clone(), compose.subject.clone()) else {
             return None;
@@ -16414,6 +16550,9 @@ impl MailShell {
                 .collect();
         }
         draft.subject = subject.read(cx).value().trim().to_string();
+        draft.use_account(identity.account_id, identity.address.clone());
+        draft.html_signature =
+            crate::compose::expand_html_signature(&identity.signature, &draft.from.email);
         // The quote went into the body text, where the writer may have
         // changed it; it sends as written rather than folded. A body
         // written as rich text sends the Markdown its styles spell, which
@@ -22768,6 +22907,40 @@ impl Render for MailShell {
                         self.key_busy == Some(Kind::Smime),
                     ));
                 }
+                let sign_label = gettext("Sign My Messages by Default");
+                group = group.child(pref_row_hint(
+                    cx,
+                    "pref-row-sign-default",
+                    sign_label.clone(),
+                    Some(gettext("New messages open with Sign turned on")),
+                    Checkbox::new("pref-sign-default")
+                        .checked(settings.sign_by_default)
+                        .accessibility_label(sign_label)
+                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                            this.apply_preference(
+                                crate::settings::Change::SignByDefault(*checked),
+                                cx,
+                            );
+                        })),
+                ));
+                let encrypt_label = gettext("Encrypt When I Can");
+                group = group.child(pref_row_hint(
+                    cx,
+                    "pref-row-encrypt-when-possible",
+                    encrypt_label.clone(),
+                    Some(gettext(
+                        "Turn Encrypt on as soon as every recipient has a key or a certificate",
+                    )),
+                    Checkbox::new("pref-encrypt-when-possible")
+                        .checked(settings.encrypt_when_possible)
+                        .accessibility_label(encrypt_label)
+                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                            this.apply_preference(
+                                crate::settings::Change::EncryptWhenPossible(*checked),
+                                cx,
+                            );
+                        })),
+                ));
                 encryption_rows = encryption_rows.child(group);
             }
             let mut server_rows = div().v_flex().gap_2();
@@ -22912,7 +23085,96 @@ impl Render for MailShell {
                                     .into_any_element()
                             }
                             _ => div().into_any_element(),
-                        }),
+                        })
+                        .child({
+                            let id = account.id;
+                            let email = account.email.clone();
+                            if self.pref_shared.get(&id).copied().unwrap_or(false) {
+                                let label = gettext("Contacts");
+                                pref_row_hint(
+                                    cx,
+                                    &format!("pref-row-contacts-{id}"),
+                                    label.clone(),
+                                    Some(gettext("Shared mailboxes support mail only.")),
+                                    Checkbox::new(SharedString::from(format!(
+                                        "pref-contacts-{id}"
+                                    )))
+                                    .checked(false)
+                                    .accessibility_label(label)
+                                    .disabled(true),
+                                )
+                                .into_any_element()
+                            } else if !self.bridge.offers(id).contacts {
+                                let missed =
+                                    self.bridge.missed(id, mailrs_sync::Missing::Contacts);
+                                let label = gettext("Contacts");
+                                pref_row_hint(
+                                    cx,
+                                    &format!("pref-row-contacts-{id}"),
+                                    label.clone(),
+                                    Some(crate::offered::reason(
+                                        account,
+                                        mailrs_sync::Missing::Contacts,
+                                        missed,
+                                    )),
+                                    Checkbox::new(SharedString::from(format!(
+                                        "pref-contacts-{id}"
+                                    )))
+                                    .checked(false)
+                                    .accessibility_label(label)
+                                    .disabled(true),
+                                )
+                                .into_any_element()
+                            } else if self.bridge.withheld(id).contacts {
+                                let label = gettext("Contacts");
+                                let grant = cx.entity().downgrade();
+                                pref_row_hint(
+                                    cx,
+                                    &format!("pref-row-contacts-{id}"),
+                                    label,
+                                    Some(gettext("Not allowed when you signed in")),
+                                    Button::new(SharedString::from(format!(
+                                        "pref-contacts-grant-{id}"
+                                    )))
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Grant Access"))
+                                    .accessibility_label(fill(
+                                        &gettext("Grant Access for {account}"),
+                                        &[("account", &email)],
+                                    ))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = grant.update(cx, |this, cx| {
+                                            this.ask_permission(
+                                                id,
+                                                crate::permission::Permission::Contacts,
+                                                crate::permission::Occasion::Needed,
+                                                cx,
+                                            );
+                                        });
+                                    }),
+                                )
+                                .into_any_element()
+                            } else {
+                                let label = gettext("Contacts");
+                                let on = self.bridge.settings().reads_contacts(&email);
+                                pref_row_hint(
+                                    cx,
+                                    &format!("pref-row-contacts-{id}"),
+                                    label.clone(),
+                                    None,
+                                    Checkbox::new(SharedString::from(format!(
+                                        "pref-contacts-{id}"
+                                    )))
+                                    .checked(on)
+                                    .accessibility_label(label)
+                                    .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                                        this.set_account_contacts(email.clone(), *checked, cx);
+                                    })),
+                                )
+                                .into_any_element()
+                            }
+                        })
                 );
             }
 
@@ -25949,13 +26211,44 @@ impl Render for MailShell {
             let write_to = contact.email().unwrap_or("").to_string();
             let search_name = contact.email().unwrap_or("").to_string();
             let vip_now = !write_to.is_empty() && self.bridge.is_vip(&write_to);
+            let colors = cx.theme().colors;
             let mut lines = div().v_flex().gap_1();
-            lines = lines.child(
-                UiLabel::new(contact.display().to_string()).id("contact-card-name"),
-            );
+            let avatar = match self.contact_photo.clone() {
+                Some(photo) => div()
+                    .size(px(96.))
+                    .rounded_full()
+                    .overflow_hidden()
+                    .child(
+                        img(ImageSource::Image(photo))
+                            .size(px(96.))
+                            .rounded_full()
+                            .object_fit(gpui_kit::ObjectFit::Cover),
+                    ),
+                None => div()
+                    .size(px(96.))
+                    .rounded_full()
+                    .bg(colors.muted)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        UiLabel::new(contact_initials(contact.display()))
+                            .id("contact-card-initials")
+                            .text_size(rems(1.8)),
+                    ),
+            };
+            let mut head = div()
+                .v_flex()
+                .items_center()
+                .gap_1()
+                .child(avatar)
+                .child(
+                    UiLabel::new(contact.display().to_string()).id("contact-card-name"),
+                );
             if let Some(organization) = contact.organization.clone() {
-                lines = lines.child(UiLabel::new(organization).id("contact-card-org"));
+                head = head.child(UiLabel::new(organization).id("contact-card-org"));
             }
+            lines = lines.child(head);
             for (at, email) in contact.emails.iter().enumerate() {
                 let writer = writer.clone();
                 let to = email.clone();
@@ -27063,6 +27356,26 @@ impl Render for MailShell {
                         window.focus(&handle, cx);
                     }
                 }
+                let suffix_enabled = compose
+                    .identities
+                    .get(compose.showing)
+                    .is_some_and(|identity| identity.suffixes.enabled());
+                if compose.shows_from() && suffix_enabled && compose.suffix.is_none() {
+                    let initial = compose.suffix_text.clone();
+                    let input = cx.new(|cx| {
+                        InputState::new(window, cx)
+                            .placeholder(gettext("+suffix or .suffix"))
+                            .default_value(initial)
+                    });
+                    cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+                        if matches!(event, InputEvent::Change) {
+                            let text = state.read(cx).value().to_string();
+                            this.suffix_changed(text, cx);
+                        }
+                    })
+                    .detach();
+                    compose.suffix = Some(input);
+                }
                 if let Some(change) = compose.body_change.take()
                     && let Some(body) = compose.body.clone()
                 {
@@ -27162,9 +27475,10 @@ impl Render for MailShell {
                         window.focus(&handle, cx);
                     });
                 }
-                if let Some((old, new)) = compose.pending_signature.take()
+                if let Some((old, new, email)) = compose.pending_signature.take()
                     && let Some(body) = compose.body.clone()
                 {
+                    compose.signature_email = email;
                     // The signature is restyled in the Markdown the body
                     // writes, so the styles the writer gave the words
                     // around it come back on the way in.
@@ -27220,7 +27534,9 @@ impl Render for MailShell {
                     .map(|identity| identity.account_email.as_str())
                     .collect();
                 let headed = owners.windows(2).any(|pair| pair[0] != pair[1]);
-                let maskable = identities.get(showing).is_some_and(|identity| identity.masks);
+                let chosen = identities.get(showing);
+                let maskable = chosen.is_some_and(|identity| identity.masks);
+                let suffix_enabled = chosen.is_some_and(|identity| identity.suffixes.enabled());
                 let picker = cx.entity().downgrade();
                 let from_button = Button::new("compose-from")
                     .ghost()
@@ -27242,10 +27558,10 @@ impl Render for MailShell {
                             menu = menu.item(
                                 PopupMenuItem::new(label)
                                     .checked(at == showing)
-                                    .on_click(move |_, _, cx| {
+                                    .on_click(move |_, window, cx| {
                                         let pick = pick.clone();
                                         let _ = pick.update(cx, |this, cx| {
-                                            this.switch_identity(at, cx);
+                                            this.switch_identity(at, window, cx);
                                         });
                                     }),
                             );
@@ -27259,6 +27575,18 @@ impl Render for MailShell {
                     .id("compose-from-row")
                     .child(UiLabel::new(gettext("From")).id("compose-from-label"))
                     .child(from_button);
+                if suffix_enabled
+                    && compose.masked.is_none()
+                    && let Some(suffix) = compose.suffix.clone()
+                {
+                    let address_suffix = gettext("Address Suffix");
+                    row = row.child(
+                        Input::new(&suffix)
+                            .id("compose-suffix")
+                            .w(px(160.))
+                            .aria_label(address_suffix),
+                    );
+                }
                 if maskable {
                     let mask = cx.entity().downgrade();
                     row = row.child(
@@ -30989,6 +31317,68 @@ mod tests {
             crate::compose::restyle_signature(&body, &from, &to),
             crate::compose::with_signature("Hello", &to)
         );
+    }
+
+    /// A permitted suffix changes the sender and its signature; a
+    /// forbidden one leaves the composer without a sender to send from.
+    #[::core::prelude::v1::test]
+    fn a_permitted_suffix_moves_the_sender_and_its_signature() {
+        let mut identity = row_identity(
+            1,
+            "dana@example.org",
+            "dana@example.org",
+            "Dana <email>",
+            true,
+        );
+        identity.suffixes = crate::compose::Suffixes {
+            plus: true,
+            dot: false,
+        };
+        let mut compose = Compose::opening(
+            protection_draft(),
+            "New Message".into(),
+            false,
+            &crate::settings::Settings::default(),
+        );
+        compose.set_identities(vec![identity], 0);
+        assert!(compose.shows_from(), "a suffix keeps the From row on show");
+        let (old, new, email) = compose.set_suffix("+shop").expect("a permitted suffix");
+        assert_eq!(
+            old,
+            crate::compose::expand_signature("Dana <email>", "dana@example.org")
+        );
+        assert_eq!(
+            new,
+            crate::compose::expand_signature("Dana <email>", "dana+shop@example.org")
+        );
+        assert_eq!(email, "dana+shop@example.org");
+        assert_eq!(compose.draft.from.email, "dana+shop@example.org");
+        assert_eq!(
+            compose.identity().map(|identity| identity.address.email),
+            Some("dana+shop@example.org".to_string())
+        );
+        // Dot is not enabled on this address, and a bare suffix needs one.
+        assert!(compose.set_suffix(".shop").is_none());
+        assert!(compose.identity().is_none());
+        assert!(compose.set_suffix("shop").is_none());
+        assert!(compose.identity().is_none());
+        assert_eq!(compose.draft.from.email, "dana@example.org");
+        // Clearing the entry puts the sender back on its own address.
+        let (_, new, email) = compose.set_suffix("").expect("the empty suffix");
+        assert_eq!(email, "dana@example.org");
+        assert_eq!(
+            new,
+            crate::compose::expand_signature("Dana <email>", "dana@example.org")
+        );
+        assert_eq!(compose.draft.from.email, "dana@example.org");
+    }
+
+    #[::core::prelude::v1::test]
+    fn contact_initials_take_the_first_letters_of_the_name() {
+        assert_eq!(contact_initials("Mara Okafor"), "MO");
+        assert_eq!(contact_initials("Inês Duarte"), "ID");
+        assert_eq!(contact_initials("jonas"), "J");
+        assert_eq!(contact_initials("mara.okafor@example.org"), "M");
     }
 
     /// A person the address book offered, for the recipient completion

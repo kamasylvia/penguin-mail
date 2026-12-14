@@ -452,6 +452,32 @@ impl Bridge {
         Ok(identities)
     }
 
+    /// Why the last search found no server for `missing`, as GTK's
+    /// account rows read it.
+    pub fn missed(
+        &self,
+        account_id: AccountId,
+        missing: mailrs_sync::Missing,
+    ) -> Option<mailrs_store::services::Miss> {
+        self.core.missed(account_id, missing)
+    }
+
+    /// Whether `account_id` is a shared Microsoft 365 mailbox opened
+    /// through another account's sign-in.
+    pub async fn shared_mailbox(&self, account_id: AccountId) -> bool {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            Ok::<_, anyhow::Error>(
+                db.read(move |c| mailrs_store::accounts::microsoft_owner(c, account_id))
+                    .await?
+                    .is_some(),
+            )
+        })
+        .await
+        .unwrap_or(false)
+    }
+
     /// Takes an account off this computer, its mail with it.
     pub async fn remove_account(&self, account: Account) -> Result<()> {
         let core = Arc::clone(&self.core);
@@ -2633,11 +2659,12 @@ impl Bridge {
     /// Where the preferences live: the demo's throwaway folder, or the
     /// person's own file.
     fn settings_path(&self) -> std::path::PathBuf {
-        self.core
-            .demo_folder()
-            .map_or_else(crate::settings::Settings::default_path, |folder| {
+        match self.core.demo_folder() {
+            Some(folder) if std::env::var_os("MAILRS_SETTINGS").is_none() => {
                 folder.join("settings.toml")
-            })
+            }
+            _ => crate::settings::Settings::default_path(),
+        }
     }
 
     /// Tells sync whether the main window is open, so an account looks at

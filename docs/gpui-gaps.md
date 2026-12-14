@@ -13,7 +13,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Mute / Unmute (`Shift+M`)~~ | `app/src/ui/window/shortcuts.rs`, sync's `MailAction::Mute` | Done: the key runs the sync action, with GTK's toast. |
 | ~~Remind Me… (`remind-custom`)~~ | `app/src/ui/window/reminders.rs`, `MailAction::Remind` | Done: GTK's presets, a month grid and a time picker of one's own, and Remind Me's Delete cancels. |
 | ~~Keyboard Shortcuts dialog~~ | `app/src/ui/window/shortcuts.rs` (`SHORTCUTS`) | Done: Cmd+? lists what the window binds. |
-| Preferences | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Partial: More… Preferences… or Cmd+, opens one modal whose tabs carry Reading, Accounts, Signatures, Addresses, Servers, Startup and Encryption, as the parity table says. Writing's compose format and signing switches, the Notifications, Calendar and Appearance pages, Sync's checking and storage rows, and GTK's search, sidebar and phone layout follow. |
+| Preferences | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Partial: More… Preferences… or Cmd+, opens one modal whose tabs carry Reading, Accounts, Signatures, Addresses, Servers, Startup and Encryption, as the parity table says. The Notifications, Calendar and Appearance pages, Sync's checking and storage rows, the Gmail route and shared-mailbox rows, per-address signatures, and GTK's search, sidebar and phone layout follow. |
 | Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Partial: the dialog opens at the pick page with GTK's tiles and the row that types a server's settings by hand, then discovers an address and signs in over IMAP or POP3, typed servers, Google/Microsoft browser (Google through GTK's route page), JMAP password/token with its browser offer and Use IMAP Instead, or a Gmail app password with GTK's three steps and failure words. The address step shows the provider list's advice card with its link and source line, and a domain one slip from a listed one offers GTK's did-you-mean row with the button that takes the correction (shown live while the field holds the typo, where GTK shows it on Continue). Missing: the pick page's calendar row, the full Server Settings form (protocol, per-server user names, outgoing password, POP3 removal), Online Accounts (the row names it, the page is missing), own project (the route row is there; the setup pages are missing), calendar accounts, the Account Added page with its first-sync progress, sign-in again, and the Gmail calendar and contacts consent. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots in the header's order, with the tick, the drag handle, the arrows and Restore Defaults; the header draws the shared default of ten or the saved order, and the buttons GTK's list has no name for follow it. |
@@ -60,11 +60,9 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 - Remove Account asks one line in the Preferences panel and removes at
   once; GTK first calls back the Send Later mail waiting on the account's
   server and, when some will not come back, asks again before removing.
-- The composer's From row lists every address but has no `+suffix or .suffix`
-  entry beside it, so a plus or dot suffix cannot be typed there; a draft
-  that already carries one keeps it. GTK's sender preview line and Masked
-  chip are folded into the button, which names the address the message goes
-  from.
+- The composer's From row folds GTK's sender preview line and Masked
+  chip into the button, which names the address the message goes from;
+  the `+suffix or .suffix` entry sits beside it.
 - An invitation's Add to Calendar goes on the account's own writable
   calendar, which is where GTK's picker starts, but GTK lists every
   calendar the file's events could go on and a tick on each of its events
@@ -90,13 +88,19 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   start at the margin and the bullet or number carries the list. A picture
   shows its alt words where GTK draws the picture, and a clipboard HTML
   flavour is still unread, since GPUI hands over the text.
+  The input's spell checker (`gpui_kit::base::input::SpellChecker`,
+  `gpui-base` 0.12 `src/input/base/spelling.rs`) receives the textarea's
+  characters alone and not the body's line kinds (`app/src/gpui/body.rs`),
+  so a quoted line, a code block and inline code are checked too where
+  GTK checks prose alone (`app/src/ui/composer/spell.rs`).
 
 ## 4. Platform pieces with no GPUI surface
 
 The Preferences pages and account rows the parity doc still marks
-`partial`: Writing, Notifications, Calendar,
-Appearance, Sync's checking and storage rows, the Gmail route rows, shared
-mailboxes and the per-address signature editor. Permission prompts have a
+`partial`: Notifications, Calendar, Appearance, Sync's checking and
+storage rows, the Gmail route rows, shared mailboxes and the per-address
+signature editor.
+Permission prompts have a
 twin now, as the Permissions row says. Notifications now have a surface on
 both platforms, and the Linux tray has one in GPUI. One limit belongs to
 the desktop: a Linux notification service that sends no `ActionInvoked`

@@ -44,6 +44,9 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - In the experimental window, an invitation card carries the hours around the event in its calendar's colour with what else is on then, the guest list with each guest's answer, a note to send with your answer, and This Event or All Events for one occurrence of a series.
 - In the experimental window, an invitation's card carries its calendar doors and Propose New Time, as the main window's card does: Show in Calendar jumps to the event, Add to Calendar files the message's events on your own calendar or hands the file to the desktop's, Grant Access asks for the calendar permission the account left out, and Propose New Time asks the organizer for another time.
 - In the experimental window, the composer has a From row: pick any account's address, and the message and its signature move there, with New Masked Address for an account that makes them.
+- In the experimental window, the composer's From row takes a permitted +suffix or .suffix address and moves the sender and signature as you type.
+- In the experimental window, Preferences carry Sign My Messages by Default and Encrypt When I Can under Encryption.
+- In the experimental window, Preferences' Servers tab carries each account's Contacts switch, and a contact's card shows their photo or initials.
 - In the experimental window, the composer's recipient fields offer a floating list of matching contacts as you type: Up and Down move, Enter or Tab picks, Escape closes, and a pick writes the address with a comma.
 - In the experimental window, a right click on a thread or on a sidebar row opens its menu at the row you pressed.
 - In the experimental window, the composer's attachment names open the file from the bytes the draft carries: a picture in a window of its own, anything else in the desktop's program.
