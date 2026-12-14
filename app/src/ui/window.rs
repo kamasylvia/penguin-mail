@@ -50,7 +50,7 @@ mod across;
 pub(crate) mod aftermath;
 mod arrange;
 mod attachments;
-mod categories;
+pub(crate) mod categories;
 mod column_width;
 mod customize_mailboxes;
 #[cfg(test)]
@@ -86,7 +86,7 @@ mod senders;
 mod shortcuts;
 mod smart_trash;
 mod spaces;
-mod storage;
+pub(crate) mod storage;
 mod thread;
 mod trash;
 mod triage;

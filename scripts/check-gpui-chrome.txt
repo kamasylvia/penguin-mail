@@ -1,0 +1,17 @@
+# Window chrome: the demo window's title and the inbox category bar, then
+# the Calendar space, which the window remembers in the settings file.
+# Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-chrome.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). The header's
+# Calendar button sits at 414, 55.
+wait 15000
+move 40 60
+resize 1200 800
+wait 3500
+shot chrome-mail
+click 414 55
+wait 3000
+shot chrome-calendar
+quit

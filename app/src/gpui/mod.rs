@@ -84,10 +84,15 @@ pub fn run(
             cx.activate(true);
             let bridge = Arc::clone(&bridge);
             // The driver finds the window by this title; GTK names its own
-            // the same way.
+            // the same way, and says when the window is the demo.
+            let title = if bridge.demo() {
+                gettext("Penguin Mail (Demo)")
+            } else {
+                gettext("Penguin Mail")
+            };
             let options = gpui_kit::WindowOptions {
                 titlebar: Some(gpui_kit::TitlebarOptions {
-                    title: Some(gettext("Penguin Mail").into()),
+                    title: Some(title.into()),
                     ..Default::default()
                 }),
                 ..Default::default()

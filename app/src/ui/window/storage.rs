@@ -21,7 +21,7 @@ use crate::settings::Change;
 use crate::ui::{Mailbox, Standard};
 
 /// What the banner says about `address`, or `None` while it has room.
-pub(super) fn banner_line(address: &str, storage: Storage) -> Option<String> {
+pub(crate) fn banner_line(address: &str, storage: Storage) -> Option<String> {
     if !storage.past_warning() {
         return None;
     }
@@ -44,14 +44,14 @@ pub(super) fn banner_line(address: &str, storage: Storage) -> Option<String> {
 /// Whether a banner the person took down stays down. `when_full` says
 /// whether the account was full then. Any other level is new news: full
 /// after nearly full, nearly full again after full, or room again.
-pub(super) fn stays_dismissed(when_full: bool, storage: Storage) -> bool {
+pub(crate) fn stays_dismissed(when_full: bool, storage: Storage) -> bool {
     storage.past_warning() && storage.full() == when_full
 }
 
 /// Whether the band for `account` shows over `mailbox`: All Inboxes and
 /// the account's own mailboxes, but not a search, which is about what
 /// was asked for.
-pub(super) fn shows_in(mailbox: &Mailbox, account: AccountId) -> bool {
+pub(crate) fn shows_in(mailbox: &Mailbox, account: AccountId) -> bool {
     match mailbox {
         Mailbox::Unified(Standard::Inbox) => true,
         Mailbox::Search { .. } => false,
@@ -62,7 +62,7 @@ pub(super) fn shows_in(mailbox: &Mailbox, account: AccountId) -> bool {
 /// The band's words with a break allowed before the address's "@", for a
 /// list too narrow for the whole address. Only for show: the label is not
 /// selectable, so the hidden character never reaches a clipboard.
-fn breakable(line: &str) -> String {
+pub(crate) fn breakable(line: &str) -> String {
     line.replacen('@', "\u{200b}@", 1)
 }
 
@@ -72,23 +72,23 @@ fn breakable(line: &str) -> String {
 /// closed while nearly full comes back once the account is full, and the
 /// other way round.
 #[derive(Default)]
-pub(super) struct Level {
+pub(crate) struct Level {
     full: Cell<bool>,
     closed: Cell<bool>,
 }
 
 impl Level {
-    pub(super) fn set_full(&self, full: bool) {
+    pub(crate) fn set_full(&self, full: bool) {
         if self.full.replace(full) != full {
             self.closed.set(false);
         }
     }
 
-    pub(super) fn close(&self) {
+    pub(crate) fn close(&self) {
         self.closed.set(true);
     }
 
-    pub(super) fn closed(&self) -> bool {
+    pub(crate) fn closed(&self) -> bool {
         self.closed.get()
     }
 }

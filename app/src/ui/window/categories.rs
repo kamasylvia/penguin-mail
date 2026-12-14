@@ -17,7 +17,7 @@ use crate::ui::Mailbox;
 use crate::ui::conversation::ConversationView;
 use mailrs_domain::translate::{fill, gettext, with_reason};
 
-mod chip;
+pub(crate) mod chip;
 mod strip;
 
 use strip::CategoryStrip;

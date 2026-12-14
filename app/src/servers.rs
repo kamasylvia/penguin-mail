@@ -12,9 +12,11 @@ pub struct ServerLine {
     /// The row offers "Use It" for this server, found outside the
     /// address's domain.
     pub ask: Option<ServiceKind>,
+    /// The server's address, when one was found, for the edit dialog.
+    pub url: Option<String>,
 }
 
-fn host(url: &str) -> String {
+pub(crate) fn host(url: &str) -> String {
     url::Url::parse(url)
         .ok()
         .and_then(|u| u.host_str().map(str::to_string))
@@ -44,6 +46,7 @@ fn line(title: String, found: Option<&FoundService>, refused: Option<&str>) -> S
         title,
         subtitle,
         ask,
+        url: found.map(|f| f.url.clone()),
     }
 }
 
@@ -72,6 +75,7 @@ pub fn lines(
                 false => gettext("On the server"),
             },
             ask: None,
+            url: None,
         },
     ]
 }

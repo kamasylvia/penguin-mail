@@ -1,0 +1,39 @@
+# Confirm and disclosure: Add Account's envelope band and Remove Account's
+# question with its Send Later line, its Remove Anyway question when the
+# server cannot call the message back, and Remove Anyway. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-confirm.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). Cmd+, opens
+# Preferences on Reading, whose tab row sits at content y 72; Accounts
+# and Servers are the second and fifth tabs, at x 409 and 682. Accounts'
+# Add Account… sits at 858, 179, and its Cancel at 882, 740. Remove
+# Account… on the first Servers account is 590, 143; Remove is 880, 232,
+# and Remove Anyway is 851, 193.
+wait 15000
+move 40 60
+resize 1200 800
+wait 3000
+key , cmd
+wait 2500
+click 409 72
+wait 2000
+click 858 179
+wait 2500
+shot confirm-band
+click 882 740
+wait 1500
+click 320 148
+wait 1500
+click 682 72
+wait 2500
+click 590 143
+wait 2500
+shot confirm-remove
+click 880 232
+wait 3500
+shot confirm-remove-anyway
+click 851 193
+wait 3500
+shot confirm-removed
+quit

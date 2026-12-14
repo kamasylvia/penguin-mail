@@ -36,7 +36,7 @@ use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
 #[cfg(target_os = "macos")]
 use gpui_webview::WebView;
 
-use mailrs_domain::translate::{fill, fill_plural, gettext};
+use mailrs_domain::translate::{fill, fill_plural, gettext, with_reason};
 use mailrs_domain::{
     Account, AccountId, Category, FlagColor, Folder, Label, ListFilter, SmartMailbox, ThreadSummary,
 };
@@ -365,6 +365,9 @@ pub struct MailShell {
     calendar: Option<CalendarPage>,
     /// Whether the calendar is the page on screen.
     calendar_open: bool,
+    /// Whether the space the window opened on has been restored from the
+    /// settings, once the accounts are known.
+    space_restored: bool,
     /// The calendars the sidebar lists in calendar mode, with their
     /// accounts.
     calendar_list: Vec<(mailrs_domain::AccountId, mailrs_domain::calendar::Calendar)>,
@@ -424,8 +427,9 @@ pub struct MailShell {
     updater: Option<Updater>,
     /// The send-as form, while an account is getting another address.
     pref_sender_form: Option<SenderForm>,
-    /// The account the dialog is asking whether to remove.
-    pref_remove: Option<Account>,
+    /// The Remove Account question on screen, with its Send Later
+    /// callback and the Remove Anyway question that can follow.
+    remove_ask: Option<RemoveAsk>,
     /// The Add Account dialog, while it is up.
     add_account: Option<AddAccountForm>,
     /// Whether the mailbox sidebar is put away, as Cmd+B does in GTK.
@@ -444,13 +448,35 @@ pub struct MailShell {
     customize_favorites: Option<CustomizeFavorites>,
     /// The Customize Mailboxes dialog's Accounts page, while it is up.
     customize_accounts: Option<CustomizeAccounts>,
-    /// GTK's calendar, contacts and rules lines, by account.
-    pref_servers: std::collections::HashMap<mailrs_domain::AccountId, Vec<(String, String)>>,
+    /// GTK's calendar, contacts and rules lines, by account, with each
+    /// server's address and whether it waits for the person's yes.
+    pref_servers: std::collections::HashMap<mailrs_domain::AccountId, Vec<crate::servers::ServerLine>>,
     /// Whether each IMAP account lists every folder, by account.
     pref_all_folders: std::collections::HashMap<mailrs_domain::AccountId, bool>,
     /// Whether each account is a shared Microsoft 365 mailbox, read when
     /// Preferences opens.
     pref_shared: std::collections::HashMap<mailrs_domain::AccountId, bool>,
+    /// The owner account of each shared Microsoft 365 mailbox, read when
+    /// Preferences opens: `Some(None)` for an account that owns itself.
+    pref_owner: std::collections::HashMap<mailrs_domain::AccountId, Option<Account>>,
+    /// How each Gmail account signs in, read when Preferences opens.
+    pref_google: std::collections::HashMap<mailrs_domain::AccountId, Option<mailrs_domain::GmailSignIn>>,
+    /// GTK's typed CalDAV and CardDAV server dialog, while it is up.
+    pref_dav_form: Option<DavForm>,
+    /// GTK's Add Shared Mailbox dialog, while it is up.
+    shared_form: Option<SharedForm>,
+    /// GTK's Google calendar consent page, while it is up.
+    consent_form: Option<CalendarConsent>,
+    /// The line under the Gmail signature button after an import.
+    pref_signature_line: Option<String>,
+    /// The Gmail account whose signature is on its way from Gmail.
+    pref_importing: Option<String>,
+    /// A signature read from Gmail, waiting for the next frame to land in
+    /// its editor, where the window is at hand.
+    pref_imported: Option<(String, String)>,
+    /// The Preferences account row a dragged account would land on and
+    /// whether after its middle.
+    account_drag_over: Option<(String, bool)>,
     /// What each account's server said its mailbox holds, by account.
     pref_space: std::collections::HashMap<mailrs_domain::AccountId, Option<mailrs_sync::Storage>>,
     /// Whether the space reads were asked for, so opening the dialog
@@ -505,6 +531,20 @@ pub struct MailShell {
     scope_question: Option<ScopeAsk>,
     /// Unread counts by mailbox, read with each sidebar build.
     counts: Counts,
+    /// What each account's server last said about its storage, read on
+    /// the window's own timer and when an account starts.
+    storage_used: std::collections::HashMap<mailrs_domain::AccountId, mailrs_sync::Storage>,
+    /// Each account's storage-band level and whether the person closed
+    /// the band at that level, as GTK's `Level` keeps them.
+    storage_levels: std::collections::HashMap<
+        mailrs_domain::AccountId,
+        crate::ui::window::storage::Level,
+    >,
+    /// Whether the storage timer has been started.
+    storage_started: bool,
+    /// Rendered band poses and provider logos, kept so a frame does not
+    /// decode them again.
+    post_band_images: RefCell<HashMap<&'static str, Arc<gpui_kit::Image>>>,
     /// The unread count on the app icon, on macOS and on Linux docks:
     /// the same number the sidebar badges count.
     dock_badge: crate::app::dock_badge::Badge,
@@ -1755,6 +1795,31 @@ struct SenderForm {
     name: Entity<InputState>,
 }
 
+/// The typed calendar and contacts server dialog, while it is up.
+struct DavForm {
+    account: Account,
+    calendar: Entity<InputState>,
+    contacts: Entity<InputState>,
+    line: Option<String>,
+    busy: bool,
+}
+
+/// The Add Shared Mailbox dialog, while it is up.
+struct SharedForm {
+    owner: Account,
+    address: Entity<InputState>,
+    status: Option<String>,
+    busy: bool,
+    cancel: Option<async_channel::Sender<()>>,
+}
+
+/// The Google calendar consent dialog, while it is up.
+struct CalendarConsent {
+    account: Account,
+    waiting: bool,
+    cancel: Option<async_channel::Sender<()>>,
+}
+
 /// GTK's template editor: the name, the subject a message without one
 /// takes, and the body as Markdown. `existing` is the row being written
 /// over, or `None` for a new template.
@@ -1827,6 +1892,25 @@ struct PermissionAsk {
     provider: mailrs_domain::Provider,
     permission: crate::permission::Permission,
     occasion: crate::permission::Occasion,
+}
+
+/// Where the Remove Account question stands: the first question with
+/// how many Send Later messages the server holds, or the Remove Anyway
+/// question that follows when some could not come back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RemoveStage {
+    First { held: usize },
+    Second,
+}
+
+/// GTK's Remove Account question, with its words and the stage it is at.
+#[derive(Debug, Clone)]
+struct RemoveAsk {
+    account: Account,
+    heading: String,
+    body: String,
+    verb: String,
+    stage: RemoveStage,
 }
 
 /// One sidebar row with the count its badge shows, or a heading.
@@ -2115,7 +2199,12 @@ struct BuiltSidebar {
 /// reads: the shared layout places, Favorites from preferences, each
 /// mail account's labels under its heading, and smart mailboxes from
 /// preferences. Counts are reread over the finished rows.
-async fn build_sidebar(bridge: &Bridge, accounts: &[Account]) -> anyhow::Result<BuiltSidebar> {
+async fn build_sidebar(
+    bridge: &Bridge,
+    accounts: &[Account],
+    shown: Option<&Mailbox>,
+    view: &View,
+) -> anyhow::Result<BuiltSidebar> {
     use crate::ui::sidebar::sections;
     let settings = bridge.settings();
     let mail: Vec<&Account> = accounts
@@ -2243,9 +2332,10 @@ async fn build_sidebar(bridge: &Bridge, accounts: &[Account]) -> anyhow::Result<
             SidebarEntry::Heading(_) => None,
         })
         .collect();
-    let shown = sidebar.first().cloned().unwrap_or(Mailbox::Unified(Standard::Inbox));
-    let view = View::default();
-    let counts = bridge.counts(&sidebar, &shown, &view).await?;
+    let shown = shown
+        .cloned()
+        .unwrap_or_else(|| sidebar.first().cloned().unwrap_or(Mailbox::Unified(Standard::Inbox)));
+    let counts = bridge.counts(&sidebar, &shown, view).await?;
     let labels = labeled
         .into_iter()
         .map(|(account, labels, order)| (account.id, (labels, order)))
@@ -2751,6 +2841,7 @@ impl MailShell {
             sidebar: Vec::new(),
             calendar: None,
             calendar_open: false,
+            space_restored: false,
             calendar_list: Vec::new(),
             open_event: None,
             event_form: None,
@@ -2774,7 +2865,7 @@ impl MailShell {
             pref_page: 0,
             startup_login: None,
             pref_sender_form: None,
-            pref_remove: None,
+            remove_ask: None,
             add_account: None,
             sidebar_hidden: false,
             customize_toolbar: None,
@@ -2786,6 +2877,15 @@ impl MailShell {
             pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
             pref_shared: std::collections::HashMap::new(),
+            pref_owner: std::collections::HashMap::new(),
+            pref_google: std::collections::HashMap::new(),
+            pref_dav_form: None,
+            shared_form: None,
+            consent_form: None,
+            pref_signature_line: None,
+            pref_importing: None,
+            pref_imported: None,
+            account_drag_over: None,
             pref_space: std::collections::HashMap::new(),
             pref_space_asked: false,
             pref_pgp: None,
@@ -2808,6 +2908,10 @@ impl MailShell {
             hidden_page: None,
             scope_question: None,
             counts: Counts::default(),
+            storage_used: std::collections::HashMap::new(),
+            storage_levels: std::collections::HashMap::new(),
+            storage_started: false,
+            post_band_images: RefCell::new(HashMap::new()),
             tray_counts: tokio::sync::watch::Sender::new((0, Vec::new())),
             #[cfg(target_os = "linux")]
             tray: None,
@@ -3935,6 +4039,7 @@ impl MailShell {
                     });
                 }
                 this.calendar_open = true;
+                this.remember_space(crate::settings::Space::Calendar);
                 if let Some(page) = this.calendar.as_mut() {
                     page.kind = CalendarKind::Day;
                     page.range = crate::ui::calendar::range::Range::around(
@@ -3990,13 +4095,149 @@ impl MailShell {
         .detach();
     }
 
+    /// Asks the bridge for the sidebar's unread counts over the mailbox
+    /// and category on screen, the way GTK's `refresh_counts` does.
+    fn refresh_counts(&mut self, cx: &mut Context<Self>) {
+        let sidebar = self.mailboxes.clone();
+        let shown = self
+            .showing()
+            .cloned()
+            .unwrap_or(Mailbox::Unified(Standard::Inbox));
+        let view = self.view();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let Ok(counts) = bridge.counts(&sidebar, &shown, &view).await else {
+                return;
+            };
+            let _ = this.update(cx, |this, cx| {
+                this.counts = counts;
+                this.show_dock_badge();
+                this.show_tray_unread();
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Reads every mail account's server storage now and then, the way
+    /// GTK's `ServerSpace` does: once after the window settles, then
+    /// hourly, and whenever an account starts.
+    fn start_storage_checks(&mut self, cx: &mut Context<Self>) {
+        let first = if self.bridge.demo() {
+            Duration::from_secs(1)
+        } else {
+            Duration::from_secs(10)
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(first).await;
+            loop {
+                let ids: Vec<AccountId> = bridge
+                    .accounts()
+                    .await
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|account| account.provider.serves_mail())
+                    .map(|account| account.id)
+                    .collect();
+                let mut found = Vec::with_capacity(ids.len());
+                for id in ids {
+                    let space = bridge.storage(id).await.ok().flatten();
+                    found.push((id, space));
+                }
+                let alive = this
+                    .update(cx, |this, cx| {
+                        this.accept_storage(found, cx);
+                        cx.notify();
+                    })
+                    .is_ok();
+                if !alive {
+                    return;
+                }
+                cx.background_executor()
+                    .timer(Duration::from_secs(60 * 60))
+                    .await;
+            }
+        })
+        .detach();
+    }
+
+    /// Reads one account's storage, as GTK does when the account starts.
+    fn read_storage(&mut self, account_id: AccountId, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let space = bridge.storage(account_id).await.ok().flatten();
+            let _ = this.update(cx, |this, cx| {
+                this.accept_storage(vec![(account_id, space)], cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Takes the storage answers, moves each band to the account's new
+    /// level, and clears a dismissal whose level has passed, as GTK's
+    /// `rebuild_storage_banners` does.
+    fn accept_storage(
+        &mut self,
+        found: Vec<(AccountId, Option<mailrs_sync::Storage>)>,
+        _cx: &mut Context<Self>,
+    ) {
+        for (id, space) in found {
+            match space {
+                Some(space) => {
+                    self.storage_used.insert(id, space);
+                }
+                None => {
+                    self.storage_used.remove(&id);
+                }
+            }
+        }
+        let accounts = self.accounts.clone();
+        for account in &accounts {
+            match self.storage_used.get(&account.id) {
+                Some(space) => {
+                    self.storage_levels
+                        .entry(account.id)
+                        .or_default()
+                        .set_full(space.full());
+                }
+                None => {
+                    self.storage_levels.remove(&account.id);
+                }
+            }
+        }
+        let dismissed = self.bridge.settings().storage_dismissed;
+        let mut lapsed = Vec::new();
+        for account in &accounts {
+            let Some(space) = self.storage_used.get(&account.id) else {
+                continue;
+            };
+            if let Some(&full) = dismissed.get(&account.email.to_lowercase())
+                && !crate::ui::window::storage::stays_dismissed(full, *space)
+            {
+                lapsed.push(account.email.clone());
+            }
+        }
+        for account in lapsed {
+            let _ = self.bridge.change_settings(
+                crate::settings::Change::StorageDismissed {
+                    account,
+                    full: None,
+                },
+            );
+        }
+    }
+
     /// Rebuilds the sidebar rows and rereads their counts, without moving
     /// the selection: a change event leaves the open mailbox alone.
     fn refresh_sidebar(&mut self, cx: &mut Context<Self>) {
         let bridge = Arc::clone(&self.bridge);
         let accounts = self.accounts.clone();
+        let shown = self.showing().cloned();
+        let view = self.view();
         cx.spawn(async move |this, cx| {
-            let mailbox = build_sidebar(&bridge, &accounts).await;
+            let mailbox = build_sidebar(&bridge, &accounts, shown.as_ref(), &view).await;
             let _ = this.update(cx, |this, cx| {
                 if let Ok(mailbox) = mailbox {
                     this.sidebar = mailbox.entries;
@@ -4035,27 +4276,48 @@ impl MailShell {
         self.startup_login = read_startup_login(self.bridge.demo());
         self.pref_space_asked = true;
         self.pref_space.clear();
+        self.pref_sender_form = None;
+        self.pref_dav_form = None;
+        self.shared_form = None;
+        self.consent_form = None;
+        self.remove_ask = None;
+        self.pref_signature_line = None;
+        self.pref_importing = None;
+        self.account_drag_over = None;
+        self.pref_owner.clear();
+        self.pref_google.clear();
+        self.pref_servers.clear();
+        self.pref_all_folders.clear();
+        self.pref_shared.clear();
         self.read_keyrings(cx);
         self.read_templates(cx);
         self.reload_image_senders(cx);
+        self.refresh_pref_accounts(cx);
+        self.refresh_send_as(cx);
+    }
+
+    /// Reads what Preferences shows for every account: folders, server
+    /// lines, shared-mailbox owner, Gmail route and storage.
+    fn refresh_pref_accounts(&mut self, cx: &mut Context<Self>) {
         let bridge = Arc::clone(&self.bridge);
-        let accounts: Vec<mailrs_domain::AccountId> =
-            self.accounts.iter().map(|account| account.id).collect();
+        let accounts = self.accounts.clone();
         cx.spawn(async move |this, cx| {
-            for id in accounts {
+            for account in accounts {
+                let id = account.id;
                 let all = bridge.all_folders(id).await;
                 let lines = bridge.server_lines(id).await;
-                let shared = bridge.shared_mailbox(id).await;
+                let owner = bridge.microsoft_owner_account(id).await;
+                let google = if account.provider == mailrs_domain::Provider::Gmail {
+                    bridge.google_sign_in(id).await
+                } else {
+                    None
+                };
                 let _ = this.update(cx, |this, cx| {
                     this.pref_all_folders.insert(id, all);
-                    this.pref_shared.insert(id, shared);
-                    this.pref_servers.insert(
-                        id,
-                        lines
-                            .into_iter()
-                            .map(|line| (line.title, line.subtitle))
-                            .collect(),
-                    );
+                    this.pref_servers.insert(id, lines);
+                    this.pref_owner.insert(id, owner.clone());
+                    this.pref_shared.insert(id, owner.is_some());
+                    this.pref_google.insert(id, google);
                     cx.notify();
                 });
                 let read = bridge.storage(id).await;
@@ -4066,6 +4328,702 @@ impl MailShell {
             }
         })
         .detach();
+    }
+
+    /// Asks Gmail which addresses each account may send from and keeps
+    /// the answer, as GTK's `refresh_send_as` does.
+    fn refresh_send_as(&mut self, cx: &mut Context<Self>) {
+        let now = mailrs_sync::now_millis();
+        let settings = self.bridge.settings();
+        let due: Vec<Account> = self
+            .accounts
+            .iter()
+            .filter(|account| {
+                crate::offered::reads_send_as(account)
+                    && settings.send_as_due(&account.email, now)
+                    && self.bridge.core().account(account.id).is_some()
+            })
+            .cloned()
+            .collect();
+        for account in due {
+            let bridge = Arc::clone(&self.bridge);
+            cx.spawn(async move |this, cx| {
+                let Ok(addresses) = bridge.gmail_send_as(account.id).await else {
+                    return;
+                };
+                if addresses.is_empty() {
+                    return;
+                }
+                let _ = bridge.change_settings(
+                    crate::settings::Change::SendAsAddresses {
+                        account: account.email.clone(),
+                        addresses,
+                        at: mailrs_sync::now_millis(),
+                    },
+                );
+                let _ = this.update(cx, |this, cx| {
+                    if this.preferences {
+                        cx.notify();
+                    }
+                });
+            })
+            .detach();
+        }
+    }
+
+    /// Opens GTK's consent page for a Gmail account's calendar and
+    /// contacts.
+    fn start_calendar_consent(&mut self, account: Account, cx: &mut Context<Self>) {
+        self.consent_form = Some(CalendarConsent {
+            account,
+            waiting: false,
+            cancel: None,
+        });
+        cx.notify();
+    }
+
+    /// Sends the calendar consent through Google's page in the browser.
+    fn confirm_calendar_consent(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.consent_form.as_mut() else {
+            return;
+        };
+        if form.waiting {
+            return;
+        }
+        form.waiting = true;
+        let account = form.account.clone();
+        let (cancel, canceled) = async_channel::bounded(1);
+        form.cancel = Some(cancel);
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let result = bridge.connect_calendar(account, canceled).await;
+            let _ = this.update(cx, |this, cx| {
+                let canceled = result
+                    .as_ref()
+                    .err()
+                    .is_some_and(|err| err.to_string() == gettext("Canceled."));
+                this.consent_form = None;
+                match result {
+                    Ok(account) => {
+                        this.toast = Some(fill(
+                            &gettext(
+                                "The calendar and contacts of {account} are connected.",
+                            ),
+                            &[("account", &account.email)],
+                        ));
+                        this.reload_all(cx);
+                        this.refresh_pref_accounts(cx);
+                    }
+                    Err(_) if canceled => {}
+                    Err(err) => {
+                        this.toast = Some(with_reason(
+                            &gettext("Could not connect the calendar: {reason}"),
+                            &err,
+                            &[],
+                        ));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Reads a Gmail account's signature into its editor.
+    fn import_gmail_signature(&mut self, account: Account, cx: &mut Context<Self>) {
+        if self.pref_importing.is_some() {
+            return;
+        }
+        let email = account.email.clone();
+        if self.bridge.core().account(account.id).is_none() {
+            self.pref_signature_line = Some(gettext("This account is not syncing yet"));
+            cx.notify();
+            return;
+        }
+        self.pref_importing = Some(email.clone());
+        self.pref_signature_line = None;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let result = bridge.gmail_signature(account.id).await;
+            let _ = this.update(cx, |this, cx| {
+                this.pref_importing = None;
+                match result {
+                    Ok(Some(signature)) => {
+                        let _ = bridge.change_settings(
+                            crate::settings::Change::SenderSignature {
+                                email: email.clone(),
+                                mode: crate::settings::SignatureMode::Custom,
+                                text: signature.clone(),
+                            },
+                        );
+                        this.pref_signature_line =
+                            Some(gettext("Imported the signature from Gmail"));
+                        this.pref_imported = Some((email, signature));
+                    }
+                    Ok(None) => {
+                        this.pref_signature_line =
+                            Some(gettext("Gmail has no signature for this account"));
+                    }
+                    Err(err) => {
+                        this.pref_signature_line = Some(with_reason(
+                            &gettext("Could not import: {reason}"),
+                            &err,
+                            &[],
+                        ));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Opens the typed CalDAV and CardDAV server dialog over what the
+    /// account's server lines hold.
+    fn open_dav_form(
+        &mut self,
+        account: Account,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let lines = self
+            .pref_servers
+            .get(&account.id)
+            .cloned()
+            .unwrap_or_default();
+        let calendar = lines
+            .first()
+            .and_then(|line| line.url.clone())
+            .unwrap_or_default();
+        let contacts = lines
+            .get(1)
+            .and_then(|line| line.url.clone())
+            .unwrap_or_default();
+        let calendar_input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("Calendar (CalDAV) URL"))
+                .default_value(calendar)
+        });
+        let contacts_input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("Contacts (CardDAV) URL"))
+                .default_value(contacts)
+        });
+        self.pref_dav_form = Some(DavForm {
+            account,
+            calendar: calendar_input,
+            contacts: contacts_input,
+            line: None,
+            busy: false,
+        });
+        cx.notify();
+    }
+
+    /// Checks and saves the URLs typed in the server dialog.
+    fn save_dav_form(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.pref_dav_form.as_ref() else {
+            return;
+        };
+        if form.busy {
+            return;
+        }
+        let account = form.account.clone();
+        let calendar = form.calendar.read(cx).value().trim().to_string();
+        let contacts = form.contacts.read(cx).value().trim().to_string();
+        let was = self
+            .pref_servers
+            .get(&account.id)
+            .cloned()
+            .unwrap_or_default();
+        let was_calendar = was
+            .first()
+            .and_then(|line| line.url.clone())
+            .unwrap_or_default();
+        let was_contacts = was
+            .get(1)
+            .and_then(|line| line.url.clone())
+            .unwrap_or_default();
+        let wanted: Vec<(mailrs_store::services::ServiceKind, String)> = [
+            (
+                mailrs_store::services::ServiceKind::CalDav,
+                calendar,
+                was_calendar,
+            ),
+            (
+                mailrs_store::services::ServiceKind::CardDav,
+                contacts,
+                was_contacts,
+            ),
+        ]
+        .into_iter()
+        .filter(|(_, now, was)| !now.is_empty() && now != was)
+        .map(|(kind, now, _)| (kind, now))
+        .collect();
+        if wanted.is_empty() {
+            self.pref_dav_form = None;
+            cx.notify();
+            return;
+        }
+        if let Some(form) = self.pref_dav_form.as_mut() {
+            form.busy = true;
+            form.line = None;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let mut failure = None;
+            for (kind, url) in wanted {
+                if let Err(err) = bridge
+                    .use_typed_server(account.clone(), kind, url)
+                    .await
+                {
+                    failure = Some(err);
+                    break;
+                }
+            }
+            let _ = this.update(cx, |this, cx| {
+                match failure {
+                    Some(err) => {
+                        if let Some(form) = this.pref_dav_form.as_mut() {
+                            form.busy = false;
+                            form.line = Some(with_reason(
+                                &gettext("Could not use that server: {reason}"),
+                                &err,
+                                &[],
+                            ));
+                        }
+                    }
+                    None => {
+                        this.pref_dav_form = None;
+                        this.refresh_pref_accounts(cx);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Opens GTK's Add Shared Mailbox dialog for a Microsoft 365 owner.
+    fn open_shared_form(
+        &mut self,
+        owner: Account,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let address = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(gettext("Shared Mailbox Address"))
+        });
+        self.shared_form = Some(SharedForm {
+            owner,
+            address,
+            status: None,
+            busy: false,
+            cancel: None,
+        });
+        cx.notify();
+    }
+
+    /// Signs in to Microsoft again and attaches the shared mailbox the
+    /// dialog names.
+    fn confirm_shared_form(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.shared_form.as_ref() else {
+            return;
+        };
+        if form.busy {
+            return;
+        }
+        let typed = form.address.read(cx).value().trim().to_string();
+        let Some(parsed) = crate::add_account::Address::parse(&typed) else {
+            if let Some(form) = self.shared_form.as_mut() {
+                form.status = Some(crate::add_account::not_an_address());
+                cx.notify();
+            }
+            return;
+        };
+        let owner = form.owner.clone();
+        let (cancel, canceled) = async_channel::bounded(1);
+        if let Some(form) = self.shared_form.as_mut() {
+            form.busy = true;
+            form.cancel = Some(cancel);
+            form.status = Some(gettext(
+                "Finish signing in with Microsoft, then return here.",
+            ));
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let result = bridge
+                .add_shared_mailbox(owner, parsed.full(), canceled)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match result {
+                    Ok(_) => {
+                        this.shared_form = None;
+                        this.reload_all(cx);
+                        this.refresh_pref_accounts(cx);
+                    }
+                    Err(err) => {
+                        if let Some(form) = this.shared_form.as_mut() {
+                            form.busy = false;
+                            form.cancel = None;
+                            form.status = Some(err.to_string());
+                        }
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Moves a dragged account before or after the row it was dropped on.
+    fn drop_account_row(
+        &mut self,
+        email: String,
+        target: String,
+        after: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.account_drag_over = None;
+        let emails: Vec<String> = self
+            .accounts
+            .iter()
+            .map(|account| account.email.clone())
+            .collect();
+        if email.eq_ignore_ascii_case(&target)
+            || !emails.iter().any(|known| known.eq_ignore_ascii_case(&email))
+        {
+            cx.notify();
+            return;
+        }
+        match self
+            .bridge
+            .change_settings(crate::settings::Change::ReorderAccount {
+                emails,
+                email,
+                target,
+                after,
+            }) {
+            Ok(_) => self.reload_all(cx),
+            Err(err) => {
+                self.error = Some(err.to_string());
+                cx.notify();
+            }
+        }
+    }
+
+    /// The Gmail account's own rows in GTK's order: its features, what
+    /// only gmail.com does, a Connect row for an unconnected calendar and
+    /// contacts, and the links for the gaps.
+    fn gmail_route_rows(
+        &self,
+        account: &Account,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        use crate::ui::preferences::google_route::Line;
+        let colors = cx.theme().colors;
+        let Some(Some(sign_in)) = self.pref_google.get(&account.id) else {
+            return div().into_any_element();
+        };
+        let lines = crate::ui::preferences::google_route::lines(sign_in);
+        let (gaps, own): (Vec<Line>, Vec<Line>) = lines
+            .into_iter()
+            .partition(|line| matches!(line, Line::Gap { .. }));
+        let offered = crate::offered::calendar_link(account, self.bridge.offers(account.id));
+        let mut column = div().v_flex().items_start().gap_1().w_full();
+        if !own.is_empty() {
+            column = column.child(
+                UiLabel::new(gettext("Gmail").to_uppercase())
+                    .id(SharedString::from(format!("pref-gmail-heading-{}", account.id)))
+                    .text_size(rems(0.75))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        for (at, line) in own.into_iter().enumerate() {
+            match line {
+                Line::Features { every } => {
+                    let value = match every {
+                        true => gettext("Every feature"),
+                        false => gettext("Mail, calendar and contacts"),
+                    };
+                    column = column.child(
+                        div()
+                            .h_flex()
+                            .w_full()
+                            .justify_between()
+                            .items_center()
+                            .gap_2()
+                            .child(
+                                UiLabel::new(gettext("Gmail features"))
+                                    .id(format!("pref-gmail-features-{}", account.id)),
+                            )
+                            .child(
+                                UiLabel::new(value)
+                                    .id(format!("pref-gmail-features-value-{}", account.id))
+                                    .text_size(rems(0.8))
+                                    .text_color(colors.muted_foreground),
+                            ),
+                    );
+                }
+                Line::Limits { text } => {
+                    column = column.child(
+                        UiLabel::new(text)
+                            .id(format!("pref-gmail-limits-{}-{at}", account.id))
+                            .text_size(rems(0.8))
+                            .text_color(colors.muted_foreground),
+                    );
+                }
+                Line::OwnProject => {
+                    let bridge = Arc::clone(&self.bridge);
+                    let email = account.email.clone();
+                    column = column.child(
+                        div()
+                            .h_flex()
+                            .w_full()
+                            .justify_between()
+                            .items_center()
+                            .gap_2()
+                            .child(
+                                UiLabel::new(gettext(
+                                    "Signed in through your own Google project",
+                                ))
+                                .id(format!("pref-gmail-own-project-{}", account.id)),
+                            )
+                            .child(
+                                Button::new(format!(
+                                    "pref-gmail-open-cloud-{}",
+                                    account.id
+                                ))
+                                .ghost()
+                                .compact()
+                                .label(format!("{} ↗", gettext("Open Google Cloud")))
+                                .on_click(move |_, _, cx| {
+                                    let bridge = Arc::clone(&bridge);
+                                    let email = email.clone();
+                                    cx.spawn(async move |_cx| {
+                                        let page = bridge.own_project_page(email).await;
+                                        bridge.open_url(&page);
+                                    })
+                                    .detach();
+                                }),
+                            ),
+                    );
+                }
+                Line::Gap { .. } => {}
+            }
+        }
+        if offered.shows_connect() {
+            column = column.child(
+                UiLabel::new(gettext("Calendar and contacts").to_uppercase())
+                    .id(format!("pref-gmail-calendar-heading-{}", account.id))
+                    .text_size(rems(0.75))
+                    .text_color(colors.muted_foreground),
+            );
+            for (kind, title, spoken) in [
+                (
+                    "calendar",
+                    gettext("Calendar"),
+                    fill(
+                        &gettext("Connect the calendar for {account}"),
+                        &[("account", &account.email)],
+                    ),
+                ),
+                (
+                    "contacts",
+                    gettext("Contacts"),
+                    fill(
+                        &gettext("Connect the contacts for {account}"),
+                        &[("account", &account.email)],
+                    ),
+                ),
+            ] {
+                let weak = cx.entity().downgrade();
+                let account = account.clone();
+                column = column.child(
+                    div()
+                        .h_flex()
+                        .w_full()
+                        .justify_between()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .v_flex()
+                                .gap_0p5()
+                                .child(
+                                    UiLabel::new(title)
+                                        .id(format!("pref-gmail-{kind}-{}", account.id)),
+                                )
+                                .child(
+                                    UiLabel::new(gettext("Not connected"))
+                                        .id(format!(
+                                            "pref-gmail-{kind}-missing-{}",
+                                            account.id
+                                        ))
+                                        .text_size(rems(0.8))
+                                        .text_color(colors.muted_foreground),
+                                ),
+                        )
+                        .child(
+                            Button::new(format!(
+                                "pref-gmail-connect-{kind}-{}",
+                                account.id
+                            ))
+                            .compact()
+                            .label(gettext("Connect"))
+                            .accessibility_label(spoken)
+                            .on_click(move |_, _, cx| {
+                                let account = account.clone();
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.start_calendar_consent(account.clone(), cx);
+                                });
+                            }),
+                        ),
+                );
+            }
+        }
+        if !gaps.is_empty() {
+            column = column.child(
+                UiLabel::new(gettext("On gmail.com").to_uppercase())
+                    .id(format!("pref-gmail-gaps-heading-{}", account.id))
+                    .text_size(rems(0.75))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        for (at, gap) in gaps.into_iter().enumerate() {
+            if let Line::Gap { text, link, label } = gap {
+                let bridge = Arc::clone(&self.bridge);
+                column = column.child(
+                    div()
+                        .v_flex()
+                        .items_start()
+                        .gap_0p5()
+                        .child(
+                            UiLabel::new(text)
+                                .id(format!("pref-gmail-gap-{}-{at}", account.id))
+                                .text_size(rems(0.8)),
+                        )
+                        .child(
+                            Button::new(format!(
+                                "pref-gmail-gap-link-{}-{at}",
+                                account.id
+                            ))
+                            .ghost()
+                            .compact()
+                            .label(format!("{label} ↗"))
+                            .on_click(move |_, _, _cx| {
+                                bridge.open_url(link);
+                            }),
+                        ),
+                );
+            }
+        }
+        column.into_any_element()
+    }
+
+    /// One IMAP or JMAP account's calendar, contacts and rules lines,
+    /// with Use It on a found server waiting for yes, and Find Again and
+    /// Edit… under them.
+    fn server_lines_view(
+        &self,
+        account: &Account,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let colors = cx.theme().colors;
+        let lines = self
+            .pref_servers
+            .get(&account.id)
+            .cloned()
+            .unwrap_or_default();
+        let mut column = div().v_flex().items_start().gap_1().w_full();
+        for (at, line) in lines.iter().enumerate() {
+            let mut row = div()
+                .h_flex()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap_2()
+                .child(
+                    UiLabel::new(format!("{} — {}", line.title, line.subtitle))
+                        .id(format!("pref-servers-{}-{at}", account.id))
+                        .text_size(rems(0.8))
+                        .text_color(colors.muted_foreground),
+                );
+            if let Some(kind) = line.ask {
+                let host = line
+                    .url
+                    .as_deref()
+                    .map(crate::servers::host)
+                    .unwrap_or_default();
+                let account = account.clone();
+                row = row.child(
+                    Button::new(format!("pref-server-use-it-{}-{at}", account.id))
+                        .ghost()
+                        .compact()
+                        .label(gettext("Use It"))
+                        .accessibility_label(fill(
+                            &gettext("Use {host} for {account}"),
+                            &[("host", &host), ("account", &account.email)],
+                        ))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            let bridge = Arc::clone(&this.bridge);
+                            let account = account.clone();
+                            cx.spawn(async move |this, cx| {
+                                let _ = bridge.confirm_server(account, kind).await;
+                                let _ = this.update(cx, |this, cx| {
+                                    this.refresh_pref_accounts(cx);
+                                    cx.notify();
+                                });
+                            })
+                            .detach();
+                        })),
+                );
+            }
+            column = column.child(row);
+        }
+        let again_account = account.clone();
+        let edit_account = account.clone();
+        let edit = cx.entity().downgrade();
+        column
+            .child(
+                div()
+                    .h_flex()
+                    .gap_1()
+                    .child(
+                        Button::new(format!("pref-server-find-again-{}", account.id))
+                            .ghost()
+                            .compact()
+                            .label(gettext("Find Again"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                let bridge = Arc::clone(&this.bridge);
+                                let account = again_account.clone();
+                                cx.spawn(async move |this, cx| {
+                                    let _ = bridge.find_services(account).await;
+                                    let _ = this.update(cx, |this, cx| {
+                                        this.refresh_pref_accounts(cx);
+                                        cx.notify();
+                                    });
+                                })
+                                .detach();
+                            })),
+                    )
+                    .child(
+                        Button::new(format!("pref-server-edit-{}", edit_account.id))
+                            .ghost()
+                            .compact()
+                            .label(gettext("Edit…"))
+                            .on_click(move |_, window, cx| {
+                                let account = edit_account.clone();
+                                let _ = edit.update(cx, |this, cx| {
+                                    this.open_dav_form(account.clone(), window, cx);
+                                });
+                            }),
+                    ),
+            )
+            .into_any_element()
     }
 
     /// Reads what gpg and gpgsm hold for the Encryption page, the way
@@ -4756,6 +5714,188 @@ impl MailShell {
     /// GTK's row that adds a calendar without mail is left out: the shell
     /// signs in no account that holds only a calendar, so the row would
     /// open nothing.
+    /// The Add Account band: the pose's SVG over the taupe gradient,
+    /// with the provider's stamp and, on a warning pose, the badge.
+    fn post_band(
+        &self,
+        band: crate::add_account::post::Band,
+        stamp: Option<crate::add_account::post::Stamp>,
+        provider: Option<&str>,
+        height: f32,
+        scale: f32,
+    ) -> gpui_kit::AnyElement {
+        use crate::add_account::post::Band;
+        let art: &'static [u8] = match band {
+            Band::Idle => include_bytes!("../../data/band/idle.svg"),
+            Band::Stamped => include_bytes!("../../data/band/stamped.svg"),
+            Band::Browser => include_bytes!("../../data/band/browser.svg"),
+            Band::Lookup => include_bytes!("../../data/band/lookup.svg"),
+            Band::Error => include_bytes!("../../data/band/error.svg"),
+            Band::Unreachable => include_bytes!("../../data/band/unreachable.svg"),
+            Band::Success => include_bytes!("../../data/band/success.svg"),
+        };
+        let (x, top, w) = match band {
+            Band::Idle => (20.0, 66.0, 124.0),
+            Band::Stamped | Band::Error => (150.0, 62.0, 140.0),
+            Band::Browser | Band::Lookup | Band::Unreachable => (52.0, 66.0, 124.0),
+            Band::Success => (154.0, 92.0, 132.0),
+        };
+        let h = w * 78.0 / 108.0;
+        let band_img = self.cached_image(band.name(), art, gpui_kit::ImageFormat::Svg);
+        let mut art_box = div()
+            .relative()
+            .w(px(440.0 * scale))
+            .h(px(196.0 * scale))
+            .flex_none()
+            .child(
+                img(ImageSource::Image(band_img))
+                    .w_full()
+                    .h_full()
+                    .object_fit(gpui_kit::ObjectFit::Contain),
+            );
+        if band != Band::Idle
+            && let Some(stamp) = stamp
+        {
+            let sw = w * 0.27;
+            let sh = sw * 1.16;
+            let cx_ = x + w - sw * 0.42;
+            let cy_ = top + sh * 0.12;
+            let left = (cx_ - sw / 2.0) * scale;
+            let stamp_top = (cy_ - sh / 2.0) * scale;
+            let inset = sw * 0.14;
+            let tile_w = (sw - 2.0 * inset) * scale;
+            let tile_h = (sh - 2.0 * inset) * scale;
+            let colour = gpui_kit::rgb(parse_hex_color(stamp.colour));
+            art_box = art_box.child(
+                div()
+                    .absolute()
+                    .left(px(left))
+                    .top(px(stamp_top))
+                    .w(px(sw * scale))
+                    .h(px(sh * scale))
+                    .rounded(px(2.))
+                    .bg(gpui_kit::rgb(0xfbf7f0)),
+            );
+            let mark = match stamp.logo {
+                Some(logo) => {
+                    let (key, bytes, format): (
+                        &'static str,
+                        &'static [u8],
+                        gpui_kit::ImageFormat,
+                    ) = match logo {
+                        "google" => (
+                            "logo-google",
+                            include_bytes!("../../data/logos/google.png"),
+                            gpui_kit::ImageFormat::Png,
+                        ),
+                        "microsoft" => (
+                            "logo-microsoft",
+                            include_bytes!("../../data/logos/microsoft.svg"),
+                            gpui_kit::ImageFormat::Svg,
+                        ),
+                        _ => (
+                            "logo-icloud",
+                            include_bytes!("../../data/logos/icloud.svg"),
+                            gpui_kit::ImageFormat::Svg,
+                        ),
+                    };
+                    let image = self.cached_image(key, bytes, format);
+                    img(ImageSource::Image(image))
+                        .w(px(tile_w * 0.72))
+                        .h(px(tile_h * 0.72))
+                        .object_fit(gpui_kit::ObjectFit::Contain)
+                        .into_any_element()
+                }
+                None => UiLabel::new(stamp.letter.to_string())
+                    .text_size(px((sw * 0.5 * scale).max(10.)))
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .text_color(gpui_kit::rgb(0xfbf1c7))
+                    .into_any_element(),
+            };
+            art_box = art_box.child(
+                div()
+                    .absolute()
+                    .left(px(left + inset * scale))
+                    .top(px(stamp_top + inset * scale))
+                    .w(px(tile_w))
+                    .h(px(tile_h))
+                    .rounded(px(2.))
+                    .bg(colour)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(mark),
+            );
+        }
+        if band.warns() {
+            let r = w * 0.1;
+            let badge_cx = x + w - r * 0.5;
+            let badge_cy = top + h - r * 0.3;
+            let outer = r + 2.6;
+            art_box = art_box.child(
+                div()
+                    .absolute()
+                    .left(px((badge_cx - outer) * scale))
+                    .top(px((badge_cy - outer) * scale))
+                    .size(px(outer * 2.0 * scale))
+                    .rounded_full()
+                    .bg(gpui_kit::rgb(0x2a2623))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .size(px(r * 2.0 * scale))
+                            .rounded_full()
+                            .bg(gpui_kit::rgb(0xf5c211))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(
+                                UiLabel::new("!")
+                                    .text_size(px((r * 1.5 * scale).max(10.)))
+                                    .font_weight(gpui_kit::FontWeight::BOLD)
+                                    .text_color(gpui_kit::rgb(0x2a2623)),
+                            ),
+                    ),
+            );
+        }
+        div()
+            .id(SharedString::from(format!("post-band-{}", band.name())))
+            .role(Role::Image)
+            .aria_label(band.described(provider))
+            .w_full()
+            .h(px(height))
+            .flex()
+            .items_center()
+            .justify_center()
+            .overflow_hidden()
+            .bg(gpui_kit::linear_gradient(
+                180.,
+                gpui_kit::linear_color_stop(gpui_kit::rgb(0x8b7d71), 0.),
+                gpui_kit::linear_color_stop(gpui_kit::rgb(0x7c6f64), 1.),
+            ))
+            .child(art_box)
+            .into_any_element()
+    }
+
+    /// Decodes an image once and keeps it for the shell's lifetime.
+    fn cached_image(
+        &self,
+        key: &'static str,
+        bytes: &'static [u8],
+        format: gpui_kit::ImageFormat,
+    ) -> Arc<gpui_kit::Image> {
+        if let Some(image) = self.post_band_images.borrow().get(key) {
+            return Arc::clone(image);
+        }
+        let image = Arc::new(gpui_kit::Image::from_bytes(format, bytes.to_vec()));
+        self.post_band_images
+            .borrow_mut()
+            .insert(key, Arc::clone(&image));
+        image
+    }
+
     fn first_account_page(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
         use gpui_kit::component::scroll::ScrollableElement as _;
         let colors = cx.theme().colors;
@@ -4767,24 +5907,13 @@ impl MailShell {
             .gap_4()
             .py_4()
             .overflow_y_scrollbar();
-        // GTK's band art is an envelope drawn across the window; here the
-        // band is a plain field a step off the window's own colour, with
-        // the inbox mark centred.
-        page = page.child(
-            div()
-                .w_full()
-                .h(px(150.))
-                .rounded(px(16.))
-                .bg(colors.muted)
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(
-                    gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Inbox)
-                        .size(px(64.))
-                        .text_color(colors.muted_foreground),
-                ),
-        );
+        page = page.child(self.post_band(
+            crate::add_account::post::Band::Idle,
+            None,
+            None,
+            250.,
+            1.25,
+        ));
         page = page.child(
             UiLabel::new(gettext("Add your first account"))
                 .id("first-account-title")
@@ -5598,23 +6727,126 @@ impl MailShell {
         }
     }
 
-    /// Takes an account off this computer, then rebuilds everything that
-    /// listed it.
-    fn remove_account(&mut self, account: Account, cx: &mut Context<Self>) {
-        self.pref_remove = None;
+    /// Asks the store what removing the account loses, checks for Send
+    /// Later messages on the server, then puts GTK's Remove Account
+    /// question on screen.
+    fn start_remove_account(&mut self, account: Account, cx: &mut Context<Self>) {
+        self.remove_ask = None;
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let removed = bridge.remove_account(account).await;
-            let _ = this.update(cx, |this, cx| match removed {
-                Ok(()) => {
-                    this.preferences = false;
-                    this.reload_all(cx);
-                    cx.notify();
-                }
+            // What a POP3 account's removal loses depends on whether its
+            // setting has already taken mail off the server.
+            let remove = if account.provider == mailrs_domain::Provider::Pop3 {
+                bridge.pop3_remove(account.id).await
+            } else {
+                mailrs_domain::RemoveSetting::Never
+            };
+            // The server sends what it holds whether or not the account is
+            // here, so those messages are called back first. Not knowing
+            // is not zero: removing the account then would leave the
+            // server to send what it holds.
+            let held = match bridge.held_count(account.id).await {
+                Ok(held) => held,
                 Err(err) => {
-                    this.error = Some(err.to_string());
-                    cx.notify();
+                    let _ = this.update(cx, |this, cx| {
+                        this.toast = Some(with_reason(
+                            &gettext(
+                                "Could not check for messages the server holds to send later, so {account} stays: {reason}",
+                            ),
+                            &err,
+                            &[("account", &account.email)],
+                        ));
+                        cx.notify();
+                    });
+                    return;
                 }
+            };
+            let _ = this.update(cx, |this, cx| {
+                let mut body = crate::offered::remove_account_body(&account, remove);
+                if let Some(line) = crate::offered::held_back_line(held) {
+                    body = format!("{body}\n\n{line}");
+                }
+                let heading =
+                    fill(&gettext("Remove {account}?"), &[("account", &account.email)]);
+                this.remove_ask = Some(RemoveAsk {
+                    account,
+                    heading,
+                    body,
+                    verb: gettext("Remove"),
+                    stage: RemoveStage::First { held },
+                });
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Answers the Remove Account question: calls Send Later messages
+    /// back first, asks Remove Anyway when any stay held, then removes.
+    fn confirm_remove_ask(&mut self, cx: &mut Context<Self>) {
+        let Some(ask) = self.remove_ask.take() else {
+            return;
+        };
+        match ask.stage {
+            RemoveStage::First { held } if held > 0 => {
+                let bridge = Arc::clone(&self.bridge);
+                let account = ask.account;
+                let account_id = account.id;
+                let heading = ask.heading;
+                cx.spawn(async move |this, cx| {
+                    let left = bridge.call_back_account(account_id).await.unwrap_or(held);
+                    let _ = this.update(cx, |this, cx| {
+                        if left > 0 {
+                            this.remove_ask = Some(RemoveAsk {
+                                account,
+                                heading,
+                                body: crate::offered::still_held_line(left),
+                                verb: gettext("Remove Anyway"),
+                                stage: RemoveStage::Second,
+                            });
+                            cx.notify();
+                        } else {
+                            this.finish_remove(account, cx);
+                        }
+                    });
+                })
+                .detach();
+            }
+            _ => self.finish_remove(ask.account, cx),
+        }
+    }
+
+    /// Takes an account off this computer, then rebuilds everything that
+    /// listed it.
+    fn finish_remove(&mut self, account: Account, cx: &mut Context<Self>) {
+        if self.open.as_ref().is_some_and(|(id, _)| *id == account.id) {
+            self.open = None;
+            self.bodies.clear();
+            self.selected.clear();
+        }
+        let bridge = Arc::clone(&self.bridge);
+        let email = account.email.clone();
+        cx.spawn(async move |this, cx| {
+            let removed = bridge.remove_account(account).await;
+            let _ = this.update(cx, |this, cx| {
+                match removed {
+                    Ok(()) => {
+                        this.toast = Some(fill(
+                            &gettext("Removed {account}"),
+                            &[("account", &email)],
+                        ));
+                        this.preferences = false;
+                        this.reload_all(cx);
+                    }
+                    Err(err) => {
+                        this.toast = Some(with_reason(
+                            &gettext("Could not remove {account}: {reason}"),
+                            &err,
+                            &[("account", &email)],
+                        ));
+                    }
+                }
+                cx.notify();
             });
         })
         .detach();
@@ -6915,6 +8147,7 @@ impl MailShell {
             self.selected_mailbox = index;
             let ticket = self.feed.shown();
             self.load_first_page(ticket, cx);
+            self.refresh_counts(cx);
         }
     }
 
@@ -7188,7 +8421,7 @@ impl MailShell {
                     return;
                 }
             };
-            let mailbox = match build_sidebar(&bridge, &accounts).await {
+            let mailbox = match build_sidebar(&bridge, &accounts, None, &View::default()).await {
                 Ok(built) => built,
                 Err(err) => {
                     let _ = this.update(cx, |this, cx| {
@@ -7201,6 +8434,13 @@ impl MailShell {
             // What each account is called, which the recipient list says
             // beside a person's name, as GTK's window keeps it.
             let settings = bridge.settings();
+            let remembered = settings.space;
+            let only_calendars = crate::offered::only_calendars(&accounts);
+            let any_calendar = accounts
+                .iter()
+                .any(|account| bridge.offers(account.id).calendar);
+            let restore_calendar = only_calendars
+                || (remembered == crate::settings::Space::Calendar && any_calendar);
             let named: Vec<(AccountId, &str, Option<&str>)> = accounts
                 .iter()
                 .map(|account| {
@@ -7236,7 +8476,33 @@ impl MailShell {
                     })
                     .collect();
                 this.selected_mailbox = 0;
+                if !this.space_restored {
+                    this.space_restored = true;
+                    if restore_calendar {
+                        if this.calendar.is_none() {
+                            this.calendar = Some(CalendarPage {
+                                kind: CalendarKind::Month,
+                                range: crate::ui::calendar::range::Range::around(
+                                    crate::ui::calendar::range::ViewKind::Month,
+                                    chrono::Local::now().date_naive(),
+                                ),
+                                occurrences: Vec::new(),
+                                focus: None,
+                            });
+                        }
+                        this.calendar_open = true;
+                        this.load_calendar(cx);
+                    }
+                }
+                this.refresh_send_as(cx);
                 // The sidebar changed under any page on its way.
+                if this.preferences {
+                    this.refresh_pref_accounts(cx);
+                }
+                let ids: Vec<AccountId> = this.accounts.iter().map(|account| account.id).collect();
+                for id in ids {
+                    this.read_storage(id, cx);
+                }
                 let ticket = this.feed.shown();
                 this.load_first_page(ticket, cx);
                 this.show_dock_badge();
@@ -7260,6 +8526,13 @@ impl MailShell {
             let coalesced = this
                 .update(cx, |this, cx| {
                     this.heard(&event, cx);
+                    if let mailrs_domain::ChangeEvent::AccountStateChanged {
+                        account_id,
+                        state: mailrs_domain::AccountState::Ok,
+                    } = &event
+                    {
+                        this.read_storage(*account_id, cx);
+                    }
                     let named = match &event {
                         mailrs_domain::ChangeEvent::ThreadsChanged {
                             account_id,
@@ -7375,6 +8648,7 @@ impl MailShell {
         }
         let ticket = self.feed.reload();
         self.load_first_page(ticket, cx);
+        self.refresh_counts(cx);
     }
 
     /// Keeps the open thread's reader through a relist when the thread is
@@ -7451,6 +8725,7 @@ impl MailShell {
                                 .any(|row| (row.account_id, row.id.clone()) == *key)
                         });
                         this.keep_reader_or_open(cx);
+                        this.refresh_counts(cx);
                         let _ = landed;
                     }
                     Err(err) => {
@@ -11626,6 +12901,7 @@ impl MailShell {
             });
         }
         self.calendar_open = true;
+        self.remember_space(crate::settings::Space::Calendar);
         let day = crate::ui::calendar::run::date_of(spot.start, all_day);
         if let Some(page) = self.calendar.as_mut() {
             page.kind = CalendarKind::Day;
@@ -13372,8 +14648,10 @@ impl MailShell {
         self.views.clear();
         if self.calendar_open {
             self.calendar_open = false;
+            self.remember_space(crate::settings::Space::Mail);
         } else {
             self.calendar_open = true;
+            self.remember_space(crate::settings::Space::Calendar);
             if self.calendar.is_none() {
                 self.calendar = Some(CalendarPage {
                     kind: CalendarKind::Month,
@@ -13388,6 +14666,15 @@ impl MailShell {
             self.load_calendar(cx);
         }
         cx.notify();
+    }
+
+    /// Saves the space the window shows, where GTK's `space_picked` does.
+    fn remember_space(&self, space: crate::settings::Space) {
+        if self.bridge.settings().space != space {
+            let _ = self
+                .bridge
+                .change_settings(crate::settings::Change::Space(space));
+        }
     }
 
     /// Shows one day of the calendar, which the month's crowded cells
@@ -15757,7 +17044,7 @@ impl MailShell {
 
     /// The page's month as a grid of six weeks, each day naming what it
     /// holds and, past three events, how many more.
-    fn calendar_view(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+    fn calendar_view(&self, window: &Window, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
         let Some(page) = self.calendar.as_ref() else {
             return div().into_any_element();
         };
@@ -15778,9 +17065,94 @@ impl MailShell {
         };
         use chrono::Datelike as _;
         use gpui_kit::component::scroll::ScrollableElement as _;
-        let (bold, dim, _) = page.range.title();
-        let heading = format!("{bold} {dim}");
+        let phone_header = crate::ui::narrow_header::header_layout(
+            f32::from(window.viewport_size().width) <= 620.0,
+        );
+        let (bold, dim, week) = page.range.title();
+        let heading = match (phone_header.subtitle, week.is_empty()) {
+            (true, false) => format!("{bold} {dim} {week}"),
+            (true, true) => format!("{bold} {dim}"),
+            (false, _) => bold,
+        };
         let failure = self.error.clone();
+        let controls = |cx: &mut Context<Self>| -> gpui_kit::AnyElement {
+            div()
+                .h_flex()
+                .flex_wrap()
+                .gap_1()
+                .child(
+                    Button::new("calendar-new-event")
+                        .compact()
+                        .label(gettext("New Event"))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.open_new_event(window, cx);
+                        })),
+                )
+                .child(
+                    Button::new("calendar-month")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Month"))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.set_calendar_kind(CalendarKind::Month, cx);
+                        })),
+                )
+                .child(
+                    Button::new("calendar-week")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Week"))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.set_calendar_kind(CalendarKind::Week, cx);
+                        })),
+                )
+                .child(
+                    Button::new("calendar-day")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Day"))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.set_calendar_kind(CalendarKind::Day, cx);
+                        })),
+                )
+                .child(
+                    Button::new("calendar-agenda")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Agenda"))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.set_calendar_kind(CalendarKind::Agenda, cx);
+                        })),
+                )
+                .child(
+                    Button::new("calendar-previous")
+                        .ghost()
+                        .compact()
+                        .label("‹")
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.step_calendar(CalendarStep::Previous, cx);
+                        })),
+                )
+                .child(
+                    Button::new("calendar-today")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Today"))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.step_calendar(CalendarStep::Today, cx);
+                        })),
+                )
+                .child(
+                    Button::new("calendar-next")
+                        .ghost()
+                        .compact()
+                        .label("›")
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.step_calendar(CalendarStep::Next, cx);
+                        })),
+                )
+                .into_any_element()
+        };
         let mut header = div()
             .v_flex()
             .gap_1()
@@ -15789,84 +17161,11 @@ impl MailShell {
                     .h_flex()
                     .items_center()
                     .justify_between()
-                    .child(UiLabel::new(heading).id("calendar-title"))
-            .child(
-                div()
-                    .h_flex()
-                    .gap_1()
-                    .child(
-                        Button::new("calendar-new-event")
-                            .compact()
-                            .label(gettext("New Event"))
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.open_new_event(window, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("calendar-month")
-                            .ghost()
-                            .compact()
-                            .label(gettext("Month"))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.set_calendar_kind(CalendarKind::Month, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("calendar-week")
-                            .ghost()
-                            .compact()
-                            .label(gettext("Week"))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.set_calendar_kind(CalendarKind::Week, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("calendar-day")
-                            .ghost()
-                            .compact()
-                            .label(gettext("Day"))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.set_calendar_kind(CalendarKind::Day, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("calendar-agenda")
-                            .ghost()
-                            .compact()
-                            .label(gettext("Agenda"))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.set_calendar_kind(CalendarKind::Agenda, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("calendar-previous")
-                            .ghost()
-                            .compact()
-                            .label("‹")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.step_calendar(CalendarStep::Previous, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("calendar-today")
-                            .ghost()
-                            .compact()
-                            .label(gettext("Today"))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.step_calendar(CalendarStep::Today, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("calendar-next")
-                            .ghost()
-                            .compact()
-                            .label("›")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.step_calendar(CalendarStep::Next, cx);
-                            })),
-                    ),
-            ),
+                    .child(UiLabel::new(heading).id("calendar-title")),
             );
+        if !phone_header.new_below {
+            header = header.child(controls(cx));
+        }
         if let Some(message) = failure {
             header = header.child(UiLabel::new(message).id("calendar-error"));
         }
@@ -16025,7 +17324,7 @@ impl MailShell {
                 }
                 columns = columns.child(day_column);
             }
-            return div()
+            let mut view = div()
                 .v_flex()
                 .flex_1()
                 .min_w_0()
@@ -16043,8 +17342,17 @@ impl MailShell {
                         .min_w_0()
                         .overflow_y_scrollbar()
                         .child(columns),
-                )
-                .into_any_element();
+                );
+            if phone_header.new_below {
+                view = view.child(
+                    div()
+                        .h_flex()
+                        .justify_center()
+                        .pt_1()
+                        .child(controls(cx)),
+                );
+            }
+            return view.into_any_element();
         }
         if page.kind == CalendarKind::Agenda {
             let mut list = div().v_flex().gap_1().w_full().min_w_0();
@@ -16107,7 +17415,7 @@ impl MailShell {
             if page.occurrences.is_empty() {
                 list = list.child(UiLabel::new(gettext("Nothing on the calendar")).id("agenda-empty"));
             }
-            return div()
+            let mut view = div()
                 .v_flex()
                 .flex_1()
                 .min_w_0()
@@ -16123,8 +17431,17 @@ impl MailShell {
                         .min_w_0()
                         .overflow_y_scrollbar()
                         .child(list),
-                )
-                .into_any_element();
+                );
+            if phone_header.new_below {
+                view = view.child(
+                    div()
+                        .h_flex()
+                        .justify_center()
+                        .pt_1()
+                        .child(controls(cx)),
+                );
+            }
+            return view.into_any_element();
         }
         // Only the month draws this grid; a page that switched to another
         // view in the same frame waits for the next.
@@ -16273,7 +17590,7 @@ impl MailShell {
                 grid = grid.child(cell.child(column));
             }
         }
-        div()
+        let mut view = div()
             .v_flex()
             .flex_1()
             .min_w_0()
@@ -16290,8 +17607,17 @@ impl MailShell {
                     .min_w_0()
                     .overflow_y_scrollbar()
                     .child(grid),
-            )
-            .into_any_element()
+            );
+        if phone_header.new_below {
+            view = view.child(
+                div()
+                    .h_flex()
+                    .justify_center()
+                    .pt_1()
+                    .child(controls(cx)),
+            );
+        }
+        view.into_any_element()
     }
 
     /// Reads the occurrences the shown calendars hold for the page's
@@ -17287,6 +18613,21 @@ impl MailShell {
             Some(crate::offered::InboxBar::Categories) => Category::ALL.to_vec(),
             Some(crate::offered::InboxBar::Focus) => Category::FOCUS.to_vec(),
             None => Vec::new(),
+        }
+    }
+
+    /// The icon a category chip draws beside its name, the lucide twin
+    /// of the glyph GTK's category bar uses.
+    fn category_icon(category: Category) -> gpui_kit::assets::IconName {
+        use gpui_kit::assets::IconName;
+        match category {
+            Category::All => IconName::Inbox,
+            Category::Primary => IconName::User,
+            Category::Updates => IconName::Bell,
+            Category::Promotions => IconName::Tag,
+            Category::Social => IconName::Users,
+            Category::Focused => IconName::Star,
+            Category::Other => IconName::Archive,
         }
     }
 
@@ -18526,6 +19867,10 @@ impl Render for MailShell {
         // commands need.
         #[cfg(target_os = "linux")]
         self.note_window(window, cx);
+        if !self.storage_started && !self.detached {
+            self.storage_started = true;
+            self.start_storage_checks(cx);
+        }
         // macOS builds each message's web view once, here, where both the
         // window and the app context are at hand. A view built while the
         // find bar is open highlights at once; later keystrokes go
@@ -19051,6 +20396,21 @@ impl Render for MailShell {
         }
         let mailbox_pane = mailbox_pane.into_any_element();
         let search = self.search_field(window, cx);
+        // GTK's narrow-header layout for a phone-sized window: the
+        // unread line goes, the title shrinks a step, and New Message
+        // moves to a bar at the foot of the list.
+        let phone_header = crate::ui::narrow_header::header_layout(
+            f32::from(window.viewport_size().width) <= 620.0,
+        );
+        let searching = self
+            .search
+            .as_ref()
+            .map(|search| search.read(cx).value().to_string());
+        let show_subtitle = phone_header.subtitle
+            && !self.subtitle.is_empty()
+            && searching
+                .as_deref()
+                .is_none_or(|query| query.trim() != self.subtitle.trim());
         // The mailbox's own title and unread line, the words the store
         // writes for the GTK header. The spike's static "Messages" stands
         // in until the first page lands.
@@ -19071,19 +20431,30 @@ impl Render for MailShell {
                     .items_center()
                     .justify_between()
                     .gap_1()
-                    .child(UiLabel::new(heading).id("messages-heading"))
+                    .child(
+                        UiLabel::new(heading)
+                            .id("messages-heading")
+                            .text_size(rems(match phone_header.small_title {
+                                true => 1.0,
+                                false => 1.16,
+                            }))
+                            .font_weight(gpui_kit::FontWeight::EXTRA_BOLD),
+                    )
                     .child(
                         div()
                             .h_flex()
                             .gap_1()
-                            .child(
+                            .child(if phone_header.new_below {
+                                div().into_any_element()
+                            } else {
                                 Button::new("new-message")
                                     .compact()
                                     .label(gettext("New Message"))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.new_message(cx);
-                                    })),
-                            )
+                                    }))
+                                    .into_any_element()
+                            })
                             .child({
                                 let mut calendar =
                                     Button::new("show-calendar").ghost().compact().label(gettext("Calendar"));
@@ -19261,7 +20632,7 @@ impl Render for MailShell {
                             }),
                     ),
             );
-        if !self.subtitle.is_empty() {
+        if show_subtitle {
             message_pane = message_pane
                 .child(UiLabel::new(self.subtitle.as_str()).id("messages-subtitle"));
         }
@@ -19276,16 +20647,170 @@ impl Render for MailShell {
                     .w_full(),
             );
         }
+        // GTK's storage band over the list for an account past its
+        // warning, in All Inboxes and the account's own mailboxes.
+        if let Some(mailbox) = self.showing().cloned() {
+            let dismissed = self.bridge.settings().storage_dismissed;
+            let accounts = self.accounts.clone();
+            for account in accounts {
+                if !crate::ui::window::storage::shows_in(&mailbox, account.id) {
+                    continue;
+                }
+                let Some(space) = self.storage_used.get(&account.id).copied() else {
+                    continue;
+                };
+                if let Some(&full) = dismissed.get(&account.email.to_lowercase())
+                    && crate::ui::window::storage::stays_dismissed(full, space)
+                {
+                    continue;
+                }
+                let Some(line) = crate::ui::window::storage::banner_line(&account.email, space)
+                else {
+                    continue;
+                };
+                if self.storage_levels.get(&account.id).is_some_and(|level| level.closed()) {
+                    continue;
+                }
+                let id = account.id;
+                let review_account = account.clone();
+                let full = space.full();
+                let hide = id;
+                let colors = cx.theme().colors;
+                let band = div()
+                    .id(SharedString::from(format!("storage-band-{id}")))
+                    .role(Role::Group)
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .p_2()
+                    .rounded(px(8.))
+                    .bg(colors.list_active)
+                    .child(
+                        gpui_kit::component::Icon::new(gpui_kit::assets::IconName::HardDrive)
+                            .size(px(16.)),
+                    )
+                    .child(
+                        div().flex_1().min_w_0().child(
+                            UiLabel::new(crate::ui::window::storage::breakable(&line))
+                                .id(SharedString::from(format!("storage-line-{id}"))),
+                        ),
+                    )
+                    .child(
+                        Button::new(SharedString::from(format!("storage-review-{id}")))
+                            .ghost()
+                            .compact()
+                            .label(gettext("Review Storage"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                let _ = this.bridge.change_settings(
+                                    crate::settings::Change::StorageDismissed {
+                                        account: review_account.email.clone(),
+                                        full: Some(full),
+                                    },
+                                );
+                                this.pref_page = 4;
+                                this.open_preferences(cx);
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new(SharedString::from(format!("storage-hide-{id}")))
+                            .ghost()
+                            .compact()
+                            .icon(gpui_kit::component::Icon::new(
+                                gpui_kit::assets::IconName::X,
+                            ))
+                            .tooltip(gettext("Hide Until Next Launch"))
+                            .accessibility_label(gettext(
+                                "Hide Storage Warning Until Next Launch",
+                            ))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.storage_levels
+                                    .entry(hide)
+                                    .or_default()
+                                    .close();
+                                cx.notify();
+                            })),
+                    );
+                message_pane = message_pane.child(band);
+            }
+        }
         // GTK hides the category bar while a search is on screen.
         let choices = self.category_choices();
         if !choices.is_empty() && self.search_query.is_none() {
-            let mut bar = div().h_flex().gap_1().id("category-bar");
+            use crate::ui::window::categories::chip::{self, Names};
+            let worded = choices.len() == Category::FOCUS.len();
+            let narrow_layout = f32::from(window.viewport_size().width) < 900.0;
+            let row_width = (self.list_width - 16.0).max(120.0) as i32;
+            let named: Vec<i32> = choices
+                .iter()
+                .map(|choice| {
+                    let unread = self.counts.categories.get(choice).copied().unwrap_or(0);
+                    let badge = chip::badge(unread);
+                    let name = if worded { choice.name() } else { String::new() };
+                    let name_width = name.chars().count() as i32 * 8;
+                    let badge_width = if badge.is_empty() {
+                        0
+                    } else {
+                        8 + badge.chars().count() as i32 * 7
+                    };
+                    let icon_width = if worded { 0 } else { 22 };
+                    let padding = if worded { 20 } else { 24 };
+                    name_width + badge_width + icon_width + padding
+                })
+                .collect();
+            let names = chip::names_for(row_width, &named, narrow_layout, worded);
+            let mut bar = div().h_flex().flex_wrap().gap_1().id("category-bar");
             for choice in choices {
                 let picked = choice == self.category;
-                let mut chip = Button::new(format!("category-{choice:?}")).label(choice.name());
-                if picked {
-                    chip = chip.primary();
+                let unread = self.counts.categories.get(&choice).copied().unwrap_or(0);
+                let badge = chip::badge(unread);
+                let spoken = chip::spoken(choice, unread);
+                let show_name = names == Names::Every || picked || worded;
+                let mut face = div().h_flex().items_center().gap_1();
+                if !worded {
+                    let icon = gpui_kit::component::Icon::new(Self::category_icon(choice))
+                        .size(px(16.));
+                    face = face.child(if show_name || badge.is_empty() {
+                        icon.into_any_element()
+                    } else {
+                        div()
+                            .relative()
+                            .child(icon)
+                            .child(
+                                div()
+                                    .absolute()
+                                    .top(px(-6.))
+                                    .right(px(-8.))
+                                    .child(
+                                        UiLabel::new(badge.clone())
+                                            .id(SharedString::from(format!(
+                                                "category-corner-{choice:?}"
+                                            )))
+                                            .text_size(rems(0.65)),
+                                    ),
+                            )
+                            .into_any_element()
+                    });
                 }
+                if show_name {
+                    face = face.child(
+                        UiLabel::new(choice.name())
+                            .id(SharedString::from(format!("category-name-{choice:?}"))),
+                    );
+                }
+                if !badge.is_empty() && (show_name || worded) {
+                    face = face.child(
+                        UiLabel::new(badge)
+                            .id(SharedString::from(format!("category-count-{choice:?}")))
+                            .text_size(rems(0.75)),
+                    );
+                }
+                let mut chip = Button::new(format!("category-{choice:?}"))
+                    .compact()
+                    .accessibility_label(spoken.clone())
+                    .tooltip(spoken)
+                    .child(face);
+                chip = if picked { chip.primary() } else { chip.ghost() };
                 chip = chip.on_click(cx.listener(move |this, _, _, cx| {
                     this.choose_category(choice, cx);
                     cx.notify();
@@ -19380,6 +20905,19 @@ impl Render for MailShell {
                 }));
                 message_pane = message_pane.child(older);
             }
+        }
+        if phone_header.new_below {
+            message_pane = message_pane.child(
+                div().h_flex().justify_center().pt_1().child(
+                    Button::new("new-message-bottom")
+                        .compact()
+                        .primary()
+                        .label(gettext("New Message"))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.new_message(cx);
+                        })),
+                ),
+            );
         }
         // The reading text size, which scales message lines and plain
         // bodies here and HTML bodies through each web view's zoom.
@@ -20618,7 +22156,9 @@ impl Render for MailShell {
         let page: Option<gpui_kit::AnyElement> =
             match (self.detached, self.contacts_view.is_some(), self.calendar_open) {
                 (false, true, _) => Some(self.contacts_pane(cx).into_any_element()),
-                (false, false, true) => Some(self.calendar_view(cx).into_any_element()),
+                (false, false, true) => {
+                    Some(self.calendar_view(window, cx).into_any_element())
+                }
                 _ => None,
             };
         // GTK's first-run page takes the window until the store holds an
@@ -20649,10 +22189,27 @@ impl Render for MailShell {
                 crate::settings::MailColumn::Mailboxes => self.mailboxes_divider.clone(),
                 crate::settings::MailColumn::Messages => self.messages_divider.clone(),
             };
+            let width = match column {
+                crate::settings::MailColumn::Mailboxes => self.sidebar_width,
+                crate::settings::MailColumn::Messages => self.list_width,
+            };
+            let (least, most) = column.limits();
+            let label = match column {
+                crate::settings::MailColumn::Mailboxes => gettext("Mailbox sidebar width"),
+                crate::settings::MailColumn::Messages => gettext("Message list width"),
+            };
             div()
                 .id(id)
                 .track_focus(&focus)
-                .w(px(6.))
+                .role(Role::Slider)
+                .aria_label(label)
+                .aria_description(gettext(
+                    "Drag to resize, or use Left and Right. Home and End choose the smallest and largest widths.",
+                ))
+                .aria_numeric_value(width as f64)
+                .aria_min_numeric_value(least as f64)
+                .aria_max_numeric_value(most as f64)
+                .w(px(8.))
                 .h_full()
                 .cursor_col_resize()
                 // The arrows step the width and Home and End reach the
@@ -20688,12 +22245,13 @@ impl Render for MailShell {
                 ))
                 .on_mouse_down(
                     gpui_kit::MouseButton::Left,
-                    cx.listener(move |this, event: &gpui_kit::MouseDownEvent, _, cx| {
+                    cx.listener(move |this, event: &gpui_kit::MouseDownEvent, window, cx| {
                         let width = match column {
                             crate::settings::MailColumn::Mailboxes => this.sidebar_width,
                             crate::settings::MailColumn::Messages => this.list_width,
                         };
                         this.dragging = Some((column, f32::from(event.position.x), width));
+                        window.focus(&focus, cx);
                         cx.notify();
                     }),
                 )
@@ -22365,6 +23923,26 @@ impl Render for MailShell {
             let close = cx.entity().downgrade();
             let settings = self.bridge.settings();
             let colors = cx.theme().colors;
+            if let Some((email, text)) = self.pref_imported.take()
+                && let Some(state) = self.pref_signatures.get(&email).cloned()
+            {
+                state.update(cx, |state, cx| state.set_value(text, window, cx));
+            }
+            let offered_pairs: Vec<(Account, mailrs_sync::Offers)> = self
+                .accounts
+                .iter()
+                .map(|account| (account.clone(), self.bridge.offers(account.id)))
+                .collect();
+            let missing = crate::offered::missing_lines(
+                &offered_pairs,
+                |id, missing| self.bridge.missed(id, missing),
+                |id| {
+                    self.pref_google
+                        .get(&id)
+                        .and_then(|sign_in| sign_in.as_ref())
+                        .map(|sign_in| sign_in.route())
+                },
+            );
             let weak = cx.entity().downgrade();
             let mut rows = div().v_flex().gap_2();
             // The combos GTK offers as menus.
@@ -22970,10 +24548,15 @@ impl Render for MailShell {
                 let remove = account.clone();
                 let up = account.email.clone();
                 let down = up.clone();
-                server_rows = server_rows.child(
-                    div()
-                        .v_flex()
-                        .items_start()
+                let drop_email = account.email.clone();
+                let over_email = account.email.clone();
+                let card = div()
+                    .id(SharedString::from(format!(
+                        "pref-account-row-{}",
+                        account.id
+                    )))
+                    .v_flex()
+                    .items_start()
                         .gap_1()
                         .child(
                             div()
@@ -22981,6 +24564,26 @@ impl Render for MailShell {
                                 .items_center()
                                 .justify_between()
                                 .gap_2()
+                                .child(
+                                    div()
+                                        .id(SharedString::from(format!(
+                                            "pref-account-handle-{}",
+                                            account.id
+                                        )))
+                                        .role(Role::Button)
+                                        .aria_label(gettext(
+                                            "Drag to Reorder Accounts",
+                                        ))
+                                        .cursor_pointer()
+                                        .child(UiLabel::new("⠿"))
+                                        .on_drag(
+                                            AccountDrag(account.email.clone()),
+                                            |drag, _, _, cx| {
+                                                cx.stop_propagation();
+                                                cx.new(|_| drag.clone())
+                                            },
+                                        ),
+                                )
                                 .child(
                                     UiLabel::new(account.email.clone()).id(SharedString::from(
                                         format!("pref-account-{}", account.id),
@@ -23026,8 +24629,10 @@ impl Render for MailShell {
                                             .compact()
                                             .label(gettext("Remove Account…"))
                                             .on_click(cx.listener(move |this, _, _, cx| {
-                                                this.pref_remove = Some(remove.clone());
-                                                cx.notify();
+                                                this.start_remove_account(
+                                                    remove.clone(),
+                                                    cx,
+                                                );
                                             })),
                                         ),
                                 ),
@@ -23062,27 +24667,7 @@ impl Render for MailShell {
                             mailrs_domain::Provider::Imap
                             | mailrs_domain::Provider::Pop3
                             | mailrs_domain::Provider::Jmap => {
-                                let words = self
-                                    .pref_servers
-                                    .get(&account.id)
-                                    .map(|lines| {
-                                        lines
-                                            .iter()
-                                            .map(|(title, subtitle)| {
-                                                format!("{title} — {subtitle}")
-                                            })
-                                            .collect::<Vec<_>>()
-                                            .join(" · ")
-                                    })
-                                    .unwrap_or_default();
-                                UiLabel::new(words)
-                                    .id(SharedString::from(format!(
-                                        "pref-servers-{}",
-                                        account.id
-                                    )))
-                                    .text_size(rems(0.8))
-                                    .text_color(colors.muted_foreground)
-                                    .into_any_element()
+                                self.server_lines_view(account, cx)
                             }
                             _ => div().into_any_element(),
                         })
@@ -23104,6 +24689,14 @@ impl Render for MailShell {
                                     .disabled(true),
                                 )
                                 .into_any_element()
+                            } else if account.provider == mailrs_domain::Provider::Gmail
+                                && crate::offered::calendar_link(
+                                    account,
+                                    self.bridge.offers(id),
+                                )
+                                .shows_connect()
+                            {
+                                div().into_any_element()
                             } else if !self.bridge.offers(id).contacts {
                                 let missed =
                                     self.bridge.missed(id, mailrs_sync::Missing::Contacts);
@@ -23175,7 +24768,287 @@ impl Render for MailShell {
                                 .into_any_element()
                             }
                         })
-                );
+                        .child(match account.provider {
+                            mailrs_domain::Provider::Gmail => {
+                                self.gmail_route_rows(account, cx)
+                            }
+                            _ => div().into_any_element(),
+                        })
+                        .child({
+                            let owner = self
+                                .pref_owner
+                                .get(&account.id)
+                                .and_then(|owner| owner.clone());
+                            if let Some(owner) = owner {
+                                pref_row_hint(
+                                    cx,
+                                    &format!(
+                                        "pref-row-shared-mailbox-{}",
+                                        account.id
+                                    ),
+                                    gettext("Shared Mailbox"),
+                                    Some(format!(
+                                        "{}\n{}",
+                                        fill(
+                                            &gettext(
+                                                "Signed in through {account}",
+                                            ),
+                                            &[("account", &owner.email)],
+                                        ),
+                                        gettext(
+                                            "Shared mailboxes support mail only.",
+                                        ),
+                                    )),
+                                    div().into_any_element(),
+                                )
+                                .into_any_element()
+                            } else if account.provider
+                                == mailrs_domain::Provider::Microsoft
+                                && account.provider_name() == "Microsoft 365"
+                            {
+                                let owner = account.clone();
+                                let open = cx.entity().downgrade();
+                                div()
+                                    .v_flex()
+                                    .items_start()
+                                    .gap_0p5()
+                                    .child(
+                                        Button::new(format!(
+                                            "pref-shared-add-{}",
+                                            account.id
+                                        ))
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Add Shared Mailbox"))
+                                        .accessibility_label(gettext(
+                                            "Add Shared Mailbox",
+                                        ))
+                                        .on_click(move |_, window, cx| {
+                                            let owner = owner.clone();
+                                            let _ = open.update(
+                                                cx,
+                                                |this, cx| {
+                                                    this.open_shared_form(
+                                                        owner.clone(),
+                                                        window,
+                                                        cx,
+                                                    );
+                                                },
+                                            );
+                                        }),
+                                    )
+                                    .child(
+                                        UiLabel::new(gettext(
+                                            "Open a shared mailbox using this account's sign-in.",
+                                        ))
+                                        .id(format!(
+                                            "pref-shared-add-note-{}",
+                                            account.id
+                                        ))
+                                        .text_size(rems(0.8))
+                                        .text_color(colors.muted_foreground),
+                                    )
+                                    .into_any_element()
+                            } else {
+                                div().into_any_element()
+                            }
+                        })
+                        .child({
+                            let owner_none = self
+                                .pref_owner
+                                .get(&account.id)
+                                .is_some_and(Option::is_none);
+                            let found = owner_none.then(|| {
+                                missing
+                                    .iter()
+                                    .find(|(email, _)| {
+                                        email == &account.email
+                                    })
+                            });
+                            if let Some(Some((_, reasons))) = found {
+                                let name = crate::offered::missing_name(
+                                    &account.email,
+                                    reasons,
+                                );
+                                div()
+                                    .id(format!(
+                                        "pref-unavailable-{}",
+                                        account.id
+                                    ))
+                                    .role(Role::Group)
+                                    .aria_label(name)
+                                    .v_flex()
+                                    .items_start()
+                                    .gap_0p5()
+                                    .child(
+                                        UiLabel::new(gettext("Not Available"))
+                                            .id(format!(
+                                                "pref-unavailable-title-{}",
+                                                account.id
+                                            ))
+                                            .text_size(rems(0.9)),
+                                    )
+                                    .child(
+                                        UiLabel::new(reasons.join("\n"))
+                                            .id(format!(
+                                                "pref-unavailable-reasons-{}",
+                                                account.id
+                                            ))
+                                            .text_size(rems(0.8))
+                                            .text_color(colors.muted_foreground),
+                                    )
+                                    .into_any_element()
+                            } else {
+                                div().into_any_element()
+                            }
+                        })
+                        .child({
+                            let form = self
+                                .pref_dav_form
+                                .as_ref()
+                                .filter(|form| form.account.id == account.id);
+                            if let Some(form) = form {
+                            let account = form.account.clone();
+                            let cancel = cx.entity().downgrade();
+                            let save = cx.entity().downgrade();
+                            let description = fill(
+                                &gettext(
+                                    "Penguin Mail signs in to these with {account}'s password.",
+                                ),
+                                &[("account", &account.email)],
+                            );
+                            let mut panel = div()
+                                .id(format!("pref-dav-form-{}", account.id))
+                                .v_flex()
+                                .items_start()
+                                .gap_1()
+                                .child(
+                                    UiLabel::new(gettext(
+                                        "Calendar and Contacts Servers",
+                                    ))
+                                    .id("pref-dav-title")
+                                    .text_size(rems(0.9)),
+                                )
+                                .child(
+                                    UiLabel::new(description)
+                                        .id("pref-dav-description")
+                                        .text_size(rems(0.8))
+                                        .text_color(colors.muted_foreground),
+                                )
+                                .child(
+                                    UiLabel::new(gettext(
+                                        "Calendar (CalDAV) URL",
+                                    ))
+                                    .id("pref-dav-calendar-label")
+                                    .text_size(rems(0.8)),
+                                )
+                                .child(
+                                    Input::new(&form.calendar)
+                                        .id("pref-dav-calendar"),
+                                )
+                                .child(
+                                    UiLabel::new(gettext(
+                                        "Contacts (CardDAV) URL",
+                                    ))
+                                    .id("pref-dav-contacts-label")
+                                    .text_size(rems(0.8)),
+                                )
+                                .child(
+                                    Input::new(&form.contacts)
+                                        .id("pref-dav-contacts"),
+                                );
+                            if let Some(line) = form.line.clone() {
+                                panel = panel.child(
+                                    UiLabel::new(line)
+                                        .id("pref-dav-line")
+                                        .text_size(rems(0.8))
+                                        .text_color(colors.muted_foreground),
+                                );
+                            }
+                            let busy = form.busy;
+                            panel
+                                .child(
+                                    div()
+                                        .h_flex()
+                                        .gap_1()
+                                        .child(
+                                            Button::new("pref-dav-cancel")
+                                                .ghost()
+                                                .compact()
+                                                .label(gettext("Cancel"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = cancel.update(
+                                                        cx,
+                                                        |this, cx| {
+                                                            this.pref_dav_form =
+                                                                None;
+                                                            cx.notify();
+                                                        },
+                                                    );
+                                                }),
+                                        )
+                                        .child(
+                                            Button::new("pref-dav-save")
+                                                .compact()
+                                                .primary()
+                                                .label(gettext("Save"))
+                                                .disabled(busy)
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = save.update(
+                                                        cx,
+                                                        |this, cx| {
+                                                            this.save_dav_form(cx);
+                                                        },
+                                                    );
+                                                }),
+                                        ),
+                                )
+                                .into_any_element()
+                            } else {
+                                div().into_any_element()
+                            }
+                        })
+                        .on_drag_move(cx.listener(
+                            move |this, event: &DragMoveEvent<AccountDrag>, _, cx| {
+                                if event.bounds.contains(&event.event.position) {
+                                    let after =
+                                        event.event.position.y >= event.bounds.center().y;
+                                    let next = Some((over_email.clone(), after));
+                                    if this.account_drag_over != next {
+                                        this.account_drag_over = next;
+                                        cx.notify();
+                                    }
+                                } else if this
+                                    .account_drag_over
+                                    .as_ref()
+                                    .is_some_and(|(at, _)| {
+                                        at.eq_ignore_ascii_case(&over_email)
+                                    })
+                                {
+                                    this.account_drag_over = None;
+                                    cx.notify();
+                                }
+                            },
+                        ))
+                        .on_drop(cx.listener(
+                            move |this, drag: &AccountDrag, _, cx| {
+                                let after = this
+                                    .account_drag_over
+                                    .as_ref()
+                                    .filter(|(at, _)| {
+                                        at.eq_ignore_ascii_case(&drop_email)
+                                    })
+                                    .map(|(_, after)| *after)
+                                    .unwrap_or(false);
+                                this.drop_account_row(
+                                    drag.0.clone(),
+                                    drop_email.clone(),
+                                    after,
+                                    cx,
+                                );
+                            },
+                        ));
+                server_rows = server_rows.child(card);
             }
 
             let mut address_rows = div().v_flex().gap_3();
@@ -23203,6 +25076,26 @@ impl Render for MailShell {
                                         this.open_add_account(window, cx);
                                     });
                                 }),
+                        ),
+                );
+            }
+            if self.accounts.is_empty() {
+                account_rows = account_rows.child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(
+                            UiLabel::new(gettext("No Accounts Yet"))
+                                .id("pref-no-accounts")
+                                .text_size(rems(0.95)),
+                        )
+                        .child(
+                            UiLabel::new(gettext(
+                                "Add an account to choose a sender and write signatures.",
+                            ))
+                            .id("pref-no-accounts-note")
+                            .text_size(rems(0.85))
+                            .text_color(colors.muted_foreground),
                         ),
                 );
             }
@@ -23282,6 +25175,26 @@ impl Render for MailShell {
                     .id("pref-signatures-heading")
                     .text_size(rems(0.95)),
             );
+            if self.accounts.is_empty() {
+                signature_rows = signature_rows.child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(
+                            UiLabel::new(gettext("No Accounts Yet"))
+                                .id("pref-signatures-none")
+                                .text_size(rems(0.95)),
+                        )
+                        .child(
+                            UiLabel::new(gettext(
+                                "Add an account to choose a sender and write signatures.",
+                            ))
+                            .id("pref-signatures-none-note")
+                            .text_size(rems(0.85))
+                            .text_color(colors.muted_foreground),
+                        ),
+                );
+            }
             for email in &accounts {
                 if !self.pref_signatures.contains_key(email) {
                     let initial = settings.signature_text(email, email).to_string();
@@ -23345,7 +25258,120 @@ impl Render for MailShell {
                 {
                     block = block.child(Textarea::new(&state).h(px(84.)));
                 }
+                if let Some(account) = self
+                    .accounts
+                    .iter()
+                    .find(|account| account.email.eq_ignore_ascii_case(email))
+                    .filter(|account| account.provider == mailrs_domain::Provider::Gmail)
+                {
+                    let account = account.clone();
+                    let loading = self
+                        .pref_importing
+                        .as_deref()
+                        .is_some_and(|at| at.eq_ignore_ascii_case(email));
+                    let import = Button::new(format!(
+                        "pref-gmail-import-{}",
+                        account.id
+                    ))
+                    .ghost()
+                    .compact()
+                    .label(gettext("Import from Gmail"))
+                    .disabled(loading)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.import_gmail_signature(account.clone(), cx);
+                    }));
+                    block = block.child(div().h_flex().items_center().gap_2().child(import));
+                }
                 signature_rows = signature_rows.child(block);
+                // A signature of its own for every other address the
+                // account sends from, as GTK's sender list offers.
+                for sender in settings.senders(email) {
+                    if sender.email.eq_ignore_ascii_case(email) {
+                        continue;
+                    }
+                    let alias = sender.email.clone();
+                    if !self.pref_signatures.contains_key(&alias) {
+                        let initial = settings.signature_text(email, &alias).to_string();
+                        let state = cx.new(|cx| {
+                            TextareaState::new(window, cx).default_value(initial.clone())
+                        });
+                        self.pref_signatures.insert(alias.clone(), state);
+                    }
+                    let state = self.pref_signatures.get(&alias).cloned();
+                    let mode = settings.signature_mode(email, &alias);
+                    let (label, mode_id) = match mode {
+                        crate::settings::SignatureMode::Account => {
+                            (gettext("Use Account Signature"), "account")
+                        }
+                        crate::settings::SignatureMode::Custom => {
+                            (gettext("Custom Signature"), "custom")
+                        }
+                        crate::settings::SignatureMode::None => {
+                            (gettext("No signature"), "none")
+                        }
+                    };
+                    let typed = state
+                        .as_ref()
+                        .map(|state| state.read(cx).value().to_string())
+                        .unwrap_or_else(|| settings.signature_text(email, &alias).to_string());
+                    let items = [
+                        (
+                            gettext("Use Account Signature"),
+                            crate::settings::SignatureMode::Account,
+                        ),
+                        (
+                            gettext("Custom Signature"),
+                            crate::settings::SignatureMode::Custom,
+                        ),
+                        (gettext("No signature"), crate::settings::SignatureMode::None),
+                    ]
+                    .into_iter()
+                    .map(|(name, choice)| {
+                        (
+                            name,
+                            choice == mode,
+                            crate::settings::Change::SenderSignature {
+                                email: alias.clone(),
+                                mode: choice,
+                                text: typed.clone(),
+                            },
+                        )
+                    })
+                    .collect();
+                    let picker = choices(
+                        &format!("sig-mode-{mode_id}-{email}-{alias}"),
+                        label,
+                        items,
+                    );
+                    let mut block = div()
+                        .v_flex()
+                        .gap_1()
+                        .child(
+                            UiLabel::new(format!(
+                                "{} — {}",
+                                gettext("Signature"),
+                                alias
+                            ))
+                            .id(SharedString::from(format!(
+                                "pref-sig-label-{email}-{alias}"
+                            ))),
+                        )
+                        .child(picker);
+                    if mode == crate::settings::SignatureMode::Custom
+                        && let Some(state) = state
+                    {
+                        block = block.child(Textarea::new(&state).h(px(84.)));
+                    }
+                    signature_rows = signature_rows.child(block);
+                }
+            }
+            if let Some(line) = self.pref_signature_line.clone() {
+                signature_rows = signature_rows.child(
+                    UiLabel::new(line)
+                        .id("pref-signature-line")
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                );
             }
             // GTK's Spelling group from its Writing page: the language
             // each account checks spelling in, written to the settings
@@ -23710,14 +25736,18 @@ impl Render for MailShell {
                     true => gettext("Edit Template"),
                     false => gettext("New Template"),
                 }
+            } else if self.shared_form.is_some() {
+                gettext("Add Shared Mailbox")
+            } else if self.consent_form.is_some() {
+                gettext("Add your Google Calendar and contacts?")
             } else if let Some(template) = self.pref_template_remove.as_ref() {
                 fill(&gettext("Delete {name}?"), &[("name", &template.name)])
             } else if let Some(pending) = self.key_report.as_ref() {
                 pending.said.heading.clone()
             } else if self.add_account.is_some() {
                 gettext("Add Account")
-            } else if self.pref_remove.is_some() {
-                gettext("Remove Account?")
+            } else if let Some(ask) = self.remove_ask.as_ref() {
+                ask.heading.clone()
             } else {
                 gettext("Preferences")
             };
@@ -23816,7 +25846,90 @@ impl Render for MailShell {
                                 } else {
                                     server_tab = server_tab.primary();
                                 }
-                                if let Some(form) = self.pref_template_form.as_ref() {
+                                if let Some(form) = self.shared_form.as_ref() {
+                                    let mut fields = div()
+                                        .v_flex()
+                                        .items_start()
+                                        .gap_2()
+                                        .child(
+                                            UiLabel::new(fill(
+                                                &gettext(
+                                                    "Enter the shared mailbox address. Sign in as {account} to allow access. Your administrator must have granted you Full Access to the mailbox.",
+                                                ),
+                                                &[("account", &form.owner.email)],
+                                            ))
+                                            .id("shared-mailbox-description")
+                                            .text_size(rems(0.9)),
+                                        )
+                                        .child(
+                                            UiLabel::new(gettext(
+                                                "Shared Mailbox Address",
+                                            ))
+                                            .id("shared-mailbox-label")
+                                            .text_size(rems(0.85)),
+                                        )
+                                        .child(
+                                            Input::new(&form.address)
+                                                .id("shared-mailbox-address")
+                                                .disabled(form.busy),
+                                        );
+                                    if let Some(status) = form.status.clone() {
+                                        fields = fields.child(
+                                            UiLabel::new(status)
+                                                .id("shared-mailbox-status")
+                                                .text_size(rems(0.85))
+                                                .text_color(
+                                                    colors.muted_foreground,
+                                                ),
+                                        );
+                                    }
+                                    fields
+                                } else if let Some(form) = self.consent_form.as_ref() {
+                                    let built_in = self
+                                        .pref_google
+                                        .get(&form.account.id)
+                                        .and_then(|sign_in| sign_in.as_ref())
+                                        .is_some_and(|sign_in| {
+                                            sign_in.client()
+                                                == mailrs_domain::SignInClient::BuiltIn
+                                        });
+                                    let mut fields = div()
+                                        .v_flex()
+                                        .items_start()
+                                        .gap_2()
+                                        .child(
+                                            UiLabel::new(gettext(
+                                                "Penguin Mail asks Google for your calendar, your contacts and the files it adds to Drive. Google will show its own screen. Your mail is already set up.",
+                                            ))
+                                            .id("consent-body")
+                                            .text_size(rems(0.9)),
+                                        );
+                                    if built_in {
+                                        fields = fields.child(
+                                            UiLabel::new(gettext(
+                                                "Google may say \"Google hasn't verified this app\". Click Advanced, then Go to Penguin Mail (unsafe).",
+                                            ))
+                                            .id("consent-note")
+                                            .text_size(rems(0.85))
+                                            .text_color(
+                                                colors.muted_foreground,
+                                            ),
+                                        );
+                                    }
+                                    if form.waiting {
+                                        fields = fields.child(
+                                            UiLabel::new(gettext(
+                                                "Waiting for your browser",
+                                            ))
+                                            .id("consent-waiting")
+                                            .text_size(rems(0.85))
+                                            .text_color(
+                                                colors.muted_foreground,
+                                            ),
+                                        );
+                                    }
+                                    fields
+                                } else if let Some(form) = self.pref_template_form.as_ref() {
                                     let mut fields = div()
                                         .v_flex()
                                         .gap_2()
@@ -23924,6 +26037,153 @@ impl Render for MailShell {
                                     };
                                     let gmail = matches!(form.step, AddStep::GmailPassword);
                                     let mut fields = div().v_flex().gap_2();
+                                    let pose: Option<(
+                                        crate::add_account::post::Band,
+                                        Option<crate::add_account::post::Stamp>,
+                                        Option<String>,
+                                    )> = match &form.step {
+                                        AddStep::Pick => Some((
+                                            crate::add_account::post::Band::Idle,
+                                            None,
+                                            None,
+                                        )),
+                                        AddStep::Address => {
+                                            let typed = form.address.read(cx).value().trim().to_string();
+                                            let domain = typed
+                                                .rsplit_once('@')
+                                                .map(|(_, domain)| {
+                                                    domain.trim().trim_end_matches('.').to_lowercase()
+                                                });
+                                            let advice = match &domain {
+                                                Some(domain) if !domain.is_empty() => {
+                                                    crate::add_account::post::advice(
+                                                        domain,
+                                                        self.microsoft_sign_in,
+                                                    )
+                                                }
+                                                _ => None,
+                                            }
+                                            .or_else(|| {
+                                                let from_domain = domain
+                                                    .as_ref()
+                                                    .is_some_and(|d| d.contains('.'));
+                                                form.tile
+                                                    .filter(|_| !from_domain)
+                                                    .and_then(
+                                                        crate::add_account::post::tile_advice,
+                                                    )
+                                            });
+                                            let stamp = advice
+                                                .as_ref()
+                                                .map(|a| a.stamp)
+                                                .or_else(|| {
+                                                    form.tile
+                                                        .map(crate::add_account::post::Tile::stamp)
+                                                })
+                                                .unwrap_or(
+                                                    crate::add_account::post::ANY_SERVER,
+                                                );
+                                            Some((
+                                                crate::add_account::post::Band::Stamped,
+                                                Some(stamp),
+                                                advice.map(|a| a.provider),
+                                            ))
+                                        }
+                                        AddStep::Asking => {
+                                            let typed = form.address.read(cx).value().trim().to_string();
+                                            let stamp = typed
+                                                .rsplit_once('@')
+                                                .map(|(_, domain)| {
+                                                    domain.trim().trim_end_matches('.').to_lowercase()
+                                                })
+                                                .map(|domain| {
+                                                    crate::add_account::post::advice(
+                                                        &domain,
+                                                        self.microsoft_sign_in,
+                                                    )
+                                                    .map(|a| a.stamp)
+                                                    .or_else(|| {
+                                                        form.tile.map(
+                                                            crate::add_account::post::Tile::stamp,
+                                                        )
+                                                    })
+                                                    .unwrap_or(
+                                                        crate::add_account::post::ANY_SERVER,
+                                                    )
+                                                })
+                                                .unwrap_or(
+                                                    crate::add_account::post::ANY_SERVER,
+                                                );
+                                            Some((
+                                                crate::add_account::post::Band::Lookup,
+                                                Some(stamp),
+                                                None,
+                                            ))
+                                        }
+                                        AddStep::Servers { proposal, .. } => {
+                                            let stamp = if proposal.info.is_some() {
+                                                crate::add_account::post::stamp_for(
+                                                    &proposal.provider_name,
+                                                )
+                                            } else {
+                                                crate::add_account::post::ANY_SERVER
+                                            };
+                                            let band = if form.line.is_some() {
+                                                crate::add_account::post::Band::Error
+                                            } else {
+                                                crate::add_account::post::Band::Stamped
+                                            };
+                                            Some((
+                                                band,
+                                                Some(stamp),
+                                                Some(proposal.provider_name.clone()),
+                                            ))
+                                        }
+                                        AddStep::Route { .. }
+                                        | AddStep::GmailPassword => Some((
+                                            crate::add_account::post::Band::Stamped,
+                                            Some(crate::add_account::post::stamp_for("Google")),
+                                            Some("Google".to_string()),
+                                        )),
+                                        AddStep::Browser { browser, .. } => {
+                                            let provider = match browser {
+                                                mailrs_sync::sign_in::Browser::Google => "Google",
+                                                mailrs_sync::sign_in::Browser::Microsoft => {
+                                                    "Microsoft"
+                                                }
+                                            };
+                                            Some((
+                                                crate::add_account::post::Band::Browser,
+                                                Some(crate::add_account::post::stamp_for(provider)),
+                                                Some(provider.to_string()),
+                                            ))
+                                        }
+                                        AddStep::Jmap { proposal, .. } => {
+                                            let known = proposal.provider.is_some();
+                                            let stamp = if known {
+                                                crate::add_account::post::stamp_for(
+                                                    &proposal.provider_name,
+                                                )
+                                            } else {
+                                                crate::add_account::post::ANY_SERVER
+                                            };
+                                            Some((
+                                                crate::add_account::post::Band::Stamped,
+                                                Some(stamp),
+                                                known.then(|| proposal.provider_name.clone()),
+                                            ))
+                                        }
+                                        AddStep::Manual(_) => None,
+                                    };
+                                    if let Some((band, stamp, provider)) = pose {
+                                        fields = fields.child(self.post_band(
+                                            band,
+                                            stamp,
+                                            provider.as_deref(),
+                                            196.,
+                                            1.0,
+                                        ));
+                                    }
                                     if pick {
                                         // GTK's pick page: the same tiles
                                         // the first-run window shows, under
@@ -24709,20 +26969,14 @@ impl Render for MailShell {
                                     }
                                     let _ = asking;
                                     fields
-                                } else if let Some(account) = self.pref_remove.clone() {
+                                } else if let Some(ask) = self.remove_ask.as_ref() {
                                     div()
                                         .v_flex()
                                         .gap_2()
                                         .child(
-                                            UiLabel::new(format!(
-                                                "{} {}",
-                                                account.email,
-                                                gettext(
-                                                    "leaves this computer, and its mail with it.",
-                                                ),
-                                            ))
-                                            .id("remove-account-body")
-                                            .text_size(rems(0.9)),
+                                            UiLabel::new(ask.body.clone())
+                                                .id("remove-account-body")
+                                                .text_size(rems(0.9)),
                                         )
                                 } else if let Some(pending) = self.key_report.as_ref() {
                                     let said = &pending.said;
@@ -24811,7 +27065,89 @@ impl Render for MailShell {
                                         )
                                 }
                             })
-                            .footer(if let Some(form) = self.pref_template_form.as_ref() {
+                            .footer(if self.shared_form.is_some() {
+                                let cancel = cx.entity().downgrade();
+                                let add = cx.entity().downgrade();
+                                let busy = self
+                                    .shared_form
+                                    .as_ref()
+                                    .is_some_and(|form| form.busy);
+                                DialogFooter::new()
+                                    .child(
+                                        Button::new("shared-mailbox-cancel")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Cancel"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = cancel.update(
+                                                    cx,
+                                                    |this, cx| {
+                                                        this.shared_form = None;
+                                                        cx.notify();
+                                                    },
+                                                );
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("shared-mailbox-add")
+                                            .compact()
+                                            .primary()
+                                            .label(gettext("Add Shared Mailbox"))
+                                            .disabled(busy)
+                                            .on_click(move |_, _, cx| {
+                                                let _ = add.update(
+                                                    cx,
+                                                    |this, cx| {
+                                                        this.confirm_shared_form(
+                                                            cx,
+                                                        );
+                                                    },
+                                                );
+                                            }),
+                                    )
+                            } else if self.consent_form.is_some() {
+                                let not_now = cx.entity().downgrade();
+                                let go = cx.entity().downgrade();
+                                let waiting = self
+                                    .consent_form
+                                    .as_ref()
+                                    .is_some_and(|form| form.waiting);
+                                DialogFooter::new()
+                                    .child(
+                                        Button::new("consent-not-now")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Not Now"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = not_now.update(
+                                                    cx,
+                                                    |this, cx| {
+                                                        this.consent_form = None;
+                                                        cx.notify();
+                                                    },
+                                                );
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("consent-continue")
+                                            .compact()
+                                            .primary()
+                                            .label(gettext(
+                                                "Continue to Google",
+                                            ))
+                                            .disabled(waiting)
+                                            .on_click(move |_, _, cx| {
+                                                let _ = go.update(
+                                                    cx,
+                                                    |this, cx| {
+                                                        this.confirm_calendar_consent(
+                                                            cx,
+                                                        );
+                                                    },
+                                                );
+                                            }),
+                                    )
+                            } else if let Some(form) = self.pref_template_form.as_ref() {
                                 let cancel = cx.entity().downgrade();
                                 let save = cx.entity().downgrade();
                                 let label = match form.existing.is_some() {
@@ -25019,7 +27355,7 @@ impl Render for MailShell {
                                     );
                                 }
                                 footer
-                            } else if let Some(account) = self.pref_remove.clone() {
+                            } else if let Some(ask) = self.remove_ask.clone() {
                                 {
                                     let cancel = cx.entity().downgrade();
                                     let remove = cx.entity().downgrade();
@@ -25031,7 +27367,7 @@ impl Render for MailShell {
                                                 .label(gettext("Cancel"))
                                                 .on_click(move |_, _, cx| {
                                                     let _ = cancel.update(cx, |this, cx| {
-                                                        this.pref_remove = None;
+                                                        this.remove_ask = None;
                                                         cx.notify();
                                                     });
                                                 }),
@@ -25042,10 +27378,10 @@ impl Render for MailShell {
                                                 // GTK removes in red; the danger
                                                 // style is its twin.
                                                 .danger()
-                                                .label(gettext("Remove"))
+                                                .label(ask.verb)
                                                 .on_click(move |_, _, cx| {
                                                     let _ = remove.update(cx, |this, cx| {
-                                                        this.remove_account(account.clone(), cx);
+                                                        this.confirm_remove_ask(cx);
                                                     });
                                                 }),
                                         )
@@ -25068,8 +27404,49 @@ impl Render for MailShell {
                                                         (email.clone(), state.read(cx).value().to_string())
                                                     })
                                                     .collect();
+                                                let current = this.bridge.settings();
                                                 for (email, text) in written {
-                                                    let mode = this.bridge.settings().signature_mode(&email, &email);
+                                                    let owner = this
+                                                        .accounts
+                                                        .iter()
+                                                        .find(|account| {
+                                                            account
+                                                                .email
+                                                                .eq_ignore_ascii_case(
+                                                                    &email,
+                                                                )
+                                                        })
+                                                        .map(|account| {
+                                                            account.email.clone()
+                                                        })
+                                                        .or_else(|| {
+                                                            current
+                                                                .send_as
+                                                                .iter()
+                                                                .find(|(_, list)| {
+                                                                    list.iter().any(
+                                                                        |sender| {
+                                                                            sender
+                                                                                .email
+                                                                                .eq_ignore_ascii_case(
+                                                                                    &email,
+                                                                                )
+                                                                        },
+                                                                    )
+                                                                })
+                                                                .map(
+                                                                    |(account, _)| {
+                                                                        account.clone()
+                                                                    },
+                                                                )
+                                                        })
+                                                        .unwrap_or_else(|| {
+                                                            email.clone()
+                                                        });
+                                                    let mode = current
+                                                        .signature_mode(
+                                                            &owner, &email,
+                                                        );
                                                     let _ = this.bridge.change_settings(
                                                         crate::settings::Change::SenderSignature { email, mode, text },
                                                     );
@@ -29436,6 +31813,23 @@ impl Render for ToolbarDrag {
             .bg(cx.theme().colors.accent)
             .text_color(cx.theme().colors.accent_foreground)
             .child(UiLabel::new(slot_label(self.0)))
+    }
+}
+
+/// An account row being dragged in Preferences, drawn under the pointer
+/// as GTK's drag handle follows it.
+#[derive(Clone)]
+struct AccountDrag(String);
+
+impl Render for AccountDrag {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px_2()
+            .py_1()
+            .rounded_md()
+            .bg(cx.theme().colors.accent)
+            .text_color(cx.theme().colors.accent_foreground)
+            .child(UiLabel::new(self.0.clone()))
     }
 }
 

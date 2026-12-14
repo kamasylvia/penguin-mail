@@ -462,20 +462,185 @@ impl Bridge {
         self.core.missed(account_id, missing)
     }
 
-    /// Whether `account_id` is a shared Microsoft 365 mailbox opened
-    /// through another account's sign-in.
-    pub async fn shared_mailbox(&self, account_id: AccountId) -> bool {
+    /// The owner account of a shared Microsoft 365 mailbox, when
+    /// `account_id` is one.
+    pub async fn microsoft_owner_account(&self, account_id: AccountId) -> Option<Account> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            let owner = db
+                .read(move |c| mailrs_store::accounts::microsoft_owner(c, account_id))
+                .await?;
+            let Some(owner) = owner else {
+                return Ok::<_, anyhow::Error>(None);
+            };
+            db.read(move |c| mailrs_store::accounts::account(c, owner))
+                .await
+                .map_err(Into::into)
+        })
+        .await
+        .ok()
+        .flatten()
+    }
+
+    /// What a POP3 account does with mail on the server, as its removal
+    /// setting last saved it.
+    pub async fn pop3_remove(&self, account_id: AccountId) -> mailrs_domain::RemoveSetting {
+        let core = Arc::clone(&self.core);
+        core.read(move |c| mailrs_store::accounts::pop3_remove(c, account_id))
+            .await
+            .unwrap_or(mailrs_domain::RemoveSetting::Downloaded)
+    }
+
+    /// How many Send Later messages the account's server holds.
+    pub async fn held_count(&self, account_id: AccountId) -> Result<usize> {
+        let core = Arc::clone(&self.core);
+        let outbox = core.outbox();
+        core.call(async move {
+            Ok::<_, anyhow::Error>(outbox.held_count(account_id).await?)
+        })
+        .await
+    }
+
+    /// Calls back every message the account's server holds before the
+    /// account goes; answers how many could not come back.
+    pub async fn call_back_account(&self, account_id: AccountId) -> Result<usize> {
+        let core = Arc::clone(&self.core);
+        let outbox = core.outbox();
+        core.call(async move {
+            Ok::<_, anyhow::Error>(outbox.call_back_account(account_id).await?)
+        })
+        .await
+    }
+
+    /// How a Gmail account signs in, as the store saved it.
+    pub async fn google_sign_in(
+        &self,
+        account_id: AccountId,
+    ) -> Option<mailrs_domain::GmailSignIn> {
         let core = Arc::clone(&self.core);
         let db = core.db.clone();
         core.call(async move {
             Ok::<_, anyhow::Error>(
-                db.read(move |c| mailrs_store::accounts::microsoft_owner(c, account_id))
-                    .await?
-                    .is_some(),
+                db.read(move |c| accounts::gmail_sign_in(c, account_id))
+                    .await
+                    .ok(),
             )
         })
         .await
-        .unwrap_or(false)
+        .ok()
+        .flatten()
+    }
+
+    /// Google Cloud's page of the project the Gmail account signs in
+    /// through, for Preferences' link.
+    pub async fn own_project_page(&self, address: String) -> String {
+        let core = Arc::clone(&self.core);
+        core.own_project_page(address).await
+    }
+
+    /// The Gmail signature the account's default send-as address holds.
+    pub async fn gmail_signature(&self, account_id: AccountId) -> Result<Option<String>> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move {
+            Ok::<_, anyhow::Error>(settings.signature(account_id).await?)
+        })
+        .await
+    }
+
+    /// The Gmail addresses the account may send from, with the names and
+    /// signatures Gmail keeps for them, for the daily send-as refresh.
+    pub async fn gmail_send_as(
+        &self,
+        account_id: AccountId,
+    ) -> Result<Vec<crate::compose::SendAsAddress>> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move {
+            let addresses = settings.send_as(account_id).await?;
+            Ok::<_, anyhow::Error>(
+                addresses
+                    .into_iter()
+                    .map(|address| crate::compose::SendAsAddress {
+                        email: address.email,
+                        name: address.name,
+                        signature: address.signature,
+                        default: address.default,
+                        ..Default::default()
+                    })
+                    .collect(),
+            )
+        })
+        .await
+    }
+
+    /// Attaches a shared mailbox through the owner's Microsoft 365
+    /// sign-in, asking Microsoft for the shared mail consent on its page.
+    pub async fn add_shared_mailbox(
+        &self,
+        owner: Account,
+        address: String,
+        cancel: async_channel::Receiver<()>,
+    ) -> Result<Account> {
+        let (signed, _) = self
+            .sign_in_browser(
+                mailrs_sync::sign_in::Browser::Microsoft,
+                mailrs_sync::sign_in::Wanted::SharedMail(owner.email),
+                cancel,
+            )
+            .await?;
+        let core = Arc::clone(&self.core);
+        core.add_shared_mailbox(signed.id, address).await
+    }
+
+    /// Runs the calendar consent for a Gmail account read over IMAP,
+    /// opening Google's page in the browser and stopping when `cancel`
+    /// closes.
+    pub async fn connect_calendar(
+        &self,
+        account: Account,
+        cancel: async_channel::Receiver<()>,
+    ) -> Result<Account> {
+        let core = Arc::clone(&self.core);
+        let (urls, opened) = async_channel::unbounded::<String>();
+        let pages = async move {
+            while let Ok(url) = opened.recv().await {
+                open_in_browser(&url);
+            }
+        };
+        let (signed, ()) = tokio::join!(
+            core.connect_calendar(account, urls, cancel),
+            pages
+        );
+        signed
+    }
+
+    /// Finds an account's calendar and contacts servers again.
+    pub async fn find_services(&self, account: Account) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        core.find_services(account).await.map(|_| ())
+    }
+
+    /// Says yes to a server found outside the account's domain.
+    pub async fn confirm_server(
+        &self,
+        account: Account,
+        kind: mailrs_store::services::ServiceKind,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        core.confirm_server(account, kind).await
+    }
+
+    /// Checks a calendar or contacts server URL the person typed.
+    pub async fn use_typed_server(
+        &self,
+        account: Account,
+        kind: mailrs_store::services::ServiceKind,
+        url: String,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        core.use_typed_server(account, kind, url).await
     }
 
     /// Takes an account off this computer, its mail with it.
