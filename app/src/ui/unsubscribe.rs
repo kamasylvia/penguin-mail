@@ -310,7 +310,7 @@ pub fn request_text(way: &Way) -> Option<RequestText> {
 /// What a page that has been read will have done to it. A page the rules
 /// and the model both gave up on is the one the person finishes
 /// themselves, in their own browser, as they did before any of this.
-fn page_text(prepared: &Prepared) -> String {
+pub fn page_text(prepared: &Prepared) -> String {
     let plan = match &prepared.step {
         Step::AlreadyOff => return gettext("nothing: the page says you are off the list already"),
         Step::Browser(_) => return gettext("open the page in the browser"),

@@ -64,6 +64,11 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 - The experimental window's first run offers to add your first account, with the provider tiles and the row for typing a server's settings, each opening Add Account on its own step.
 
+- In the experimental window, Add Account from Preferences starts at GTK's provider tiles, and a tile moves the open dialog to that provider's address or browser step; the row under the tiles types a server's settings by hand.
+- In the experimental window, the spelling menu on a misspelled word has the checker's guesses, Add to Dictionary and Ignore; no guesses says No Suggestions, and Ignore accepts the word until the app closes.
+- In the experimental window, Unsubscribe on a sender's page asks before contacting it, reads its form out of sight, then asks with the button and address it found and submits it; the toast says how it ended.
+- In the experimental window, resting on a link shows GTK's destination bubble, and on Linux a link's own tip names its site, address and warning.
+
 - The experimental window checks for updates in Preferences, as the main window does, installs a release it finds, and restarts into it when nothing is in the way.
 
 - The experimental window puts up calendar event reminders, with Open Event, Join and Snooze acting from the notice.

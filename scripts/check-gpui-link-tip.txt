@@ -1,0 +1,30 @@
+# The link hover card in the reader: GTK's bubble under the pointer, drawn
+# by the page's own script, naming the site above the address the link
+# really goes to (and GTK's warning when the words beside a link name
+# another site). The demo's Harbour City Arts letter links its footer to
+# the demo's own page server, so the pointer has a link to rest on with no
+# network. The site line shortens the host the way GTK's shared
+# link_safety code does, so a numeric host such as 127.0.0.1 reads as its
+# last two labels. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-link-tip.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar).
+wait 15000
+resize 1200 800
+wait 3000
+key /
+wait 1000
+type Autumn season
+wait 5000
+key Down
+wait 3000
+click 380 250
+wait 5000
+shot link-off
+hover 1014 660
+wait 700
+hover 1014 676
+wait 4000
+shot link-on
+quit

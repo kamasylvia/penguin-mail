@@ -1,0 +1,31 @@
+# Unsubscribing through the sender's own page: the demo's Linden Books
+# newsletter carries a List-Unsubscribe header pointing at the demo's own
+# pages, so nothing leaves this computer. Run with
+# DICPATH=<a folder with an en_US Hunspell pair> scripts/drive-gpui-macos.sh scripts/check-gpui-unsubscribe.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar).
+wait 15000
+resize 1200 800
+wait 3000
+key /
+wait 1000
+type travel guides
+wait 5000
+key Down
+wait 2000
+key Down
+wait 3000
+click 380 330
+wait 3000
+shot unsub-thread
+click 954 163
+wait 2500
+shot unsub-ask
+click 787 240
+wait 6000
+shot unsub-ready
+click 756 171
+wait 2000
+shot unsub-done
+quit

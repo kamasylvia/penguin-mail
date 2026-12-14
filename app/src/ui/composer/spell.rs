@@ -816,6 +816,10 @@ mod tests {
         assert!(!dictionaries.accepts("wibble"));
         dictionaries.ignore("wibble");
         assert!(dictionaries.accepts("Wibble"));
+        // Ignore lasts until the app closes; Add to Dictionary is the one
+        // that reaches the settings file.
+        let again = Dictionaries::load(&[], &[]);
+        assert!(!again.accepts("wibble"));
     }
 }
 

@@ -1,0 +1,33 @@
+# Add Account's pick page: GTK's provider tiles, the globe line under them
+# and the row that types a server's settings by hand. A tile moves the open
+# dialog to that provider's step, as GTK's `chose` does: iCloud (a password
+# provider) to the address step, Microsoft (a browser one) to the browser
+# step. Google's own press opens GTK's route page, which the shell has yet
+# (see docs/gpui-gaps.md), and lands on the browser step until then.
+# Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-add-account.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). Preferences is a
+# tab over the same file GTK reads; Cmd+, opens it.
+wait 15000
+resize 1200 800
+wait 2000
+key , cmd
+wait 2500
+click 405 137
+wait 2000
+click 858 180
+wait 2500
+shot add-pick
+click 673 220
+wait 2500
+shot add-address
+click 663 208
+wait 2000
+click 858 180
+wait 2500
+click 523 220
+wait 3000
+shot add-browser
+quit

@@ -1,0 +1,29 @@
+# The composer's spelling menu: opened on a word the account's Hunspell
+# dictionary does not know, with no found guesses, so GTK's No Suggestions
+# row answers first, then Add to Dictionary and Ignore, over the edit
+# items. The typed word has no correction in the test dictionary, so the
+# menu's first row says No Suggestions. Run with
+# DICPATH=<a folder with an en_US Hunspell pair> scripts/drive-gpui-macos.sh scripts/check-gpui-spell.txt <shots>.
+#
+# The menu is AppKit's own, run in a tracking loop on the app's main
+# thread, so while it is open the drive cannot take a shot of it (the
+# app's own shots cannot see another window either). Hold the menu open
+# with the script's last step, take the picture from outside, then free
+# the app, e.g.:
+#   DICPATH=/tmp/hunspell scripts/drive-gpui-macos.sh scripts/check-gpui-spell.txt /tmp/shots &
+#   sleep 42; screencapture -x -o -R 40,60,1200,830 spell-menu.png
+#   kill %1
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar).
+wait 15000
+move 40 60
+resize 1200 800
+wait 2000
+key n cmd
+wait 2000
+click 600 432
+wait 500
+type hello wibble 
+wait 1500
+rclick 545 393

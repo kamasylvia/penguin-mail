@@ -5,6 +5,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::future::Future;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -12,10 +13,11 @@ use gpui_kit::component::button::*;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{
-    Enter, Escape, IndentInline, Input, InputEvent, InputState, MoveDown, MoveUp, Textarea,
-    TextareaState,
+    CorrectSpelling, Enter, Escape, IndentInline, Input, InputEvent, InputState, LearnSpelling,
+    MoveDown, MoveUp, Textarea, TextareaState, default_context_menu,
 };
 use gpui_kit::component::list::{List, ListDelegate, ListItem, ListState};
+use gpui_kit::component::native_menu::NativeMenu;
 use gpui_kit::component::progress::Progress;
 use gpui_kit::{ScrollDelta, ScrollEvent};
 use gpui_kit::component::IndexPath;
@@ -80,6 +82,8 @@ use super::bridge::{Bridge, InvitationLook, Keyring, OpenedBody, ReaderBody, Sen
 use super::find::{count_matches, find_text, Find, FindPlace};
 use crate::ui::key_import::{self, Kind, Report};
 use crate::ui::sidebar::tree;
+
+gpui_kit::actions!(spell_menu, [IgnoreSpelling]);
 
 /// How long an installed update waits for sync or Undo Send before it
 /// looks again, as GTK's window does.
@@ -619,6 +623,14 @@ pub struct MailShell {
     /// Heights a page measured, from its own thread back to the window.
     #[cfg(target_os = "macos")]
     heights: async_channel::Sender<(usize, f32)>,
+    /// Links a page's pointer or keyboard rested on, from its own thread
+    /// back to the window, so the page can draw GTK's hover card.
+    #[cfg(target_os = "macos")]
+    hovers: async_channel::Sender<(usize, String)>,
+    /// Counts the pages built, so a hover answer that arrives after a
+    /// page was replaced lands nowhere.
+    #[cfg(target_os = "macos")]
+    page_load: Cell<u64>,
     /// The find bar over the reader, or nothing when closed. The web
     /// engine does the finding; what is kept here is the query, the
     /// place among the matches, and the bar's own entry.
@@ -693,9 +705,12 @@ pub struct MailShell {
     /// does not bring an answered offer back, the way GTK's run-long
     /// rule does.
     asked_permissions: std::collections::HashSet<(AccountId, crate::permission::Permission)>,
-    /// The unsubscribe the question is asking about: the message's index
-    /// and the way out, or nothing when no question is open.
-    pending_unsubscribe: Option<(usize, mailrs_sync::Unsubscribe)>,
+    /// The unsubscribe question on screen, from asking whether the
+    /// sender's page may be read to what pressing Unsubscribe will do.
+    pending_unsubscribe: Option<UnsubscribeAsk>,
+    /// The hidden page a page way was read in, kept until the answer so
+    /// the submission acts on the page the question named.
+    unsubscribe_browser: Option<Rc<crate::unsubscribe_page::PageBrowser>>,
     /// A Trash from a smart mailbox, waiting on the sent-messages
     /// question, or nothing when no question is open.
     smart_trash: Option<SmartTrash>,
@@ -988,6 +1003,9 @@ struct Compose {
     bcc: Option<Entity<InputState>>,
     subject: Option<Entity<InputState>>,
     body: Option<Entity<TextareaState>>,
+    /// The dictionaries the body checks its words against, kept so Ignore
+    /// can accept a word and make the body ask again at once.
+    spelling: Option<Rc<crate::ui::composer::spell::Dictionaries>>,
     /// Whether the Cc and Bcc fields show, as GTK reveals them from the
     /// two buttons under To.
     show_cc: bool,
@@ -1223,6 +1241,7 @@ impl Compose {
             bcc: None,
             subject: None,
             body: None,
+            spelling: None,
             show_cc,
             show_bcc,
             completion: None,
@@ -1347,6 +1366,9 @@ impl Compose {
 
 /// Where the Add Account dialog stands.
 enum AddStep {
+    /// Choosing where the account lives: GTK's first page, with the
+    /// provider tiles and the row that types a server's settings.
+    Pick,
     /// Typing the address discovery is asked about.
     Address,
     /// The servers discovery found, waiting for the password.
@@ -1384,6 +1406,30 @@ enum Opening {
     Browser(mailrs_sync::sign_in::Browser),
     /// Server Settings, typed by hand.
     Manual,
+}
+
+/// Where the unsubscribe question stands: whether the sender's page may
+/// be read, the page being read out of sight, or what the yes will do.
+enum UnsubscribeAsk {
+    /// A page way: asking whether contacting the sender's server is
+    /// allowed, as GTK asks before it reads one.
+    Load {
+        index: usize,
+        way: mailrs_sync::Unsubscribe,
+        url: String,
+    },
+    /// The page is being read; the final question waits with GTK's
+    /// Reading the page line.
+    Reading {
+        index: usize,
+        way: mailrs_sync::Unsubscribe,
+    },
+    /// The final question. A page way carries what pressing will do.
+    Ready {
+        index: usize,
+        way: mailrs_sync::Unsubscribe,
+        prepared: Option<crate::unsubscribe_page::Prepared>,
+    },
 }
 
 /// GTK's smart-mailbox editor, while it is up: the saved mailboxes and
@@ -2476,6 +2522,8 @@ impl MailShell {
         let (links, asked) = async_channel::unbounded::<String>();
         #[cfg(target_os = "macos")]
         let (heights, measured) = async_channel::unbounded::<(usize, f32)>();
+        #[cfg(target_os = "macos")]
+        let (hovers, hovered) = async_channel::unbounded::<(usize, String)>();
         let mut shell = MailShell {
             updater: Updater::for_this_copy(bridge.demo()),
             bridge,
@@ -2598,6 +2646,10 @@ impl MailShell {
             view_heights: HashMap::new(),
             #[cfg(target_os = "macos")]
             heights: heights.clone(),
+            #[cfg(target_os = "macos")]
+            hovers: hovers.clone(),
+            #[cfg(target_os = "macos")]
+            page_load: Cell::new(0),
             find: None,
             details: std::collections::BTreeSet::new(),
             folded: std::collections::BTreeSet::new(),
@@ -2625,6 +2677,7 @@ impl MailShell {
             permission_grant_cancel: None,
             asked_permissions: std::collections::HashSet::new(),
             pending_unsubscribe: None,
+            unsubscribe_browser: None,
             smart_trash: None,
             smart_trash_remember: false,
             pending_missing_file: None,
@@ -2673,6 +2726,15 @@ impl MailShell {
                         cx.notify();
                     }
                 });
+            }
+        })
+        .detach();
+        // A link the pointer or the keyboard rested on arrives here, and
+        // the page draws the answer in its own bubble, as GTK's does.
+        #[cfg(target_os = "macos")]
+        cx.spawn(async move |this, cx| {
+            while let Ok((index, hover)) = hovered.recv().await {
+                let _ = this.update(cx, |this, cx| this.link_hovered(index, &hover, cx));
             }
         })
         .detach();
@@ -4117,7 +4179,7 @@ impl MailShell {
         .detach();
     }
 
-    /// Opens Add Account on an empty address.
+    /// Opens Add Account on GTK's first page, with the provider tiles.
     fn open_add_account(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let address = cx.new(|cx| {
             InputState::new(window, cx).placeholder(gettext("name@example.com"))
@@ -4138,7 +4200,7 @@ impl MailShell {
             address,
             password,
             dav_password,
-            step: AddStep::Address,
+            step: AddStep::Pick,
             focus_password: false,
             line: None,
             browser_cancel: None,
@@ -4197,7 +4259,11 @@ impl MailShell {
     ) {
         self.open_add_account(window, cx);
         match opening {
-            Opening::Address => {}
+            Opening::Address => {
+                if let Some(form) = self.add_account.as_mut() {
+                    form.step = AddStep::Address;
+                }
+            }
             Opening::Browser(browser) => {
                 if let Some(form) = self.add_account.as_mut() {
                     form.step = AddStep::Browser {
@@ -4288,32 +4354,62 @@ impl MailShell {
         page = page.child(grid);
         // The globe marks the tiles that sign in through the browser, as
         // it does under the tiles in Add Account.
+        page = page.child(self.browser_legend("first-account-legend", cx));
+        // The row under the rule sits in a centred column as wide as two
+        // tiles, the narrowest the grid gets, as on GTK's page.
+        let press = cx.listener(|this, _, window, cx| {
+            this.open_add_account_at(Opening::Manual, window, cx);
+        });
+        let by_hand = self.by_hand_row("first-account-by-hand", press, cx);
         page = page.child(
             div()
-                .h_flex()
+                .v_flex()
                 .items_center()
-                .gap_2()
-                .child(
-                    gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Globe)
-                        .size(px(14.))
-                        .text_color(colors.muted_foreground),
-                )
-                .child(
-                    UiLabel::new(gettext("Signs in through your browser"))
-                        .id("first-account-legend")
-                        .text_size(rems(0.85))
-                        .text_color(colors.muted_foreground),
-                ),
+                .gap_3()
+                .w(px(300.))
+                .child(div().h(px(1.)).w_full().bg(colors.border))
+                .child(by_hand),
         );
-        // The row under the rule sits in a centred column as wide as two
-        // tiles, the narrowest the grid gets, as on GTK's page. It is a
-        // plain div rather than a kit button, whose own content box would
-        // leave the text painted below the part the pointer lands on.
-        let by_hand_label = gettext("Enter server settings by hand");
-        let by_hand = div()
-            .id("first-account-by-hand")
+        page.into_any_element()
+    }
+
+    /// The globe line under the provider tiles: GTK's words for a tile
+    /// that signs in through the browser.
+    fn browser_legend(&self, id: &'static str, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        let colors = cx.theme().colors;
+        div()
+            .h_flex()
+            .items_center()
+            .gap_2()
+            .child(
+                gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Globe)
+                    .size(px(14.))
+                    .text_color(colors.muted_foreground),
+            )
+            .child(
+                UiLabel::new(gettext("Signs in through your browser"))
+                    .id(id)
+                    .text_size(rems(0.85))
+                    .text_color(colors.muted_foreground),
+            )
+            .into_any_element()
+    }
+
+    /// The row under the rule that opens Server Settings, in GTK's words.
+    /// A plain div rather than a kit button, whose own content box would
+    /// leave the text painted below the part the pointer lands on.
+    fn by_hand_row(
+        &self,
+        id: &'static str,
+        press: impl Fn(&gpui_kit::ClickEvent, &mut gpui_kit::Window, &mut gpui_kit::App) + 'static,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let colors = cx.theme().colors;
+        let label = gettext("Enter server settings by hand");
+        div()
+            .id(id)
             .role(Role::Button)
-            .aria_label(by_hand_label.clone())
+            .aria_label(label.clone())
             .h_flex()
             .items_center()
             .gap_2()
@@ -4329,33 +4425,24 @@ impl MailShell {
                     .text_color(colors.muted_foreground),
             )
             .child(
-                UiLabel::new(by_hand_label)
-                    .id("first-account-by-hand-label")
+                UiLabel::new(label)
+                    .id(format!("{id}-label"))
                     .text_size(rems(0.9)),
             )
-            .on_click(cx.listener(|this, _, window, cx| {
-                this.open_add_account_at(Opening::Manual, window, cx);
-            }));
-        page = page.child(
-            div()
-                .v_flex()
-                .items_center()
-                .gap_3()
-                .w(px(300.))
-                .child(div().h(px(1.)).w_full().bg(colors.border))
-                .child(by_hand),
-        );
-        page.into_any_element()
+            .on_click(press)
+            .into_any_element()
     }
 
-    /// One provider tile: the stamp's colour and letter, the name and what
-    /// it serves, and the globe where the provider signs in through the
-    /// browser. A press opens Add Account on that provider's step.
-    fn tile_button(
+    /// The face of one provider tile: the stamp's colour and letter, the
+    /// name and what it serves, and the globe where the provider signs in
+    /// through the browser. `prefix` names it for the driver and the
+    /// frame, and tells GTK's pick page from the first-run one.
+    fn tile_face(
         &self,
         tile: crate::add_account::post::Tile,
+        prefix: &'static str,
         cx: &mut Context<Self>,
-    ) -> gpui_kit::AnyElement {
+    ) -> Button {
         let colors = cx.theme().colors;
         let stamp = tile.stamp();
         // Any server grey, the stamp's own when the colour parses.
@@ -4376,7 +4463,7 @@ impl MailShell {
                     .justify_center()
                     .child(
                         UiLabel::new(stamp.letter.to_string())
-                            .id(format!("first-tile-mark-{tile:?}"))
+                            .id(format!("{prefix}-mark-{tile:?}"))
                             .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                             .text_color(gpui_kit::white()),
                     ),
@@ -4388,7 +4475,7 @@ impl MailShell {
                     .text_color(colors.muted_foreground),
             );
         }
-        Button::new(format!("first-tile-{tile:?}"))
+        Button::new(format!("{prefix}-{tile:?}"))
             .w(px(148.))
             .min_h(px(112.))
             .rounded(px(10.))
@@ -4402,16 +4489,26 @@ impl MailShell {
                     .child(top)
                     .child(
                         UiLabel::new(tile.title())
-                            .id(format!("first-tile-name-{tile:?}"))
+                            .id(format!("{prefix}-name-{tile:?}"))
                             .font_weight(gpui_kit::FontWeight::SEMIBOLD),
                     )
                     .child(
                         UiLabel::new(tile.subtitle())
-                            .id(format!("first-tile-sub-{tile:?}"))
+                            .id(format!("{prefix}-sub-{tile:?}"))
                             .text_size(rems(0.75))
                             .text_color(colors.muted_foreground),
                     ),
             )
+    }
+
+    /// One tile on the first-run page: a press opens Add Account on that
+    /// provider's step.
+    fn tile_button(
+        &self,
+        tile: crate::add_account::post::Tile,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        self.tile_face(tile, "first-tile", cx)
             .on_click(cx.listener(move |this, _, window, cx| {
                 let opening = match tile.browser() {
                     Some(browser) => Opening::Browser(browser),
@@ -4420,6 +4517,48 @@ impl MailShell {
                 this.open_add_account_at(opening, window, cx);
             }))
             .into_any_element()
+    }
+
+    /// One tile on Add Account's pick page: a press moves the open dialog
+    /// to that provider's step, as GTK's `chose` does.
+    fn pick_tile_button(
+        &self,
+        tile: crate::add_account::post::Tile,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        self.tile_face(tile, "pick-tile", cx)
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.choose_tile(tile, window, cx);
+            }))
+            .into_any_element()
+    }
+
+    /// A press on the pick page: the browser step for a provider that
+    /// signs in there, the address step for the rest.
+    fn choose_tile(
+        &mut self,
+        tile: crate::add_account::post::Tile,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(form) = self.add_account.as_mut() else {
+            return;
+        };
+        match tile.browser() {
+            Some(browser) => {
+                form.step = AddStep::Browser {
+                    browser,
+                    note: browser_note(browser),
+                };
+            }
+            None => {
+                form.step = AddStep::Address;
+                form.line = None;
+                let handle = form.address.read(cx).focus_handle(cx);
+                window.focus(&handle, cx);
+            }
+        }
+        cx.notify();
     }
 
     /// Starts the browser sign-in the discovery asked for, and keeps the
@@ -4628,7 +4767,7 @@ impl MailShell {
             return;
         };
         match &form.step {
-            AddStep::Asking | AddStep::Manual(_) | AddStep::Browser { .. } => {}
+            AddStep::Pick | AddStep::Asking | AddStep::Manual(_) | AddStep::Browser { .. } => {}
             AddStep::Address => {
                 if let Some(form) = self.add_account.as_mut() {
                     form.step = AddStep::Asking;
@@ -9187,6 +9326,51 @@ impl MailShell {
         }
     }
 
+    /// Answers what a page's hover script says about the link under the
+    /// pointer or the keyboard: the site, the address it really goes to,
+    /// and GTK's warning when the display hides it. The page draws the
+    /// answer in its own bubble, where the pointer is.
+    #[cfg(target_os = "macos")]
+    fn link_hovered(&self, index: usize, hover: &str, cx: &mut Context<Self>) {
+        let Some(view) = self.views.get(&index) else {
+            return;
+        };
+        let Ok(hover) = serde_json::from_str::<LinkHover>(hover) else {
+            return;
+        };
+        let answer = crate::link_safety::inspect(&hover.href, &hover.text).map(|link| {
+            let reason = match link.concern {
+                Some(crate::link_safety::Concern::DifferentSite) => {
+                    gettext("The displayed address points to a different site.")
+                }
+                Some(crate::link_safety::Concern::Credentials) => {
+                    gettext("This address contains a username that can disguise the destination.")
+                }
+                Some(crate::link_safety::Concern::HiddenCharacters) => {
+                    gettext("This link contains hidden or direction-changing characters.")
+                }
+                None => String::new(),
+            };
+            serde_json::json!({
+                "site": link.site,
+                "address": link.address,
+                "reason": reason,
+            })
+        });
+        let reply = serde_json::json!({
+            "load": hover.load,
+            "serial": hover.serial,
+            "link": answer,
+        });
+        // The page checks the load and serial again, so an answer for a
+        // link the pointer left stands down.
+        view.read_with(cx, |view, _| {
+            let _ = view
+                .raw()
+                .evaluate_script(&format!("window.mailrsShowLinkPreview?.({reply})"));
+        });
+    }
+
     /// Closes the find bar and clears the highlight.
     fn close_find(&mut self, cx: &mut Context<Self>) {
         self.find = None;
@@ -9866,9 +10050,13 @@ impl MailShell {
         // The height report walks the page's elements, and a plain body
         // is bare text with none of its own: without this box the reader
         // measured only the card, or nothing, and cut the words off.
+        let load = self.page_load.get().wrapping_add(1);
+        self.page_load.set(load);
         let page = format!(
-            "<style>{READER_CSS}{receipt_css}</style>\
-             <div class=\"reader-page\">{above}{page}</div>"
+            "<style>{READER_CSS}{LINK_PREVIEW_CSS}{receipt_css}</style>\
+             <div class=\"reader-page\" data-load=\"{load}\">{above}{page}\
+             <div id=\"mailrs-link-preview\" role=\"status\" aria-live=\"polite\" \
+             aria-atomic=\"true\" hidden></div></div>"
         );
         match self.bridge.settings().remote_images {
             crate::settings::RemoteImages::Always => page,
@@ -10099,7 +10287,8 @@ impl MailShell {
     }
 
     /// Opens the unsubscribe question for the thread's list, with the
-    /// sender's name in its heading.
+    /// sender's name in its heading. A page way first asks whether the
+    /// sender's server may be contacted, as GTK does.
     fn ask_unsubscribe(&mut self, index: usize, cx: &mut Context<Self>) {
         let Some(body) = self.bodies.get(index) else {
             return;
@@ -10107,7 +10296,20 @@ impl MailShell {
         let Some(way) = body.unsubscribe.clone() else {
             return;
         };
-        self.pending_unsubscribe = Some((index, way));
+        let page = match &way {
+            mailrs_sync::Unsubscribe::Page(url) | mailrs_sync::Unsubscribe::BodyLink(url) => {
+                Some(url.clone())
+            }
+            _ => None,
+        };
+        self.pending_unsubscribe = Some(match page {
+            Some(url) => UnsubscribeAsk::Load { index, way, url },
+            None => UnsubscribeAsk::Ready {
+                index,
+                way,
+                prepared: None,
+            },
+        });
         cx.notify();
     }
 
@@ -10137,14 +10339,151 @@ impl MailShell {
         crate::ui::unsubscribe::sent_to(&to_and_cc, &mine, &account)
     }
 
+    /// Load Pages: reads the sender's page out of sight while the final
+    /// question waits, as GTK's run does. Nothing is submitted here.
+    fn load_unsubscribe_page(&mut self, cx: &mut Context<Self>) {
+        let Some(UnsubscribeAsk::Load { index, way, url }) = self.pending_unsubscribe.take() else {
+            return;
+        };
+        let Some((account_id, _)) = self.open.clone() else {
+            return;
+        };
+        let address = self.unsubscribe_from(account_id);
+        // The hidden page is GTK's own web view on Linux, which needs the
+        // toolkit running; macOS builds a WKWebView without it.
+        #[cfg(target_os = "linux")]
+        if let Err(err) = gtk::init() {
+            tracing::warn!(error = %err, "the toolkit would not start for the hidden page");
+            self.pending_unsubscribe = Some(UnsubscribeAsk::Ready {
+                index,
+                way,
+                prepared: None,
+            });
+            cx.notify();
+            return;
+        }
+        let browser = Rc::new(crate::unsubscribe_page::PageBrowser::new());
+        self.unsubscribe_browser = Some(Rc::clone(&browser));
+        self.pending_unsubscribe = Some(UnsubscribeAsk::Reading { index, way });
+        cx.spawn(async move |this, cx| {
+            let prepared = pump_glib(
+                cx,
+                crate::unsubscribe_page::prepare(&*browser, &url, &address),
+            )
+            .await;
+            let _ = this.update(cx, |this, cx| {
+                if let Some(UnsubscribeAsk::Reading { index: at, way }) =
+                    this.pending_unsubscribe.take()
+                    && at == index
+                {
+                    this.pending_unsubscribe = Some(UnsubscribeAsk::Ready {
+                        index,
+                        way,
+                        prepared: Some(prepared),
+                    });
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// The Unsubscribe answer: a page is submitted by the hidden view the
+    /// question read; the other ways act at once.
+    fn confirm_unsubscribe(&mut self, cx: &mut Context<Self>) {
+        let Some(ask) = self.pending_unsubscribe.take() else {
+            return;
+        };
+        match ask {
+            UnsubscribeAsk::Ready {
+                index,
+                prepared: Some(prepared),
+                ..
+            } => {
+                let Some(browser) = self.unsubscribe_browser.take() else {
+                    return;
+                };
+                self.submit_unsubscribe(index, prepared, browser, cx);
+            }
+            UnsubscribeAsk::Ready {
+                index,
+                way,
+                prepared: None,
+            } => self.leave_list(index, way, cx),
+            other => self.pending_unsubscribe = Some(other),
+        }
+    }
+
+    /// Submits the page's form through the view that read it, then says
+    /// how it ended in GTK's words: a page only the person can finish
+    /// opens, and a list that said it let go is recorded as left.
+    fn submit_unsubscribe(
+        &mut self,
+        index: usize,
+        prepared: crate::unsubscribe_page::Prepared,
+        browser: Rc<crate::unsubscribe_page::PageBrowser>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((account_id, _)) = self.open.clone() else {
+            return;
+        };
+        let Some(sender) = self
+            .bodies
+            .get(index)
+            .map(|body| match body.from.trim().is_empty() {
+                true => gettext("this list"),
+                false => body.from.clone(),
+            })
+        else {
+            return;
+        };
+
+        cx.spawn(async move |this, cx| {
+            let outcome =
+                pump_glib(cx, crate::unsubscribe_page::finish(&*browser, &prepared)).await;
+            let _ = this.update(cx, |this, cx| {
+                let said = crate::ui::unsubscribe::summary(&sender, &outcome);
+                match &outcome {
+                    crate::unsubscribe_page::Outcome::Done => {
+                        if let Some(body) = this.bodies.get_mut(index) {
+                            body.unsubscribe = None;
+                        }
+                        let bridge = Arc::clone(&this.bridge);
+                        let left_sender = sender.clone();
+                        cx.spawn(async move |_, _| {
+                            let _ = bridge
+                                .left_list(
+                                    account_id,
+                                    &left_sender,
+                                    mailrs_store::unsubscribes::How::Page,
+                                )
+                                .await;
+                        })
+                        .detach();
+                        this.toast = Some(said);
+                    }
+                    crate::unsubscribe_page::Outcome::OpenInBrowser(url) => {
+                        // The person said yes to the page, so opening it is
+                        // the rest of what they asked for.
+                        this.bridge.open_url(url);
+                    }
+                    crate::unsubscribe_page::Outcome::Unclear(_)
+                    | crate::unsubscribe_page::Outcome::Failed(_) => {
+                        this.toast = Some(said);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     /// Leaves the list the question is asking about. One click goes at
     /// once; a request mail is queued from the address the list writes
     /// to; a page opens in the browser, the way the GTK run ends each of
     /// the three ways.
-    fn leave_list(&mut self, cx: &mut Context<Self>) {
-        let Some((index, way)) = self.pending_unsubscribe.take() else {
-            return;
-        };
+    fn leave_list(&mut self, index: usize, way: mailrs_sync::Unsubscribe, cx: &mut Context<Self>) {
         let Some((account_id, _)) = self.open.clone() else {
             return;
         };
@@ -11779,6 +12118,36 @@ impl MailShell {
         let decorations = markup.decorations(&ink);
         body.update(cx, |state, cx| state.set_decorations(decorations, cx));
         cx.notify();
+    }
+
+    /// Accepts the word the body's spelling menu was opened on until the
+    /// app closes, as GTK's Ignore does, and makes the body ask again at
+    /// once rather than at the next change.
+    fn ignore_spelling(&mut self, cx: &mut Context<Self>) {
+        let Some(compose) = self.compose.as_ref() else {
+            return;
+        };
+        let (Some(body), Some(dictionaries)) = (compose.body.clone(), compose.spelling.clone())
+        else {
+            return;
+        };
+        let Some(word) = body
+            .read(cx)
+            .context_menu_misspelling(cx)
+            .map(|misspelling| misspelling.word.to_string())
+        else {
+            return;
+        };
+        dictionaries.ignore(&word);
+        let spelling = ComposerSpelling {
+            dictionaries: Rc::clone(&dictionaries),
+            bridge: Arc::clone(&self.bridge),
+        };
+        // A fresh checker drops the words it last found, which is what
+        // puts the squiggle out without waiting for the next keystroke.
+        body.update(cx, |state, cx| {
+            state.set_spell_checker(Some(Rc::new(spelling)), cx);
+        });
     }
 
     /// Puts `markdown` in the body, styled when the composer writes rich
@@ -16046,6 +16415,17 @@ struct PendingLink {
     reason: String,
 }
 
+/// What a page's hover script reports about the link the pointer or the
+/// keyboard is on, as GTK's own hover report carries it.
+#[cfg(target_os = "macos")]
+#[derive(serde::Deserialize)]
+struct LinkHover {
+    load: String,
+    serial: u64,
+    href: String,
+    text: String,
+}
+
 /// The read receipt the open thread asks about: the message whose card
 /// is up, and whether its answer is on its way.
 #[cfg(any(target_os = "macos", test))]
@@ -16130,7 +16510,8 @@ fn link_warning(url: &str) -> Option<PendingLink> {
 #[cfg(target_os = "macos")]
 const READER_CSS: &str = "\
 :root{--bg:#fff;--fg:rgba(0,0,6,0.84);--dim:rgba(0,0,6,0.6);--card:rgba(0,0,6,0.05);\
---line:rgba(0,0,6,0.08);--surface:#f4f4f6;--accent:#1c71d8;--accent-text:#1c71d8}\
+--line:rgba(0,0,6,0.08);--surface:#f4f4f6;--accent:#1c71d8;--accent-text:#1c71d8;\
+--caution:#8f5902}\
 html{background:#fff}\
 body{margin:0 auto;padding:8px 36px;max-width:980px;box-sizing:border-box;\
 font:14px/1.5 -apple-system,BlinkMacSystemFont,\"Helvetica Neue\",Arial,sans-serif;\
@@ -16143,10 +16524,28 @@ pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px
 .receipt-top .receipt-note{margin:0 0 18px}\
 @media (prefers-color-scheme:dark){\
 :root{--bg:#1e1e21;--fg:#e6e6e9;--dim:rgba(255,255,255,0.58);--card:rgba(255,255,255,0.08);\
---line:rgba(255,255,255,0.09);--surface:#2b2b30;--accent:#78aeed;--accent-text:#78aeed}\
+--line:rgba(255,255,255,0.09);--surface:#2b2b30;--accent:#78aeed;--accent-text:#78aeed;\
+--caution:#f8e45c}\
 html{background:transparent}body{color:#e6e6e9}\
 a{color:#78aeed}blockquote{border-left-color:#3d3d40;color:#c5c5c9}\
 .signature{color:#9a9aa0}}";
+
+/// The link hover card's own styles, GTK's, inside the page so the card
+/// follows the link under the pointer rather than the window's edges.
+#[cfg(target_os = "macos")]
+const LINK_PREVIEW_CSS: &str = "\
+#mailrs-link-preview{position:fixed;bottom:0;right:0;z-index:1000;box-sizing:border-box;\
+max-width:min(640px,100%);width:max-content;padding:7px 12px;background:var(--surface);\
+color:var(--fg);border:1px solid var(--line);border-bottom:0;border-right:0;\
+border-radius:8px 0 0 0;font-size:12px;line-height:1.4;pointer-events:none;text-align:left;\
+direction:ltr;unicode-bidi:isolate}\
+#mailrs-link-preview[hidden]{display:none}\
+#mailrs-link-preview strong,#mailrs-link-preview span,#mailrs-link-preview small{display:block;\
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
+#mailrs-link-preview span{color:var(--dim)}\
+#mailrs-link-preview small{font-size:12px;white-space:normal;max-width:50ch}\
+#mailrs-link-preview.caution small{color:var(--caution);font-weight:600}\
+@media print{#mailrs-link-preview{display:none}}";
 
 /// Tells the window how tall one page is, in CSS pixels, as it loads and
 /// whenever its content resizes. The reader gives the web view that
@@ -16224,15 +16623,143 @@ const DOOR_SCRIPT: &str = r#"
 })();
 "#;
 
+/// The link hover card, GTK's script over the page's own IPC channel: a
+/// link the pointer or the keyboard rests on goes to the window, which
+/// answers with the address's site, its own address and any warning, and
+/// the page draws GTK's bubble. A page that loads again gets a fresh
+/// document, so the listeners are added once per document.
+#[cfg(any(target_os = "macos", test))]
+const HOVER_SCRIPT: &str = r#"
+(function(){
+  if (window.pmLinkPreview) return;
+  window.pmLinkPreview = true;
+  var serial = 0, current = null, focused = null, hovered = null;
+  function preview(){ return document.getElementById('mailrs-link-preview'); }
+  function load(){
+    var page = document.querySelector('[data-load]');
+    return page ? page.getAttribute('data-load') || '' : '';
+  }
+  function hide(){
+    serial += 1;
+    current = null;
+    var p = preview();
+    if (p) { p.hidden = true; p.textContent = ''; }
+  }
+  function clear(){ focused = null; hovered = null; hide(); }
+  window.mailrsHideLinkPreview = clear;
+  window.mailrsShowLinkPreview = function(reply){
+    if (!reply || reply.load !== load() || reply.serial !== serial) return;
+    var p = preview();
+    if (!p) return;
+    if (!reply.link) { hide(); return; }
+    p.textContent = '';
+    [['strong', reply.link.site], ['span', reply.link.address], ['small', reply.link.reason]]
+      .forEach(function(part){
+        if (!part[1]) return;
+        var words = document.createElement(part[0]);
+        words.textContent = part[1];
+        words.dir = 'ltr';
+        p.appendChild(words);
+      });
+    p.classList.toggle('caution', Boolean(reply.link.reason));
+    p.hidden = false;
+  };
+  function show(anchor){
+    if (!anchor) { hide(); return; }
+    if (anchor === current) return;
+    current = anchor;
+    var href = anchor.getAttribute('href');
+    try {
+      window.ipc.postMessage('link ' + JSON.stringify({
+        load: load(), serial: ++serial, href: href,
+        text: anchor.innerText || anchor.textContent || ''
+      }));
+    } catch (e) {}
+  }
+  function anchorOf(event){
+    return event.composedPath().find(function(node){
+      return node instanceof HTMLAnchorElement && node.hasAttribute('href');
+    });
+  }
+  var watched = new WeakSet();
+  var watch = function(root){
+    if (watched.has(root)) return;
+    // The script runs before the document is parsed, so the body, and
+    // the observer on it, wait for the parse to end.
+    if (root === document && !document.body) {
+      document.addEventListener('DOMContentLoaded', function(){ watch(document); },
+        { once: true });
+      return;
+    }
+    watched.add(root);
+    // WebKit can deliver native hover events only inside a shadow root.
+    // Listening on the document alone misses the link inside a message.
+    root.addEventListener('mouseover', function(event){
+      hovered = anchorOf(event);
+      show(hovered || focused);
+    }, true);
+    root.addEventListener('focusin', function(event){
+      focused = anchorOf(event);
+      show(focused);
+    }, true);
+    root.addEventListener('mouseout', function(event){
+      if (!event.relatedTarget || !hovered || !hovered.contains(event.relatedTarget)) {
+        hovered = null;
+        show(focused);
+      }
+    }, true);
+    root.addEventListener('focusout', function(){
+      focused = null;
+      show(hovered);
+    }, true);
+    observer.observe(root === document ? document.body : root,
+      { childList: true, subtree: true });
+    watchTree(root);
+  };
+  var watchTree = function(node){
+    if (node instanceof Element && node.shadowRoot) watch(node.shadowRoot);
+    if (!node.querySelectorAll) return;
+    node.querySelectorAll('*').forEach(function(child){
+      if (child.shadowRoot) watch(child.shadowRoot);
+    });
+  };
+  window.addEventListener('blur', clear);
+  window.addEventListener('scroll', function(){
+    // Scrolling invalidates the pointer target, but keyboard focus stays
+    // on its link, including when the browser scrolls that link into view.
+    hovered = null;
+    show(focused && focused.isConnected ? focused : null);
+  }, true);
+  document.addEventListener('visibilitychange', clear);
+  // A patch replaces the body under the page, so the observer has to see
+  // the whole tree. Filling the bubble is also a change under body, and
+  // that one must not take the bubble down.
+  var insidePreview = function(node){
+    var p = preview();
+    return p && (node === p || p.contains(node));
+  };
+  var observer = new MutationObserver(function(records){
+    var changed = false;
+    for (var i = 0; i < records.length; i++) {
+      if (insidePreview(records[i].target)) continue;
+      changed = true;
+      records[i].addedNodes.forEach(watchTree);
+    }
+    if (changed) clear();
+  });
+  watch(document);
+})();
+"#;
+
 /// What one reader page runs as it opens: its height report, the fold over
-/// its quoted history with the words GTK gives that button, and the
-/// `mailrs:` doors its own click hands back.
+/// its quoted history with the words GTK gives that button, the link
+/// hover card, and the `mailrs:` doors its own click hands back.
 #[cfg(any(target_os = "macos", test))]
 fn page_scripts() -> String {
     let name = serde_json::to_string(&gettext("Show trimmed content"))
         .unwrap_or_else(|_| "\"\"".to_string());
     format!(
-        "{MEASURE_PAGE}{}{DOOR_SCRIPT}",
+        "{MEASURE_PAGE}{}{DOOR_SCRIPT}{HOVER_SCRIPT}",
         FOLD_SCRIPT.replace("%NAME%", &name)
     )
 }
@@ -16436,10 +16963,44 @@ fn supported(item: Item) -> bool {
     )
 }
 
+/// GTK's link card over a link in a text body: the site the address
+/// belongs to, the address itself, and the warning when the display
+/// claims another one. The kit's HTML view hit-tests the link for us and
+/// shows this where the pointer rests.
 #[cfg(not(target_os = "macos"))]
 impl Render for LinkTip {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        UiLabel::new(self.0.clone())
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let colors = cx.theme().colors;
+        let mut card = div().v_flex().gap_0p5().max_w(px(420.));
+        match crate::link_safety::inspect(&self.0, "") {
+            Some(link) => {
+                card = card.child(UiLabel::new(link.site.clone())).child(
+                    UiLabel::new(link.address.clone())
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                );
+                if let Some(concern) = link.concern {
+                    let reason = match concern {
+                        crate::link_safety::Concern::DifferentSite => {
+                            gettext("The displayed address points to a different site.")
+                        }
+                        crate::link_safety::Concern::Credentials => gettext(
+                            "This address contains a username that can disguise the destination.",
+                        ),
+                        crate::link_safety::Concern::HiddenCharacters => {
+                            gettext("This link contains hidden or direction-changing characters.")
+                        }
+                    };
+                    card = card.child(
+                        UiLabel::new(reason)
+                            .text_size(rems(0.85))
+                            .text_color(colors.danger),
+                    );
+                }
+            }
+            None => card = card.child(UiLabel::new(self.0.clone())),
+        }
+        card
     }
 }
 
@@ -16519,6 +17080,7 @@ impl Render for MailShell {
             let links = self.links.clone();
             let doors = self.links.clone();
             let heights = self.heights.clone();
+            let hovers = self.hovers.clone();
             // The page paints its own background; a transparent view
             // keeps the reader's column one surface instead of a card.
             let builder = wry::WebViewBuilder::new()
@@ -16530,6 +17092,8 @@ impl Render for MailShell {
                     let body = request.body().trim().to_string();
                     if let Some(url) = body.strip_prefix("door ") {
                         let _ = doors.try_send(url.to_string());
+                    } else if let Some(hover) = body.strip_prefix("link ") {
+                        let _ = hovers.try_send((index, hover.to_string()));
                     } else if let Ok(height) = body.parse::<f32>() {
                         let _ = heights.try_send((index, height));
                     }
@@ -21075,10 +21639,75 @@ impl Render for MailShell {
                                         )),
                                         _ => None,
                                     };
-                                    let mut fields = div()
-                                        .v_flex()
-                                        .gap_2()
-                                        .child(
+                                    let pick = matches!(form.step, AddStep::Pick);
+                                    let mut fields = div().v_flex().gap_2();
+                                    if pick {
+                                        // GTK's pick page: the same tiles
+                                        // the first-run window shows, under
+                                        // its own heading and line.
+                                        let mut grid = div()
+                                            .h_flex()
+                                            .flex_wrap()
+                                            .justify_center()
+                                            .gap_2()
+                                            .max_w(px(460.));
+                                        for tile in crate::add_account::post::tiles(
+                                            self.microsoft_sign_in,
+                                        ) {
+                                            grid = grid.child(self.pick_tile_button(tile, cx));
+                                        }
+                                        let by_hand = {
+                                            let press = cx.listener(
+                                                |this, _, window, cx| {
+                                                    this.open_server_settings(window, cx);
+                                                },
+                                            );
+                                            self.by_hand_row(
+                                                "add-account-pick-by-hand",
+                                                press,
+                                                cx,
+                                            )
+                                        };
+                                        fields = fields
+                                            .child(
+                                                UiLabel::new(gettext("Add an account"))
+                                                    .id("add-account-pick-title")
+                                                    .text_size(rems(1.2))
+                                                    .font_weight(
+                                                        gpui_kit::FontWeight::SEMIBOLD,
+                                                    ),
+                                            )
+                                            .child(
+                                                UiLabel::new(gettext(
+                                                    "Choose where your mail lives.",
+                                                ))
+                                                .id("add-account-pick-lede")
+                                                .text_size(rems(0.9))
+                                                .text_color(
+                                                    cx.theme().colors.muted_foreground,
+                                                ),
+                                            )
+                                            .child(grid)
+                                            .child(self.browser_legend(
+                                                "add-account-pick-legend",
+                                                cx,
+                                            ))
+                                            .child(
+                                                div()
+                                                    .v_flex()
+                                                    .items_center()
+                                                    .gap_3()
+                                                    .w_full()
+                                                    .child(
+                                                        div()
+                                                            .h(px(1.))
+                                                            .w_full()
+                                                            .bg(cx.theme().colors.border),
+                                                    )
+                                                    .child(by_hand),
+                                            );
+                                    } else {
+                                        fields = fields.child(
                                             div()
                                                 .v_flex()
                                                 .gap_1()
@@ -21092,6 +21721,7 @@ impl Render for MailShell {
                                                         .id("add-account-address"),
                                                 ),
                                         );
+                                    }
                                     if let Some(manual) = manual {
                                         let security = |weak: WeakEntity<MailShell>,
                                                         id: &'static str,
@@ -21666,6 +22296,10 @@ impl Render for MailShell {
                                     self.add_account.as_ref().map(|form| &form.step),
                                     Some(AddStep::Browser { .. })
                                 );
+                                let pick = matches!(
+                                    self.add_account.as_ref().map(|form| &form.step),
+                                    Some(AddStep::Pick)
+                                );
                                 let label = match self.add_account.as_ref().map(|form| &form.step) {
                                     Some(AddStep::Servers { .. })
                                     | Some(AddStep::Manual(_))
@@ -21709,42 +22343,45 @@ impl Render for MailShell {
                                             }),
                                     );
                                 }
-                                let jmap_ready = match self.add_account.as_ref() {
-                                    Some(form) => match &form.step {
-                                        AddStep::Jmap {
-                                            proposal,
-                                            confirmed,
-                                            ..
-                                        } => {
-                                            let secret =
-                                                form.password.read(cx).value().to_string();
-                                            crate::add_account::can_sign_in_jmap(
-                                                &secret,
+                                if !pick {
+                                    let jmap_ready = match self.add_account.as_ref() {
+                                        Some(form) => match &form.step {
+                                            AddStep::Jmap {
                                                 proposal,
-                                                *confirmed,
-                                                false,
-                                            )
-                                        }
-                                        _ => true,
-                                    },
-                                    None => true,
-                                };
-                                footer.child(
-                                    Button::new("add-account-go")
-                                        .compact()
-                                        .primary()
-                                        .disabled(!jmap_ready)
-                                        .label(label)
-                                        .on_click(move |_, _, cx| {
-                                            let _ = go.update(cx, |this, cx| {
-                                                match (manual, browser) {
-                                                    (true, _) => this.sign_in_manual(cx),
-                                                    (_, true) => this.sign_in_in_browser(cx),
-                                                    _ => this.add_account_step(cx),
-                                                }
-                                            });
-                                        }),
-                                )
+                                                confirmed,
+                                                ..
+                                            } => {
+                                                let secret =
+                                                    form.password.read(cx).value().to_string();
+                                                crate::add_account::can_sign_in_jmap(
+                                                    &secret,
+                                                    proposal,
+                                                    *confirmed,
+                                                    false,
+                                                )
+                                            }
+                                            _ => true,
+                                        },
+                                        None => true,
+                                    };
+                                    footer = footer.child(
+                                        Button::new("add-account-go")
+                                            .compact()
+                                            .primary()
+                                            .disabled(!jmap_ready)
+                                            .label(label)
+                                            .on_click(move |_, _, cx| {
+                                                let _ = go.update(cx, |this, cx| {
+                                                    match (manual, browser) {
+                                                        (true, _) => this.sign_in_manual(cx),
+                                                        (_, true) => this.sign_in_in_browser(cx),
+                                                        _ => this.add_account_step(cx),
+                                                    }
+                                                });
+                                            }),
+                                    );
+                                }
+                                footer
                             } else if let Some(account) = self.pref_remove.clone() {
                                 {
                                     let cancel = cx.entity().downgrade();
@@ -23379,8 +24016,9 @@ impl Render for MailShell {
                         .find(|account| account.id == compose.draft.account_id)
                         .map(|account| account.email.clone())
                         .unwrap_or_default();
+                    let dictionaries = dictionaries_for(&email, &settings);
                     let spelling = ComposerSpelling {
-                        dictionaries: dictionaries_for(&email, &settings),
+                        dictionaries: Rc::clone(&dictionaries),
                         bridge: Arc::clone(&self.bridge),
                     };
                     let reply = compose.draft.quoted.is_some();
@@ -23410,6 +24048,7 @@ impl Render for MailShell {
                     })
                     .detach();
                     compose.body = Some(input);
+                    compose.spelling = Some(dictionaries);
                     compose.markup = markup;
                     // A reply opens on its body, as GTK's composer does:
                     // the person is about to write, not to address.
@@ -23797,7 +24436,23 @@ impl Render for MailShell {
             fields = fields
                 .child(Input::new(&subject).id("compose-subject"))
                 .child(styles)
-                .child(Textarea::new(&body).h(px(240.)));
+                .child(
+                    // Ignore is the menu's own action; the listener sits
+                    // on the body's wrapper, which the focused field's
+                    // key path runs through.
+                    div()
+                        .on_action(cx.listener(|this, _: &IgnoreSpelling, _, cx| {
+                            this.ignore_spelling(cx);
+                        }))
+                        .child(Textarea::new(&body).h(px(240.)).context_menu({
+                            let menu_body = body.clone();
+                            move |menu, _window, cx| {
+                                let misspelling = menu_body.read(cx).context_menu_misspelling(cx);
+                                let capabilities = menu_body.read(cx).context_menu_capabilities();
+                                spelling_menu(menu, misspelling.as_ref(), capabilities)
+                            }
+                        })),
+                );
             // The files that go with the message, and the way to add
             // more: GTK's attachment strip above its buttons.
             let attach = cx.entity().downgrade();
@@ -24095,7 +24750,12 @@ impl Render for MailShell {
                     .children(completion_popup),
             );
         }
-        if let Some((index, way)) = self.pending_unsubscribe.clone() {
+        if let Some(ask) = self.pending_unsubscribe.as_ref() {
+            let index = match ask {
+                UnsubscribeAsk::Load { index, .. }
+                | UnsubscribeAsk::Reading { index, .. }
+                | UnsubscribeAsk::Ready { index, .. } => *index,
+            };
             // One list, about to be left: GTK's question with its words,
             // naming what the way out does.
             let sender = self
@@ -24104,54 +24764,143 @@ impl Render for MailShell {
                 .map(|b| b.from.clone())
                 .filter(|from| !from.trim().is_empty())
                 .unwrap_or_else(|| gettext("this list"));
-            let line = match &way {
-                mailrs_sync::Unsubscribe::OneClick(_) => {
-                    gettext("ask the sender to take you off the list")
-                }
-                mailrs_sync::Unsubscribe::Email { .. } => {
-                    let from = self
-                        .open
-                        .clone()
-                        .map(|(account_id, _)| self.unsubscribe_from(account_id))
-                        .unwrap_or_default();
-                    fill(
-                        &gettext("send this request from {address}"),
-                        &[("address", &crate::ui::unsubscribe::mask(&from))],
-                    )
-                }
-                mailrs_sync::Unsubscribe::Page(url)
-                | mailrs_sync::Unsubscribe::BodyLink(url) => url.clone(),
-            };
             let weak = cx.entity().downgrade();
             let close = weak.clone();
-            return panes.child(
-                dialog_layer()
-                    .child(
+            if let UnsubscribeAsk::Load { url, .. } = ask {
+                let load = weak.clone();
+                let cancel = close.clone();
+                return panes.child(
+                    dialog_layer().child(
                         AlertDialog::new(cx)
                             .confirm()
+                            .width(px(520.))
                             .title(
-                                UiLabel::new(
-                                    fill(
-                                        &gettext("Unsubscribe from {sender}?"),
-                                        &[("sender", &sender)],
-                                    ),
-                                )
-                                .id("unsubscribe-heading"),
+                                UiLabel::new(gettext("Load Unsubscribe Pages?"))
+                                    .id("unsubscribe-load-heading"),
                             )
-                            .description(UiLabel::new(line).id("unsubscribe-line"))
-                            .ok_text(gettext("Unsubscribe"))
+                            .description(
+                                div()
+                                    .v_flex()
+                                    .gap_2()
+                                    .child(
+                                        UiLabel::new(gettext(
+                                            "Loading these pages contacts their servers and \
+                                                 runs their scripts. The sender may learn that \
+                                                 you opened the link, and opening it may \
+                                                 unsubscribe you. You will be asked again \
+                                                 before a form is submitted.",
+                                        ))
+                                        .id("unsubscribe-load-body"),
+                                    )
+                                    .child(
+                                        UiLabel::new(url.clone())
+                                            .id("unsubscribe-load-url")
+                                            .text_size(rems(0.85))
+                                            .text_color(cx.theme().colors.muted_foreground),
+                                    ),
+                            )
+                            .ok_text(gettext("Load Pages"))
                             .on_ok(move |_, _, cx| {
-                                let _ = weak.update(cx, |this, cx| this.leave_list(cx));
+                                let _ = load.update(cx, |this, cx| {
+                                    this.load_unsubscribe_page(cx);
+                                });
                                 true
                             })
                             .on_cancel(move |_, _, cx| {
-                                let _ = close.update(cx, |this, cx| {
+                                let _ = cancel.update(cx, |this, cx| {
                                     this.pending_unsubscribe = None;
+                                    this.unsubscribe_browser = None;
                                     cx.notify();
                                 });
                                 true
                             }),
                     ),
+                );
+            }
+            let reading = matches!(ask, UnsubscribeAsk::Reading { .. });
+            let line = match ask {
+                UnsubscribeAsk::Reading { .. } => gettext("Reading the page…"),
+                UnsubscribeAsk::Ready {
+                    prepared: Some(prepared),
+                    ..
+                } => crate::ui::unsubscribe::page_text(prepared),
+                UnsubscribeAsk::Ready { way, .. } => match way {
+                    mailrs_sync::Unsubscribe::OneClick(_) => {
+                        gettext("ask the sender to take you off the list")
+                    }
+                    mailrs_sync::Unsubscribe::Email { .. } => {
+                        let from = self
+                            .open
+                            .clone()
+                            .map(|(account_id, _)| self.unsubscribe_from(account_id))
+                            .unwrap_or_default();
+                        fill(
+                            &gettext("send this request from {address}"),
+                            &[("address", &crate::ui::unsubscribe::mask(&from))],
+                        )
+                    }
+                    mailrs_sync::Unsubscribe::Page(url)
+                    | mailrs_sync::Unsubscribe::BodyLink(url) => url.clone(),
+                },
+                UnsubscribeAsk::Load { .. } => String::new(),
+            };
+            let mut description = div()
+                .v_flex()
+                .gap_2()
+                .child(UiLabel::new(line).id("unsubscribe-line"));
+            if reading {
+                description = description.child(Progress::new("unsubscribe-reading"));
+            }
+            let go = weak.clone();
+            let cancel = close.clone();
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .title(
+                            UiLabel::new(fill(
+                                &gettext("Unsubscribe from {sender}?"),
+                                &[("sender", &sender)],
+                            ))
+                            .id("unsubscribe-heading"),
+                        )
+                        .description(description)
+                        .footer(
+                            DialogFooter::new()
+                                .child(
+                                    Button::new("unsubscribe-cancel")
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Cancel"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = cancel.update(cx, |this, cx| {
+                                                this.pending_unsubscribe = None;
+                                                this.unsubscribe_browser = None;
+                                                cx.notify();
+                                            });
+                                        }),
+                                )
+                                .child(
+                                    Button::new("unsubscribe-go")
+                                        .compact()
+                                        .primary()
+                                        .disabled(reading)
+                                        .label(gettext("Unsubscribe"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = go.update(cx, |this, cx| {
+                                                this.confirm_unsubscribe(cx);
+                                            });
+                                        }),
+                                ),
+                        )
+                        .on_cancel(move |_, _, cx| {
+                            let _ = close.update(cx, |this, cx| {
+                                this.pending_unsubscribe = None;
+                                this.unsubscribe_browser = None;
+                                cx.notify();
+                            });
+                            true
+                        }),
+                ),
             );
         }
         if let Some(pending) = self.pending_link.clone() {
@@ -24414,6 +25163,68 @@ fn dictionaries_for(
         *held = Some((languages.clone(), words.clone(), std::rc::Rc::clone(&loaded)));
         loaded
     })
+}
+
+/// The composer body's right-click menu: over a misspelled word, GTK's
+/// guesses and its No Suggestions row, then Add to Dictionary and Ignore,
+/// then the edit items every field offers.
+fn spelling_menu(
+    mut menu: NativeMenu,
+    misspelling: Option<&gpui_kit::base::input::Misspelling>,
+    capabilities: gpui_kit::base::input::InputContextMenuCapabilities,
+) -> NativeMenu {
+    if let Some(misspelling) = misspelling {
+        if misspelling.guesses.is_empty() {
+            // GTK's row exists to answer the question; it does nothing.
+            menu =
+                menu.menu_with_disabled(gettext("No Suggestions"), true, Box::new(IgnoreSpelling));
+        }
+        for guess in &misspelling.guesses {
+            menu = menu.menu(
+                guess.clone(),
+                Box::new(CorrectSpelling {
+                    replacement: guess.clone(),
+                }),
+            );
+        }
+        menu = menu
+            .separator()
+            .menu(gettext("Add to Dictionary"), Box::new(LearnSpelling))
+            .menu(gettext("Ignore"), Box::new(IgnoreSpelling));
+    }
+    default_context_menu(menu, capabilities)
+}
+
+/// Runs `future` while the toolkit's main loop runs under GPUI's.
+///
+/// The hidden unsubscribe page is a WebKitGTK or WKWebView on GLib's main
+/// context, and the run waits on GLib timers and on the executor the view
+/// starts its load on. GPUI's own loop never iterates that context, so
+/// without this a page would never load and a wait would never end. Each
+/// slice drains what GLib has ready, then yields to GPUI for a moment so
+/// AppKit and the window keep running.
+///
+/// A GLib timer made off the context's owner thread panics, and GPUI's own
+/// run loop leaves this thread unowned however main it is, so the pump
+/// claims the context for as long as the run lasts.
+async fn pump_glib<T>(cx: &mut gpui_kit::AsyncApp, future: impl Future<Output = T>) -> T {
+    let context = gtk::glib::MainContext::default();
+    // The claim holds until the run ends and gives the context back then.
+    let _claimed = match context.is_owner() {
+        true => None,
+        false => Some(context.acquire()),
+    };
+    futures::pin_mut!(future);
+    loop {
+        while context.iteration(false) {}
+        let tick = cx.background_executor().timer(Duration::from_millis(10));
+        futures::pin_mut!(tick);
+        if let futures::future::Either::Left((done, _)) =
+            futures::future::select(future.as_mut(), tick).await
+        {
+            return done;
+        }
+    }
 }
 
 /// The editor's spell checker, over the dictionaries GTK's composer reads
