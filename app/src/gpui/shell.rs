@@ -40,6 +40,12 @@ use mailrs_domain::translate::{fill, fill_plural, gettext};
 use mailrs_domain::{
     Account, AccountId, Category, FlagColor, Folder, Label, ListFilter, SmartMailbox, ThreadSummary,
 };
+
+/// Runs the periodic rules check once for the process: a detached window
+/// builds a second shell, and two timers would run each account's rules
+/// twice.
+static RULES_STARTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 use mailrs_domain::invitation::{
     Invitation, Scope as InvitationScope, When as InvitationWhen,
 };
@@ -359,9 +365,10 @@ pub struct MailShell {
     /// New recipients a sent draft went to that the account's address
     /// book lacks, waiting for the person to save them.
     save_offer: Option<(mailrs_domain::AccountId, Vec<mailrs_domain::Address>)>,
-    /// The account a Block Sender click is about, the address the rule
-    /// blocks, and the sender as the message shows them.
-    block_question: Option<(mailrs_domain::AccountId, String, String)>,
+    /// A Block Sender click: the account, the address the rule blocks,
+    /// the sender's name, the thread it was asked on, and the mailbox
+    /// that thread was picked from.
+    block_question: Option<BlockAsk>,
     /// The automatic reply editor, while it is open.
     vacation: Option<VacationForm>,
     /// The reply the server gave, waiting for a frame with the window to
@@ -459,6 +466,12 @@ pub struct MailShell {
     /// The add or edit a foreign script refused, waiting for the person
     /// to let Penguin Mail's rules take its place.
     rule_takeover: Option<(Option<mailrs_domain::Filter>, mailrs_domain::Filter, String)>,
+    /// A queued rule change that would replace the person's own script,
+    /// waiting on the same question from the background tick.
+    rule_waited: Option<(mailrs_domain::AccountId, String)>,
+    /// The accounts whose queued rule was already asked about this run, so
+    /// a server that stays away is not asked again every minute.
+    rule_waited_asked: std::collections::HashSet<mailrs_domain::AccountId>,
     /// The hidden addresses dialog, while it is open.
     hidden_page: Option<HiddenPage>,
     /// An edit or delete of one occurrence of a series, waiting for
@@ -837,10 +850,13 @@ struct HiddenPage {
     note: Option<Entity<InputState>>,
 }
 
-/// The rules dialog: the account and its rules.
+/// The rules dialog: the account, its rules, its labels, and what
+/// stopped it loading.
 struct RulesPage {
     account_id: mailrs_domain::AccountId,
     list: Option<mailrs_sync::RuleList>,
+    labels: Vec<Label>,
+    problem: Option<String>,
 }
 
 /// The rule form: its entries, its switches, which user label it
@@ -898,16 +914,47 @@ struct FoldersPage {
     loading: bool,
 }
 
+/// Which page the automatic reply dialog shows.
+#[derive(Clone)]
+enum VacationPage {
+    Loading,
+    /// A Gmail IMAP account sets its reply on gmail.com.
+    Elsewhere,
+    Problem(String),
+    /// The account withheld the settings permission.
+    Permission,
+    Form,
+}
+
 /// The automatic reply's fields, made when the dialog opens.
+#[derive(Clone)]
 struct VacationForm {
     account_id: mailrs_domain::AccountId,
+    email: String,
+    provider: mailrs_domain::Provider,
+    provider_name: String,
+    page: VacationPage,
+    keeps_subject: bool,
+    can_limit_contacts: bool,
     enabled: bool,
+    dated: bool,
     contacts_only: bool,
     domain_only: bool,
+    kept_subject: String,
     subject: Entity<InputState>,
     body: Entity<InputState>,
     first: Entity<InputState>,
     last: Entity<InputState>,
+}
+
+/// One open Block Sender question.
+#[derive(Clone)]
+struct BlockAsk {
+    account_id: mailrs_domain::AccountId,
+    email: String,
+    sender: String,
+    target: Option<mailrs_domain::Target>,
+    from: MovedFrom,
 }
 
 /// The contacts page: its search field and the people it lists.
@@ -2604,6 +2651,8 @@ impl MailShell {
             image_offer: None,
             rule_form: None,
             rule_takeover: None,
+            rule_waited: None,
+            rule_waited_asked: std::collections::HashSet::new(),
             hidden_page: None,
             scope_question: None,
             counts: Counts::default(),
@@ -2764,6 +2813,7 @@ impl MailShell {
         shell.follow_events(cx);
         shell.start_event_reminders(cx);
         shell.start_update_checks(cx);
+        shell.start_rules_watch(cx);
         // The senders the person already allowed keep their pictures on
         // the first frame, not after a round trip.
         shell.reload_image_senders(cx);
@@ -3164,6 +3214,167 @@ impl MailShell {
         .detach();
     }
 
+    /// Every minute: local rules over mail no new-mail event names, and
+    /// rule changes that waited for a ManageSieve server, as GTK's
+    /// `watch_rules` does. Ten seconds after start first.
+    fn start_rules_watch(&mut self, cx: &mut Context<Self>) {
+        if RULES_STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_secs(10)).await;
+            loop {
+                if this
+                    .update(cx, |this, cx| this.rules_tick(cx))
+                    .is_err()
+                {
+                    return;
+                }
+                cx.background_executor().timer(Duration::from_secs(60)).await;
+            }
+        })
+        .detach();
+    }
+
+    /// Runs the due check once, for the accounts that keep rules off the
+    /// server: local rules run over new Inbox mail, and queued changes go
+    /// out to a server that answered again.
+    fn rules_tick(&mut self, cx: &mut Context<Self>) {
+        use mailrs_domain::Provider;
+        let accounts: Vec<AccountId> = self
+            .accounts
+            .iter()
+            .filter(|account| {
+                matches!(
+                    account.provider,
+                    Provider::Imap | Provider::Pop3 | Provider::Jmap
+                )
+            })
+            .map(|account| account.id)
+            .collect();
+        if accounts.is_empty() {
+            return;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            for account_id in accounts {
+                if bridge.rules_here(account_id) {
+                    if let Err(err) = bridge.run_rules(account_id).await {
+                        tracing::warn!(account = account_id, %err, "local rules did not run");
+                    }
+                    continue;
+                }
+                if !bridge.network() {
+                    continue;
+                }
+                match bridge.send_rule_changes(account_id).await {
+                    Ok(mailrs_sync::SentRules {
+                        sent,
+                        refused,
+                        would_replace,
+                    }) => {
+                        let _ = this.update(cx, |this, cx| {
+                            let mut changed = false;
+                            for words in refused {
+                                this.show_toast(fill(
+                                    &gettext("A rule that waited was refused: {reason}"),
+                                    &[("reason", &words)],
+                                ));
+                                changed = true;
+                            }
+                            if let Some(script) = would_replace
+                                && this.rule_waited_asked.insert(account_id)
+                            {
+                                this.rule_waited = Some((account_id, script));
+                                changed = true;
+                            }
+                            if sent > 0 {
+                                if this.rules_page.as_ref().is_some_and(|page| {
+                                    page.account_id == account_id
+                                }) {
+                                    this.load_rules(account_id, cx);
+                                }
+                                changed = true;
+                            }
+                            if changed {
+                                cx.notify();
+                            }
+                        });
+                    }
+                    Err(err) => {
+                        tracing::info!(account = account_id, %err, "rule changes still wait")
+                    }
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// The person agreed a queued rule may take the place of their own
+    /// script; it goes out now, as GTK's background retire does.
+    fn take_over_waited_rules(&mut self, cx: &mut Context<Self>) {
+        let Some((account_id, _)) = self.rule_waited.take() else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            if let Err(err) = bridge.take_over_rules(account_id).await {
+                let _ = this.update(cx, |this, cx| {
+                    this.show_toast(fill(
+                        &gettext("A rule that waited was refused: {reason}"),
+                        &[("reason", &err.to_string())],
+                    ));
+                    cx.notify();
+                });
+                return;
+            }
+            match bridge.send_rule_changes(account_id).await {
+                Ok(mailrs_sync::SentRules {
+                    sent,
+                    refused,
+                    would_replace,
+                }) => {
+                    let _ = this.update(cx, |this, cx| {
+                        let mut changed = false;
+                        for words in refused {
+                            this.show_toast(fill(
+                                &gettext("A rule that waited was refused: {reason}"),
+                                &[("reason", &words)],
+                            ));
+                            changed = true;
+                        }
+                        if let Some(script) = would_replace {
+                            this.rule_waited = Some((account_id, script));
+                            changed = true;
+                        }
+                        if sent > 0 {
+                            if this
+                                .rules_page
+                                .as_ref()
+                                .is_some_and(|page| page.account_id == account_id)
+                            {
+                                this.load_rules(account_id, cx);
+                            }
+                            changed = true;
+                        }
+                        if changed {
+                            cx.notify();
+                        }
+                    });
+                }
+                Err(err) => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.show_toast(fill(
+                            &gettext("A rule that waited was refused: {reason}"),
+                            &[("reason", &err.to_string())],
+                        ));
+                        cx.notify();
+                    });
+                }
+            }
+        })
+        .detach();
+    }
     /// Puts a timer in place for the next check, leaving any timer an
     /// earlier check set to stop when it wakes.
     fn wake_reminders_at(
@@ -7980,33 +8191,43 @@ impl MailShell {
             },
             false => reached.clone(),
         };
-        let blockable = self
+        let open_account = self
             .open
             .as_ref()
             .map(|(account_id, _)| *account_id)
-            .and_then(|account_id| {
-                let body = self.bodies.first()?;
+            .or_else(|| self.showing().and_then(|mailbox| mailbox.account()))
+            .or_else(|| self.accounts.first().map(|account| account.id));
+        let own_email = open_account
+            .and_then(|id| self.accounts.iter().find(|account| account.id == id))
+            .map(|account| account.email.clone())
+            .unwrap_or_default();
+        // GTK's `OpenThread::other_sender` reads the newest message that
+        // is not the account's own, and `Address::display` names them.
+        let blockable = open_account.and_then(|account_id| {
+            let (email, shown) = self.bodies.iter().rev().find_map(|body| {
                 let email = body.sender.clone()?;
-                // GTK's `Address::display` names the sender, falling
-                // back to the address.
-                let sender = match body.from.trim() {
+                if email.eq_ignore_ascii_case(&own_email) {
+                    return None;
+                }
+                let shown = match body.from.trim() {
                     "" => email.clone(),
                     shown => shown.to_string(),
                 };
-                Some((account_id, email, sender))
-            });
-        // GTK's More always lists Categorize Sender and turns its rows
-        // off where the account sorts nothing, so the door stays in the
-        // same place for every account.
-        let categorize_from = blockable.clone().map(|(account_id, sender, _)| {
-            let offers = self.bridge.offers(account_id);
-            (
-                account_id,
-                sender,
-                crate::offered::categorize_choices(offers),
-                (offers.categories || offers.focused) && offers.rules,
-            )
+                Some((email, shown))
+            })?;
+            Some((account_id, email, shown))
         });
+        let (block_account, categorize_account) = open_account
+            .map(|account_id| {
+                let offers = self.bridge.offers(account_id);
+                (
+                    offers.rules.then_some(account_id),
+                    ((offers.categories || offers.focused) && offers.rules).then(|| {
+                        (account_id, crate::offered::categorize_choices(offers))
+                    }),
+                )
+            })
+            .unwrap_or((None, None));
         MoreMenu {
             weak,
             in_junk: self.showing().is_some_and(|m| m.folder() == Some(Folder::Junk)),
@@ -8033,7 +8254,8 @@ impl MailShell {
                 _ => std::collections::HashSet::new(),
             },
             blockable,
-            categorize_from,
+            block_account,
+            categorize_account,
         }
     }
 
@@ -10147,7 +10369,21 @@ impl MailShell {
         sender: String,
         cx: &mut Context<Self>,
     ) {
-        self.block_question = Some((account_id, email, sender));
+        let target = self
+            .open
+            .as_ref()
+            .map(|(account, thread)| mailrs_domain::Target::thread(*account, thread.clone()));
+        let from = self
+            .showing()
+            .map(|mailbox| mailbox.moved_from())
+            .unwrap_or_else(MovedFrom::nowhere);
+        self.block_question = Some(BlockAsk {
+            account_id,
+            email,
+            sender,
+            target,
+            from,
+        });
         cx.notify();
     }
 
@@ -13149,41 +13385,77 @@ impl MailShell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let Some(account) = self
+            .accounts
+            .iter()
+            .find(|account| account.id == account_id)
+            .cloned()
+        else {
+            return;
+        };
+        let offers = self.bridge.offers(account_id);
         let mut field = |placeholder: &str, cx: &mut Context<Self>| {
             cx.new(|cx| {
                 InputState::new(window, cx).placeholder(placeholder.to_string())
             })
         };
-        let subject_input = field(&gettext("Away"), cx);
-        let body_input = field(&gettext("I am away until…"), cx);
+        let subject_input = field("", cx);
+        let body_input = field(&gettext("The reply people get while you are away"), cx);
         let first_input = field("YYYY-MM-DD", cx);
         let last_input = field("YYYY-MM-DD", cx);
         self.vacation = Some(VacationForm {
             account_id,
+            email: account.email.clone(),
+            provider: account.provider,
+            provider_name: account.provider_name().to_string(),
+            page: VacationPage::Loading,
+            keeps_subject: offers.auto_reply_subject,
+            can_limit_contacts: offers.auto_reply_contacts_only,
             enabled: false,
+            dated: false,
             contacts_only: false,
             domain_only: false,
+            kept_subject: String::new(),
             subject: subject_input,
             body: body_input,
             first: first_input,
             last: last_input,
         });
         let bridge = Arc::clone(&self.bridge);
+        let provider = account.provider;
         cx.spawn(async move |this, cx| {
+            // A Gmail account read over IMAP keeps its reply on gmail.com.
+            if provider == mailrs_domain::Provider::Gmail
+                && bridge.gmail_route(account_id).await == Some(mailrs_domain::MailRoute::Imap)
+            {
+                let _ = this.update(cx, |this, cx| {
+                    if let Some(form) = this.vacation.as_mut().filter(|form| form.account_id == account_id) {
+                        form.page = VacationPage::Elsewhere;
+                    }
+                    cx.notify();
+                });
+                return;
+            }
             let reply = bridge.automatic_reply(account_id).await;
             let _ = this.update(cx, |this, cx| {
-                match reply {
-                    Ok(reply) => {
-                        this.pending_vacation = Some(reply);
-                    }
-                    // The window's Grant Access page for the settings
-                    // stands in for the form here: the same question,
-                    // in the same words, through the kit dialog.
-                    Err(err) => {
-                        if !ask_for_denied(this, account_id, &err, cx) {
+                if let Some(form) = this.vacation.as_mut().filter(|form| form.account_id == account_id) {
+                    match reply {
+                        Ok(mailrs_sync::Permitted::Done(reply)) => {
+                            form.page = VacationPage::Form;
+                            form.enabled = reply.enabled;
+                            form.contacts_only = reply.contacts_only;
+                            form.domain_only = reply.domain_only;
+                            form.dated = reply.first_day.is_some() || reply.last_day.is_some();
+                            form.kept_subject = reply.subject.clone();
+                            this.pending_vacation = Some(reply);
+                        }
+                        Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                            form.page = VacationPage::Permission;
                             this.pending_vacation = None;
-                        } else {
-                            this.vacation = None;
+                        }
+                        Err(err) => {
+                            form.page = VacationPage::Problem(err.to_string());
+                            this.pending_vacation = None;
                         }
                     }
                 }
@@ -13196,7 +13468,12 @@ impl MailShell {
 
     /// Stores the automatic reply the dialog holds.
     fn save_vacation(&mut self, cx: &mut Context<Self>) {
-        let Some(form) = self.vacation.take() else {
+        let Some(form) = self
+            .vacation
+            .as_ref()
+            .filter(|form| matches!(form.page, VacationPage::Form))
+            .cloned()
+        else {
             return;
         };
         let midnight = |words: &str| {
@@ -13211,26 +13488,57 @@ impl MailShell {
                 })
                 .map(|at| at.timestamp_millis())
         };
+        let (first_day, last_day) = if form.dated {
+            let (Some(first), Some(last)) = (
+                midnight(&form.first.read(cx).value()),
+                midnight(&form.last.read(cx).value()),
+            ) else {
+                self.error = Some(gettext("The date or time does not read as one."));
+                cx.notify();
+                return;
+            };
+            (Some(first), Some(last.max(first)))
+        } else {
+            (None, None)
+        };
+        let enabled = form.enabled;
         let reply = mailrs_sync::AutomaticReply {
-            enabled: form.enabled,
-            subject: form.subject.read(cx).value().to_string(),
-            body: form.body.read(cx).value().to_string(),
+            enabled,
+            subject: crate::ui::vacation::subject_to_save(
+                form.keeps_subject,
+                form.subject.read(cx).value().trim(),
+                &form.kept_subject,
+            ),
+            body: form.body.read(cx).value().trim_end().to_string(),
             contacts_only: form.contacts_only,
             domain_only: form.domain_only,
-            first_day: midnight(&form.first.read(cx).value()),
-            last_day: midnight(&form.last.read(cx).value()),
+            first_day,
+            last_day,
         };
         let bridge = Arc::clone(&self.bridge);
         let account_id = form.account_id;
+        let provider = form.provider;
         cx.spawn(async move |this, cx| {
             let written = bridge.set_automatic_reply(account_id, reply).await;
             let _ = this.update(cx, |this, cx| {
                 match written {
-                    Ok(()) => this.toast = Some(gettext("The automatic reply was saved.")),
+                    Ok(mailrs_sync::Permitted::Done(())) => {
+                        this.vacation = None;
+                        this.show_toast(if enabled {
+                            gettext("Automatic reply is on")
+                        } else {
+                            gettext("Automatic reply is off")
+                        });
+                    }
+                    Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                        this.show_toast(crate::permission::settings_needed(provider));
+                    }
                     Err(err) => {
-                        if !ask_for_denied(this, account_id, &err, cx) {
-                            this.error = Some(err.to_string());
-                        }
+                        this.show_toast(mailrs_domain::translate::with_reason(
+                            &gettext("Could not save: {reason}"),
+                            &err,
+                            &[],
+                        ));
                     }
                 }
                 cx.notify();
@@ -13325,52 +13633,63 @@ impl MailShell {
     }
 
     /// Writes the block the question was about: mail from the sender goes
-    /// to the Trash from now on, the open thread moves there too, and the
-    /// reader says so.
+    /// to the Trash from now on, the thread the question was asked on
+    /// moves there too through the undoable triage path, and the reader
+    /// says so.
     fn block_sender_now(&mut self, cx: &mut Context<Self>) {
-        let Some((account_id, email, _)) = self.block_question.take() else {
+        let Some(ask) = self.block_question.take() else {
             return;
         };
-        let open = self.open.clone();
+        if !self.accounts.iter().any(|account| account.id == ask.account_id) {
+            self.toast = Some(gettext("That account is not connected"));
+            cx.notify();
+            return;
+        }
+        let block = ask.clone();
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let blocked = bridge.block_sender(account_id, email.clone()).await;
-            let trashed = match (&blocked, open) {
-                (Ok(()), Some((open_account, thread))) if open_account == account_id => {
-                    bridge
-                        .act(
-                            &[mailrs_domain::Target::thread(open_account, thread)],
-                            MailAction::Triage(TriageAction::Trash),
-                            History::Record,
-                        )
-                        .await
-                        .map(|_| ())
-                }
-                _ => Ok(()),
-            };
-            let _ = this.update(cx, |this, cx| {
-                match (blocked, trashed) {
-                    (Ok(()), Ok(())) => {
-                        this.bodies.clear();
-                        this.opened.clear();
-                        #[cfg(target_os = "macos")]
-                        this.views.clear();
-                        this.toast = Some(fill(
-                            &gettext("Blocked {sender}"),
-                            &[("sender", &email)],
-                        ));
-                        this.request_listing(cx);
-                    }
-                    // Blocking is the settings the window asks for; the
-                    // Trash half keeps its own error.
-                    (Err(err), _) => {
-                        if !ask_for_denied(this, account_id, &err, cx) {
-                            this.error = Some(err.to_string());
+            let blocked = bridge
+                .block_sender(block.account_id, block.email.clone())
+                .await;
+            let _ = this.update(cx, |this, cx| match blocked {
+                Ok(()) => {
+                    let words = Some(fill(
+                        &gettext("Blocked {sender}"),
+                        &[("sender", &block.email)],
+                    ));
+                    if let Some(target) = block.target.clone() {
+                        // GTK clears the open view before moving its
+                        // thread, so the reader does not stay on mail
+                        // that is on its way out.
+                        let showing = this.open.as_ref().is_some_and(|(account, thread)| {
+                            *account == target.account_id && *thread == target.thread_id
+                        });
+                        if showing {
+                            this.bodies.clear();
+                            this.opened.clear();
+                            #[cfg(target_os = "macos")]
+                            this.views.clear();
                         }
+                        this.run_targets_words(
+                            vec![target],
+                            MailAction::Triage(TriageAction::Trash),
+                            block.from.clone(),
+                            words,
+                            cx,
+                        );
+                    } else if let Some(words) = words {
+                        this.show_toast(words);
                     }
-                    (_, Err(err)) => this.error = Some(err.to_string()),
                 }
-                cx.notify();
+                Err(err) => {
+                    if !ask_for_denied(this, block.account_id, &err, cx) {
+                        this.show_toast(mailrs_domain::translate::with_reason(
+                            &gettext("Could not block the sender: {reason}"),
+                            &err,
+                            &[],
+                        ));
+                    }
+                }
             });
         })
         .detach();
@@ -13384,6 +13703,7 @@ impl MailShell {
         &mut self,
         account_id: mailrs_domain::AccountId,
         email: String,
+        who: String,
         category: mailrs_domain::Category,
         cx: &mut Context<Self>,
     ) {
@@ -13391,7 +13711,6 @@ impl MailShell {
         let also = self.open.clone().and_then(|(open_account, thread)| {
             (open_account == account_id).then_some(thread)
         });
-        let who = email.clone();
         cx.spawn(async move |this, cx| {
             let done = bridge
                 .categorize_sender(account_id, email.clone(), also, category)
@@ -13400,14 +13719,14 @@ impl MailShell {
                 match done {
                     Ok(done) => {
                         if let Some(error) = done.moved.first_error() {
-                            this.error = Some(error.to_string());
+                            this.show_toast(error.to_string());
                         }
                         let name = category.name();
                         let values =
                             [("sender", who.as_str()), ("category", name.as_str())];
                         match done.sorted {
                             Ok(mailrs_sync::Permitted::Done(())) => {
-                                this.toast = Some(fill(
+                                this.show_toast(fill(
                                     &gettext("Mail from {sender} now goes to {category}"),
                                     &values,
                                 ));
@@ -13415,7 +13734,7 @@ impl MailShell {
                             Ok(mailrs_sync::Permitted::NeedsPermission) => {
                                 // The stored mail moved; only sorting
                                 // what comes next needs the settings.
-                                this.toast = Some(fill(
+                                this.show_toast(fill(
                                     &gettext("Moved mail from {sender} to {category}"),
                                     &values,
                                 ));
@@ -13427,7 +13746,7 @@ impl MailShell {
                                 );
                             }
                             Err(err) => {
-                                this.toast = Some(mailrs_domain::translate::with_reason(
+                                this.show_toast(mailrs_domain::translate::with_reason(
                                     &gettext(
                                         "Moved mail from {sender} to {category}, but could not sort new mail: {reason}",
                                     ),
@@ -13436,10 +13755,13 @@ impl MailShell {
                                 ));
                             }
                         }
+                        // Moving mail can add rows to a Gmail folder, and
+                        // only a fresh search shows them.
+                        this.bridge.forget_remote();
                         this.request_listing(cx);
                     }
                     Err(err) => {
-                        this.error = Some(err.to_string());
+                        this.show_toast(err.to_string());
                     }
                 }
                 cx.notify();
@@ -13806,6 +14128,8 @@ impl MailShell {
         self.rules_page = Some(RulesPage {
             account_id,
             list: None,
+            labels: Vec::new(),
+            problem: None,
         });
         self.load_rules(account_id, cx);
         cx.notify();
@@ -13816,16 +14140,32 @@ impl MailShell {
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let read = bridge.rule_list(account_id).await;
+            let labels = bridge
+                .account_labels(account_id)
+                .await
+                .map(|(labels, _)| labels)
+                .unwrap_or_default();
             let _ = this.update(cx, |this, cx| {
+                let mut user: Vec<Label> = labels
+                    .into_iter()
+                    .filter(|label| label.kind == mailrs_domain::LabelKind::User)
+                    .collect();
+                user.sort_by_key(|label| label.name.to_lowercase());
+                if let Some(page) = this.rules_page.as_mut() {
+                    page.labels = user;
+                }
                 match read {
                     Ok(list) => {
                         if let Some(page) = this.rules_page.as_mut() {
                             page.list = Some(list);
+                            page.problem = None;
                         }
                     }
                     Err(err) => {
-                        if !ask_for_denied(this, account_id, &err, cx) {
-                            this.error = Some(err.to_string());
+                        if !ask_for_denied(this, account_id, &err, cx)
+                            && let Some(page) = this.rules_page.as_mut()
+                        {
+                            page.problem = Some(err.to_string());
                         }
                     }
                 }
@@ -13974,25 +14314,27 @@ impl MailShell {
     ) {
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let written = match old.clone() {
-                Some(old) => bridge
-                    .rule_replace(account_id, old, filter.clone())
-                    .await
-                    .map(|replaced| (filter.clone(), Some(replaced))),
-                None => bridge
-                    .rule_add(account_id, filter.clone())
-                    .await
-                    .map(|()| (filter.clone(), None)),
-            };
+            let mut denied = false;
+            let written: Result<(mailrs_domain::Filter, Option<mailrs_sync::Replaced>)> =
+                match old.clone() {
+                    Some(old) => bridge
+                        .rule_replace(account_id, old, filter.clone())
+                        .await
+                        .map(|replaced| (filter.clone(), Some(replaced))),
+                    None => match bridge.rule_add(account_id, filter.clone()).await {
+                        Ok(mailrs_sync::Permitted::Done(_)) => {
+                            Ok((filter.clone(), None))
+                        }
+                        Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                            denied = true;
+                            Ok((filter.clone(), None))
+                        }
+                        Err(err) => Err(err),
+                    },
+                };
             let _ = this.update(cx, |this, cx| {
                 match written {
                     Ok((_, Some(mailrs_sync::Replaced::Swapped(_)))) | Ok((_, None)) => {
-                        // `rule_add` reports `Ok` even when the account
-                        // left the settings out, so a withheld account's
-                        // new rule only looks saved: ask instead.
-                        let denied = old.is_none()
-                            && crate::permission::withheld_permissions(this.withheld(account_id))
-                                .contains(&crate::permission::Permission::Settings);
                         if denied {
                             if let Some(form) = form {
                                 this.rule_form = Some(form);
@@ -14009,21 +14351,19 @@ impl MailShell {
                                 false => gettext("Rule added"),
                             };
                             this.rule_form = None;
-                            this.toast = Some(said);
+                            this.show_toast(said);
                             this.load_rules(account_id, cx);
                         }
                     }
                     Ok((_, Some(mailrs_sync::Replaced::BothRun { error, .. }))) => {
                         this.rule_form = None;
-                        this.error = Some(
-                            mailrs_domain::translate::with_reason(
-                                &gettext(
-                                    "Saved, but Gmail kept the old rule too, so both run now: {reason}",
-                                ),
-                                &error,
-                                &[],
+                        this.show_toast(mailrs_domain::translate::with_reason(
+                            &gettext(
+                                "Saved, but Gmail kept the old rule too, so both run now: {reason}",
                             ),
-                        );
+                            &error,
+                            &[],
+                        ));
                         this.load_rules(account_id, cx);
                     }
                     Err(err) => {
@@ -14039,11 +14379,17 @@ impl MailShell {
                                     this.rule_takeover = Some((old, filter, script));
                                 }
                                 None => {
-                                    this.error = Some(
+                                    let said = match old.is_some() {
+                                        true => gettext(
+                                            "Could not save the rule: {reason}",
+                                        ),
+                                        false => gettext(
+                                            "Could not add the rule: {reason}",
+                                        ),
+                                    };
+                                    this.show_toast(
                                         mailrs_domain::translate::with_reason(
-                                            &gettext("Could not save the rule: {reason}"),
-                                            &err,
-                                            &[],
+                                            &said, &err, &[],
                                         ),
                                     );
                                 }
@@ -14073,13 +14419,11 @@ impl MailShell {
                 match taken {
                     Ok(()) => this.write_rule(account_id, old, filter, None, cx),
                     Err(err) => {
-                        this.error = Some(
-                            mailrs_domain::translate::with_reason(
-                                &gettext("Could not save the rule: {reason}"),
-                                &err,
-                                &[],
-                            ),
-                        );
+                        this.show_toast(mailrs_domain::translate::with_reason(
+                            &gettext("Could not save the rule: {reason}"),
+                            &err,
+                            &[],
+                        ));
                         cx.notify();
                     }
                 }
@@ -14099,10 +14443,17 @@ impl MailShell {
             let deleted = bridge.delete_rule(account_id, id).await;
             let _ = this.update(cx, |this, cx| {
                 match deleted {
-                    Ok(()) => this.load_rules(account_id, cx),
+                    Ok(()) => {
+                        this.show_toast(gettext("Rule deleted"));
+                        this.load_rules(account_id, cx);
+                    }
                     Err(err) => {
                         if !ask_for_denied(this, account_id, &err, cx) {
-                            this.error = Some(err.to_string());
+                            this.show_toast(mailrs_domain::translate::with_reason(
+                                &gettext("Could not delete the rule: {reason}"),
+                                &err,
+                                &[],
+                            ));
                         }
                     }
                 }
@@ -15777,14 +16128,7 @@ impl MailShell {
         cx.notify();
     }
 
-    /// What `account_id`'s own consent left out: the same grants the
-    /// window reads for its banner and its Grant Access rows. A
-    /// `Permitted::NeedsPermission` answer names one of these, so the
-    /// shell can tell a missing permission from any other failure
-    /// without the bridge changing shape.
-    fn withheld(&self, account_id: AccountId) -> mailrs_sync::Withheld {
-        self.bridge.withheld(account_id)
-    }
+
 
     /// Runs the provider's consent in the browser again for the account
     /// the Grant Access question names, the way the window's answer does:
@@ -15792,15 +16136,27 @@ impl MailShell {
     /// answer. An IMAP, POP3 or JMAP account has no consent to run, so
     /// its question only ever says Not Now.
     fn grant_access(&mut self, cx: &mut Context<Self>) {
-        use mailrs_sync::sign_in::Browser;
         let Some(ask) = self.permission_ask.take() else {
             return;
         };
         cx.notify();
-        let Some(browser) = Browser::of(ask.provider) else {
+        self.grant_consent(ask.provider, ask.email, cx);
+    }
+
+    /// Runs the provider's consent in the browser again for one account,
+    /// the way GTK's `MainWindow::grant` does: the consent page opens in
+    /// the browser and the wait takes its answer.
+    fn grant_consent(
+        &mut self,
+        provider: mailrs_domain::Provider,
+        email: String,
+        cx: &mut Context<Self>,
+    ) {
+        use mailrs_sync::sign_in::Browser;
+        let Some(browser) = Browser::of(provider) else {
             return;
         };
-        let wanted = mailrs_sync::sign_in::Wanted::Only(ask.email);
+        let wanted = mailrs_sync::sign_in::Wanted::Only(email);
         let (cancel, canceled) = async_channel::bounded::<()>(1);
         self.permission_grant_cancel = Some(cancel);
         let bridge = Arc::clone(&self.bridge);
@@ -18434,8 +18790,7 @@ impl Render for MailShell {
         // The open message's sender: Block Sender and Categorize Sender
         // act on it from the toolbar and from both doors of the More
         // menu.
-        let blockable = more.blockable.clone();
-        let categorize_from = more.categorize_from.clone();
+        let categorize_account = more.categorize_account.clone();
         // A narrow window keeps the filing pair and drops the secondary
         // buttons, as GTK's phone-width header does. GTK puts them in More
         // Actions there, and this menu is that door: the same buttons,
@@ -18475,19 +18830,36 @@ impl Render for MailShell {
         placed.push((crate::settings::ToolbarSlot::Trash, trash.into_any_element()));
         if !reader_narrow {
             placed.push((crate::settings::ToolbarSlot::Junk, junk.into_any_element()));
-            if let Some((account_id, sender, shown)) = blockable.clone() {
+            if let Some(account_id) = more.block_account {
+                let sender = more
+                    .blockable
+                    .clone()
+                    .filter(|(account, _, _)| *account == account_id);
                 let block = Button::new("toolbar-block")
                     .label(gettext("Block Sender…"))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.ask_block(account_id, sender.clone(), shown.clone(), cx);
+                    .on_click(cx.listener(move |this, _, _, cx| match sender.clone() {
+                        Some((account_id, email, shown)) => {
+                            this.ask_block(account_id, email, shown, cx);
+                        }
+                        None => {
+                            this.show_toast(gettext(
+                                "Open a message from the sender to block",
+                            ));
+                            cx.notify();
+                        }
                     }));
                 extra = extra.child(block);
-                if let Some((account_id, from, choices, true)) = categorize_from.clone() {
+                if let Some((account_id, choices)) = categorize_account.clone() {
+                    let sender = more
+                        .blockable
+                        .clone()
+                        .filter(|(account, _, _)| *account == account_id)
+                        .map(|(_, email, shown)| (email, shown));
                     let weak = cx.entity().downgrade();
                     let categorize = Button::new("toolbar-categorize")
                         .label(gettext("Categorize Sender"))
                         .dropdown_menu(categorize_menu_builder(
-                            weak, account_id, from, choices,
+                            weak, account_id, sender, choices,
                         ));
                     extra = extra.child(categorize);
                 }
@@ -23060,19 +23432,28 @@ impl Render for MailShell {
                     &form.not_words,
                     "rule-not",
                 ));
+            let filing = crate::offered::Filing::of([self.bridge.offers(form.account_id)]);
             // Six switches in two columns: one column of six overflows
             // the dialog's description, hiding whatever falls below.
-            let pairs: Vec<(String, String, bool)> = [
-                ("rule-attachment", gettext("Has an Attachment"), form.has_attachment),
-                ("rule-skip", gettext("Skip the Inbox"), form.skip_inbox),
-                ("rule-read", gettext("Mark as Read"), form.mark_read),
-                ("rule-star", gettext("Star It"), form.star),
-                ("rule-never-spam", gettext("Never Send to Spam"), form.never_spam),
-                ("rule-trash", gettext("Delete It"), form.trash),
-            ]
-            .into_iter()
-            .map(|(id, label, on)| (id.to_string(), label, on))
-            .collect();
+            let mut switches_list: Vec<(String, String, bool)> = vec![
+                ("rule-attachment".to_string(), gettext("Has an Attachment"), form.has_attachment),
+                ("rule-skip".to_string(), gettext("Skip the Inbox"), form.skip_inbox),
+                ("rule-read".to_string(), gettext("Mark as Read"), form.mark_read),
+                ("rule-star".to_string(), gettext("Star It"), form.star),
+            ];
+            if crate::rules::offers_never_spam(filing) {
+                switches_list.push((
+                    "rule-never-spam".to_string(),
+                    gettext("Never Send to Spam"),
+                    form.never_spam,
+                ));
+            }
+            switches_list.push((
+                "rule-trash".to_string(),
+                gettext("Delete It"),
+                form.trash,
+            ));
+            let pairs = switches_list;
             let mut switches = div().v_flex().gap_1();
             for pair in pairs.chunks(2) {
                 let [left, right] = pair else { continue };
@@ -23113,55 +23494,62 @@ impl Render for MailShell {
             if let Some(error) = self.error.clone() {
                 fields = fields.child(UiLabel::new(error).id("rule-form-error"));
             }
-            let filing = crate::offered::Filing::of([self.bridge.offers(form.account_id)]);
-            if filing == crate::offered::Filing::Labels {
-                let picked = match form.label.as_deref() {
-                    Some(id) => form
-                        .labels
-                        .iter()
-                        .find(|label| label.id == id)
-                        .map(|label| label.name.clone())
-                        .unwrap_or_else(|| gettext("Don't Apply a Label")),
-                    None => gettext("Don't Apply a Label"),
-                };
-                let weak = cx.entity().downgrade();
-                let menu = Button::new("rule-label")
-                    .compact()
-                    .label(format!("{}: {picked}", gettext("Apply Label")))
-                    .dropdown_menu(move |mut menu, _, _| {
-                        let none = weak.clone();
+            let (label_title, no_label) = match filing {
+                crate::offered::Filing::Labels => (
+                    gettext("Apply Label"),
+                    gettext("Don't Apply a Label"),
+                ),
+                crate::offered::Filing::Folders => (
+                    gettext("Move to Folder"),
+                    gettext("Don't Move"),
+                ),
+            };
+            let picked = match form.label.as_deref() {
+                Some(id) => form
+                    .labels
+                    .iter()
+                    .find(|label| label.id == id)
+                    .map(|label| label.name.clone().replace('/', " › "))
+                    .unwrap_or_else(|| no_label.clone()),
+                None => no_label.clone(),
+            };
+            let weak = cx.entity().downgrade();
+            let menu = Button::new("rule-label")
+                .compact()
+                .label(format!("{label_title}: {picked}"))
+                .dropdown_menu(move |mut menu, _, _| {
+                    let none = weak.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(no_label.clone()).on_click(
+                            move |_, _, cx| {
+                                let _ = none.update(cx, |this, cx| {
+                                    if let Some(form) = this.rule_form.as_mut() {
+                                        form.label = None;
+                                        cx.notify();
+                                    }
+                                });
+                            },
+                        ),
+                    );
+                    for label in form.labels.clone() {
+                        let lane = weak.clone();
+                        let id = label.id.clone();
                         menu = menu.item(
-                            PopupMenuItem::new(gettext("Don't Apply a Label")).on_click(
+                            PopupMenuItem::new(label.name.clone().replace('/', " › ")).on_click(
                                 move |_, _, cx| {
-                                    let _ = none.update(cx, |this, cx| {
+                                    let _ = lane.update(cx, |this, cx| {
                                         if let Some(form) = this.rule_form.as_mut() {
-                                            form.label = None;
+                                            form.label = Some(id.clone());
                                             cx.notify();
                                         }
                                     });
                                 },
                             ),
                         );
-                        for label in form.labels.clone() {
-                            let lane = weak.clone();
-                            let id = label.id.clone();
-                            menu = menu.item(
-                                PopupMenuItem::new(label.name.clone().replace('/', " › ")).on_click(
-                                    move |_, _, cx| {
-                                        let _ = lane.update(cx, |this, cx| {
-                                            if let Some(form) = this.rule_form.as_mut() {
-                                                form.label = Some(id.clone());
-                                                cx.notify();
-                                            }
-                                        });
-                                    },
-                                ),
-                            );
-                        }
-                        menu
-                    });
-                fields = fields.child(menu);
-            }
+                    }
+                    menu
+                });
+            fields = fields.child(menu);
             if !form.unshown.is_empty() {
                 fields = fields.child(
                     UiLabel::new(gettext(
@@ -23210,7 +23598,10 @@ impl Render for MailShell {
                                         Button::new("rule-form-save")
                                             .compact()
                                             .primary()
-                                            .label(gettext("Save"))
+                                            .label(match form.editing.is_some() {
+                                                true => gettext("Save"),
+                                                false => gettext("Create"),
+                                            })
                                             .on_click(move |_, _, cx| {
                                                 let _ = save.update(cx, |this, cx| {
                                                     this.save_rule_form(cx)
@@ -23275,6 +23666,58 @@ impl Render for MailShell {
                     ),
             );
         }
+        if let Some((account_id, script)) = self.rule_waited.clone() {
+            let cancel = cx.entity().downgrade();
+            let take = cx.entity().downgrade();
+            let provider = self
+                .accounts
+                .iter()
+                .find(|account| account.id == account_id)
+                .map(|account| {
+                    mailrs_discover::resolved_provider_name(account.provider_name())
+                })
+                .unwrap_or_default();
+            return panes.child(
+                dialog_layer()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(460.))
+                            .title(
+                                UiLabel::new(fill(
+                                    &gettext("Replace “{script}”?"),
+                                    &[("script", &script)],
+                                ))
+                                .id("rule-waited-heading"),
+                            )
+                            .description(
+                                UiLabel::new(fill(
+                                    &gettext(
+                                        "{provider} runs one set of rules at a time, and it runs “{script}” now. Penguin Mail's rules would take its place; “{script}” stays on the server, switched off.",
+                                    ),
+                                    &[("provider", &provider), ("script", &script)],
+                                ))
+                                .id("rule-waited-body"),
+                            )
+                            .ok_text(gettext("Replace"))
+                            .ok_variant(ButtonVariant::Danger)
+                            .cancel_text(gettext("Cancel"))
+                            .on_ok(move |_, _, cx| {
+                                let _ = take.update(cx, |this, cx| {
+                                    this.take_over_waited_rules(cx)
+                                });
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
+                                let _ = cancel.update(cx, |this, cx| {
+                                    this.rule_waited = None;
+                                    cx.notify();
+                                });
+                                true
+                            }),
+                    ),
+            );
+        }
         if let Some(page) = self.rules_page.as_ref() {
             let close = cx.entity().downgrade();
             let adder = cx.entity().downgrade();
@@ -23292,75 +23735,178 @@ impl Render for MailShell {
                         }
                     }),
             );
-            match page.list.as_ref() {
-                None => {
-                    list = list.child(UiLabel::new(gettext("Reading the rules…")).id("rules-reading"));
-                }
-                Some(read) => {
-                    if read.rules.is_empty() && read.elsewhere.is_empty() {
+            let account = self
+                .accounts
+                .iter()
+                .find(|account| account.id == page.account_id);
+            let provider = account
+                .map(|account| {
+                    mailrs_discover::resolved_provider_name(account.provider_name())
+                })
+                .unwrap_or_default();
+            if let Some(problem) = page.problem.clone() {
+                list = list
+                    .child(
+                        UiLabel::new(gettext("Could Not Load the Rules"))
+                            .id("rules-problem"),
+                    )
+                    .child(UiLabel::new(problem).id("rules-reason"));
+            } else {
+                match page.list.as_ref() {
+                    None => {
                         list = list.child(
-                            UiLabel::new(gettext("This account has no rules.")).id("rules-empty"),
+                            UiLabel::new(gettext("Reading the rules…"))
+                                .id("rules-reading"),
                         );
                     }
-                    for (at, rule) in read.rules.iter().enumerate() {
-                        let criteria = crate::rules::describe_criteria(&rule.criteria);
-                        let names: Vec<Label> = self.label_rows.clone();
-                        let action = crate::rules::describe_action(&rule.action, |id| {
-                            names
-                                .iter()
-                                .find(|label| label.id == id)
-                                .map(|label| shown_label_name(&label.name))
-                        });
-                        let mut row = div()
-                            .v_flex()
-                            .min_w_0()
-                            .p_1()
-                            .gap_0p5()
-                            .child(UiLabel::new(criteria).id(format!("rule-when-{at}")))
-                            .child(UiLabel::new(action).id(format!("rule-then-{at}")));
-                        if rule.read_only {
-                            row = row.child(
-                                UiLabel::new(gettext(
-                                    "Made elsewhere. Change it where you made it.",
+                    Some(read) => {
+                        let none = read.rules.is_empty()
+                            && !read.waiting
+                            && read.elsewhere.is_empty();
+                        if none {
+                            list = list
+                                .child(
+                                    UiLabel::new(gettext("No Rules"))
+                                        .id("rules-empty-title"),
+                                )
+                                .child(
+                                    UiLabel::new(crate::rules::empty_line(
+                                        read.place, &provider,
+                                    ))
+                                    .id("rules-empty"),
+                                );
+                        } else {
+                            list = list.child(
+                                UiLabel::new(crate::rules::place_line(
+                                    read.place, &provider,
                                 ))
-                                .id(format!("rule-elsewhere-{at}")),
+                                .id("rules-place"),
                             );
-                        } else if let Some(id) = rule.id.clone() {
-                            let edit_rule = rule.clone();
-                            row = row.child(
-                                div()
-                                    .h_flex()
-                                    .gap_2()
-                                    .child(
-                                        Button::new(format!("rule-edit-{at}"))
-                                            .ghost()
-                                            .compact()
-                                            .label(gettext("Edit"))
-                                            .on_click(cx.listener(move |this, _, window, cx| {
-                                                this.open_rule_form(
-                                                    Some(edit_rule.clone()),
-                                                    window,
-                                                    cx,
-                                                );
-                                            })),
-                                    )
-                                    .child(
-                                        Button::new(format!("rule-delete-{at}"))
-                                            .ghost()
-                                            .compact()
-                                            .label(gettext("Delete"))
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                this.delete_rule(id.clone(), cx);
-                                            })),
-                                    ),
-                            );
+                            if read.waiting {
+                                list = list.child(
+                                    UiLabel::new(crate::rules::waiting_line(&provider))
+                                        .id("rules-waiting"),
+                                );
+                            }
                         }
-                        list = list.child(row);
-                    }
-                    for (at, held) in read.elsewhere.iter().enumerate() {
-                        list = list.child(
-                            UiLabel::new(held.clone()).id(format!("rule-held-{at}")),
-                        );
+                        for (at, rule) in read.rules.iter().enumerate() {
+                            let criteria = crate::rules::describe_criteria(&rule.criteria);
+                            let names: Vec<Label> = page.labels.clone();
+                            let action = crate::rules::describe_action(
+                                &rule.action,
+                                |id| {
+                                    names
+                                        .iter()
+                                        .find(|label| label.id == id)
+                                        .map(|label| shown_label_name(&label.name))
+                                },
+                            );
+                            let mut row = div()
+                                .v_flex()
+                                .min_w_0()
+                                .p_1()
+                                .gap_0p5()
+                                .child(
+                                    UiLabel::new(criteria.clone())
+                                        .id(format!("rule-when-{at}")),
+                                )
+                                .child(UiLabel::new(action).id(format!("rule-then-{at}")));
+                            if rule.read_only {
+                                row = row.child(
+                                    UiLabel::new(gettext(
+                                        "Made elsewhere. Change it where you made it.",
+                                    ))
+                                    .id(format!("rule-elsewhere-{at}")),
+                                );
+                            } else {
+                                let here = rule.id.as_ref().is_some_and(|id| {
+                                    read.here.iter().any(|here| here == id)
+                                });
+                                if here {
+                                    row = row.child(
+                                        UiLabel::new(gettext(
+                                            "On this computer, while Penguin Mail is open",
+                                        ))
+                                        .id(format!("rule-here-{at}")),
+                                    );
+                                }
+                                if rule.off {
+                                    row = row.child(
+                                        UiLabel::new(gettext(
+                                            "Off: its folder is not on this server",
+                                        ))
+                                        .id(format!("rule-off-{at}")),
+                                    );
+                                }
+                                if let Some(id) = rule.id.clone() {
+                                    let edit_rule = rule.clone();
+                                    row = row.child(
+                                        div()
+                                            .h_flex()
+                                            .gap_2()
+                                            .child(
+                                                Button::new(format!("rule-edit-{at}"))
+                                                    .ghost()
+                                                    .compact()
+                                                    .label(gettext("Edit"))
+                                                    .on_click(cx.listener(
+                                                        move |this, _, window, cx| {
+                                                            this.open_rule_form(
+                                                                Some(edit_rule.clone()),
+                                                                window,
+                                                                cx,
+                                                            );
+                                                        },
+                                                    )),
+                                            )
+                                            .child(
+                                                Button::new(format!("rule-delete-{at}"))
+                                                    .ghost()
+                                                    .compact()
+                                                    .label(gettext("Delete"))
+                                                    .accessibility_label(fill(
+                                                        &gettext(
+                                                            "Delete the rule for {mail}",
+                                                        ),
+                                                        &[("mail", &criteria)],
+                                                    ))
+                                                    .on_click(cx.listener(
+                                                        move |this, _, _, cx| {
+                                                            this.delete_rule(id.clone(), cx);
+                                                        },
+                                                    )),
+                                            ),
+                                    );
+                                }
+                            }
+                            list = list.child(row);
+                        }
+                        if !read.elsewhere.is_empty() {
+                            list = list
+                                .child(
+                                    UiLabel::new(gettext("Rules Written Elsewhere"))
+                                        .id("rules-elsewhere-heading"),
+                                )
+                                .child(
+                                    UiLabel::new(gettext(
+                                        "Penguin Mail keeps these as they are. Change them where they were written.",
+                                    ))
+                                    .id("rules-elsewhere-note"),
+                                );
+                            for (at, held) in read.elsewhere.iter().enumerate() {
+                                let first = held
+                                    .lines()
+                                    .map(str::trim)
+                                    .find(|line| {
+                                        !line.is_empty() && !line.starts_with('#')
+                                    })
+                                    .unwrap_or(held.as_str());
+                                list = list.child(
+                                    UiLabel::new(first.to_string())
+                                        .id(format!("rule-held-{at}")),
+                                );
+                            }
+                        }
                     }
                 }
             }
@@ -23371,7 +23917,18 @@ impl Render for MailShell {
                             .confirm()
                             .show_cancel(false)
                             .width(px(560.))
-                            .title(UiLabel::new(gettext("Rules")).id("rules-heading"))
+                            .title({
+                                let email = account.map(|account| account.email.clone());
+                                match email {
+                                    Some(email) => UiLabel::new(fill(
+                                        &gettext("Rules for {account}"),
+                                        &[("account", &email)],
+                                    ))
+                                    .id("rules-heading"),
+                                    None => UiLabel::new(gettext("Rules"))
+                                        .id("rules-heading"),
+                                }
+                            })
                             .description(list)
                             .ok_text(gettext("Close"))
                             .on_ok(move |_, _, cx| {
@@ -23544,54 +24101,206 @@ impl Render for MailShell {
                     ),
             );
         }
-        if self.vacation.is_some() {
+        if let Some(form) = self.vacation.clone() {
             let cancel = cx.entity().downgrade();
             let save = cx.entity().downgrade();
-            let pending = self.pending_vacation.take();
-            let form = self.vacation.as_ref();
-            if let (Some(form), Some(reply)) = (form, pending) {
+            if let Some(reply) = self.pending_vacation.take() {
+                let today = chrono::Local::now().date_naive();
+                let week = today + chrono::Duration::days(6);
                 let day = |at: Option<mailrs_domain::EpochMillis>| {
                     at.and_then(|at| chrono::Local.timestamp_millis_opt(at).single())
-                        .map(|at| at.format("%Y-%m-%d").to_string())
-                        .unwrap_or_default()
+                        .map(|at| at.date_naive())
                 };
-                form.subject
-                    .update(cx, |state, cx| state.set_value(reply.subject.clone(), window, cx));
-                form.body
-                    .update(cx, |state, cx| state.set_value(reply.body.clone(), window, cx));
-                form.first
-                    .update(cx, |state, cx| state.set_value(day(reply.first_day), window, cx));
-                form.last
-                    .update(cx, |state, cx| state.set_value(day(reply.last_day), window, cx));
-                if let Some(form) = self.vacation.as_mut() {
-                    form.enabled = reply.enabled;
-                    form.contacts_only = reply.contacts_only;
-                    form.domain_only = reply.domain_only;
-                }
+                form.subject.update(cx, |state, cx| {
+                    state.set_value(reply.subject.clone(), window, cx);
+                });
+                form.body.update(cx, |state, cx| {
+                    state.set_value(reply.body.clone(), window, cx);
+                });
+                form.first.update(cx, |state, cx| {
+                    let day = day(reply.first_day).unwrap_or(today);
+                    state.set_value(day.format("%Y-%m-%d").to_string(), window, cx);
+                });
+                form.last.update(cx, |state, cx| {
+                    let day = day(reply.last_day).unwrap_or(week);
+                    state.set_value(day.format("%Y-%m-%d").to_string(), window, cx);
+                });
             }
-            if let Some(form) = self.vacation.as_ref() {
+            let close = |cx: &mut gpui_kit::App, this: WeakEntity<MailShell>| {
+                let _ = this.update(cx, |this, cx| {
+                    this.vacation = None;
+                    cx.notify();
+                });
+            };
+            match &form.page {
+                VacationPage::Loading => {
+                    let later = cx.entity().downgrade();
+                    return panes.child(
+                        dialog_layer().child(
+                            AlertDialog::new(cx)
+                                .confirm()
+                                .width(px(480.))
+                                .title(
+                                    UiLabel::new(gettext("Automatic Reply"))
+                                        .id("vacation-heading"),
+                                )
+                                .description(
+                                    UiLabel::new(gettext("Loading…"))
+                                        .id("vacation-loading"),
+                                )
+                                .ok_text(gettext("Close"))
+                                .on_ok(move |_, _, cx| {
+                                    close(cx, later.clone());
+                                    true
+                                }),
+                        ),
+                    );
+                }
+                VacationPage::Elsewhere => {
+                    let later = cx.entity().downgrade();
+                    return panes.child(
+                        dialog_layer().child(
+                            AlertDialog::new(cx)
+                                .confirm()
+                                .width(px(480.))
+                                .title(
+                                    UiLabel::new(gettext("Automatic Reply"))
+                                        .id("vacation-heading"),
+                                )
+                                .description(
+                                    div()
+                                        .v_flex()
+                                        .gap_2()
+                                        .child(
+                                            UiLabel::new(crate::offered::reply_gap())
+                                                .id("vacation-elsewhere"),
+                                        )
+                                        .child(
+                                            Button::new("vacation-gmail-settings")
+                                                .compact()
+                                                .label(
+                                                    crate::offered::settings_link_label(),
+                                                )
+                                                .on_click(move |_, _, _| {
+                                                    open_external(
+                                                        crate::offered::SETTINGS_LINK,
+                                                    );
+                                                }),
+                                        ),
+                                )
+                                .ok_text(gettext("Close"))
+                                .on_ok(move |_, _, cx| {
+                                    close(cx, later.clone());
+                                    true
+                                }),
+                        ),
+                    );
+                }
+                VacationPage::Problem(message) => {
+                    let later = cx.entity().downgrade();
+                    let message = message.clone();
+                    return panes.child(
+                        dialog_layer().child(
+                            AlertDialog::new(cx)
+                                .confirm()
+                                .width(px(480.))
+                                .title(
+                                    UiLabel::new(gettext(
+                                        "Could Not Load the Automatic Reply",
+                                    ))
+                                    .id("vacation-problem"),
+                                )
+                                .description(
+                                    UiLabel::new(message).id("vacation-reason"),
+                                )
+                                .ok_text(gettext("Close"))
+                                .on_ok(move |_, _, cx| {
+                                    close(cx, later.clone());
+                                    true
+                                }),
+                        ),
+                    );
+                }
+                VacationPage::Permission => {
+                    let later = cx.entity().downgrade();
+                    let grant = cx.entity().downgrade();
+                    let body = crate::permission::Permission::Settings
+                        .wording(
+                            crate::permission::Occasion::Needed,
+                            &form.email,
+                            form.provider,
+                        )
+                        .body;
+                    let provider = form.provider;
+                    let email = form.email.clone();
+                    return panes.child(dialog_layer().child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(480.))
+                            .title(
+                                UiLabel::new(gettext("Allow Automatic Replies"))
+                                    .id("vacation-permission"),
+                            )
+                            .description(UiLabel::new(body).id("vacation-permission-body"))
+                            .cancel_text(gettext("Not Now"))
+                            .on_cancel(move |_, _, cx| {
+                                close(cx, later.clone());
+                                true
+                            })
+                            .footer(
+                                DialogFooter::new().child(
+                                    Button::new("vacation-grant")
+                                        .compact()
+                                        .primary()
+                                        .label(gettext("Grant Access"))
+                                        .on_click(move |_, _, cx| {
+                                            let _ = grant.update(cx, |this, cx| {
+                                                this.vacation = None;
+                                                this.grant_consent(
+                                                    provider,
+                                                    email.clone(),
+                                                    cx,
+                                                );
+                                            });
+                                        }),
+                                ),
+                            ),
+                    ));
+                }
+                VacationPage::Form => {}
+            }
+            if matches!(&form.page, VacationPage::Form) {
+                let colors = cx.theme().colors;
                 let enabled = form.enabled;
-                let contacts_only = form.contacts_only;
-                let row = |label: String, input: &Entity<InputState>, id: &str| {
+                let row = |label: String,
+                           input: &Entity<InputState>,
+                           id: &str,
+                           disabled: bool| {
                     let id = id.to_string();
                     div()
                         .v_flex()
                         .gap_0p5()
                         .child(UiLabel::new(label).id(format!("{id}-label")))
-                        .child(Input::new(input).id(gpui_kit::SharedString::from(id.clone())))
+                        .child(
+                            Input::new(input)
+                                .disabled(disabled)
+                                .id(gpui_kit::SharedString::from(id.clone())),
+                        )
                 };
                 let mut fields = div()
                     .v_flex()
                     .gap_2()
+                    .max_h(px(460.))
+                    .overflow_y_scrollbar()
                     .child(
                         div()
-                            .h_flex()
-                            .gap_2()
+                            .v_flex()
+                            .gap_0p5()
                             .child({
                                 let mut toggle = Button::new("vacation-enabled")
                                     .ghost()
                                     .compact()
-                                    .label(gettext("Answer while away"));
+                                    .label(gettext("Send Automatic Replies"));
                                 if enabled {
                                     toggle = toggle.primary();
                                 }
@@ -23602,56 +24311,94 @@ impl Render for MailShell {
                                     cx.notify();
                                 }))
                             })
-                            .child({
-                                let mut toggle = Button::new("vacation-contacts")
-                                    .ghost()
-                                    .compact()
-                                    .label(gettext("Only contacts"));
-                                if contacts_only {
-                                    toggle = toggle.primary();
-                                }
-                                toggle.on_click(cx.listener(|this, _, _, cx| {
-                                    if let Some(form) = this.vacation.as_mut() {
-                                        form.contacts_only = !form.contacts_only;
-                                    }
-                                    cx.notify();
-                                }))
-                            })
-                            .child({
-                                let domain_only = form.domain_only;
-                                let mut toggle = Button::new("vacation-domain")
-                                    .ghost()
-                                    .compact()
-                                    .label(gettext("Only the Workspace domain"));
-                                if domain_only {
-                                    toggle = toggle.primary();
-                                }
-                                toggle.on_click(cx.listener(|this, _, _, cx| {
-                                    if let Some(form) = this.vacation.as_mut() {
-                                        form.domain_only = !form.domain_only;
-                                    }
-                                    cx.notify();
-                                }))
-                            }),
+                            .child(
+                                UiLabel::new(crate::ui::vacation::away_subtitle(
+                                    &form.provider_name,
+                                ))
+                                .id("vacation-subtitle")
+                                .text_size(rems(0.85))
+                                .text_color(colors.muted_foreground),
+                            ),
                     )
-                    .child(row(gettext("Subject"), &form.subject, "vacation-subject"))
-                    .child(row(gettext("Message"), &form.body, "vacation-body"))
+                    .child({
+                        let mut toggle = Button::new("vacation-dated")
+                            .ghost()
+                            .compact()
+                            .label(gettext("Only Between These Dates"))
+                            .disabled(!enabled);
+                        if form.dated {
+                            toggle = toggle.primary();
+                        }
+                        toggle.on_click(cx.listener(|this, _, _, cx| {
+                            if let Some(form) = this.vacation.as_mut() {
+                                form.dated = !form.dated;
+                            }
+                            cx.notify();
+                        }))
+                    })
                     .child(
                         div()
                             .h_flex()
                             .gap_2()
                             .child(div().flex_1().child(row(
-                                gettext("First day"),
+                                gettext("First Day"),
                                 &form.first,
                                 "vacation-first",
+                                !enabled || !form.dated,
                             )))
                             .child(div().flex_1().child(row(
-                                gettext("Last day"),
+                                gettext("Last Day"),
                                 &form.last,
                                 "vacation-last",
+                                !enabled || !form.dated,
                             ))),
                     );
-                let _ = &mut fields;
+                if form.keeps_subject {
+                    fields = fields.child(row(
+                        gettext("Subject"),
+                        &form.subject,
+                        "vacation-subject",
+                        !enabled,
+                    ));
+                } else {
+                    fields = fields.child(
+                        UiLabel::new(gettext(
+                            "The same reply goes to people inside and outside your organization.",
+                        ))
+                        .id("vacation-subject-note")
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                    );
+                }
+                fields = fields.child(row(
+                    gettext("Message"),
+                    &form.body,
+                    "vacation-body",
+                    !enabled,
+                ));
+                if form.can_limit_contacts {
+                    let mut toggle = Button::new("vacation-contacts")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Only Reply to My Contacts"))
+                        .disabled(!enabled);
+                    if form.contacts_only {
+                        toggle = toggle.primary();
+                    }
+                    fields = fields.child(toggle.on_click(cx.listener(
+                        |this, _, _, cx| {
+                            if let Some(form) = this.vacation.as_mut() {
+                                form.contacts_only = !form.contacts_only;
+                            }
+                            cx.notify();
+                        },
+                    )));
+                }
+                if let Some(error) = self.error.clone() {
+                    fields = fields.child(
+                        UiLabel::new(error).id("vacation-error"),
+                    );
+                }
                 return panes.child(
                     dialog_layer()
                         .child(
@@ -23680,7 +24427,7 @@ impl Render for MailShell {
                 );
             }
         }
-        if let Some((_, email, sender)) = self.block_question.clone() {
+        if let Some(ask) = self.block_question.clone() {
             let cancel = cx.entity().downgrade();
             let block = cx.entity().downgrade();
             return panes.child(
@@ -23692,7 +24439,7 @@ impl Render for MailShell {
                             .title(
                                 UiLabel::new(fill(
                                     &gettext("Block {sender}?"),
-                                    &[("sender", &sender)],
+                                    &[("sender", &ask.sender)],
                                 ))
                                 .id("block-heading"),
                             )
@@ -23701,7 +24448,7 @@ impl Render for MailShell {
                                     &gettext(
                                         "New mail from {email} goes straight to the Trash. This conversation moves there now. Remove the rule under Rules to unblock.",
                                     ),
-                                    &[("email", &email)],
+                                    &[("email", &ask.email)],
                                 ))
                                 .id("block-body"),
                             )
@@ -26153,8 +26900,10 @@ struct MoreMenu {
     tag_applied: std::collections::HashSet<String>,
     /// The open message's sender, for Block Sender.
     blockable: Option<(AccountId, String, String)>,
-    /// The categories the account sorts into, for Categorize Sender.
-    categorize_from: Option<(AccountId, String, Vec<Category>, bool)>,
+    /// The account that can write a block rule.
+    block_account: Option<AccountId>,
+    /// The account and categories for Categorize Sender.
+    categorize_account: Option<(AccountId, Vec<Category>)>,
 }
 
 impl MoreMenu {
@@ -26176,7 +26925,8 @@ impl MoreMenu {
         let tag_rows = self.tag_rows.clone();
         let tag_applied = self.tag_applied.clone();
         let blockable = self.blockable.clone();
-        let categorize_from = self.categorize_from.clone();
+        let block_account = self.block_account;
+        let categorize_account = self.categorize_account.clone();
         move |mut menu, window, cx| {
             let junk_label = match in_junk {
                 true => gettext("Not Junk"),
@@ -26265,32 +27015,46 @@ impl MoreMenu {
                         });
                     }),
             );
-            let Some((account_id, sender, shown)) = blockable.clone() else {
+            let Some(account_id) = block_account else {
                 return menu;
             };
             menu = menu.separator();
             let block_weak = weak.clone();
+            let sender = blockable
+                .clone()
+                .filter(|(account, _, _)| *account == account_id);
             menu = menu.item(
                 PopupMenuItem::new(gettext("Block Sender…")).on_click(
                     move |_, _, cx| {
-                        let (block_weak, sender, shown) =
-                            (block_weak.clone(), sender.clone(), shown.clone());
-                        let _ = block_weak.update(cx, move |this, cx| {
-                            this.ask_block(account_id, sender, shown, cx);
+                        let (block_weak, sender) = (block_weak.clone(), sender.clone());
+                        let _ = block_weak.update(cx, move |this, cx| match sender {
+                            Some((account_id, email, shown)) => {
+                                this.ask_block(account_id, email, shown, cx);
+                            }
+                            None => {
+                                this.show_toast(gettext(
+                                    "Open a message from the sender to block",
+                                ));
+                                cx.notify();
+                            }
                         });
                     },
                 ),
             );
-            if let Some((account_id, from, choices, enabled)) = categorize_from.clone() {
+            if let Some((account_id, choices)) = categorize_account.clone() {
+                let sender = blockable
+                    .clone()
+                    .filter(|(account, _, _)| *account == account_id)
+                    .map(|(_, email, shown)| (email, shown));
                 let submenu = PopupMenu::build(
                     window,
                     cx,
-                    categorize_menu_builder(weak.clone(), account_id, from, choices),
+                    categorize_menu_builder(weak.clone(), account_id, sender, choices),
                 );
-                menu = menu.item(
-                    PopupMenuItem::submenu(gettext("Categorize Sender"), submenu)
-                        .disabled(!enabled),
-                );
+                menu = menu.item(PopupMenuItem::submenu(
+                    gettext("Categorize Sender"),
+                    submenu,
+                ));
             }
             menu
         }
@@ -26663,20 +27427,26 @@ fn tags_menu_builder(
 fn categorize_menu_builder(
     weak: WeakEntity<MailShell>,
     account_id: AccountId,
-    from: String,
+    sender: Option<(String, String)>,
     choices: Vec<Category>,
 ) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
     move |mut menu, _, _| {
         for category in &choices {
             let weak = weak.clone();
-            let mail = (account_id, from.clone());
+            let mail = (account_id, sender.clone());
             let label = category.name();
             let choice = *category;
             menu = menu.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
-                let (account_id, from) = mail.clone();
+                let (account_id, sender) = mail.clone();
                 let category = choice;
-                let _ = weak.update(cx, move |this, cx| {
-                    this.categorize_sender(account_id, from, category, cx);
+                let _ = weak.update(cx, move |this, cx| match sender {
+                    Some((email, who)) => {
+                        this.categorize_sender(account_id, email, who, category, cx);
+                    }
+                    None => {
+                        this.show_toast(gettext("Open a message from the sender first"));
+                        cx.notify();
+                    }
                 });
             }));
         }

@@ -1,0 +1,39 @@
+# The automatic reply dialog: GTK's switch and subtitle, the dates toggle,
+# filling the subject and message, saving with GTK's on toast, and opening
+# it again to see the saved values. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-vacation.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). More… opens the
+# header menu, where Auto Reply… is the sixth entry.
+move 40 60
+wait 12000
+resize 1200 800
+wait 3000
+click 557 56
+wait 1200
+click 581 228
+wait 2500
+shot vacation
+click 600 137
+wait 600
+click 600 218
+wait 600
+click 600 343
+wait 400
+type Away
+wait 300
+click 600 406
+wait 400
+type Back soon
+wait 500
+shot vacation-filled
+click 798 493
+wait 2500
+shot vacation-saved
+click 557 56
+wait 1200
+click 581 228
+wait 2500
+shot vacation-reopened
+quit

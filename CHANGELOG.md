@@ -7,6 +7,9 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### Fixed
 
+- In the experimental window, a rule that waited for a server that was away goes out when it answers again, and a rule that would replace the person's own script asks once a run.
+- In the experimental window, the automatic reply dialog uses the main window's words and rows, points a Gmail IMAP account to gmail.com, and toasts Automatic reply is on or off when saved.
+- In the experimental window, Block Sender asks about the newest sender who is not the account itself, moves the thread with the action toast's Undo, and says Blocked or GTK's failure line; Categorize Sender names the sender as the message shows them.
 - In the experimental window, a link on Linux whose address hides its destination asks before the browser opens it, as it does on macOS.
 - In the experimental window, Find counts and marks matches in an HTML body's own words, so the number beside its entry matches the marks on the page.
 - In the experimental window, an action's toast now appears as the action starts with an Undo button of its own, and a remote folder drops the rows the action changed instead of listing again.

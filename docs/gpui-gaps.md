@@ -52,8 +52,6 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   dot GTK's Tags popover gives it. The demo's Outlook account carries
   Family and Travel, which the toolbar's Tags button lists and ticks, while
   both of its empty-state sentences stay unreachable there.
-- A rule that waits on a server that was away is queued in GTK; GPUI writes
-  immediately and reports the failure.
 - Undo Send holds one pending message; GTK holds several and waits for the
   longest.
 - A loose message's find bar counts over its plain text and marks no

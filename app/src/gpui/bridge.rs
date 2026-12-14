@@ -1504,12 +1504,11 @@ impl Bridge {
         &self,
         account_id: AccountId,
         filter: mailrs_domain::Filter,
-    ) -> Result<()> {
+    ) -> Result<mailrs_sync::Permitted<mailrs_domain::Filter>> {
         let core = Arc::clone(&self.core);
         let settings = core.gmail_settings();
         core.call(async move { settings.add_rule(account_id, filter).await })
             .await
-            .map(|_| ())
             .map_err(|err| anyhow::anyhow!(err))
     }
 
@@ -1562,6 +1561,26 @@ impl Bridge {
         .await
     }
 
+    /// Where a Gmail account reads its mail, as the store last saved it.
+    pub async fn gmail_route(
+        &self,
+        account_id: AccountId,
+    ) -> Option<mailrs_domain::MailRoute> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            Ok::<_, anyhow::Error>(
+                db.read(move |c| accounts::gmail_sign_in(c, account_id))
+                    .await
+                    .ok()
+                    .map(|sign_in| sign_in.route()),
+            )
+        })
+        .await
+        .ok()
+        .flatten()
+    }
+
     /// Every folder on the account's server with whether the person
     /// subscribes to it. Only an IMAP account keeps subscriptions.
     pub async fn folder_subscriptions(
@@ -1599,19 +1618,12 @@ impl Bridge {
     pub async fn automatic_reply(
         &self,
         account_id: AccountId,
-    ) -> Result<mailrs_sync::AutomaticReply> {
+    ) -> Result<mailrs_sync::Permitted<mailrs_sync::AutomaticReply>> {
         let core = Arc::clone(&self.core);
         let settings = core.gmail_settings();
-        core.call(async move {
-            match settings.automatic_reply(account_id).await {
-                Ok(mailrs_sync::Permitted::Done(reply)) => Ok(reply),
-                Ok(mailrs_sync::Permitted::NeedsPermission) => {
-                    anyhow::bail!("the account has not given permission to read its settings")
-                }
-                Err(err) => Err(anyhow::anyhow!(err)),
-            }
-        })
-        .await
+        core.call(async move { settings.automatic_reply(account_id).await })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
     }
 
     /// Stores the account's automatic reply.
@@ -1619,19 +1631,12 @@ impl Bridge {
         &self,
         account_id: AccountId,
         reply: mailrs_sync::AutomaticReply,
-    ) -> Result<()> {
+    ) -> Result<mailrs_sync::Permitted<()>> {
         let core = Arc::clone(&self.core);
         let settings = core.gmail_settings();
-        core.call(async move {
-            match settings.set_automatic_reply(account_id, &reply).await {
-                Ok(mailrs_sync::Permitted::Done(())) => Ok(()),
-                Ok(mailrs_sync::Permitted::NeedsPermission) => {
-                    anyhow::bail!("the account has not given permission to change its settings")
-                }
-                Err(err) => Err(anyhow::anyhow!(err)),
-            }
-        })
-        .await
+        core.call(async move { settings.set_automatic_reply(account_id, &reply).await })
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
     }
 
     /// Sends mail from `email` straight to the Trash from now on, the
@@ -2996,6 +3001,17 @@ impl Bridge {
         self.core.rules_here(account_id)
     }
 
+    /// Whether the computer has a network, as the core last heard.
+    pub fn network(&self) -> bool {
+        self.core.network()
+    }
+
+    /// Drops the server search a folder listing kept, so the next listing
+    /// asks the server again.
+    pub fn forget_remote(&self) {
+        self.core.forget_remote();
+    }
+
     /// Runs the account's local rules over its new Inbox mail.
     pub async fn run_rules(&self, account_id: AccountId) -> Result<mailrs_sync::rules::Ran> {
         self.core.run_rules(account_id).await
@@ -3857,7 +3873,10 @@ mod tests {
             .expect("from plus skip is a rule");
         let saved = futures::executor::block_on(bridge.rule_add(account, filter));
         match saved {
-            Ok(()) => {}
+            Ok(mailrs_sync::Permitted::Done(_)) => {}
+            Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                panic!("the demo grants settings")
+            }
             Err(err) => panic!("the demo takes rules: {err}"),
         }
         let read = futures::executor::block_on(bridge.rule_list(account)).expect("rules read");

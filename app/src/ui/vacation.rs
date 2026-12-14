@@ -199,7 +199,7 @@ fn problem(message: &str) -> adw::StatusPage {
 /// The switch's subtitle: who answers while the person is away. An IMAP
 /// account with no provider name has only "IMAP" to call its server, which
 /// reads badly as a subject, so it says "Your mail server".
-fn away_subtitle(provider_name: &str) -> String {
+pub(crate) fn away_subtitle(provider_name: &str) -> String {
     let who = if provider_name == Provider::Imap.name() {
         gettext("Your mail server")
     } else {
@@ -213,7 +213,7 @@ fn away_subtitle(provider_name: &str) -> String {
 
 /// The subject a save sends: what was typed when the row shows, and what
 /// the reply already held when it does not, so a hidden row never blanks it.
-fn subject_to_save(shown: bool, typed: &str, kept: &str) -> String {
+pub(crate) fn subject_to_save(shown: bool, typed: &str, kept: &str) -> String {
     if shown {
         typed.to_string()
     } else {

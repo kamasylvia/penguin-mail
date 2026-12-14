@@ -1,0 +1,33 @@
+# The Rules dialog: the account's rules, the empty state and its New Rule
+# form, saving a rule through the form, and deleting it again. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-rules.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). More… opens the
+# header menu whose first entry is Rules…; the form's fields and footer
+# keep the same spots while the dialog is open.
+move 40 60
+wait 12000
+resize 1200 800
+wait 3000
+click 557 56
+wait 1200
+click 581 91
+wait 2500
+shot rules
+click 600 138
+wait 1500
+click 600 157
+wait 400
+type news@example.com
+wait 500
+click 668 429
+wait 500
+shot rules-form
+click 791 572
+wait 2500
+shot rules-added
+click 415 245
+wait 2500
+shot rules-deleted
+quit

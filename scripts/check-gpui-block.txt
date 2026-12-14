@@ -1,0 +1,24 @@
+# Blocked senders: Categorize Sender moves the open thread's sender to
+# Updates and says so in GTK's words, then Block Sender… asks GTK's
+# question, moves the thread to the Trash under an Undo and toasts
+# Blocked. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-block.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar).
+move 40 60
+wait 12000
+resize 1200 800
+wait 4000
+click 881 92
+wait 1200
+click 850 155
+wait 2500
+shot block-categorized
+click 740 92
+wait 1500
+shot block-question
+click 773 213
+wait 3500
+shot block-done
+quit
