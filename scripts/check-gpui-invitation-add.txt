@@ -1,0 +1,24 @@
+# The invitation card's calendar picker and its list of events. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-invitation-add.txt <shots>.
+#
+# The train ticket carries two published events, so the card lists both
+# with a tick each and offers the account's calendars in a picker. The
+# first shot shows the list, the second the open picker, and the third
+# the card after one unticked event went onto the picked calendar.
+wait 12000
+resize 1200 800
+wait 3000
+click 360 414
+wait 5000
+shot invitation-add
+click 667 182
+wait 800
+click 700 211
+wait 1500
+shot invitation-picker
+click 745 275
+wait 1200
+click 792 211
+wait 3500
+shot invitation-added
+quit

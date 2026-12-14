@@ -19,7 +19,7 @@ use crate::ui::permission;
 use mailrs_domain::translate::{fill, gettext, with_reason};
 
 /// What the list says a hidden address is for.
-fn about() -> String {
+pub(crate) fn about() -> String {
     gettext(
         "Gmail delivers mail sent to these addresses to your inbox. Each one shows \
          which site shared your address, and you can turn one off when the spam \
@@ -29,7 +29,7 @@ fn about() -> String {
 }
 
 /// What the list says when masked addresses sit beside plus addresses.
-fn about_masked() -> String {
+pub(crate) fn about_masked() -> String {
     gettext(
         "Addresses that hide your own. Each one shows which site you gave it to, \
          and you can turn one off when the spam starts.",
@@ -40,7 +40,7 @@ fn about_masked() -> String {
 /// masked addresses, or rules on the server, one that labels a plus
 /// address's mail and one that sends it to the Trash once it is turned
 /// off ([`crate::offered::hides_addresses`]).
-fn with_rules(accounts: Vec<Account>, offers: impl Fn(AccountId) -> Offers) -> Vec<Account> {
+pub(crate) fn with_rules(accounts: Vec<Account>, offers: impl Fn(AccountId) -> Offers) -> Vec<Account> {
     accounts
         .into_iter()
         .filter(|a| crate::offered::hides_addresses(offers(a.id)))
@@ -51,13 +51,13 @@ fn with_rules(accounts: Vec<Account>, offers: impl Fn(AccountId) -> Offers) -> V
 /// there rather than in the middle of a word. The break is no part of the
 /// address, so whatever shows it is named with the plain address for
 /// screen readers.
-fn breakable(address: &str) -> String {
+pub(crate) fn breakable(address: &str) -> String {
     address.replacen('@', "\u{200b}@", 1)
 }
 
 /// A masked address's subtitle: the site, the note, the day it was made,
 /// then what its state means.
-fn masked_details(masked: &MaskedAddress) -> String {
+pub(crate) fn masked_details(masked: &MaskedAddress) -> String {
     let mut details = vec![masked.site.clone()];
     if !masked.note.is_empty() {
         details.push(masked.note.clone());
@@ -186,7 +186,7 @@ pub fn present(
     }
 }
 
-fn created_on(ts: mailrs_domain::EpochMillis) -> String {
+pub(crate) fn created_on(ts: mailrs_domain::EpochMillis) -> String {
     crate::format::local(ts)
         .map(|when| {
             fill(

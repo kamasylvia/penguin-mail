@@ -36,6 +36,9 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- In the experimental window, Hide My Email lists, creates, turns off and deletes hidden addresses with the main window's pages and words.
+- In the experimental window, an invitation card lists a file's events with a tick each, picks the calendar they go on, shows the moved, changed or canceled line above the card, and reads the calendar copy again while the message stays open.
+- In the experimental window, a calendar file shows its events with ticks and a calendar picker, adds the ticked ones, and offers Show in Calendar.
 - In the experimental window, adding a Google account walks through how to sign in first, and a Gmail address can sign in with an app password made in the Google account. A mistyped domain on the address step offers the correction, and the step names what the provider already says about the address.
 - In the experimental window, a message that asks for a read receipt shows the main window's card above it, and the sender's name opens their contact card.
 - In the experimental window, an invitation card carries the hours around the event in its calendar's colour with what else is on then, the guest list with each guest's answer, a note to send with your answer, and This Event or All Events for one occurrence of a series.

@@ -57,7 +57,11 @@ use mailrs_domain::translate::gettext;
 ///
 /// Returns what [`bridge::Bridge::open`] refused: a held store lock, a store
 /// that cannot open or migrate, or a demo that cannot seed.
-pub fn run(demo: bool, mail_file: Option<std::path::PathBuf>) -> Result<()> {
+pub fn run(
+    demo: bool,
+    mail_file: Option<std::path::PathBuf>,
+    calendar_file: Option<std::path::PathBuf>,
+) -> Result<()> {
     let bridge = Arc::new(bridge::Bridge::open(demo)?);
     // Without the kit's assets every icon draws blank, which leaves an
     // icon-only control (the reader's ⋯ menu) with nothing to hit.
@@ -96,13 +100,21 @@ pub fn run(demo: bool, mail_file: Option<std::path::PathBuf>) -> Result<()> {
                     move |_, cx| cx.new(move |cx| shell::MailShell::new(bridge, cx))
                 },
             );
-            let shell_window = match opened {
-                Ok((_, window)) => Some(window),
+            let shell_window = match &opened {
+                Ok((_, window)) => Some(window.clone()),
                 Err(err) => {
                     tracing::error!("could not open the GPUI window: {err}");
                     None
                 }
             };
+            // A calendar file handed over by the desktop opens the preview
+            // card, the way GTK's calendar-file window does.
+            if let (Some(path), Ok((_, shell_entity))) = (&calendar_file, &opened) {
+                let path = path.clone();
+                shell_entity.update(cx, |shell, cx| {
+                    shell.open_calendar_path(path, cx);
+                });
+            }
             // A mail file handed over by the desktop opens beside the
             // window, the way GTK's reading window does.
             if let (Some(path), Some(window)) = (&mail_file, &shell_window)

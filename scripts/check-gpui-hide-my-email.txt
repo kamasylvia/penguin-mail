@@ -1,0 +1,36 @@
+# Hide My Email: More… opens the dialog at Create Address when no
+# address exists yet. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-hide-my-email.txt <shots>.
+#
+# A plus address is made for "Shop", copied to the clipboard and shown on
+# Address Created, then Done lists it with its note and Created line. The
+# switch turns it off with GTK's toast, and Delete Address asks GTK's
+# question before the address goes.
+wait 12000
+resize 1200 800
+wait 3000
+click 557 56
+wait 1200
+click 585 348
+wait 2000
+shot hidden-create
+click 590 250
+wait 400
+type Shop
+wait 500
+click 834 296
+wait 2500
+shot hidden-created
+click 838 266
+wait 2000
+shot hidden-list
+click 456 269
+wait 2500
+shot hidden-off
+click 533 269
+wait 1500
+shot hidden-delete-question
+click 778 213
+wait 2500
+shot hidden-deleted
+quit

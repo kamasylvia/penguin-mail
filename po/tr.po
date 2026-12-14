@@ -1576,20 +1576,20 @@ msgstr "Çevrimiçi Hesaplar'ı Aç"
 msgid "Could not open the draft: {reason}"
 msgstr "Taslak açılamadı: {reason}"
 
-#: app/src/gpui/bridge.rs:2264
+#: app/src/gpui/bridge.rs:2324
 msgid "The server had already sent this message."
 msgstr "Sunucu bu iletiyi zaten göndermişti."
 
-#: app/src/gpui/bridge.rs:2268
+#: app/src/gpui/bridge.rs:2328
 msgid "This message was canceled in another app and is no longer in Drafts."
 msgstr ""
 "Bu ileti başka bir uygulamada iptal edildi ve artık Taslaklar'da değil."
 
-#: app/src/gpui/bridge.rs:3053
+#: app/src/gpui/bridge.rs:3126
 msgid "gpg could not be asked: {reason}"
 msgstr "gpg'ye sorulamadı: {reason}"
 
-#: app/src/gpui/bridge.rs:3075
+#: app/src/gpui/bridge.rs:3148
 msgid "gpgsm could not be asked: {reason}"
 msgstr "gpgsm'ye sorulamadı: {reason}"
 
@@ -1603,217 +1603,217 @@ msgid_plural "{position} of {total} matches"
 msgstr[0] "{total} eşleşmeden {position}."
 msgstr[1] "{total} eşleşmeden {position}."
 
-#: app/src/gpui/mod.rs:86 app/src/gpui/shell.rs:20341
+#: app/src/gpui/mod.rs:90 app/src/gpui/shell.rs:21504
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:1210
+#: app/src/gpui/shell.rs:1280
 msgid "Add a recipient this computer can encrypt to."
 msgstr "Bu bilgisayarın şifreleyebileceği bir alıcı ekleyin."
 
-#: app/src/gpui/shell.rs:1864
+#: app/src/gpui/shell.rs:1934
 msgid "Moved to {mailbox}"
 msgstr "{mailbox} posta kutusuna taşındı"
 
-#: app/src/gpui/shell.rs:1898 app/src/gpui/shell.rs:1916
-#: app/src/gpui/shell.rs:29586 app/src/gpui/shell.rs:29606
+#: app/src/gpui/shell.rs:1968 app/src/gpui/shell.rs:1986
+#: app/src/gpui/shell.rs:31242 app/src/gpui/shell.rs:31262
 msgid "Mail cannot go there"
 msgstr "Posta oraya taşınamaz"
 
-#: app/src/gpui/shell.rs:2117 app/src/gpui/shell.rs:2119
+#: app/src/gpui/shell.rs:2187 app/src/gpui/shell.rs:2189
 msgid "VIPs"
 msgstr "VIP'ler"
 
-#: app/src/gpui/shell.rs:2162 app/src/gpui/shell.rs:27508
+#: app/src/gpui/shell.rs:2232 app/src/gpui/shell.rs:29131
 msgid "Outbox"
 msgstr "Giden Kutusu"
 
-#: app/src/gpui/shell.rs:2167 app/src/gpui/shell.rs:27509
+#: app/src/gpui/shell.rs:2237 app/src/gpui/shell.rs:29132
 msgid "Send Later"
 msgstr "Daha Sonra Gönder"
 
-#: app/src/gpui/shell.rs:2172 app/src/gpui/shell.rs:18634
-#: app/src/gpui/shell.rs:20614 app/src/gpui/shell.rs:20659
-#: app/src/gpui/shell.rs:27510
+#: app/src/gpui/shell.rs:2242 app/src/gpui/shell.rs:19382
+#: app/src/gpui/shell.rs:21777 app/src/gpui/shell.rs:21822
+#: app/src/gpui/shell.rs:29133
 msgid "Remind Me"
 msgstr "Bana Hatırlat"
 
-#: app/src/gpui/shell.rs:2177 app/src/gpui/shell.rs:27511
+#: app/src/gpui/shell.rs:2247 app/src/gpui/shell.rs:29134
 msgid "Follow Up"
 msgstr "Takip Et"
 
-#: app/src/gpui/shell.rs:2884
+#: app/src/gpui/shell.rs:2977
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Posta ara, ör. from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:3280 app/src/gpui/shell.rs:3324
-#: app/src/gpui/shell.rs:3341 app/src/gpui/shell.rs:3368
+#: app/src/gpui/shell.rs:3422 app/src/gpui/shell.rs:3466
+#: app/src/gpui/shell.rs:3483 app/src/gpui/shell.rs:3510
 msgid "A rule that waited was refused: {reason}"
 msgstr "Bekleyen bir kural reddedildi: {reason}"
 
-#: app/src/gpui/shell.rs:3895 app/src/gpui/shell.rs:21333
+#: app/src/gpui/shell.rs:4038 app/src/gpui/shell.rs:22750
 msgid "Import OpenPGP Keys"
 msgstr "OpenPGP Anahtarlarını İçe Aktar"
 
-#: app/src/gpui/shell.rs:3896
+#: app/src/gpui/shell.rs:4039
 msgid "OpenPGP Keys"
 msgstr "OpenPGP Anahtarları"
 
-#: app/src/gpui/shell.rs:3898 app/src/gpui/shell.rs:21349
+#: app/src/gpui/shell.rs:4041 app/src/gpui/shell.rs:22766
 msgid "Import S/MIME Certificates"
 msgstr "S/MIME Sertifikalarını İçe Aktar"
 
-#: app/src/gpui/shell.rs:3899
+#: app/src/gpui/shell.rs:4042
 msgid "Certificates"
 msgstr "Sertifikalar"
 
-#: app/src/gpui/shell.rs:3901
+#: app/src/gpui/shell.rs:4044
 msgid "All Files"
 msgstr "Tüm Dosyalar"
 
-#: app/src/gpui/shell.rs:3980
+#: app/src/gpui/shell.rs:4123
 msgid "Updates"
 msgstr "Güncellemeler"
 
-#: app/src/gpui/shell.rs:4004 app/src/gpui/shell.rs:4017
+#: app/src/gpui/shell.rs:4147 app/src/gpui/shell.rs:4160
 msgid "Check for Updates"
 msgstr "Güncellemeleri Kontrol Et"
 
-#: app/src/gpui/shell.rs:4008
+#: app/src/gpui/shell.rs:4151
 msgid "Look for a new release once a day"
 msgstr "Günde bir kez yeni sürüm ara"
 
-#: app/src/gpui/shell.rs:4054
+#: app/src/gpui/shell.rs:4197
 msgid "The installer's log is at {path}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:4418
+#: app/src/gpui/shell.rs:4561
 #, fuzzy
 #| msgid "For example, user+shop@example.com"
 msgid "name@example.com"
 msgstr "Örneğin, user+shop@example.com"
 
-#: app/src/gpui/shell.rs:4427 app/src/gpui/shell.rs:22929
+#: app/src/gpui/shell.rs:4570 app/src/gpui/shell.rs:24346
 msgid "App Password for Calendar"
 msgstr "Takvim İçin Uygulama Parolası"
 
-#: app/src/gpui/shell.rs:4561
+#: app/src/gpui/shell.rs:4704
 msgid "Add your first account"
 msgstr "İlk hesabınızı ekleyin"
 
-#: app/src/gpui/shell.rs:4569
+#: app/src/gpui/shell.rs:4712
 msgid ""
 "Choose where your mail lives. You can add more later from the main menu."
 msgstr ""
 "Postanızın bulunduğu yeri seçin. Daha sonra ana menüden başka hesaplar "
 "ekleyebilirsiniz."
 
-#: app/src/gpui/shell.rs:4626
+#: app/src/gpui/shell.rs:4769
 msgid "Signs in through your browser"
 msgstr "Tarayıcınız üzerinden oturum açar"
 
-#: app/src/gpui/shell.rs:4644
+#: app/src/gpui/shell.rs:4787
 msgid "Enter server settings by hand"
 msgstr "Sunucu ayarlarını elle girin"
 
-#: app/src/gpui/shell.rs:4882
+#: app/src/gpui/shell.rs:5025
 #, fuzzy
 #| msgid "Set up your own Google project"
 msgid "Setting up your own Google project is not in this window yet."
 msgstr "Kendi Google projenizi kurun"
 
-#: app/src/gpui/shell.rs:4900
+#: app/src/gpui/shell.rs:5043
 msgid "Online Accounts is not in this window yet; use an app password instead."
 msgstr ""
 
-#: app/src/gpui/shell.rs:4945 app/src/gpui/shell.rs:4995
+#: app/src/gpui/shell.rs:5088 app/src/gpui/shell.rs:5138
 #, fuzzy
 #| msgid "Waiting for the model…"
 msgid "Waiting for the browser…"
 msgstr "Model bekleniyor…"
 
-#: app/src/gpui/shell.rs:5075 app/src/gpui/shell.rs:5156
+#: app/src/gpui/shell.rs:5218 app/src/gpui/shell.rs:5299
 #, fuzzy
 #| msgid "“{address}” is not an email address."
 msgid "That is not an email address."
 msgstr "“{address}” bir e-posta adresi değil."
 
-#: app/src/gpui/shell.rs:5104
+#: app/src/gpui/shell.rs:5247
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "Each server needs a name and a port."
 msgstr "Sunucu iletiyi vermeyi reddetti."
 
-#: app/src/gpui/shell.rs:5475 app/src/gpui/shell.rs:5506
-#: app/src/gpui/shell.rs:5560
+#: app/src/gpui/shell.rs:5618 app/src/gpui/shell.rs:5649
+#: app/src/gpui/shell.rs:5703
 #, fuzzy
 #| msgid "Favorites"
 msgid "Favorite name"
 msgstr "Sık Kullanılanlar"
 
-#: app/src/gpui/shell.rs:5815 app/src/gpui/shell.rs:14768
-#: app/src/gpui/shell.rs:14846 app/src/gpui/shell.rs:17761
+#: app/src/gpui/shell.rs:5958 app/src/gpui/shell.rs:15516
+#: app/src/gpui/shell.rs:15594 app/src/gpui/shell.rs:18509
 msgid "Mailboxes"
 msgstr "Posta Kutuları"
 
-#: app/src/gpui/shell.rs:5824 app/src/gpui/shell.rs:6237
-#: app/src/gpui/shell.rs:6249 app/src/gpui/shell.rs:6445
+#: app/src/gpui/shell.rs:5967 app/src/gpui/shell.rs:6380
+#: app/src/gpui/shell.rs:6392 app/src/gpui/shell.rs:6588
 msgid "Favorites"
 msgstr "Sık Kullanılanlar"
 
-#: app/src/gpui/shell.rs:5833 app/src/gpui/shell.rs:21513
-#: app/src/gpui/shell.rs:22071
+#: app/src/gpui/shell.rs:5976 app/src/gpui/shell.rs:22930
+#: app/src/gpui/shell.rs:23488
 msgid "Accounts"
 msgstr "Hesaplar"
 
-#: app/src/gpui/shell.rs:5873
+#: app/src/gpui/shell.rs:6016
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Customize Mailboxes"
 msgstr "Posta Kutularını Göster"
 
-#: app/src/gpui/shell.rs:5883 app/src/gpui/shell.rs:21015
+#: app/src/gpui/shell.rs:6026 app/src/gpui/shell.rs:22178
 msgid "Restore Defaults"
 msgstr "Varsayılanları Geri Yükle"
 
-#: app/src/gpui/shell.rs:5904 app/src/gpui/shell.rs:20647
-#: app/src/gpui/shell.rs:20865 app/src/gpui/shell.rs:21029
-#: app/src/gpui/shell.rs:21971 app/src/gpui/shell.rs:23147
-#: app/src/gpui/shell.rs:23175 app/src/gpui/shell.rs:23263
-#: app/src/gpui/shell.rs:23352 app/src/gpui/shell.rs:23589
-#: app/src/gpui/shell.rs:23654 app/src/gpui/shell.rs:23704
-#: app/src/gpui/shell.rs:24414 app/src/gpui/shell.rs:24459
-#: app/src/gpui/shell.rs:24724 app/src/gpui/shell.rs:25165
-#: app/src/gpui/shell.rs:26206 app/src/gpui/shell.rs:26363
-#: app/src/gpui/shell.rs:27679
+#: app/src/gpui/shell.rs:6047 app/src/gpui/shell.rs:21434
+#: app/src/gpui/shell.rs:21810 app/src/gpui/shell.rs:22028
+#: app/src/gpui/shell.rs:22192 app/src/gpui/shell.rs:23388
+#: app/src/gpui/shell.rs:24564 app/src/gpui/shell.rs:24592
+#: app/src/gpui/shell.rs:24680 app/src/gpui/shell.rs:24769
+#: app/src/gpui/shell.rs:25006 app/src/gpui/shell.rs:25071
+#: app/src/gpui/shell.rs:25121 app/src/gpui/shell.rs:25831
+#: app/src/gpui/shell.rs:25876 app/src/gpui/shell.rs:26166
+#: app/src/gpui/shell.rs:26838 app/src/gpui/shell.rs:27879
+#: app/src/gpui/shell.rs:28036 app/src/gpui/shell.rs:29302
 msgid "Cancel"
 msgstr "İptal"
 
-#: app/src/gpui/shell.rs:5919 app/src/gpui/shell.rs:20877
-#: app/src/gpui/shell.rs:21041 app/src/gpui/shell.rs:23139
-#: app/src/gpui/shell.rs:23602 app/src/gpui/shell.rs:24413
-#: app/src/gpui/shell.rs:24516 app/src/gpui/shell.rs:25050
+#: app/src/gpui/shell.rs:6062 app/src/gpui/shell.rs:22040
+#: app/src/gpui/shell.rs:22204 app/src/gpui/shell.rs:24556
+#: app/src/gpui/shell.rs:25019 app/src/gpui/shell.rs:25830
+#: app/src/gpui/shell.rs:25933 app/src/gpui/shell.rs:26723
 msgid "Save"
 msgstr "Kaydet"
 
-#: app/src/gpui/shell.rs:5971 app/src/gpui/shell.rs:6062
-#: app/src/gpui/shell.rs:6144
+#: app/src/gpui/shell.rs:6114 app/src/gpui/shell.rs:6205
+#: app/src/gpui/shell.rs:6287
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Show {mailbox}"
 msgstr "Posta Kutularını Göster"
 
-#: app/src/gpui/shell.rs:6001 app/src/gpui/shell.rs:6092
-#: app/src/gpui/shell.rs:6179 app/src/gpui/shell.rs:6377
+#: app/src/gpui/shell.rs:6144 app/src/gpui/shell.rs:6235
+#: app/src/gpui/shell.rs:6322 app/src/gpui/shell.rs:6520
 msgid "Move {button} Up"
 msgstr "{button} Düğmesini Yukarı Taşı"
 
-#: app/src/gpui/shell.rs:6017 app/src/gpui/shell.rs:6109
-#: app/src/gpui/shell.rs:6198 app/src/gpui/shell.rs:6395
+#: app/src/gpui/shell.rs:6160 app/src/gpui/shell.rs:6252
+#: app/src/gpui/shell.rs:6341 app/src/gpui/shell.rs:6538
 msgid "Move {button} Down"
 msgstr "{button} Düğmesini Aşağı Taşı"
 
-#: app/src/gpui/shell.rs:6034
+#: app/src/gpui/shell.rs:6177
 #, fuzzy
 #| msgid ""
 #| "Choose buttons, then drag them or use the arrows to change their order."
@@ -1823,216 +1823,216 @@ msgstr ""
 "Düğmeleri seçin, ardından sıralarını değiştirmek için sürükleyin veya okları "
 "kullanın."
 
-#: app/src/gpui/shell.rs:6300 app/src/gpui/shell.rs:6301
+#: app/src/gpui/shell.rs:6443 app/src/gpui/shell.rs:6444
 #, fuzzy
 #| msgid "Favorites"
 msgid "Add to Favorites"
 msgstr "Sık Kullanılanlar"
 
-#: app/src/gpui/shell.rs:6343
+#: app/src/gpui/shell.rs:6486
 msgid "Name for {mailbox} in Favorites"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6356 app/src/gpui/shell.rs:6357
+#: app/src/gpui/shell.rs:6499 app/src/gpui/shell.rs:6500
 #, fuzzy
 #| msgid "Remove from VIPs"
 msgid "Remove from Favorites"
 msgstr "VIP'lerden Kaldır"
 
-#: app/src/gpui/shell.rs:6435
+#: app/src/gpui/shell.rs:6578
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Available Mailboxes"
 msgstr "Akıllı Posta Kutuları"
 
-#: app/src/gpui/shell.rs:6610
+#: app/src/gpui/shell.rs:6753
 msgid "Checking for mail"
 msgstr "Postalar kontrol ediliyor"
 
-#: app/src/gpui/shell.rs:6924 app/src/gpui/shell.rs:7509
-#: app/src/gpui/shell.rs:7521 app/src/gpui/shell.rs:7927
-#: app/src/gpui/shell.rs:13644
+#: app/src/gpui/shell.rs:7067 app/src/gpui/shell.rs:7739
+#: app/src/gpui/shell.rs:7751 app/src/gpui/shell.rs:8157
+#: app/src/gpui/shell.rs:14049
 msgid "That account is not connected"
 msgstr "Bu hesap bağlı değil"
 
-#: app/src/gpui/shell.rs:7465 app/src/gpui/shell.rs:7550
-#: app/src/gpui/shell.rs:28384 app/src/gpui/shell.rs:28744
+#: app/src/gpui/shell.rs:7695 app/src/gpui/shell.rs:7780
+#: app/src/gpui/shell.rs:30040 app/src/gpui/shell.rs:30400
 msgid "Saved {file}"
 msgstr "{file} kaydedildi"
 
-#: app/src/gpui/shell.rs:7470 app/src/gpui/shell.rs:28386
+#: app/src/gpui/shell.rs:7700 app/src/gpui/shell.rs:30042
 msgid "Could not export the mail: {reason}"
 msgstr "Postalar dışa aktarılamadı: {reason}"
 
-#: app/src/gpui/shell.rs:7499 app/src/gpui/shell.rs:7679
+#: app/src/gpui/shell.rs:7729 app/src/gpui/shell.rs:7909
 msgid "Downloading {file}…"
 msgstr "{file} indiriliyor…"
 
-#: app/src/gpui/shell.rs:7530 app/src/gpui/shell.rs:7556
-#: app/src/gpui/shell.rs:28748
+#: app/src/gpui/shell.rs:7760 app/src/gpui/shell.rs:7786
+#: app/src/gpui/shell.rs:30404
 msgid "Could not save {file}: {reason}"
 msgstr "{file} kaydedilemedi: {reason}"
 
-#: app/src/gpui/shell.rs:7589
+#: app/src/gpui/shell.rs:7819
 msgid "Saving {count} attachment…"
 msgid_plural "Saving {count} attachments…"
 msgstr[0] "{count} ek kaydediliyor…"
 msgstr[1] "{count} ek kaydediliyor…"
 
-#: app/src/gpui/shell.rs:7639
+#: app/src/gpui/shell.rs:7869
 msgid "Saved {count} attachment to {folder}"
 msgid_plural "Saved {count} attachments to {folder}"
 msgstr[0] "{count} ek {folder} klasörüne kaydedildi"
 msgstr[1] "{count} ek {folder} klasörüne kaydedildi"
 
-#: app/src/gpui/shell.rs:7646
+#: app/src/gpui/shell.rs:7876
 msgid "Saved {count} to {folder}. Could not save {files}"
 msgstr "{count} ek {folder} klasörüne kaydedildi. {files} kaydedilemedi"
 
-#: app/src/gpui/shell.rs:7699 app/src/gpui/shell.rs:7836
+#: app/src/gpui/shell.rs:7929 app/src/gpui/shell.rs:8066
 msgid "Could not open {file}: {reason}"
 msgstr "{file} açılamadı: {reason}"
 
-#: app/src/gpui/shell.rs:7719 app/src/gpui/shell.rs:7828
+#: app/src/gpui/shell.rs:7949 app/src/gpui/shell.rs:8058
 msgid "Could not open {file}"
 msgstr "{file} açılamadı"
 
-#: app/src/gpui/shell.rs:7850
+#: app/src/gpui/shell.rs:8080
 #, fuzzy
 #| msgid "{detail} {files}"
 msgid "Mail file"
 msgstr "{detail} {files}"
 
-#: app/src/gpui/shell.rs:7888
+#: app/src/gpui/shell.rs:8118
 msgid "Conversation"
 msgstr "Yazışma"
 
-#: app/src/gpui/shell.rs:8391 app/src/gpui/shell.rs:18079
+#: app/src/gpui/shell.rs:8621 app/src/gpui/shell.rs:18827
 msgid "Options for {account}"
 msgstr "{account} seçenekleri"
 
-#: app/src/gpui/shell.rs:8462
+#: app/src/gpui/shell.rs:8692
 msgid "Rename…"
 msgstr "Yeniden Adlandır…"
 
-#: app/src/gpui/shell.rs:8502
+#: app/src/gpui/shell.rs:8732
 msgid "Color"
 msgstr "Renk"
 
-#: app/src/gpui/shell.rs:8509
+#: app/src/gpui/shell.rs:8739
 msgid "Move Up"
 msgstr "Yukarı Taşı"
 
-#: app/src/gpui/shell.rs:8510
+#: app/src/gpui/shell.rs:8740
 msgid "Move Down"
 msgstr "Aşağı Taşı"
 
-#: app/src/gpui/shell.rs:8532 app/src/gpui/shell.rs:21858
+#: app/src/gpui/shell.rs:8762 app/src/gpui/shell.rs:23275
 msgid "Delete…"
 msgstr "Sil…"
 
-#: app/src/gpui/shell.rs:8573
+#: app/src/gpui/shell.rs:8803
 msgid "Automatic Reply…"
 msgstr "Otomatik Yanıt…"
 
-#: app/src/gpui/shell.rs:8585 app/src/gpui/shell.rs:18284
+#: app/src/gpui/shell.rs:8815 app/src/gpui/shell.rs:19032
 msgid "Rules…"
 msgstr "Kurallar…"
 
-#: app/src/gpui/shell.rs:8595 app/src/gpui/shell.rs:18366
+#: app/src/gpui/shell.rs:8825 app/src/gpui/shell.rs:19114
 msgid "Hide My Email…"
 msgstr "E-postamı Gizle…"
 
-#: app/src/gpui/shell.rs:8627 app/src/gpui/shell.rs:8659
-#: app/src/gpui/shell.rs:20054
+#: app/src/gpui/shell.rs:8857 app/src/gpui/shell.rs:8889
+#: app/src/gpui/shell.rs:20802
 msgid "Name, or Parent/Name to nest it"
 msgstr "Ad veya iç içe yerleştirmek için Üst/Ad"
 
-#: app/src/gpui/shell.rs:8715
+#: app/src/gpui/shell.rs:8945
 msgid "Created “{name}”"
 msgstr "“{name}” oluşturuldu"
 
-#: app/src/gpui/shell.rs:8777
+#: app/src/gpui/shell.rs:9007
 msgid "Could not change the color: {reason}"
 msgstr "Renk değiştirilemedi: {reason}"
 
-#: app/src/gpui/shell.rs:8803
+#: app/src/gpui/shell.rs:9033
 msgid "Deleted “{name}”"
 msgstr "“{name}” silindi"
 
-#: app/src/gpui/shell.rs:9033 app/src/gpui/shell.rs:9055
+#: app/src/gpui/shell.rs:9263 app/src/gpui/shell.rs:9285
 #, fuzzy
 #| msgid "Could not build the message: {reason}"
 msgid "Could not check sent messages: {reason}"
 msgstr "İleti oluşturulamadı: {reason}"
 
-#: app/src/gpui/shell.rs:9297 app/src/gpui/shell.rs:9327
+#: app/src/gpui/shell.rs:9539 app/src/gpui/shell.rs:9569
 msgid "Undo will run when this finishes"
 msgstr "Bu işlem bitince geri alınacak"
 
-#: app/src/gpui/shell.rs:9358
+#: app/src/gpui/shell.rs:9600
 msgid "Nothing to undo"
 msgstr "Geri alınacak işlem yok"
 
-#: app/src/gpui/shell.rs:9365
+#: app/src/gpui/shell.rs:9607
 msgid "{action} undone"
 msgstr "{action} geri alındı"
 
-#: app/src/gpui/shell.rs:9700 app/src/gpui/shell.rs:28315
+#: app/src/gpui/shell.rs:9942 app/src/gpui/shell.rs:29971
 msgid "Find in the conversation"
 msgstr "Yazışmada bul"
 
-#: app/src/gpui/shell.rs:9793 app/src/gpui/shell.rs:17073
-#: app/src/gpui/shell.rs:17568
+#: app/src/gpui/shell.rs:10035 app/src/gpui/shell.rs:17821
+#: app/src/gpui/shell.rs:18316
 msgid "The displayed address points to a different site."
 msgstr "Görünen adres farklı bir siteyi gösteriyor."
 
-#: app/src/gpui/shell.rs:9796 app/src/gpui/shell.rs:17076
-#: app/src/gpui/shell.rs:17571
+#: app/src/gpui/shell.rs:10038 app/src/gpui/shell.rs:17824
+#: app/src/gpui/shell.rs:18319
 msgid "This address contains a username that can disguise the destination."
 msgstr "Bu adres, hedefi gizleyebilecek bir kullanıcı adı içeriyor."
 
-#: app/src/gpui/shell.rs:9799 app/src/gpui/shell.rs:17079
-#: app/src/gpui/shell.rs:17574
+#: app/src/gpui/shell.rs:10041 app/src/gpui/shell.rs:17827
+#: app/src/gpui/shell.rs:18322
 msgid "This link contains hidden or direction-changing characters."
 msgstr "Bu bağlantıda gizli veya yön değiştiren karakterler var."
 
-#: app/src/gpui/shell.rs:10149
+#: app/src/gpui/shell.rs:10391
 msgid "Give the template a name"
 msgstr "Şablona bir ad verin"
 
-#: app/src/gpui/shell.rs:10272
+#: app/src/gpui/shell.rs:10517
 msgid "That time does not exist on this clock"
 msgstr ""
 
-#: app/src/gpui/shell.rs:10301
+#: app/src/gpui/shell.rs:10546
 msgid "Will remind you {when}"
 msgstr "{when} hatırlatılacak"
 
-#: app/src/gpui/shell.rs:10424 app/src/gpui/shell.rs:18544
-#: app/src/gpui/shell.rs:26867 app/src/gpui/shell.rs:28578
+#: app/src/gpui/shell.rs:10669 app/src/gpui/shell.rs:19292
+#: app/src/gpui/shell.rs:28490 app/src/gpui/shell.rs:30234
 msgid "Reply"
 msgstr "Yanıtla"
 
-#: app/src/gpui/shell.rs:10425 app/src/gpui/shell.rs:18547
-#: app/src/gpui/shell.rs:26868 app/src/gpui/shell.rs:28581
+#: app/src/gpui/shell.rs:10670 app/src/gpui/shell.rs:19295
+#: app/src/gpui/shell.rs:28491 app/src/gpui/shell.rs:30237
 msgid "Reply All"
 msgstr "Tümünü Yanıtla"
 
-#: app/src/gpui/shell.rs:10426 app/src/gpui/shell.rs:18552
-#: app/src/gpui/shell.rs:26869 app/src/gpui/shell.rs:28586
+#: app/src/gpui/shell.rs:10671 app/src/gpui/shell.rs:19300
+#: app/src/gpui/shell.rs:28492 app/src/gpui/shell.rs:30242
 msgid "Forward"
 msgstr "Yönlendir"
 
-#: app/src/gpui/shell.rs:10635
+#: app/src/gpui/shell.rs:10880
 msgid "Read receipt sent"
 msgstr "Okundu bildirimi gönderildi"
 
-#: app/src/gpui/shell.rs:10647
+#: app/src/gpui/shell.rs:10892
 msgid "The receipt was not sent, and you can try again: {reason}"
 msgstr "Bildirim gönderilmedi. Tekrar deneyebilirsiniz: {reason}"
 
-#: app/src/gpui/shell.rs:10656
+#: app/src/gpui/shell.rs:10901
 msgid ""
 "The receipt may have gone out, so Penguin Mail will not send it again: "
 "{reason}"
@@ -2040,16 +2040,16 @@ msgstr ""
 "Bildirim gönderilmiş olabileceğinden Penguin Mail tekrar göndermeyecek: "
 "{reason}"
 
-#: app/src/gpui/shell.rs:10898 app/src/gpui/shell.rs:10957
-#: app/src/gpui/shell.rs:26099
+#: app/src/gpui/shell.rs:11143 app/src/gpui/shell.rs:11202
+#: app/src/gpui/shell.rs:27772
 msgid "this list"
 msgstr "bu liste"
 
-#: app/src/gpui/shell.rs:10989 app/src/gpui/shell.rs:11010
+#: app/src/gpui/shell.rs:11234 app/src/gpui/shell.rs:11255
 msgid "Unsubscribed from {sender}"
 msgstr "{sender} aboneliğinden çıkıldı"
 
-#: app/src/gpui/shell.rs:11017
+#: app/src/gpui/shell.rs:11262
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -2057,450 +2057,515 @@ msgstr ""
 "{sender} aboneliğinden çıkma isteği Giden Kutusu'nda bekliyor. Mümkün olur "
 "olmaz gönderilecek."
 
-#: app/src/gpui/shell.rs:11025 app/src/gpui/shell.rs:11042
+#: app/src/gpui/shell.rs:11270 app/src/gpui/shell.rs:11287
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "{sender} aboneliğinden çıkılamadı: {reason}"
 
-#: app/src/gpui/shell.rs:11039
+#: app/src/gpui/shell.rs:11284
 msgid "The page needs you to finish it"
 msgstr "Sayfadaki işlemi tamamlamanız gerekiyor"
 
-#: app/src/gpui/shell.rs:11074
+#: app/src/gpui/shell.rs:11319
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "Bu davette etkinlik belirtilmediği için yanıtlanacak bir şey yok"
 
-#: app/src/gpui/shell.rs:11107
+#: app/src/gpui/shell.rs:11352
 msgid "This invitation names no organizer, so there is nobody to reply to"
 msgstr "Bu davette düzenleyici belirtilmediği için yanıt verilecek kimse yok"
 
-#: app/src/gpui/shell.rs:11143
+#: app/src/gpui/shell.rs:11388
 msgid "Could not send your reply: {reason}"
 msgstr "Yanıtınız gönderilemedi: {reason}"
 
-#: app/src/gpui/shell.rs:11219
+#: app/src/gpui/shell.rs:11464
 msgid "Add a note"
 msgstr "Not ekle"
 
-#: app/src/gpui/shell.rs:11341 app/src/gpui/shell.rs:14660
+#: app/src/gpui/shell.rs:11608 app/src/gpui/shell.rs:15366
 msgid ""
 "Nothing in this file can be added, since its events have no id or start time"
 msgstr ""
 "Etkinliklerin kimliği veya başlangıç zamanı olmadığından bu dosyadan hiçbir "
 "şey eklenemiyor"
 
-#: app/src/gpui/shell.rs:11353 app/src/gpui/shell.rs:14676
+#: app/src/gpui/shell.rs:11620 app/src/gpui/shell.rs:15376
 msgid "Some events were left out, since they have no id or start time"
 msgstr ""
 "Kimlikleri veya başlangıç zamanları olmadığından bazı etkinlikler dışarıda "
 "bırakıldı"
 
-#: app/src/gpui/shell.rs:11396
+#: app/src/gpui/shell.rs:11638 app/src/gpui/shell.rs:15388
+msgid "Could not add to your calendar: {reason}"
+msgstr "Takviminize eklenemedi: {reason}"
+
+#: app/src/gpui/shell.rs:11672
 msgid "Could not save the invitation: {reason}"
 msgstr "Davet kaydedilemedi: {reason}"
 
-#: app/src/gpui/shell.rs:11454 app/src/gpui/shell.rs:11462
-#: app/src/gpui/shell.rs:13092 app/src/gpui/shell.rs:13496
+#: app/src/gpui/shell.rs:11730 app/src/gpui/shell.rs:11738
+#: app/src/gpui/shell.rs:13497 app/src/gpui/shell.rs:13901
 #, fuzzy
 #| msgid "The command line does not read: {problem}"
 msgid "The date or time does not read as one."
 msgstr "Komut satırı okunamadı: {problem}"
 
-#: app/src/gpui/shell.rs:11525
+#: app/src/gpui/shell.rs:11801
 msgid "This invitation names no organizer, so there is nobody to ask"
 msgstr "Bu davette düzenleyici belirtilmediği için sorulacak kimse yok"
 
-#: app/src/gpui/shell.rs:11531
+#: app/src/gpui/shell.rs:11807
 msgid "Proposed a new time to {organizer}"
 msgstr "{organizer} için yeni zaman önerildi"
 
-#: app/src/gpui/shell.rs:11534
+#: app/src/gpui/shell.rs:11810
 msgid "Proposed a new time"
 msgstr "Yeni zaman önerildi"
 
-#: app/src/gpui/shell.rs:11538
+#: app/src/gpui/shell.rs:11814
 msgid "New time proposed. The organizer decides."
 msgstr "Yeni zaman önerildi. Düzenleyici karar verir."
 
-#: app/src/gpui/shell.rs:11542
+#: app/src/gpui/shell.rs:11818
 msgid "Could not send your proposal: {reason}"
 msgstr "Öneriniz gönderilemedi: {reason}"
 
-#: app/src/gpui/shell.rs:11657
+#: app/src/gpui/shell.rs:11959 app/src/gpui/shell.rs:26232
 msgid "{count} events"
 msgid_plural "{count} events"
 msgstr[0] "{count} etkinlik"
 msgstr[1] "{count} etkinlik"
 
-#: app/src/gpui/shell.rs:11662
+#: app/src/gpui/shell.rs:11964 app/src/gpui/shell.rs:12145
+#: app/src/gpui/shell.rs:26238 app/src/gpui/shell.rs:26350
 msgid "Untitled event"
 msgstr "Adsız etkinlik"
 
-#: app/src/gpui/shell.rs:11707
+#: app/src/gpui/shell.rs:12009 app/src/gpui/shell.rs:26274
 msgid "You"
 msgstr "Siz"
 
-#: app/src/gpui/shell.rs:11758
+#: app/src/gpui/shell.rs:12060 app/src/gpui/shell.rs:26319
 msgid "No reply yet"
 msgstr "Henüz yanıt yok"
 
-#: app/src/gpui/shell.rs:11829
+#: app/src/gpui/shell.rs:12186
 msgid "Note with your answer"
 msgstr "Yanıtınıza eklenecek not"
 
-#: app/src/gpui/shell.rs:11855
+#: app/src/gpui/shell.rs:12212
 msgid "Add a Note"
 msgstr "Not Ekle"
 
-#: app/src/gpui/shell.rs:11873 app/src/gpui/shell.rs:24706
+#: app/src/gpui/shell.rs:12230 app/src/gpui/shell.rs:26148
 msgid "This Event"
 msgstr "Bu Etkinlik"
 
-#: app/src/gpui/shell.rs:11874 app/src/gpui/shell.rs:24718
+#: app/src/gpui/shell.rs:12231 app/src/gpui/shell.rs:26160
 msgid "All Events"
 msgstr "Tüm Etkinlikler"
 
-#: app/src/gpui/shell.rs:11915 app/src/gpui/shell.rs:24889
+#: app/src/gpui/shell.rs:12269 app/src/gpui/shell.rs:26395
+msgid "Calendar to add to"
+msgstr "Eklenecek takvim"
+
+#: app/src/gpui/shell.rs:12270 app/src/gpui/shell.rs:26396
+msgid "The calendar the events go on"
+msgstr "Etkinliklerin ekleneceği takvim"
+
+#: app/src/gpui/shell.rs:12320 app/src/gpui/shell.rs:26562
 msgid "Propose New Time"
 msgstr "Yeni Zaman Öner"
 
-#: app/src/gpui/shell.rs:11948
+#: app/src/gpui/shell.rs:12353
 msgid "Penguin Mail needs permission to show this event in Calendar."
 msgstr "Penguin Mail'in bu etkinliği Takvim'de göstermesi için izin gerekiyor."
 
-#: app/src/gpui/shell.rs:12017 app/src/gpui/shell.rs:18824
-#: app/src/gpui/shell.rs:26870
+#: app/src/gpui/shell.rs:12422 app/src/gpui/shell.rs:19572
+#: app/src/gpui/shell.rs:28493
 msgid "Edit Draft"
 msgstr "Taslağı Düzenle"
 
-#: app/src/gpui/shell.rs:12041 app/src/gpui/shell.rs:12068
-#: app/src/gpui/shell.rs:18195 app/src/gpui/shell.rs:24574
+#: app/src/gpui/shell.rs:12446 app/src/gpui/shell.rs:12473
+#: app/src/gpui/shell.rs:18943 app/src/gpui/shell.rs:26019
 msgid "New Message"
 msgstr "Yeni İleti"
 
-#: app/src/gpui/shell.rs:12044 app/src/gpui/shell.rs:12071
+#: app/src/gpui/shell.rs:12449 app/src/gpui/shell.rs:12476
 #, fuzzy
 #| msgid "Add an account to reply or forward"
 msgid "Add an account to write from"
 msgstr "Yanıtlamak veya iletmek için bir hesap ekleyin"
 
-#: app/src/gpui/shell.rs:12091
-msgid "已将 {person} 标为重要联系人"
-msgstr ""
+#: app/src/gpui/shell.rs:12496
+msgid "Added {person} to VIPs"
+msgstr "{person} VIP'lere eklendi"
 
-#: app/src/gpui/shell.rs:12097
-msgid "已取消 {person} 的重要联系人"
-msgstr ""
+#: app/src/gpui/shell.rs:12502
+msgid "Removed {person} from VIPs"
+msgstr "{person} VIP'lerden kaldırıldı"
 
-#: app/src/gpui/shell.rs:12270
+#: app/src/gpui/shell.rs:12675
 msgid "Sending from {address}"
 msgstr "Gönderen: {address}"
 
-#: app/src/gpui/shell.rs:12654 app/src/gpui/shell.rs:12686
+#: app/src/gpui/shell.rs:13059 app/src/gpui/shell.rs:13091
 msgid "Markdown formatted"
 msgstr "Markdown biçimlendirildi"
 
-#: app/src/gpui/shell.rs:12780
+#: app/src/gpui/shell.rs:13185
 msgid "Text"
 msgstr "Metin"
 
-#: app/src/gpui/shell.rs:13007 app/src/gpui/shell.rs:24936
+#: app/src/gpui/shell.rs:13412 app/src/gpui/shell.rs:26609
 msgid "Title"
 msgstr "Başlık"
 
-#: app/src/gpui/shell.rs:13097
+#: app/src/gpui/shell.rs:13502
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "The event would end before it starts."
 msgstr "Sunucu iletiyi vermeyi reddetti."
 
-#: app/src/gpui/shell.rs:13180
+#: app/src/gpui/shell.rs:13585
 #, fuzzy
 #| msgid "The list did not give one address to write to."
 msgid "There is no calendar here you may write to."
 msgstr "Liste, yazılabilecek tek bir adres vermedi."
 
-#: app/src/gpui/shell.rs:13285
+#: app/src/gpui/shell.rs:13690
 #, fuzzy
 #| msgid "The servers you gave."
 msgid "The event was saved."
 msgstr "Girdiğiniz sunucular."
 
-#: app/src/gpui/shell.rs:13403
+#: app/src/gpui/shell.rs:13808
 msgid "The reply people get while you are away"
 msgstr "Siz yokken insanlara gönderilecek yanıt"
 
-#: app/src/gpui/shell.rs:13528
+#: app/src/gpui/shell.rs:13933
 msgid "Automatic reply is on"
 msgstr "Otomatik yanıt açık"
 
-#: app/src/gpui/shell.rs:13530
+#: app/src/gpui/shell.rs:13935
 msgid "Automatic reply is off"
 msgstr "Otomatik yanıt kapalı"
 
-#: app/src/gpui/shell.rs:13538
+#: app/src/gpui/shell.rs:13943
 msgid "Could not save: {reason}"
 msgstr "Kaydedilemedi: {reason}"
 
-#: app/src/gpui/shell.rs:13657
+#: app/src/gpui/shell.rs:14062
 msgid "Blocked {sender}"
 msgstr "{sender} engellendi"
 
-#: app/src/gpui/shell.rs:13687
+#: app/src/gpui/shell.rs:14092
 msgid "Could not block the sender: {reason}"
 msgstr "Gönderen engellenemedi: {reason}"
 
-#: app/src/gpui/shell.rs:13730
+#: app/src/gpui/shell.rs:14135
 msgid "Mail from {sender} now goes to {category}"
 msgstr ""
 "{sender} göndericisinden gelen postalar artık {category} kategorisine gidiyor"
 
-#: app/src/gpui/shell.rs:13738
+#: app/src/gpui/shell.rs:14143
 msgid "Moved mail from {sender} to {category}"
 msgstr ""
 "{sender} göndericisinden gelen postalar {category} kategorisine taşındı"
 
-#: app/src/gpui/shell.rs:13751
+#: app/src/gpui/shell.rs:14156
 msgid ""
 "Moved mail from {sender} to {category}, but could not sort new mail: {reason}"
 msgstr ""
 "{sender} göndericisinden gelen postalar {category} kategorisine taşındı "
 "ancak yeni postalar sınıflandırılamadı: {reason}"
 
-#: app/src/gpui/shell.rs:13784
+#: app/src/gpui/shell.rs:14189
 #, fuzzy
 #| msgid "Search models"
 msgid "Search People"
 msgstr "Model ara"
 
-#: app/src/gpui/shell.rs:13861
+#: app/src/gpui/shell.rs:14266
 #, fuzzy
 #| msgid "Not answered yet"
 msgid "No contacts here yet"
 msgstr "Henüz yanıtlanmadı"
 
-#: app/src/gpui/shell.rs:13899 app/src/gpui/shell.rs:14763
+#: app/src/gpui/shell.rs:14304 app/src/gpui/shell.rs:15511
 msgid "People"
 msgstr ""
 
-#: app/src/gpui/shell.rs:14196 app/src/gpui/shell.rs:19041
-#: app/src/gpui/shell.rs:23422 app/src/gpui/shell.rs:25587
-#: app/src/gpui/shell.rs:28555
+#: app/src/gpui/shell.rs:14451
+msgid "Could not read the masked addresses: {reason}"
+msgstr "Maskeli adresler okunamadı: {reason}"
+
+#: app/src/gpui/shell.rs:14516
+msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
+msgstr ""
+"Panonuza kopyalandı. Bu adrese gönderilen postalar gelen kutunuza gelir."
+
+#: app/src/gpui/shell.rs:14525 app/src/gpui/shell.rs:14565
+msgid "Could not create the address: {reason}"
+msgstr "Adres oluşturulamadı: {reason}"
+
+#: app/src/gpui/shell.rs:14546
+msgid ""
+"It is on your clipboard. Mail sent to it gets the Hide My Email label in "
+"Gmail."
+msgstr ""
+"Panonuza kopyalandı. Bu adrese gönderilen postalar Gmail'de E-postamı Gizle "
+"etiketini alır."
+
+#: app/src/gpui/shell.rs:14601 app/src/gpui/shell.rs:14652
+msgid "Mail to this address reaches you again"
+msgstr "Bu adrese gönderilen postalar size tekrar ulaşır"
+
+#: app/src/gpui/shell.rs:14603
+msgid "Mail to this address now goes to the Trash"
+msgstr "Bu adrese gönderilen postalar artık Çöp Kutusu'na gider"
+
+#: app/src/gpui/shell.rs:14619 app/src/gpui/shell.rs:14660
+msgid "Could not change the address: {reason}"
+msgstr "Adres değiştirilemedi: {reason}"
+
+#: app/src/gpui/shell.rs:14654
+msgid "Mail to this address is now dropped"
+msgstr "Bu adrese gönderilen postalar artık atılır"
+
+#: app/src/gpui/shell.rs:14701 app/src/gpui/shell.rs:14719
+msgid "Address deleted"
+msgstr "Adres silindi"
+
+#: app/src/gpui/shell.rs:14704 app/src/gpui/shell.rs:14733
+msgid "Could not delete the address: {reason}"
+msgstr "Adres silinemedi: {reason}"
+
+#: app/src/gpui/shell.rs:14834 app/src/gpui/shell.rs:19789
+#: app/src/gpui/shell.rs:24839 app/src/gpui/shell.rs:27260
+#: app/src/gpui/shell.rs:30211
 msgid "From"
 msgstr "Gönderen"
 
-#: app/src/gpui/shell.rs:14197 app/src/gpui/shell.rs:23423
-#: app/src/gpui/shell.rs:25261 app/src/gpui/shell.rs:28556
+#: app/src/gpui/shell.rs:14835 app/src/gpui/shell.rs:24840
+#: app/src/gpui/shell.rs:26934 app/src/gpui/shell.rs:30212
 msgid "To"
 msgstr "Kime"
 
-#: app/src/gpui/shell.rs:14198 app/src/gpui/shell.rs:19042
-#: app/src/gpui/shell.rs:22171 app/src/gpui/shell.rs:23424
-#: app/src/gpui/shell.rs:24358 app/src/gpui/shell.rs:25336
-#: app/src/gpui/shell.rs:28557
+#: app/src/gpui/shell.rs:14836 app/src/gpui/shell.rs:19790
+#: app/src/gpui/shell.rs:23588 app/src/gpui/shell.rs:24841
+#: app/src/gpui/shell.rs:25775 app/src/gpui/shell.rs:27009
+#: app/src/gpui/shell.rs:30213
 msgid "Subject"
 msgstr "Konu"
 
-#: app/src/gpui/shell.rs:14199 app/src/gpui/shell.rs:23426
+#: app/src/gpui/shell.rs:14837 app/src/gpui/shell.rs:24843
 msgid "Has the Words"
 msgstr "Şu Sözcükleri İçeriyor"
 
-#: app/src/gpui/shell.rs:14200 app/src/gpui/shell.rs:23431
+#: app/src/gpui/shell.rs:14838 app/src/gpui/shell.rs:24848
 msgid "Doesn't Have"
 msgstr "Şunları İçermiyor"
 
-#: app/src/gpui/shell.rs:14350
+#: app/src/gpui/shell.rs:14988
 msgid "Rule saved"
 msgstr "Kural kaydedildi"
 
-#: app/src/gpui/shell.rs:14351
+#: app/src/gpui/shell.rs:14989
 msgid "Rule added"
 msgstr "Kural eklendi"
 
-#: app/src/gpui/shell.rs:14362
+#: app/src/gpui/shell.rs:15000
 msgid "Saved, but Gmail kept the old rule too, so both run now: {reason}"
 msgstr ""
 "Kaydedildi ancak Gmail eski kuralı da tuttu, şimdi ikisi de çalışıyor: "
 "{reason}"
 
-#: app/src/gpui/shell.rs:14384 app/src/gpui/shell.rs:14423
+#: app/src/gpui/shell.rs:15022 app/src/gpui/shell.rs:15061
 msgid "Could not save the rule: {reason}"
 msgstr "Kural kaydedilemedi: {reason}"
 
-#: app/src/gpui/shell.rs:14387
+#: app/src/gpui/shell.rs:15025
 msgid "Could not add the rule: {reason}"
 msgstr "Kural eklenemedi: {reason}"
 
-#: app/src/gpui/shell.rs:14447
+#: app/src/gpui/shell.rs:15085
 msgid "Rule deleted"
 msgstr "Kural silindi"
 
-#: app/src/gpui/shell.rs:14453
+#: app/src/gpui/shell.rs:15091
 msgid "Could not delete the rule: {reason}"
 msgstr "Kural silinemedi: {reason}"
 
-#: app/src/gpui/shell.rs:14485
+#: app/src/gpui/shell.rs:15123
 #, fuzzy
 #| msgid "Search models"
 msgid "Search folders"
 msgstr "Model ara"
 
-#: app/src/gpui/shell.rs:14590
+#: app/src/gpui/shell.rs:15228
 #, fuzzy
 #| msgid "Could not change the color: {reason}"
 msgid "Could not change the subscription: {reason}"
 msgstr "Renk değiştirilemedi: {reason}"
 
-#: app/src/gpui/shell.rs:14646
-#, fuzzy
-#| msgid "Outlook has no other calendars to add."
-msgid "No account here has a calendar to add to"
-msgstr "Outlook'ta eklenecek başka takvim yok."
+#: app/src/gpui/shell.rs:15383
+msgid ""
+"Penguin Mail has no permission to use this calendar. Allow it in Preferences."
+msgstr ""
+"Penguin Mail'in bu takvimi kullanma izni yok. Tercihler'den izin verin."
 
-#: app/src/gpui/shell.rs:14666
-#, fuzzy
-#| msgid "Added {count} events to {calendar}"
-#| msgid_plural "Added {count} events to {calendar}"
-msgid "Added {count} event to {calendar}"
-msgid_plural "Added {count} events to {calendar}"
-msgstr[0] "{calendar} takvimine {count} etkinlik eklendi"
-msgstr[1] "{calendar} takvimine {count} etkinlik eklendi"
+#: app/src/gpui/shell.rs:15423
+msgid "No app on this desktop opens calendar files"
+msgstr "Bu masaüstünde takvim dosyalarını açan uygulama yok"
 
-#: app/src/gpui/shell.rs:14719
+#: app/src/gpui/shell.rs:15425
 #, fuzzy
 #| msgid "Could not make the calendar: {reason}"
 msgid "Could not keep the calendar file: {reason}"
 msgstr "Takvim oluşturulamadı: {reason}"
 
-#: app/src/gpui/shell.rs:14789
+#: app/src/gpui/shell.rs:15455
+msgid "Could Not Open This File"
+msgstr "Bu Dosya Açılamadı"
+
+#: app/src/gpui/shell.rs:15460
+msgid "No Events in This File"
+msgstr "Bu Dosyada Etkinlik Yok"
+
+#: app/src/gpui/shell.rs:15461
+msgid "Penguin Mail found no event to add in it."
+msgstr "Penguin Mail içinde eklenecek etkinlik bulamadı."
+
+#: app/src/gpui/shell.rs:15537
 msgid "Calendars"
 msgstr "Takvimler"
 
-#: app/src/gpui/shell.rs:14825
+#: app/src/gpui/shell.rs:15573
 msgid "hidden"
 msgstr ""
 
-#: app/src/gpui/shell.rs:14839
+#: app/src/gpui/shell.rs:15587
 #, fuzzy
 #| msgid "Calendar File"
 msgid "Open Calendar File…"
 msgstr "Takvim Dosyası"
 
-#: app/src/gpui/shell.rs:14925 app/src/gpui/shell.rs:25048
+#: app/src/gpui/shell.rs:15673 app/src/gpui/shell.rs:26721
 msgid "New Event"
 msgstr "Yeni Etkinlik"
 
-#: app/src/gpui/shell.rs:14934
+#: app/src/gpui/shell.rs:15682
 msgid "Month"
 msgstr "Ay"
 
-#: app/src/gpui/shell.rs:14943
+#: app/src/gpui/shell.rs:15691
 msgid "Week"
 msgstr "Hafta"
 
-#: app/src/gpui/shell.rs:14952 app/src/gpui/shell.rs:24898
-#: app/src/gpui/shell.rs:24963
+#: app/src/gpui/shell.rs:15700 app/src/gpui/shell.rs:26571
+#: app/src/gpui/shell.rs:26636
 msgid "Day"
 msgstr "Gün"
 
-#: app/src/gpui/shell.rs:14961
+#: app/src/gpui/shell.rs:15709
 msgid "Agenda"
 msgstr "Ajanda"
 
-#: app/src/gpui/shell.rs:15233
+#: app/src/gpui/shell.rs:15981
 #, fuzzy
 #| msgid "Listing the calendars"
 msgid "Nothing on the calendar"
 msgstr "Takvimler listeleniyor"
 
-#: app/src/gpui/shell.rs:15487
+#: app/src/gpui/shell.rs:16235
 #, fuzzy
 #| msgid "Picture"
 msgid "Pictures"
 msgstr "Resim"
 
-#: app/src/gpui/shell.rs:15502
+#: app/src/gpui/shell.rs:16250
 #, fuzzy
 #| msgid "Picture"
 msgid "picture"
 msgstr "Resim"
 
-#: app/src/gpui/shell.rs:15704
+#: app/src/gpui/shell.rs:16452
 msgid "Draft saved"
 msgstr "Taslak kaydedildi"
 
-#: app/src/gpui/shell.rs:16029
+#: app/src/gpui/shell.rs:16777 app/src/gpui/shell.rs:22618
 msgid "Undo Send"
 msgstr "Göndermeyi Geri Al"
 
-#: app/src/gpui/shell.rs:16327
+#: app/src/gpui/shell.rs:17075
 msgid "Copied {address}"
 msgstr "{address} kopyalandı"
 
-#: app/src/gpui/shell.rs:16336
+#: app/src/gpui/shell.rs:17084
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address} kopyalandı"
 
-#: app/src/gpui/shell.rs:16503
+#: app/src/gpui/shell.rs:17251
 msgid "VIP"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:16514
+#: app/src/gpui/shell.rs:17262
 msgid "Muted"
 msgstr "Sessize alınmış"
 
-#: app/src/gpui/shell.rs:16557
+#: app/src/gpui/shell.rs:17305
 msgid "On the server"
 msgstr "Sunucuda"
 
-#: app/src/gpui/shell.rs:16577
+#: app/src/gpui/shell.rs:17325
 msgid "Invitation"
 msgstr "Davet"
 
-#: app/src/gpui/shell.rs:16603
+#: app/src/gpui/shell.rs:17351
 msgid "On the server, {lines}"
 msgstr "Sunucuda, {lines}"
 
-#: app/src/gpui/shell.rs:16843
+#: app/src/gpui/shell.rs:17591
 msgid "Delete This Conversation Forever?"
 msgstr "Bu Yazışma Kalıcı Olarak Silinsin mi?"
 
-#: app/src/gpui/shell.rs:16845
+#: app/src/gpui/shell.rs:17593
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "{count} Yazışma Kalıcı Olarak Silinsin mi?"
 msgstr[1] "{count} Yazışma Kalıcı Olarak Silinsin mi?"
 
-#: app/src/gpui/shell.rs:16850
+#: app/src/gpui/shell.rs:17598
 msgid "Delete This Message Forever?"
 msgstr "Bu İleti Kalıcı Olarak Silinsin mi?"
 
-#: app/src/gpui/shell.rs:16852
+#: app/src/gpui/shell.rs:17600
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "{count} İleti Kalıcı Olarak Silinsin mi?"
 msgstr[1] "{count} İleti Kalıcı Olarak Silinsin mi?"
 
-#: app/src/gpui/shell.rs:16875
+#: app/src/gpui/shell.rs:17623
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} bunu tüm cihazlardan siler ve geri getiremez."
 
-#: app/src/gpui/shell.rs:16879
+#: app/src/gpui/shell.rs:17627
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} bunları tüm cihazlardan siler ve geri getiremez."
 
-#: app/src/gpui/shell.rs:16882
+#: app/src/gpui/shell.rs:17630
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "Sunucu bunu tüm cihazlardan siler ve geri getiremez."
 
-#: app/src/gpui/shell.rs:16884
+#: app/src/gpui/shell.rs:17632
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr "Her hesabın sunucusu bunları tüm cihazlardan siler ve geri getiremez."
 
-#: app/src/gpui/shell.rs:16892
+#: app/src/gpui/shell.rs:17640
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -2514,414 +2579,498 @@ msgstr[1] ""
 "Sunucusu postaları kalıcı olarak silemediği için {accounts} hesaplarındaki "
 "postalar Çöp Kutusu'nda kalır."
 
-#: app/src/gpui/shell.rs:16903
+#: app/src/gpui/shell.rs:17651
 msgid "Delete Forever"
 msgstr "Kalıcı Olarak Sil"
 
-#: app/src/gpui/shell.rs:16954
+#: app/src/gpui/shell.rs:17702
 msgid "from"
 msgstr "gönderen"
 
-#: app/src/gpui/shell.rs:16955
+#: app/src/gpui/shell.rs:17703
 msgid "to"
 msgstr "alıcı"
 
-#: app/src/gpui/shell.rs:16969
+#: app/src/gpui/shell.rs:17717
 msgid "delivered-to"
 msgstr "teslim adresi"
 
-#: app/src/gpui/shell.rs:16970
+#: app/src/gpui/shell.rs:17718
 msgid "cc"
 msgstr "bilgi"
 
-#: app/src/gpui/shell.rs:16971
+#: app/src/gpui/shell.rs:17719
 msgid "date"
 msgstr "tarih"
 
-#: app/src/gpui/shell.rs:16972
+#: app/src/gpui/shell.rs:17720
 msgid "subject"
 msgstr "konu"
 
-#: app/src/gpui/shell.rs:16974
+#: app/src/gpui/shell.rs:17722
 msgid "mailed-by"
 msgstr "postayı ileten"
 
-#: app/src/gpui/shell.rs:16977
+#: app/src/gpui/shell.rs:17725
 msgid "signed-by"
 msgstr "imzalayan"
 
-#: app/src/gpui/shell.rs:16981
+#: app/src/gpui/shell.rs:17729
 msgid "security"
 msgstr "güvenlik"
 
-#: app/src/gpui/shell.rs:16983
+#: app/src/gpui/shell.rs:17731
 msgid "Standard encryption (TLS)"
 msgstr "Standart şifreleme (TLS)"
 
-#: app/src/gpui/shell.rs:16984
+#: app/src/gpui/shell.rs:17732
 msgid "Not encrypted in transit"
 msgstr "Aktarım sırasında şifrelenmemiş"
 
-#: app/src/gpui/shell.rs:17342
+#: app/src/gpui/shell.rs:18090
 msgid "Show trimmed content"
 msgstr "Kırpılmış içeriği göster"
 
-#: app/src/gpui/shell.rs:17381
+#: app/src/gpui/shell.rs:18129
 msgid "Checked"
 msgstr "Kontrol edildi"
 
-#: app/src/gpui/shell.rs:17382
+#: app/src/gpui/shell.rs:18130
 msgid "Warning"
 msgstr "Uyarı"
 
-#: app/src/gpui/shell.rs:17383
+#: app/src/gpui/shell.rs:18131
 msgid "Not checked"
 msgstr "Kontrol edilmedi"
 
-#: app/src/gpui/shell.rs:17435
+#: app/src/gpui/shell.rs:18183 app/src/gpui/shell.rs:26462
 msgid "Show in Calendar"
 msgstr "Takvimde Göster"
 
-#: app/src/gpui/shell.rs:17436 app/src/gpui/shell.rs:24809
+#: app/src/gpui/shell.rs:18184 app/src/gpui/shell.rs:26481
 msgid "Add to Calendar"
 msgstr "Takvime Ekle"
 
-#: app/src/gpui/shell.rs:17437 app/src/gpui/shell.rs:24255
-#: app/src/gpui/shell.rs:26312
+#: app/src/gpui/shell.rs:18185 app/src/gpui/shell.rs:21003
+#: app/src/gpui/shell.rs:25672 app/src/gpui/shell.rs:27985
 msgid "Grant Access"
 msgstr "Erişim Ver"
 
-#: app/src/gpui/shell.rs:17749
+#: app/src/gpui/shell.rs:18497
 #, fuzzy
 #| msgid "Open Gmail Filters"
 msgid "Open Mail File…"
 msgstr "Gmail Süzgeçlerini Aç"
 
-#: app/src/gpui/shell.rs:17958 app/src/gpui/shell.rs:23990
+#: app/src/gpui/shell.rs:18706 app/src/gpui/shell.rs:25407
 #, fuzzy
 #| msgid "Show the calendar"
 msgid "Show the folders in {folder}"
 msgstr "Takvimi göster"
 
-#: app/src/gpui/shell.rs:17962 app/src/gpui/shell.rs:23986
+#: app/src/gpui/shell.rs:18710 app/src/gpui/shell.rs:25403
 msgid "Hide the folders in {folder}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18088
+#: app/src/gpui/shell.rs:18836
 msgid "Account options"
 msgstr "Hesap seçenekleri"
 
-#: app/src/gpui/shell.rs:18171
+#: app/src/gpui/shell.rs:18919
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "İleti"
 
-#: app/src/gpui/shell.rs:18202 app/src/gpui/shell.rs:21567
+#: app/src/gpui/shell.rs:18950 app/src/gpui/shell.rs:22984
 msgid "Calendar"
 msgstr "Takvim"
 
-#: app/src/gpui/shell.rs:18212
+#: app/src/gpui/shell.rs:18960
 msgid "Contacts"
 msgstr "Kişiler"
 
-#: app/src/gpui/shell.rs:18240
+#: app/src/gpui/shell.rs:18988
 #, fuzzy
 #| msgid "More"
 msgid "More…"
 msgstr "Diğer"
 
-#: app/src/gpui/shell.rs:18293
+#: app/src/gpui/shell.rs:19041
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Smart Mailboxes…"
 msgstr "Akıllı Posta Kutuları"
 
-#: app/src/gpui/shell.rs:18301
+#: app/src/gpui/shell.rs:19049
 #, fuzzy
 #| msgid "Customize Toolbar…"
 msgid "Customize Mailboxes…"
 msgstr "Araç Çubuğunu Özelleştir…"
 
-#: app/src/gpui/shell.rs:18309
+#: app/src/gpui/shell.rs:19057
 msgid "Customize Toolbar…"
 msgstr "Araç Çubuğunu Özelleştir…"
 
-#: app/src/gpui/shell.rs:18317
+#: app/src/gpui/shell.rs:19065
 #, fuzzy
 #| msgid "New Folder…"
 msgid "Manage Folders…"
 msgstr "Yeni Klasör…"
 
-#: app/src/gpui/shell.rs:18326
+#: app/src/gpui/shell.rs:19074
 #, fuzzy
 #| msgid "Automatic Reply…"
 msgid "Auto Reply…"
 msgstr "Otomatik Yanıt…"
 
-#: app/src/gpui/shell.rs:18335
+#: app/src/gpui/shell.rs:19083
 msgid "About Penguin Mail"
 msgstr "Penguin Mail Hakkında"
 
-#: app/src/gpui/shell.rs:18344 app/src/gpui/shell.rs:20420
+#: app/src/gpui/shell.rs:19092 app/src/gpui/shell.rs:21583
 msgid "Keyboard Shortcuts"
 msgstr "Klavye Kısayolları"
 
-#: app/src/gpui/shell.rs:18356
+#: app/src/gpui/shell.rs:19104
 #, fuzzy
 #| msgid "Preferences"
 msgid "Preferences…"
 msgstr "Tercihler"
 
-#: app/src/gpui/shell.rs:18412
+#: app/src/gpui/shell.rs:19160
 msgid "Unread Only"
 msgstr "Yalnızca Okunmamış"
 
-#: app/src/gpui/shell.rs:18419
+#: app/src/gpui/shell.rs:19167
 msgid "Flagged Only"
 msgstr "Yalnızca Bayraklı"
 
-#: app/src/gpui/shell.rs:18426
+#: app/src/gpui/shell.rs:19174
 msgid "With Attachments"
 msgstr "Ekli Olanlar"
 
-#: app/src/gpui/shell.rs:18489
+#: app/src/gpui/shell.rs:19237
 msgid "Show more"
 msgstr "Daha fazla göster"
 
-#: app/src/gpui/shell.rs:18519
+#: app/src/gpui/shell.rs:19267
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Okuma"
 
-#: app/src/gpui/shell.rs:18585 app/src/gpui/shell.rs:26871
+#: app/src/gpui/shell.rs:19333 app/src/gpui/shell.rs:28494
 msgid "Archive"
 msgstr "Arşivle"
 
-#: app/src/gpui/shell.rs:18592
+#: app/src/gpui/shell.rs:19340
 msgid "Cancel Reminder"
 msgstr "Hatırlatıcıyı İptal Et"
 
-#: app/src/gpui/shell.rs:18593 app/src/gpui/shell.rs:26374
-#: app/src/gpui/shell.rs:26872
+#: app/src/gpui/shell.rs:19341 app/src/gpui/shell.rs:28047
+#: app/src/gpui/shell.rs:28495
 msgid "Move to Trash"
 msgstr "Çöp Kutusu'na Taşı"
 
-#: app/src/gpui/shell.rs:18609 app/src/gpui/shell.rs:26932
+#: app/src/gpui/shell.rs:19357 app/src/gpui/shell.rs:28555
 msgid "Not Junk"
 msgstr "Gereksiz Değil"
 
-#: app/src/gpui/shell.rs:18610 app/src/gpui/shell.rs:26873
-#: app/src/gpui/shell.rs:26933
+#: app/src/gpui/shell.rs:19358 app/src/gpui/shell.rs:28496
+#: app/src/gpui/shell.rs:28556
 msgid "Junk"
 msgstr "Gereksiz"
 
-#: app/src/gpui/shell.rs:18652
+#: app/src/gpui/shell.rs:19400
 msgid "Choose a Time…"
 msgstr "Zaman Seç…"
 
-#: app/src/gpui/shell.rs:18666
+#: app/src/gpui/shell.rs:19414
 msgid "Mark as Unread"
 msgstr "Okunmadı İşaretle"
 
-#: app/src/gpui/shell.rs:18684
+#: app/src/gpui/shell.rs:19432
 msgid "Unflag"
 msgstr "Bayrağı Kaldır"
 
-#: app/src/gpui/shell.rs:18686 app/src/gpui/shell.rs:26875
+#: app/src/gpui/shell.rs:19434 app/src/gpui/shell.rs:28498
 msgid "Flag"
 msgstr "Bayrak Ekle"
 
-#: app/src/gpui/shell.rs:18725 app/src/gpui/shell.rs:26877
+#: app/src/gpui/shell.rs:19473 app/src/gpui/shell.rs:28500
 msgid "Tags"
 msgstr "İşaret Etiketleri"
 
-#: app/src/gpui/shell.rs:18735 app/src/gpui/shell.rs:18988
+#: app/src/gpui/shell.rs:19483 app/src/gpui/shell.rs:19736
 msgid "Undo"
 msgstr "Geri Al"
 
-#: app/src/gpui/shell.rs:18743
+#: app/src/gpui/shell.rs:19491
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:18751 app/src/gpui/shell.rs:28938
-#: app/src/gpui/shell.rs:28939 app/src/gpui/shell.rs:30556
-#: app/src/gpui/shell.rs:30558
+#: app/src/gpui/shell.rs:19499 app/src/gpui/shell.rs:30594
+#: app/src/gpui/shell.rs:30595 app/src/gpui/shell.rs:32212
+#: app/src/gpui/shell.rs:32214
 msgid "Message Source"
 msgstr "İleti Kaynağı"
 
-#: app/src/gpui/shell.rs:18759 app/src/gpui/shell.rs:26878
-#: app/src/gpui/shell.rs:27000 app/src/gpui/shell.rs:28657
+#: app/src/gpui/shell.rs:19507 app/src/gpui/shell.rs:28501
+#: app/src/gpui/shell.rs:28623 app/src/gpui/shell.rs:30313
 msgid "Print…"
 msgstr "Yazdır…"
 
-#: app/src/gpui/shell.rs:18770
+#: app/src/gpui/shell.rs:19518 app/src/gpui/shell.rs:22567
 msgid "Text Size"
 msgstr "Metin Boyutu"
 
-#: app/src/gpui/shell.rs:18804 app/src/gpui/shell.rs:19112
+#: app/src/gpui/shell.rs:19552 app/src/gpui/shell.rs:19860
 msgid "More Actions"
 msgstr "Diğer İşlemler"
 
-#: app/src/gpui/shell.rs:18839 app/src/gpui/shell.rs:27027
+#: app/src/gpui/shell.rs:19587 app/src/gpui/shell.rs:28650
 msgid "Block Sender…"
 msgstr "Göndereni Engelle…"
 
-#: app/src/gpui/shell.rs:18846 app/src/gpui/shell.rs:27036
+#: app/src/gpui/shell.rs:19594 app/src/gpui/shell.rs:28659
 msgid "Open a message from the sender to block"
 msgstr "Engellemek istediğiniz gönderenden gelen bir ileti açın"
 
-#: app/src/gpui/shell.rs:18860 app/src/gpui/shell.rs:27055
+#: app/src/gpui/shell.rs:19608 app/src/gpui/shell.rs:28678
 msgid "Categorize Sender"
 msgstr "Göndereni Kategorilendir"
 
-#: app/src/gpui/shell.rs:18921
+#: app/src/gpui/shell.rs:19669
 msgid "Pictures from the network are held back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:18929
+#: app/src/gpui/shell.rs:19677
 msgid "Load Images"
 msgstr "Resimleri Yükle"
 
-#: app/src/gpui/shell.rs:18951 app/src/gpui/shell.rs:27631
+#: app/src/gpui/shell.rs:19699 app/src/gpui/shell.rs:29254
 msgid "Previous Match"
 msgstr "Önceki Eşleşme"
 
-#: app/src/gpui/shell.rs:18956 app/src/gpui/shell.rs:27639
+#: app/src/gpui/shell.rs:19704 app/src/gpui/shell.rs:29262
 msgid "Next Match"
 msgstr "Sonraki Eşleşme"
 
-#: app/src/gpui/shell.rs:18961 app/src/gpui/shell.rs:20314
-#: app/src/gpui/shell.rs:20371 app/src/gpui/shell.rs:20436
-#: app/src/gpui/shell.rs:23203 app/src/gpui/shell.rs:23379
-#: app/src/gpui/shell.rs:23933 app/src/gpui/shell.rs:24093
-#: app/src/gpui/shell.rs:24151 app/src/gpui/shell.rs:24191
-#: app/src/gpui/shell.rs:24216 app/src/gpui/shell.rs:24618
-#: app/src/gpui/shell.rs:24810 app/src/gpui/shell.rs:25111
-#: app/src/gpui/shell.rs:27645
+#: app/src/gpui/shell.rs:19709 app/src/gpui/shell.rs:21403
+#: app/src/gpui/shell.rs:21534 app/src/gpui/shell.rs:21599
+#: app/src/gpui/shell.rs:24620 app/src/gpui/shell.rs:24796
+#: app/src/gpui/shell.rs:25350 app/src/gpui/shell.rs:25510
+#: app/src/gpui/shell.rs:25568 app/src/gpui/shell.rs:25608
+#: app/src/gpui/shell.rs:25633 app/src/gpui/shell.rs:26060
+#: app/src/gpui/shell.rs:26198 app/src/gpui/shell.rs:26449
+#: app/src/gpui/shell.rs:26784 app/src/gpui/shell.rs:29268
 msgid "Close"
 msgstr "Kapat"
 
-#: app/src/gpui/shell.rs:19011
+#: app/src/gpui/shell.rs:19759
 msgid "This message is from a mailing list"
 msgstr "Bu ileti bir posta listesinden geliyor"
 
-#: app/src/gpui/shell.rs:19016 app/src/gpui/shell.rs:26220
+#: app/src/gpui/shell.rs:19764 app/src/gpui/shell.rs:27893
 msgid "Unsubscribe"
 msgstr "Abonelikten Çık"
 
-#: app/src/gpui/shell.rs:19018
+#: app/src/gpui/shell.rs:19766
 msgid "Unsubscribe…"
 msgstr "Abonelikten Çık…"
 
-#: app/src/gpui/shell.rs:19036
+#: app/src/gpui/shell.rs:19784
 msgid "No Preview"
 msgstr "Önizleme Yok"
 
-#: app/src/gpui/shell.rs:19037
+#: app/src/gpui/shell.rs:19785
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Yazışma Seçilmedi"
 
-#: app/src/gpui/shell.rs:19157
+#: app/src/gpui/shell.rs:19905
 msgid "Clear Flag"
 msgstr "Bayrağı Temizle"
 
-#: app/src/gpui/shell.rs:19380
+#: app/src/gpui/shell.rs:20128
 msgid "Details"
 msgstr "Ayrıntılar"
 
-#: app/src/gpui/shell.rs:19508
+#: app/src/gpui/shell.rs:20256
 msgid "{count} attachment"
 msgid_plural "{count} attachments"
 msgstr[0] "{count} ek"
 msgstr[1] "{count} ek"
 
-#: app/src/gpui/shell.rs:19625 app/src/gpui/shell.rs:28720
-#: app/src/gpui/shell.rs:28888
+#: app/src/gpui/shell.rs:20373 app/src/gpui/shell.rs:30376
+#: app/src/gpui/shell.rs:30544
 msgid "Save As…"
 msgstr "Farklı Kaydet…"
 
-#: app/src/gpui/shell.rs:19650
+#: app/src/gpui/shell.rs:20398
 msgid "Save All ({count})"
 msgid_plural "Save All ({count})"
 msgstr[0] "Tümünü Kaydet ({count})"
 msgstr[1] "Tümünü Kaydet ({count})"
 
-#: app/src/gpui/shell.rs:20072 app/src/gpui/shell.rs:20096
-#: app/src/gpui/shell.rs:23140 app/src/gpui/shell.rs:23603
+#: app/src/gpui/shell.rs:20820 app/src/gpui/shell.rs:20844
+#: app/src/gpui/shell.rs:21448 app/src/gpui/shell.rs:24557
+#: app/src/gpui/shell.rs:25020
 msgid "Create"
 msgstr "Oluştur"
 
-#: app/src/gpui/shell.rs:20094
+#: app/src/gpui/shell.rs:20842
 msgid "Rename"
 msgstr "Yeniden Adlandır"
 
-#: app/src/gpui/shell.rs:20140
+#: app/src/gpui/shell.rs:20888
 msgid "Add a Link"
 msgstr "Bağlantı Ekle"
 
-#: app/src/gpui/shell.rs:20142
+#: app/src/gpui/shell.rs:20890
 msgid "Add Link"
 msgstr "Bağlantı Ekle"
 
-#: app/src/gpui/shell.rs:20176
+#: app/src/gpui/shell.rs:20924
 msgid "Delete “{name}”?"
 msgstr "“{name}” silinsin mi?"
 
-#: app/src/gpui/shell.rs:20185 app/src/gpui/shell.rs:20260
-#: app/src/gpui/shell.rs:20765 app/src/gpui/shell.rs:23190
-#: app/src/gpui/shell.rs:23866 app/src/gpui/shell.rs:25088
+#: app/src/gpui/shell.rs:20933 app/src/gpui/shell.rs:21039
+#: app/src/gpui/shell.rs:21928 app/src/gpui/shell.rs:24607
+#: app/src/gpui/shell.rs:25283 app/src/gpui/shell.rs:26761
 msgid "Delete"
 msgstr "Sil"
 
-#: app/src/gpui/shell.rs:20209
-msgid "Note (where it was given out)"
+#: app/src/gpui/shell.rs:20957 app/src/gpui/shell.rs:20962
+msgid "Where Did You Use It?"
+msgstr "Nerede Kullandınız?"
+
+#: app/src/gpui/shell.rs:20959
+msgid "Website"
+msgstr "Web Sitesi"
+
+#: app/src/gpui/shell.rs:20991 app/src/gpui/shell.rs:25662
+#: app/src/gpui/shell.rs:25922 app/src/gpui/shell.rs:27973
+msgid "Not Now"
+msgstr "Şimdi Değil"
+
+#: app/src/gpui/shell.rs:21019
+msgid "{address} stops working, and mail sent to it is dropped."
+msgstr "{address} çalışmayı bırakır ve gönderilen postalar atılır."
+
+#: app/src/gpui/shell.rs:21024
+msgid ""
+"Mail sent to {address} arrives in your inbox again, without the Hide My "
+"Email label. To stop that mail, turn the address off instead."
 msgstr ""
+"{address} adresine gönderilen postalar, E-postamı Gizle etiketi olmadan "
+"gelen kutunuza yeniden ulaşır. Bu postaları durdurmak için adresi kapatın."
 
-#: app/src/gpui/shell.rs:20220
-#, fuzzy
-#| msgid "No addresses yet"
-msgid "No hidden addresses here yet."
-msgstr "Henüz adres yok"
+#: app/src/gpui/shell.rs:21035
+msgid "Delete Address?"
+msgstr "Adres Silinsin mi?"
 
-#: app/src/gpui/shell.rs:20248
-#, fuzzy
-#| msgid "Turn On IMAP"
-msgid "Turn Off"
-msgstr "IMAP'i Aç"
-
-#: app/src/gpui/shell.rs:20249
-#, fuzzy
-#| msgid "Turn On IMAP"
-msgid "Turn On"
-msgstr "IMAP'i Aç"
-
-#: app/src/gpui/shell.rs:20280
+#: app/src/gpui/shell.rs:21071
 msgid "Hide My Email"
 msgstr "E-postamı Gizle"
 
-#: app/src/gpui/shell.rs:20305
-#, fuzzy
-#| msgid "Your New Address"
-msgid "New Address"
+#: app/src/gpui/shell.rs:21072 app/src/gpui/shell.rs:21415
+#: app/src/gpui/shell.rs:21416
+msgid "Create Address"
+msgstr "Adres Oluştur"
+
+#: app/src/gpui/shell.rs:21073
+msgid "Address Created"
+msgstr "Adres Oluşturuldu"
+
+#: app/src/gpui/shell.rs:21088
+msgid "Your New Address"
 msgstr "Yeni Adresiniz"
 
-#: app/src/gpui/shell.rs:20331
+#: app/src/gpui/shell.rs:21098
+msgid "Copy"
+msgstr "Kopyala"
+
+#: app/src/gpui/shell.rs:21104 app/src/gpui/shell.rs:21259
+#: app/src/gpui/shell.rs:21330
+msgid "Address copied"
+msgstr "Adres kopyalandı"
+
+#: app/src/gpui/shell.rs:21123
+msgid "Account"
+msgstr "Hesap"
+
+#: app/src/gpui/shell.rs:21150
+msgid ""
+"Your provider makes a new address that delivers to you. Give it to one site "
+"only."
+msgstr ""
+"Sağlayıcınız size posta ileten yeni bir adres oluşturur. Bunu yalnızca bir "
+"siteye verin."
+
+#: app/src/gpui/shell.rs:21155
+msgid ""
+"You get a new address that ends in your own, such as "
+"name+kite.fern482@gmail.com. Give it to one site only."
+msgstr ""
+"name+kite.fern482@gmail.com gibi kendi adresinizle biten yeni bir adres "
+"alırsınız. Bunu yalnızca bir siteye verin."
+
+#: app/src/gpui/shell.rs:21190
+msgid "Loading masked addresses…"
+msgstr "Maskeli adresler yükleniyor…"
+
+#: app/src/gpui/shell.rs:21200
+msgid "No addresses yet"
+msgstr "Henüz adres yok"
+
+#: app/src/gpui/shell.rs:21203
+msgid "Create one with the + button."
+msgstr "+ düğmesiyle bir tane oluşturun."
+
+#: app/src/gpui/shell.rs:21215
+msgid "Off: mail goes to the Trash"
+msgstr "Kapalı: postalar Çöp Kutusu'na gider"
+
+#: app/src/gpui/shell.rs:21254 app/src/gpui/shell.rs:21325
+msgid "Copy Address"
+msgstr "Adresi Kopyala"
+
+#: app/src/gpui/shell.rs:21266 app/src/gpui/shell.rs:21337
+msgid "Receive mail at {address}"
+msgstr "{address} adresinde posta al"
+
+#: app/src/gpui/shell.rs:21269 app/src/gpui/shell.rs:21340
+msgid "Receive Mail"
+msgstr "Posta Al"
+
+#: app/src/gpui/shell.rs:21280 app/src/gpui/shell.rs:21356
+msgid "Delete Address"
+msgstr "Adresi Sil"
+
+#: app/src/gpui/shell.rs:21282 app/src/gpui/shell.rs:21358
+msgid "Delete {address}"
+msgstr "{address} sil"
+
+#: app/src/gpui/shell.rs:21461
+msgid "Done"
+msgstr "Tamamlandı"
+
+#: app/src/gpui/shell.rs:21494
 msgid "Donate"
 msgstr "Bağış Yap"
 
-#: app/src/gpui/shell.rs:20349
+#: app/src/gpui/shell.rs:21512
 msgid "Version {version}"
 msgstr "Sürüm {version}"
 
-#: app/src/gpui/shell.rs:20358
+#: app/src/gpui/shell.rs:21521
 msgid "Mail and calendar for Linux. Your mail stays on your computer."
 msgstr "Linux için posta ve takvim. Postalarınız bilgisayarınızda kalır."
 
-#: app/src/gpui/shell.rs:20621
+#: app/src/gpui/shell.rs:21784
 msgid ""
 "The conversation leaves the inbox now and comes back at this time, marked "
 "unread."
@@ -2929,110 +3078,199 @@ msgstr ""
 "Yazışma şimdi gelen kutusundan çıkar ve bu zamanda okunmadı işaretli olarak "
 "geri döner."
 
-#: app/src/gpui/shell.rs:20689
+#: app/src/gpui/shell.rs:21852
 #, fuzzy
 #| msgid "Reading smart mailboxes"
 msgid "No smart mailboxes yet."
 msgstr "Akıllı posta kutuları okunuyor"
 
-#: app/src/gpui/shell.rs:20715 app/src/gpui/shell.rs:23851
+#: app/src/gpui/shell.rs:21878 app/src/gpui/shell.rs:25268
 msgid "Edit"
 msgstr "Düzenle"
 
-#: app/src/gpui/shell.rs:20783
+#: app/src/gpui/shell.rs:21946
 msgid "Smart Mailboxes"
 msgstr "Akıllı Posta Kutuları"
 
-#: app/src/gpui/shell.rs:20792
+#: app/src/gpui/shell.rs:21955
 #, fuzzy
 #| msgid "Remove Condition"
 msgid "Name and conditions"
 msgstr "Koşulu Kaldır"
 
-#: app/src/gpui/shell.rs:20802 app/src/gpui/shell.rs:22158
+#: app/src/gpui/shell.rs:21965 app/src/gpui/shell.rs:23575
 msgid "Name"
 msgstr "Ad"
 
-#: app/src/gpui/shell.rs:20852
+#: app/src/gpui/shell.rs:22015
 msgid "Match every condition, not any one"
 msgstr ""
 
-#: app/src/gpui/shell.rs:20917
+#: app/src/gpui/shell.rs:22080
 msgid "Drag to Reorder Buttons"
 msgstr "Düğmeleri Yeniden Sıralamak İçin Sürükleyin"
 
-#: app/src/gpui/shell.rs:20992
+#: app/src/gpui/shell.rs:22155
 msgid "Customize Toolbar"
 msgstr "Araç Çubuğunu Özelleştir"
 
-#: app/src/gpui/shell.rs:21001
+#: app/src/gpui/shell.rs:22164
 msgid "Choose buttons, then drag them or use the arrows to change their order."
 msgstr ""
 "Düğmeleri seçin, ardından sıralarını değiştirmek için sürükleyin veya okları "
 "kullanın."
 
-#: app/src/gpui/shell.rs:21070
-#, fuzzy
-#| msgid "No Conversation Selected"
-msgid "Show conversations as threads"
-msgstr "Yazışma Seçilmedi"
+#: app/src/gpui/shell.rs:22259
+msgid "Inbox"
+msgstr "Gelen Kutusu"
 
-#: app/src/gpui/shell.rs:21082
-#, fuzzy
-#| msgid "Group Inbox into Categories"
-msgid "Split the inbox into categories"
+#: app/src/gpui/shell.rs:22266
+msgid "Group Messages into Conversations"
+msgstr "İletileri Yazışmalarda Grupla"
+
+#: app/src/gpui/shell.rs:22268
+msgid "Show a thread's replies together instead of one row per message"
+msgstr ""
+"Her ileti için ayrı satır yerine yazışmanın yanıtlarını birlikte göster"
+
+#: app/src/gpui/shell.rs:22282
+msgid "Group Inbox into Categories"
 msgstr "Gelen Kutusu'nu Kategorilerde Grupla"
 
-#: app/src/gpui/shell.rs:21094
-msgid "Suggest Follow Up for mail nobody answered"
+#: app/src/gpui/shell.rs:22284
+msgid ""
+"Sort the inbox into Primary, Updates, Promotions, and Social, as Gmail does"
 msgstr ""
+"Gelen kutusunu Gmail gibi Birincil, Güncellemeler, Tanıtımlar ve Sosyal "
+"olarak ayır"
 
-#: app/src/gpui/shell.rs:21106
-msgid "Check for mail when the list is pulled"
-msgstr ""
-
-#: app/src/gpui/shell.rs:21118
+#: app/src/gpui/shell.rs:22298
 #, fuzzy
-#| msgid "Ask before sending a message that promises a file and carries none"
-msgid "Ask before a message that promises a file goes without one"
+#| msgid "Check for mail"
+msgid "Pull to Check for Mail"
+msgstr "Postaları kontrol et"
+
+#: app/src/gpui/shell.rs:22300
+msgid "Slowly pull past the top of the message list with a touchpad"
+msgstr ""
+
+#: app/src/gpui/shell.rs:22329
+msgid "Open the Inbox On"
+msgstr "Gelen Kutusu'nun Açılış Kategorisi"
+
+#: app/src/gpui/shell.rs:22330
+msgid "Which category the window starts on"
+msgstr "Pencerenin hangi kategoride başlayacağı"
+
+#: app/src/gpui/shell.rs:22336
+msgid "Suggest Follow-Ups"
+msgstr "Takip Öner"
+
+#: app/src/gpui/shell.rs:22338
+msgid "List mail you sent that has had no reply for three days"
+msgstr "Üç gündür yanıt almayan gönderilmiş postaları listele"
+
+#: app/src/gpui/shell.rs:22374
+msgid "Follow Navigation After Removing Mail"
+msgstr "Posta Kaldırıldıktan Sonra Gezinme Yönünü İzle"
+
+#: app/src/gpui/shell.rs:22376
+msgid ""
+"After deleting, archiving, or moving mail, select the neighbor in the "
+"direction you last moved"
+msgstr ""
+"Postayı sildikten, arşivledikten veya taşıdıktan sonra son hareket yönündeki "
+"komşuyu seç"
+
+#: app/src/gpui/shell.rs:22388
+msgid "Images and Receipts"
+msgstr "Resimler ve Bildirimler"
+
+#: app/src/gpui/shell.rs:22410
+msgid "Remote Images"
+msgstr "Uzak Resimler"
+
+#: app/src/gpui/shell.rs:22412
+msgid "Loading them can tell senders when you read their mail"
+msgstr "Yüklemek, gönderenlere postalarını ne zaman okuduğunuzu bildirebilir"
+
+#: app/src/gpui/shell.rs:22418
+msgid "Nobody yet"
+msgstr "Henüz kimse yok"
+
+#: app/src/gpui/shell.rs:22420
+msgid "{count} sender"
+msgid_plural "{count} senders"
+msgstr[0] "{count} gönderen"
+msgstr[1] "{count} gönderen"
+
+#: app/src/gpui/shell.rs:22444 app/src/gpui/shell.rs:22462
+msgid "Senders Who May Load Images"
+msgstr "Resim Yükleyebilen Gönderenler"
+
+#: app/src/gpui/shell.rs:22474
+msgid "Anyone at this domain"
+msgstr "Bu alan adındaki herkes"
+
+#: app/src/gpui/shell.rs:22475
+msgid "This address"
+msgstr "Bu adres"
+
+#: app/src/gpui/shell.rs:22478
+msgid "Stop loading images from {sender}"
+msgstr "{sender} göndericisinden resim yüklemeyi durdur"
+
+#: app/src/gpui/shell.rs:22512
+msgid "Stop Loading Images from This Sender"
+msgstr "Bu Gönderenin Resimlerini Yüklemeyi Durdur"
+
+#: app/src/gpui/shell.rs:22543
+msgid "Read Receipts"
+msgstr "Okundu Bildirimleri"
+
+#: app/src/gpui/shell.rs:22545
+msgid "When a sender asks to know you read their message"
+msgstr "Gönderen, iletisini okuduğunuzu öğrenmek istediğinde"
+
+#: app/src/gpui/shell.rs:22572
+msgid "New Messages"
+msgstr "Yeni İletiler"
+
+#: app/src/gpui/shell.rs:22594
+msgid "New Messages Start As"
+msgstr "Yeni İletilerin Başlangıç Biçimi"
+
+#: app/src/gpui/shell.rs:22596
+msgid "Rich text styles the words themselves; Markdown shows its marks"
+msgstr ""
+"Zengin metin sözcükleri biçimlendirir, Markdown ise işaretlerini gösterir"
+
+#: app/src/gpui/shell.rs:22620
+msgid "How long you can take a message back after sending it"
+msgstr "İletiyi gönderdikten sonra geri almak için tanınan süre"
+
+#: app/src/gpui/shell.rs:22627
+msgid "Check for Missing Attachments"
+msgstr "Eksik Ekleri Kontrol Et"
+
+#: app/src/gpui/shell.rs:22629
+msgid "Ask before sending a message that promises a file and carries none"
 msgstr ""
 "Dosya içerdiğini söyleyip dosya içermeyen iletileri göndermeden önce sor"
 
-#: app/src/gpui/shell.rs:21170
-msgid "Mark as read"
-msgstr "Okundu işaretle"
-
-#: app/src/gpui/shell.rs:21188
-#, fuzzy
-#| msgid "Hide from the List"
-msgid "Pictures from the network"
-msgstr "Listeden Gizle"
-
-#: app/src/gpui/shell.rs:21206
-#, fuzzy
-#| msgid "Undo Send"
-msgid "Undo Send waits"
-msgstr "Göndermeyi Geri Al"
-
-#: app/src/gpui/shell.rs:21222
-#, fuzzy
-#| msgid "Text Size"
-msgid "Text size"
-msgstr "Metin Boyutu"
-
-#: app/src/gpui/shell.rs:21226 app/src/gpui/shell.rs:22108
+#: app/src/gpui/shell.rs:22643 app/src/gpui/shell.rs:23525
 msgid "Startup"
 msgstr "Başlangıç"
 
-#: app/src/gpui/shell.rs:21241 app/src/gpui/shell.rs:21264
+#: app/src/gpui/shell.rs:22658 app/src/gpui/shell.rs:22681
 msgid "Start in the Tray at Login"
 msgstr "Oturum Açıldığında Sistem Tepsisinde Başlat"
 
-#: app/src/gpui/shell.rs:21249
+#: app/src/gpui/shell.rs:22666
 msgid "Not available in demo mode"
 msgstr "Demo kipinde kullanılamaz"
 
-#: app/src/gpui/shell.rs:21295
+#: app/src/gpui/shell.rs:22712
 msgid ""
 "Penguin Mail signs and encrypts through {programs}, which holds your keys "
 "and asks for your passphrase itself."
@@ -3046,7 +3284,7 @@ msgstr[1] ""
 "Penguin Mail, anahtarlarınızı tutan ve parolanızı kendisi soran {programs} "
 "üzerinden imzalar ve şifreler."
 
-#: app/src/gpui/shell.rs:21304
+#: app/src/gpui/shell.rs:22721
 msgid ""
 "Penguin Mail signs and encrypts through GnuPG, which holds your keys and "
 "asks for your passphrase itself."
@@ -3054,122 +3292,122 @@ msgstr ""
 "Penguin Mail, anahtarlarınızı tutan ve parolanızı kendisi soran GnuPG "
 "üzerinden imzalar ve şifreler."
 
-#: app/src/gpui/shell.rs:21312
+#: app/src/gpui/shell.rs:22729
 msgid "Signing and Encryption"
 msgstr "İmzalama ve Şifreleme"
 
-#: app/src/gpui/shell.rs:21327
+#: app/src/gpui/shell.rs:22744
 msgid "Asking gpg…"
 msgstr "gpg'ye soruluyor…"
 
-#: app/src/gpui/shell.rs:21331
+#: app/src/gpui/shell.rs:22748
 msgid "Your OpenPGP Keys"
 msgstr "OpenPGP Anahtarlarınız"
 
-#: app/src/gpui/shell.rs:21343
+#: app/src/gpui/shell.rs:22760
 msgid "Asking gpgsm…"
 msgstr "gpgsm'ye soruluyor…"
 
-#: app/src/gpui/shell.rs:21347
+#: app/src/gpui/shell.rs:22764
 msgid "Your S/MIME Certificates"
 msgstr "S/MIME Sertifikalarınız"
 
-#: app/src/gpui/shell.rs:21358
+#: app/src/gpui/shell.rs:22775
 msgid "Space on the Server"
 msgstr "Sunucudaki Alan"
 
-#: app/src/gpui/shell.rs:21368
+#: app/src/gpui/shell.rs:22785
 msgid "Full"
 msgstr "Dolu"
 
-#: app/src/gpui/shell.rs:21377
+#: app/src/gpui/shell.rs:22794
 msgid "The server has not reported its storage usage."
 msgstr "Sunucu depolama kullanımını bildirmedi."
 
-#: app/src/gpui/shell.rs:21378
+#: app/src/gpui/shell.rs:22795
 #, fuzzy
 #| msgid "Asking for the model list…"
 msgid "Asking the server how full it is…"
 msgstr "Model listesi isteniyor…"
 
-#: app/src/gpui/shell.rs:21437
+#: app/src/gpui/shell.rs:22854
 msgid "Remove Account…"
 msgstr "Hesabı Kaldır…"
 
-#: app/src/gpui/shell.rs:21457
+#: app/src/gpui/shell.rs:22874
 msgid "Show Only Subscribed Folders"
 msgstr ""
 
-#: app/src/gpui/shell.rs:21521
+#: app/src/gpui/shell.rs:22938
 msgid "Add Account…"
 msgstr "Hesap Ekle…"
 
-#: app/src/gpui/shell.rs:21537 app/src/gpui/shell.rs:21545
+#: app/src/gpui/shell.rs:22954 app/src/gpui/shell.rs:22962
 #, fuzzy
 #| msgid "Account"
 msgid "First Account"
 msgstr "Hesap"
 
-#: app/src/gpui/shell.rs:21548 app/src/gpui/shell.rs:21574
-#: app/src/gpui/shell.rs:21583
+#: app/src/gpui/shell.rs:22965 app/src/gpui/shell.rs:22991
+#: app/src/gpui/shell.rs:23000
 msgid "Default Account"
 msgstr "Varsayılan Hesap"
 
-#: app/src/gpui/shell.rs:21554
+#: app/src/gpui/shell.rs:22971
 msgid "Use Default Account for All Tasks"
 msgstr "Tüm Görevler İçin Varsayılan Hesabı Kullan"
 
-#: app/src/gpui/shell.rs:21564
+#: app/src/gpui/shell.rs:22981
 #, fuzzy
 #| msgid "New message"
 msgid "New messages"
 msgstr "Yeni ileti"
 
-#: app/src/gpui/shell.rs:21565
+#: app/src/gpui/shell.rs:22982
 msgid "Replies"
 msgstr "Yanıtlar"
 
-#: app/src/gpui/shell.rs:21566
+#: app/src/gpui/shell.rs:22983
 msgid "Forwards"
 msgstr "Yönlendirmeler"
 
-#: app/src/gpui/shell.rs:21568
+#: app/src/gpui/shell.rs:22985
 #, fuzzy
 #| msgid "Startup"
 msgid "On startup"
 msgstr "Başlangıç"
 
-#: app/src/gpui/shell.rs:21573 app/src/gpui/shell.rs:21578
+#: app/src/gpui/shell.rs:22990 app/src/gpui/shell.rs:22995
 msgid "Automatic"
 msgstr "Otomatik"
 
-#: app/src/gpui/shell.rs:21602 app/src/gpui/shell.rs:22080
+#: app/src/gpui/shell.rs:23019 app/src/gpui/shell.rs:23497
 #, fuzzy
 #| msgid "Signature"
 msgid "Signatures"
 msgstr "İmza"
 
-#: app/src/gpui/shell.rs:21620 app/src/gpui/shell.rs:21633
+#: app/src/gpui/shell.rs:23037 app/src/gpui/shell.rs:23050
 msgid "Use Account Signature"
 msgstr "Hesap İmzasını Kullan"
 
-#: app/src/gpui/shell.rs:21623 app/src/gpui/shell.rs:21637
+#: app/src/gpui/shell.rs:23040 app/src/gpui/shell.rs:23054
 msgid "Custom Signature"
 msgstr "Özel İmza"
 
-#: app/src/gpui/shell.rs:21625 app/src/gpui/shell.rs:21640
+#: app/src/gpui/shell.rs:23042 app/src/gpui/shell.rs:23057
 msgid "No signature"
 msgstr "İmza yok"
 
-#: app/src/gpui/shell.rs:21660
+#: app/src/gpui/shell.rs:23077
 msgid "Signature"
 msgstr "İmza"
 
-#: app/src/gpui/shell.rs:21675
+#: app/src/gpui/shell.rs:23092
 msgid "Spelling"
 msgstr "Yazım Denetimi"
 
-#: app/src/gpui/shell.rs:21683
+#: app/src/gpui/shell.rs:23100
 msgid ""
 "No dictionaries are installed, so Penguin Mail is not checking spelling. "
 "Install a Hunspell dictionary, such as hunspell-en-us or hunspell-pt-pt, and "
@@ -3179,29 +3417,29 @@ msgstr ""
 "veya hunspell-pt-pt gibi bir Hunspell sözlüğü kurup ileti düzenleyicisini "
 "yeniden açın."
 
-#: app/src/gpui/shell.rs:21697
+#: app/src/gpui/shell.rs:23114
 msgid ""
 "The language each account checks spelling in. Dictionaries installed: "
 "{languages}."
 msgstr "Her hesabın yazım denetimi dili. Kurulu sözlükler: {languages}."
 
-#: app/src/gpui/shell.rs:21717
+#: app/src/gpui/shell.rs:23134
 msgid "System: {language}"
 msgstr "Sistem: {language}"
 
-#: app/src/gpui/shell.rs:21729
+#: app/src/gpui/shell.rs:23146
 msgid "All Installed Languages"
 msgstr "Kurulu Tüm Diller"
 
-#: app/src/gpui/shell.rs:21776 app/src/gpui/shell.rs:25814
+#: app/src/gpui/shell.rs:23193 app/src/gpui/shell.rs:27487
 msgid "Templates"
 msgstr "Şablonlar"
 
-#: app/src/gpui/shell.rs:21783
+#: app/src/gpui/shell.rs:23200
 msgid "Add Template"
 msgstr "Şablon Ekle"
 
-#: app/src/gpui/shell.rs:21791
+#: app/src/gpui/shell.rs:23208
 msgid ""
 "Saved bodies the composer's Templates menu drops into a message. Markdown "
 "works, and {{first_name}}, {{name}}, {{email}}, {{subject}} and {{date}} "
@@ -3211,95 +3449,95 @@ msgstr ""
 "gövdeler. Markdown kullanılabilir. {{first_name}}, {{name}}, {{email}}, "
 "{{subject}} ve {{date}} kullanıldığında doldurulur."
 
-#: app/src/gpui/shell.rs:21841 app/src/gpui/shell.rs:25110
+#: app/src/gpui/shell.rs:23258 app/src/gpui/shell.rs:26783
 msgid "Edit…"
 msgstr "Düzenle…"
 
-#: app/src/gpui/shell.rs:21843
+#: app/src/gpui/shell.rs:23260
 msgid "Edit {template}"
 msgstr "{template} düzenle"
 
-#: app/src/gpui/shell.rs:21860
+#: app/src/gpui/shell.rs:23277
 msgid "Delete {template}"
 msgstr "{template} sil"
 
-#: app/src/gpui/shell.rs:21885
+#: app/src/gpui/shell.rs:23302
 msgid "Addresses You Send From"
 msgstr "Gönderim Yaptığınız Adresler"
 
-#: app/src/gpui/shell.rs:21934 app/src/gpui/shell.rs:23366
+#: app/src/gpui/shell.rs:23351 app/src/gpui/shell.rs:24783
 msgid "Remove"
 msgstr "Kaldır"
 
-#: app/src/gpui/shell.rs:21983
+#: app/src/gpui/shell.rs:23400
 msgid "Add Address"
 msgstr "Adres Ekle"
 
-#: app/src/gpui/shell.rs:21998
+#: app/src/gpui/shell.rs:23415
 #, fuzzy
 #| msgid "Add Address"
 msgid "Add Address…"
 msgstr "Adres Ekle"
 
-#: app/src/gpui/shell.rs:22010
+#: app/src/gpui/shell.rs:23427
 #, fuzzy
 #| msgid "Add Address"
 msgid "Address"
 msgstr "Adres Ekle"
 
-#: app/src/gpui/shell.rs:22015
+#: app/src/gpui/shell.rs:23432
 #, fuzzy
 #| msgid "API Key (Optional)"
 msgid "Name (optional)"
 msgstr "API Anahtarı (İsteğe Bağlı)"
 
-#: app/src/gpui/shell.rs:22031
+#: app/src/gpui/shell.rs:23448
 msgid "Edit Template"
 msgstr "Şablonu Düzenle"
 
-#: app/src/gpui/shell.rs:22032
+#: app/src/gpui/shell.rs:23449
 msgid "New Template"
 msgstr "Yeni Şablon"
 
-#: app/src/gpui/shell.rs:22035
+#: app/src/gpui/shell.rs:23452
 msgid "Delete {name}?"
 msgstr "{name} silinsin mi?"
 
-#: app/src/gpui/shell.rs:22039
+#: app/src/gpui/shell.rs:23456
 msgid "Add Account"
 msgstr "Hesap Ekle"
 
-#: app/src/gpui/shell.rs:22041
+#: app/src/gpui/shell.rs:23458
 #, fuzzy
 #| msgid "Remove Account…"
 msgid "Remove Account?"
 msgstr "Hesabı Kaldır…"
 
-#: app/src/gpui/shell.rs:22043
+#: app/src/gpui/shell.rs:23460
 msgid "Preferences"
 msgstr "Tercihler"
 
-#: app/src/gpui/shell.rs:22062 app/src/gpui/shell.rs:26767
+#: app/src/gpui/shell.rs:23479 app/src/gpui/shell.rs:28390
 msgid "Reading"
 msgstr "Okuma"
 
-#: app/src/gpui/shell.rs:22089
+#: app/src/gpui/shell.rs:23506
 msgid "Servers"
 msgstr "Sunucular"
 
-#: app/src/gpui/shell.rs:22098
+#: app/src/gpui/shell.rs:23515
 #, fuzzy
 #| msgid "Add Address"
 msgid "Addresses"
 msgstr "Adres Ekle"
 
-#: app/src/gpui/shell.rs:22118
+#: app/src/gpui/shell.rs:23535
 #, fuzzy
 #| msgid "Encrypt"
 msgid "Encryption"
 msgstr "Şifrele"
 
-#: app/src/gpui/shell.rs:22146
+#: app/src/gpui/shell.rs:23563
 msgid ""
 "The subject is optional. A template with one gives it to a message that has "
 "none."
@@ -3307,37 +3545,37 @@ msgstr ""
 "Konu isteğe bağlıdır. Konusu olan şablon, konusu olmayan iletiye konusunu "
 "verir."
 
-#: app/src/gpui/shell.rs:22184 app/src/gpui/shell.rs:22189
+#: app/src/gpui/shell.rs:23601 app/src/gpui/shell.rs:23606
 msgid "Body"
 msgstr "Gövde"
 
-#: app/src/gpui/shell.rs:22205
+#: app/src/gpui/shell.rs:23622
 msgid "This computer keeps the only copy."
 msgstr "Tek kopya bu bilgisayarda tutuluyor."
 
-#: app/src/gpui/shell.rs:22277
+#: app/src/gpui/shell.rs:23694
 msgid "Add an account"
 msgstr "Hesap ekle"
 
-#: app/src/gpui/shell.rs:22286
+#: app/src/gpui/shell.rs:23703
 msgid "Choose where your mail lives."
 msgstr "Postanızın bulunduğu yeri seçin."
 
-#: app/src/gpui/shell.rs:22362
+#: app/src/gpui/shell.rs:23779
 msgid "Recommended"
 msgstr "Önerilen"
 
-#: app/src/gpui/shell.rs:22396 app/src/gpui/shell.rs:23256
+#: app/src/gpui/shell.rs:23813 app/src/gpui/shell.rs:24673
 #, fuzzy
 #| msgid "Looking Up…"
 msgid "Looking…"
 msgstr "Aranıyor…"
 
-#: app/src/gpui/shell.rs:22421
+#: app/src/gpui/shell.rs:23838
 msgid "Sign in with an app password"
 msgstr "Uygulama şifresiyle oturum aç"
 
-#: app/src/gpui/shell.rs:22431
+#: app/src/gpui/shell.rs:23848
 msgid ""
 "Google gives each app its own password. You make one in your Google account "
 "and paste it here. Your Google password stays with Google."
@@ -3345,15 +3583,15 @@ msgstr ""
 "Google her uygulamaya kendi şifresini verir. Birini Google hesabınızda "
 "oluşturup buraya yapıştırırsınız. Google şifreniz Google'da kalır."
 
-#: app/src/gpui/shell.rs:22442
+#: app/src/gpui/shell.rs:23859
 msgid "Turn on 2-Step Verification, if it isn't on yet."
 msgstr "2 Adımlı Doğrulama henüz açık değilse açın."
 
-#: app/src/gpui/shell.rs:22447
+#: app/src/gpui/shell.rs:23864
 msgid "Make an app password. Name it Penguin Mail."
 msgstr "Bir uygulama şifresi oluşturun. Adını Penguin Mail yapın."
 
-#: app/src/gpui/shell.rs:22451
+#: app/src/gpui/shell.rs:23868
 msgid ""
 "Copy the 16 letters Google shows and paste them below. Google shows them "
 "only once."
@@ -3361,124 +3599,124 @@ msgstr ""
 "Google'ın gösterdiği 16 harfi kopyalayın ve aşağıya yapıştırın. Google "
 "bunları yalnızca bir kez gösterir."
 
-#: app/src/gpui/shell.rs:22474
+#: app/src/gpui/shell.rs:23891
 msgid "Open 2-Step Verification"
 msgstr "2 Adımlı Doğrulama'yı aç"
 
-#: app/src/gpui/shell.rs:22489 app/src/gpui/shell.rs:22530
+#: app/src/gpui/shell.rs:23906 app/src/gpui/shell.rs:23947
 msgid "Your email address"
 msgstr "E-posta adresiniz"
 
-#: app/src/gpui/shell.rs:22503
+#: app/src/gpui/shell.rs:23920
 msgid "App password"
 msgstr "Uygulama şifresi"
 
-#: app/src/gpui/shell.rs:22643
+#: app/src/gpui/shell.rs:24060
 msgid "Use This Address"
 msgstr "Bu Adresi Kullan"
 
-#: app/src/gpui/shell.rs:22704
+#: app/src/gpui/shell.rs:24121
 #, fuzzy
 #| msgid "Incoming User Name"
 msgid "Incoming server"
 msgstr "Gelen Kullanıcı Adı"
 
-#: app/src/gpui/shell.rs:22735
+#: app/src/gpui/shell.rs:24152
 #, fuzzy
 #| msgid "Outgoing User Name"
 msgid "Outgoing server"
 msgstr "Giden Kullanıcı Adı"
 
-#: app/src/gpui/shell.rs:22859
+#: app/src/gpui/shell.rs:24276
 msgid "Sign In With Browser"
 msgstr "Tarayıcıyla Oturum Aç"
 
-#: app/src/gpui/shell.rs:22879
+#: app/src/gpui/shell.rs:24296
 msgid "Sign In With a Token"
 msgstr "Belirteçle Oturum Aç"
 
-#: app/src/gpui/shell.rs:22978
+#: app/src/gpui/shell.rs:24395
 msgid "Use IMAP Instead"
 msgstr "Bunun Yerine IMAP Kullan"
 
-#: app/src/gpui/shell.rs:23042
+#: app/src/gpui/shell.rs:24459
 msgid "leaves this computer, and its mail with it."
 msgstr ""
 
-#: app/src/gpui/shell.rs:23127
+#: app/src/gpui/shell.rs:24544
 msgid ""
 "Both windows read this file, so a change here shows in the GTK window too."
 msgstr ""
 
-#: app/src/gpui/shell.rs:23255
+#: app/src/gpui/shell.rs:24672
 msgid "Sign In"
 msgstr "Oturum Aç"
 
-#: app/src/gpui/shell.rs:23257
+#: app/src/gpui/shell.rs:24674
 msgid "Continue"
 msgstr "Devam"
 
-#: app/src/gpui/shell.rs:23286
+#: app/src/gpui/shell.rs:24703
 #, fuzzy
 #| msgid "Server Settings"
 msgid "Server Settings…"
 msgstr "Sunucu Ayarları"
 
-#: app/src/gpui/shell.rs:23439
+#: app/src/gpui/shell.rs:24856
 msgid "Has an Attachment"
 msgstr "Eki Var"
 
-#: app/src/gpui/shell.rs:23440
+#: app/src/gpui/shell.rs:24857
 msgid "Skip the Inbox"
 msgstr "Gelen Kutusu'nu atla"
 
-#: app/src/gpui/shell.rs:23442
+#: app/src/gpui/shell.rs:24859
 msgid "Star It"
 msgstr "Yıldızla"
 
-#: app/src/gpui/shell.rs:23447
+#: app/src/gpui/shell.rs:24864
 msgid "Never Send to Spam"
 msgstr "Asla Spam'e Gönderme"
 
-#: app/src/gpui/shell.rs:23453
+#: app/src/gpui/shell.rs:24870
 msgid "Delete It"
 msgstr "Sil"
 
-#: app/src/gpui/shell.rs:23499
+#: app/src/gpui/shell.rs:24916
 msgid "Apply Label"
 msgstr "Etiket Uygula"
 
-#: app/src/gpui/shell.rs:23500
+#: app/src/gpui/shell.rs:24917
 msgid "Don't Apply a Label"
 msgstr "Etiket Uygulama"
 
-#: app/src/gpui/shell.rs:23503
+#: app/src/gpui/shell.rs:24920
 msgid "Move to Folder"
 msgstr "Klasöre Taşı"
 
-#: app/src/gpui/shell.rs:23504
+#: app/src/gpui/shell.rs:24921
 msgid "Don't Move"
 msgstr "Taşıma"
 
-#: app/src/gpui/shell.rs:23556
+#: app/src/gpui/shell.rs:24973
 msgid "This rule also does things this form can't show. Saving keeps them."
 msgstr ""
 "Bu kural, bu formun gösteremediği işlemler de yapıyor. Kaydetmek bunları "
 "korur."
 
-#: app/src/gpui/shell.rs:23562
+#: app/src/gpui/shell.rs:24979
 msgid "Edit Rule"
 msgstr "Kuralı Düzenle"
 
-#: app/src/gpui/shell.rs:23563 app/src/gpui/shell.rs:23728
+#: app/src/gpui/shell.rs:24980 app/src/gpui/shell.rs:25145
 msgid "New Rule"
 msgstr "Yeni Kural"
 
-#: app/src/gpui/shell.rs:23637 app/src/gpui/shell.rs:23688
+#: app/src/gpui/shell.rs:25054 app/src/gpui/shell.rs:25105
 msgid "Replace “{script}”?"
 msgstr "“{script}” değiştirilsin mi?"
 
-#: app/src/gpui/shell.rs:23645 app/src/gpui/shell.rs:23696
+#: app/src/gpui/shell.rs:25062 app/src/gpui/shell.rs:25113
 msgid ""
 "{provider} runs one set of rules at a time, and it runs “{script}” now. "
 "Penguin Mail's rules would take its place; “{script}” stays on the server, "
@@ -3488,146 +3726,141 @@ msgstr ""
 "çalışıyor. Penguin Mail'in kuralları onun yerini alır; “{script}” kapalı "
 "olarak sunucuda kalır."
 
-#: app/src/gpui/shell.rs:23651 app/src/gpui/shell.rs:23702
+#: app/src/gpui/shell.rs:25068 app/src/gpui/shell.rs:25119
 msgid "Replace"
 msgstr "Değiştir"
 
-#: app/src/gpui/shell.rs:23750
+#: app/src/gpui/shell.rs:25167
 msgid "Could Not Load the Rules"
 msgstr "Kurallar Yüklenemedi"
 
-#: app/src/gpui/shell.rs:23758
+#: app/src/gpui/shell.rs:25175
 #, fuzzy
 #| msgid "Reading the page…"
 msgid "Reading the rules…"
 msgstr "Sayfa okunuyor…"
 
-#: app/src/gpui/shell.rs:23769
+#: app/src/gpui/shell.rs:25186
 msgid "No Rules"
 msgstr "Kural Yok"
 
-#: app/src/gpui/shell.rs:23817
+#: app/src/gpui/shell.rs:25234
 msgid "Made elsewhere. Change it where you made it."
 msgstr "Başka yerde oluşturuldu. Oluşturduğunuz yerden değiştirin."
 
-#: app/src/gpui/shell.rs:23828
+#: app/src/gpui/shell.rs:25245
 msgid "On this computer, while Penguin Mail is open"
 msgstr "Bu bilgisayarda, Penguin Mail açıkken"
 
-#: app/src/gpui/shell.rs:23836
+#: app/src/gpui/shell.rs:25253
 msgid "Off: its folder is not on this server"
 msgstr "Kapalı: klasörü bu sunucuda yok"
 
-#: app/src/gpui/shell.rs:23869
+#: app/src/gpui/shell.rs:25286
 msgid "Delete the rule for {mail}"
 msgstr "{mail} kuralını sil"
 
-#: app/src/gpui/shell.rs:23887
+#: app/src/gpui/shell.rs:25304
 msgid "Rules Written Elsewhere"
 msgstr "Başka Yerde Yazılmış Kurallar"
 
-#: app/src/gpui/shell.rs:23892
+#: app/src/gpui/shell.rs:25309
 msgid ""
 "Penguin Mail keeps these as they are. Change them where they were written."
 msgstr "Penguin Mail bunları olduğu gibi tutar. Yazıldıkları yerde değiştirin."
 
-#: app/src/gpui/shell.rs:23924
+#: app/src/gpui/shell.rs:25341
 msgid "Rules for {account}"
 msgstr "{account} için kurallar"
 
-#: app/src/gpui/shell.rs:23928
+#: app/src/gpui/shell.rs:25345
 msgid "Rules"
 msgstr "Kurallar"
 
-#: app/src/gpui/shell.rs:23953
+#: app/src/gpui/shell.rs:25370
 #, fuzzy
 #| msgid "Rules for {account}"
 msgid "Folders of {account}"
 msgstr "{account} için kurallar"
 
-#: app/src/gpui/shell.rs:23956
+#: app/src/gpui/shell.rs:25373
 #, fuzzy
 #| msgid "New Folder"
 msgid "Folders"
 msgstr "Yeni Klasör"
 
-#: app/src/gpui/shell.rs:23963 app/src/gpui/shell.rs:24148
+#: app/src/gpui/shell.rs:25380 app/src/gpui/shell.rs:25565
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
-#: app/src/gpui/shell.rs:23967
+#: app/src/gpui/shell.rs:25384
 #, fuzzy
 #| msgid "Could Not Load the Rules"
 msgid "Could Not List the Folders"
 msgstr "Kurallar Yüklenemedi"
 
-#: app/src/gpui/shell.rs:23973
+#: app/src/gpui/shell.rs:25390
 #, fuzzy
 #| msgid "No Matching Mail"
 msgid "No Matching Folders"
 msgstr "Eşleşen Posta Yok"
 
-#: app/src/gpui/shell.rs:24028
+#: app/src/gpui/shell.rs:25445
 msgid "{folder}, always shown"
 msgstr ""
 
-#: app/src/gpui/shell.rs:24077
+#: app/src/gpui/shell.rs:25494
 msgid ""
 "The sidebar shows the folders you subscribe to. Inbox and the folders mail "
 "is filed into always show."
 msgstr ""
 
-#: app/src/gpui/shell.rs:24144 app/src/gpui/shell.rs:24167
-#: app/src/gpui/shell.rs:24409
+#: app/src/gpui/shell.rs:25561 app/src/gpui/shell.rs:25584
+#: app/src/gpui/shell.rs:25826
 msgid "Automatic Reply"
 msgstr "Otomatik Yanıt"
 
-#: app/src/gpui/shell.rs:24209
+#: app/src/gpui/shell.rs:25626
 msgid "Could Not Load the Automatic Reply"
 msgstr "Otomatik Yanıt Yüklenemedi"
 
-#: app/src/gpui/shell.rs:24241
+#: app/src/gpui/shell.rs:25658
 msgid "Allow Automatic Replies"
 msgstr "Otomatik Yanıtlara İzin Ver"
 
-#: app/src/gpui/shell.rs:24245 app/src/gpui/shell.rs:24505
-#: app/src/gpui/shell.rs:26300
-msgid "Not Now"
-msgstr "Şimdi Değil"
-
-#: app/src/gpui/shell.rs:24303
+#: app/src/gpui/shell.rs:25720
 msgid "Send Automatic Replies"
 msgstr "Otomatik Yanıt Gönder"
 
-#: app/src/gpui/shell.rs:24327
+#: app/src/gpui/shell.rs:25744
 msgid "Only Between These Dates"
 msgstr "Yalnızca Bu Tarihler Arasında"
 
-#: app/src/gpui/shell.rs:24344
+#: app/src/gpui/shell.rs:25761
 msgid "First Day"
 msgstr "İlk Gün"
 
-#: app/src/gpui/shell.rs:24350
+#: app/src/gpui/shell.rs:25767
 msgid "Last Day"
 msgstr "Son Gün"
 
-#: app/src/gpui/shell.rs:24366
+#: app/src/gpui/shell.rs:25783
 msgid "The same reply goes to people inside and outside your organization."
 msgstr "Kuruluşunuzun içindeki ve dışındaki kişilere aynı yanıt gönderilir."
 
-#: app/src/gpui/shell.rs:24374 app/src/gpui/shell.rs:28181
+#: app/src/gpui/shell.rs:25791 app/src/gpui/shell.rs:29837
 msgid "Message"
 msgstr "İleti"
 
-#: app/src/gpui/shell.rs:24383
+#: app/src/gpui/shell.rs:25800
 msgid "Only Reply to My Contacts"
 msgstr "Yalnızca Kişilerimi Yanıtla"
 
-#: app/src/gpui/shell.rs:24441
+#: app/src/gpui/shell.rs:25858
 msgid "Block {sender}?"
 msgstr "{sender} engellensin mi?"
 
-#: app/src/gpui/shell.rs:24449
+#: app/src/gpui/shell.rs:25866
 msgid ""
 "New mail from {email} goes straight to the Trash. This conversation moves "
 "there now. Remove the rule under Rules to unblock."
@@ -3636,297 +3869,305 @@ msgstr ""
 "yazışma da şimdi oraya taşınır. Engeli kaldırmak için Kurallar altındaki "
 "kuralı kaldırın."
 
-#: app/src/gpui/shell.rs:24455
+#: app/src/gpui/shell.rs:25872
 msgid "Block"
 msgstr "Engelle"
 
-#: app/src/gpui/shell.rs:24495
+#: app/src/gpui/shell.rs:25912
 msgid "Save them now, or turn the offer down and never hear of them again."
 msgstr ""
 
-#: app/src/gpui/shell.rs:24560
-msgid "取消重要联系人"
-msgstr ""
+#: app/src/gpui/shell.rs:25963
+msgid "Email"
+msgstr "E-posta"
 
-#: app/src/gpui/shell.rs:24561
-msgid "标为重要联系人"
-msgstr ""
+#: app/src/gpui/shell.rs:25965
+msgid "Other email"
+msgstr "Diğer e-posta"
 
-#: app/src/gpui/shell.rs:24596
+#: app/src/gpui/shell.rs:25998
+msgid "Phone"
+msgstr "Telefon"
+
+#: app/src/gpui/shell.rs:26005
+msgid "Remove from VIPs"
+msgstr "VIP'lerden Kaldır"
+
+#: app/src/gpui/shell.rs:26006
+msgid "Add to VIPs"
+msgstr "VIP'lere Ekle"
+
+#: app/src/gpui/shell.rs:26041
 msgid "All Their Mail"
 msgstr "Tüm Postaları"
 
-#: app/src/gpui/shell.rs:24637
+#: app/src/gpui/shell.rs:26058
+msgid "Contact"
+msgstr "Kişi"
+
+#: app/src/gpui/shell.rs:26079
 msgid "Tell the guests about this change?"
 msgstr ""
 
-#: app/src/gpui/shell.rs:24646 app/src/gpui/shell.rs:25013
+#: app/src/gpui/shell.rs:26088 app/src/gpui/shell.rs:26686
 msgid "Guests"
 msgstr "Konuklar"
 
-#: app/src/gpui/shell.rs:24650
+#: app/src/gpui/shell.rs:26092
 #, fuzzy
 #| msgid "Guests"
 msgid "Tell Guests"
 msgstr "Konuklar"
 
-#: app/src/gpui/shell.rs:24651
+#: app/src/gpui/shell.rs:26093
 #, fuzzy
 #| msgid "Keep Old Time"
 msgid "Keep Quiet"
 msgstr "Eski Zamanı Koru"
 
-#: app/src/gpui/shell.rs:24697
+#: app/src/gpui/shell.rs:26139
 #, fuzzy
 #| msgid "What changes"
 msgid "Which events change?"
 msgstr "Değişenler"
 
-#: app/src/gpui/shell.rs:24712
+#: app/src/gpui/shell.rs:26154
 #, fuzzy
 #| msgid "This and following events"
 msgid "This and Following"
 msgstr "Bu ve sonraki etkinlikler"
 
-#: app/src/gpui/shell.rs:24756
-#, fuzzy
-#| msgid "This file holds no OpenPGP key."
-msgid "The file holds no events."
-msgstr "Bu dosyada OpenPGP anahtarı yok."
-
-#: app/src/gpui/shell.rs:24777
-#, fuzzy
-#| msgid "Outlook has no other calendars to add."
-msgid "No account here has a calendar to add to."
-msgstr "Outlook'ta eklenecek başka takvim yok."
-
-#: app/src/gpui/shell.rs:24788
+#: app/src/gpui/shell.rs:26186 app/src/gpui/shell.rs:26495
 msgid "Calendar File"
 msgstr "Takvim Dosyası"
 
-#: app/src/gpui/shell.rs:24801
-#, fuzzy
-#| msgid "Show in Calendar"
-msgid "Open in Calendar App"
-msgstr "Takvimde Göster"
+#: app/src/gpui/shell.rs:26436
+msgid ""
+"No account here has a calendar Penguin Mail can add to. Add an account with "
+"a calendar, or turn one on in Preferences, under Calendar, then open the "
+"file again."
+msgstr ""
+"Buradaki hesapların hiçbirinde Penguin Mail'in ekleme yapabileceği bir "
+"takvim yok. Takvimli bir hesap ekleyin veya Tercihler'de Takvim altında "
+"birini açın, ardından dosyayı tekrar açın."
 
-#: app/src/gpui/shell.rs:24838
+#: app/src/gpui/shell.rs:26511
 msgid "Nobody"
 msgstr "Hiç kimse"
 
-#: app/src/gpui/shell.rs:24840
+#: app/src/gpui/shell.rs:26513
 msgid "The organizer decides. {organizer} hears what you suggest."
 msgstr "Düzenleyici karar verir. {organizer} önerinizi alır."
 
-#: app/src/gpui/shell.rs:24899 app/src/gpui/shell.rs:24974
+#: app/src/gpui/shell.rs:26572 app/src/gpui/shell.rs:26647
 msgid "Starts"
 msgstr "Başlangıç"
 
-#: app/src/gpui/shell.rs:24901
+#: app/src/gpui/shell.rs:26574
 msgid "Propose"
 msgstr "Öner"
 
-#: app/src/gpui/shell.rs:24939
+#: app/src/gpui/shell.rs:26612
 msgid "All day"
 msgstr "Tüm gün"
 
-#: app/src/gpui/shell.rs:24962
+#: app/src/gpui/shell.rs:26635
 #, fuzzy
 #| msgid "First Day"
 msgid "First day"
 msgstr "İlk Gün"
 
-#: app/src/gpui/shell.rs:24969
+#: app/src/gpui/shell.rs:26642
 #, fuzzy
 #| msgid "Last Day"
 msgid "Last day"
 msgstr "Son Gün"
 
-#: app/src/gpui/shell.rs:24975
+#: app/src/gpui/shell.rs:26648
 msgid "Ends"
 msgstr "Bitiş"
 
-#: app/src/gpui/shell.rs:25016
+#: app/src/gpui/shell.rs:26689
 #, fuzzy
 #| msgid "{count} minute before"
 #| msgid_plural "{count} minutes before"
 msgid "Remind (minutes before)"
 msgstr "{count} dakika önce"
 
-#: app/src/gpui/shell.rs:25027
+#: app/src/gpui/shell.rs:26700
 msgid "Repeats"
 msgstr "Yineleme"
 
-#: app/src/gpui/shell.rs:25146
+#: app/src/gpui/shell.rs:26819
 msgid "Send Without Encryption?"
 msgstr "Şifrelemeden Gönderilsin mi?"
 
-#: app/src/gpui/shell.rs:25152
+#: app/src/gpui/shell.rs:26825
 msgid "This message was to go out encrypted, and it cannot be. {reason}"
 msgstr ""
 "Bu iletinin şifreli gönderilmesi istendi ancak şifrelenemiyor. {reason}"
 
-#: app/src/gpui/shell.rs:25177
+#: app/src/gpui/shell.rs:26850
 msgid "Send Readable"
 msgstr "Okunabilir Gönder"
 
-#: app/src/gpui/shell.rs:25215
+#: app/src/gpui/shell.rs:26888
 msgid "Attachment Missing?"
 msgstr "Ek Eksik mi?"
 
-#: app/src/gpui/shell.rs:25221
+#: app/src/gpui/shell.rs:26894
 msgid "The message says “{sentence}” and carries no file."
 msgstr "İleti “{sentence}” diyor ancak dosya içermiyor."
 
-#: app/src/gpui/shell.rs:25227
+#: app/src/gpui/shell.rs:26900
 msgid "Send Anyway"
 msgstr "Yine de Gönder"
 
-#: app/src/gpui/shell.rs:25228
+#: app/src/gpui/shell.rs:26901
 msgid "Add Attachment"
 msgstr "Ek Ekle"
 
-#: app/src/gpui/shell.rs:25288 app/src/gpui/shell.rs:25617
+#: app/src/gpui/shell.rs:26961 app/src/gpui/shell.rs:27290
 msgid "Cc"
 msgstr "Bilgi"
 
-#: app/src/gpui/shell.rs:25315 app/src/gpui/shell.rs:25636
+#: app/src/gpui/shell.rs:26988 app/src/gpui/shell.rs:27309
 msgid "Bcc"
 msgstr "Gizli"
 
-#: app/src/gpui/shell.rs:25595
+#: app/src/gpui/shell.rs:27268
 msgid "New Masked Address"
 msgstr "Yeni Maskeli Adres"
 
-#: app/src/gpui/shell.rs:25674
+#: app/src/gpui/shell.rs:27347
 msgid "Bold"
 msgstr ""
 
-#: app/src/gpui/shell.rs:25675
+#: app/src/gpui/shell.rs:27348
 #, fuzzy
 #| msgid "Italian"
 msgid "Italic"
 msgstr "İtalyanca"
 
-#: app/src/gpui/shell.rs:25676
+#: app/src/gpui/shell.rs:27349
 #, fuzzy
 #| msgid "Strikethrough (Ctrl+Shift+X)"
 msgid "Strikethrough"
 msgstr "Üstü Çizili (Ctrl+Shift+X)"
 
-#: app/src/gpui/shell.rs:25677
+#: app/src/gpui/shell.rs:27350
 msgid "Code"
 msgstr ""
 
-#: app/src/gpui/shell.rs:25678
+#: app/src/gpui/shell.rs:27351
 #, fuzzy
 #| msgid "Delete it"
 msgid "Bulleted List"
 msgstr "Sil"
 
-#: app/src/gpui/shell.rs:25679
+#: app/src/gpui/shell.rs:27352
 #, fuzzy
 #| msgid "Number of times"
 msgid "Numbered List"
 msgstr "Yineleme sayısı"
 
-#: app/src/gpui/shell.rs:25680
+#: app/src/gpui/shell.rs:27353
 msgid "Quote"
 msgstr ""
 
-#: app/src/gpui/shell.rs:25702
+#: app/src/gpui/shell.rs:27375
 #, fuzzy
 #| msgid "Add Link"
 msgid "Link"
 msgstr "Bağlantı Ekle"
 
-#: app/src/gpui/shell.rs:25718
+#: app/src/gpui/shell.rs:27391
 msgid "More Formatting"
 msgstr "Diğer Biçimlendirmeler"
 
-#: app/src/gpui/shell.rs:25721
+#: app/src/gpui/shell.rs:27394
 msgid "Paragraph"
 msgstr "Paragraf"
 
-#: app/src/gpui/shell.rs:25722
+#: app/src/gpui/shell.rs:27395
 msgid "Heading 1"
 msgstr "Başlık 1"
 
-#: app/src/gpui/shell.rs:25723
+#: app/src/gpui/shell.rs:27396
 msgid "Heading 2"
 msgstr "Başlık 2"
 
-#: app/src/gpui/shell.rs:25724
+#: app/src/gpui/shell.rs:27397
 msgid "Heading 3"
 msgstr "Başlık 3"
 
-#: app/src/gpui/shell.rs:25725
+#: app/src/gpui/shell.rs:27398
 msgid "Code Block"
 msgstr "Kod Bloğu"
 
-#: app/src/gpui/shell.rs:25738
+#: app/src/gpui/shell.rs:27411
 msgid "Turn Markdown into Formatting"
 msgstr "Markdown'ı Biçimlendirmeye Dönüştür"
 
-#: app/src/gpui/shell.rs:25748
+#: app/src/gpui/shell.rs:27421
 msgid "Clear Formatting"
 msgstr "Biçimlendirmeyi Temizle"
 
-#: app/src/gpui/shell.rs:25758
+#: app/src/gpui/shell.rs:27431
 msgid "Write in Markdown"
 msgstr "Markdown ile Yaz"
 
-#: app/src/gpui/shell.rs:25797
+#: app/src/gpui/shell.rs:27470
 msgid "Attach Files…"
 msgstr "Dosya Ekle…"
 
-#: app/src/gpui/shell.rs:25804
+#: app/src/gpui/shell.rs:27477
 #, fuzzy
 #| msgid "Describe Picture…"
 msgid "Insert Picture…"
 msgstr "Resmi Açıkla…"
 
-#: app/src/gpui/shell.rs:25818
+#: app/src/gpui/shell.rs:27491
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No saved replies yet"
 msgstr "Henüz adres yok"
 
-#: app/src/gpui/shell.rs:25848
+#: app/src/gpui/shell.rs:27521
 msgid "More"
 msgstr "Diğer"
 
-#: app/src/gpui/shell.rs:25853
+#: app/src/gpui/shell.rs:27526
 msgid "Sign"
 msgstr "İmzala"
 
-#: app/src/gpui/shell.rs:25867
+#: app/src/gpui/shell.rs:27540
 msgid "Encrypt"
 msgstr "Şifrele"
 
-#: app/src/gpui/shell.rs:25886
+#: app/src/gpui/shell.rs:27559
 msgid "Request Read Receipt"
 msgstr "Okundu Bildirimi İste"
 
-#: app/src/gpui/shell.rs:25906
+#: app/src/gpui/shell.rs:27579
 #, fuzzy
 #| msgid "Open {file}, {size}"
 msgid "Open {file}"
 msgstr "{file} dosyasını aç, {size}"
 
-#: app/src/gpui/shell.rs:25956
+#: app/src/gpui/shell.rs:27629
 msgid "Save Draft"
 msgstr "Taslağı Kaydet"
 
-#: app/src/gpui/shell.rs:26071
+#: app/src/gpui/shell.rs:27744
 msgid "Send"
 msgstr "Gönder"
 
-#: app/src/gpui/shell.rs:26111
+#: app/src/gpui/shell.rs:27784
 msgid "Load Unsubscribe Pages?"
 msgstr "Abonelikten Çıkma Sayfaları Yüklensin mi?"
 
-#: app/src/gpui/shell.rs:26120
+#: app/src/gpui/shell.rs:27793
 msgid ""
 "Loading these pages contacts their servers and runs their scripts. The "
 "sender may learn that you opened the link, and opening it may unsubscribe "
@@ -3936,235 +4177,235 @@ msgstr ""
 "çalıştırır. Gönderen, bağlantıyı açtığınızı öğrenebilir ve açılması "
 "aboneliğinizi iptal edebilir. Form gönderilmeden önce yeniden sorulacaktır."
 
-#: app/src/gpui/shell.rs:26135
+#: app/src/gpui/shell.rs:27808
 msgid "Load Pages"
 msgstr "Sayfaları Yükle"
 
-#: app/src/gpui/shell.rs:26155
+#: app/src/gpui/shell.rs:27828
 msgid "Reading the page…"
 msgstr "Sayfa okunuyor…"
 
-#: app/src/gpui/shell.rs:26162
+#: app/src/gpui/shell.rs:27835
 msgid "ask the sender to take you off the list"
 msgstr "gönderenden sizi listeden çıkarmasını iste"
 
-#: app/src/gpui/shell.rs:26171
+#: app/src/gpui/shell.rs:27844
 msgid "send this request from {address}"
 msgstr "bu isteği {address} adresinden gönder"
 
-#: app/src/gpui/shell.rs:26194
+#: app/src/gpui/shell.rs:27867
 msgid "Unsubscribe from {sender}?"
 msgstr "{sender} aboneliğinden çıkılsın mı?"
 
-#: app/src/gpui/shell.rs:26336
+#: app/src/gpui/shell.rs:28009
 #, fuzzy
 #| msgid "Moved {count} message to Trash"
 #| msgid_plural "Moved {count} messages to Trash"
 msgid "Also Move Sent Messages to Trash?"
 msgstr "{count} ileti Çöp Kutusu'na taşındı"
 
-#: app/src/gpui/shell.rs:26342
+#: app/src/gpui/shell.rs:28015
 msgid ""
 "Sent messages keep these conversations in “{mailbox}”. Move the matching "
 "sent messages to Trash too? You can undo this action."
 msgstr ""
 
-#: app/src/gpui/shell.rs:26352
+#: app/src/gpui/shell.rs:28025
 msgid "Don't Ask Again for This Smart Mailbox"
 msgstr ""
 
-#: app/src/gpui/shell.rs:26513
+#: app/src/gpui/shell.rs:28186
 msgid "No Suggestions"
 msgstr "Öneri Yok"
 
-#: app/src/gpui/shell.rs:26525
+#: app/src/gpui/shell.rs:28198
 msgid "Add to Dictionary"
 msgstr "Sözlüğe Ekle"
 
-#: app/src/gpui/shell.rs:26526
+#: app/src/gpui/shell.rs:28199
 msgid "Ignore"
 msgstr "Yoksay"
 
-#: app/src/gpui/shell.rs:26789
+#: app/src/gpui/shell.rs:28412
 msgid "Organizing"
 msgstr "Düzenleme"
 
-#: app/src/gpui/shell.rs:26804
+#: app/src/gpui/shell.rs:28427
 msgid "Writing"
 msgstr "Yazma"
 
-#: app/src/gpui/shell.rs:26841
+#: app/src/gpui/shell.rs:28464
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Google signs you in on its own page, which opens in your browser."
 msgstr "Tarayıcınızda {provider} sayfasında oturum açmayı tamamlayın."
 
-#: app/src/gpui/shell.rs:26844
+#: app/src/gpui/shell.rs:28467
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Microsoft signs you in on its own page, which opens in your browser."
 msgstr "Tarayıcınızda {provider} sayfasında oturum açmayı tamamlayın."
 
-#: app/src/gpui/shell.rs:26874 app/src/gpui/shell.rs:26958
+#: app/src/gpui/shell.rs:28497 app/src/gpui/shell.rs:28581
 msgid "Mark Read or Unread"
 msgstr "Okundu veya Okunmadı İşaretle"
 
-#: app/src/gpui/shell.rs:26876
+#: app/src/gpui/shell.rs:28499
 msgid "Labels or Move to Folder"
 msgstr "Etiketler veya Klasöre Taşı"
 
-#: app/src/gpui/shell.rs:26879 app/src/gpui/shell.rs:27010
-#: app/src/gpui/shell.rs:28666
+#: app/src/gpui/shell.rs:28502 app/src/gpui/shell.rs:28633
+#: app/src/gpui/shell.rs:30322
 msgid "View Source"
 msgstr "Kaynağı Görüntüle"
 
-#: app/src/gpui/shell.rs:26948
+#: app/src/gpui/shell.rs:28571
 msgid "Flag or Unflag"
 msgstr "Bayrak Ekle veya Kaldır"
 
-#: app/src/gpui/shell.rs:26985
+#: app/src/gpui/shell.rs:28608
 msgid "Tags…"
 msgstr "İşaret Etiketleri…"
 
-#: app/src/gpui/shell.rs:27182
+#: app/src/gpui/shell.rs:28805
 #, fuzzy
 #| msgid "No Suggestions"
 msgid "Recipient Suggestions"
 msgstr "Öneri Yok"
 
-#: app/src/gpui/shell.rs:27222
+#: app/src/gpui/shell.rs:28845
 msgid "{name}, {address}"
 msgstr "{name}, {address}"
 
-#: app/src/gpui/shell.rs:27228
+#: app/src/gpui/shell.rs:28851
 msgid "{person}, {source}"
 msgstr "{person}, {source}"
 
-#: app/src/gpui/shell.rs:27375
+#: app/src/gpui/shell.rs:28998
 msgid "Select mail from one account to tag it."
 msgstr "İşaret etiketi eklemek için tek bir hesaptan posta seçin."
 
-#: app/src/gpui/shell.rs:27380
+#: app/src/gpui/shell.rs:29003
 msgid "This account has no tags yet. Make one in Outlook."
 msgstr "Bu hesapta henüz işaret etiketi yok. Outlook'ta bir tane oluşturun."
 
-#: app/src/gpui/shell.rs:27447
+#: app/src/gpui/shell.rs:29070
 msgid "Open a message from the sender first"
 msgstr "Önce gönderenden gelen bir iletiyi açın"
 
-#: app/src/gpui/shell.rs:27506
+#: app/src/gpui/shell.rs:29129
 #, fuzzy
 #| msgid "read contacts"
 msgid "Important Contacts"
 msgstr "kişileri okuma"
 
-#: app/src/gpui/shell.rs:27507
+#: app/src/gpui/shell.rs:29130
 #, fuzzy
 #| msgid "Flag Color"
 msgid "Flag Colours"
 msgstr "Bayrak Rengi"
 
-#: app/src/gpui/shell.rs:27687
+#: app/src/gpui/shell.rs:29310
 msgid "From {sender}"
 msgstr "{sender} Göndericisinden"
 
-#: app/src/gpui/shell.rs:27698
+#: app/src/gpui/shell.rs:29321
 msgid "From Anyone at {domain}"
 msgstr "{domain} Alanındaki Herkesten"
 
-#: app/src/gpui/shell.rs:27707
+#: app/src/gpui/shell.rs:29330
 msgid "Always Load Images?"
 msgstr "Resimler Her Zaman Yüklensin mi?"
 
-#: app/src/gpui/shell.rs:27710
+#: app/src/gpui/shell.rs:29333
 msgid "Loading a remote image tells the sender when you opened their mail."
 msgstr "Uzak resim yüklemek, gönderene postasını ne zaman açtığınızı bildirir."
 
-#: app/src/gpui/shell.rs:27770
+#: app/src/gpui/shell.rs:29426
 msgid "Import…"
 msgstr "İçe Aktar…"
 
-#: app/src/gpui/shell.rs:27981
+#: app/src/gpui/shell.rs:29637
 msgid "Added to your calendar"
 msgstr "Takviminize eklendi"
 
-#: app/src/gpui/shell.rs:27983
+#: app/src/gpui/shell.rs:29639
 msgid "Added {count} events to your calendar"
 msgid_plural "Added {count} events to your calendar"
 msgstr[0] "Takviminize {count} etkinlik eklendi"
 msgstr[1] "Takviminize {count} etkinlik eklendi"
 
-#: app/src/gpui/shell.rs:27988
+#: app/src/gpui/shell.rs:29644
 msgid "Added to {calendar}"
 msgstr "{calendar} takvimine eklendi"
 
-#: app/src/gpui/shell.rs:27990
+#: app/src/gpui/shell.rs:29646
 msgid "Added {count} events to {calendar}"
 msgid_plural "Added {count} events to {calendar}"
 msgstr[0] "{calendar} takvimine {count} etkinlik eklendi"
 msgstr[1] "{calendar} takvimine {count} etkinlik eklendi"
 
-#: app/src/gpui/shell.rs:28018
+#: app/src/gpui/shell.rs:29674
 #, fuzzy
 #| msgid "Attachments"
 msgid "attachment"
 msgstr "Ekler"
 
-#: app/src/gpui/shell.rs:28368
+#: app/src/gpui/shell.rs:30024
 msgid "Export Mail"
 msgstr "Postaları Dışa Aktar"
 
-#: app/src/gpui/shell.rs:28474
+#: app/src/gpui/shell.rs:30130
 msgid "This message has no sender to remember."
 msgstr "Bu iletinin hatırlanacak bir göndereni yok."
 
-#: app/src/gpui/shell.rs:28495
+#: app/src/gpui/shell.rs:30151
 msgid "Images from anyone at {domain} will load from now on"
 msgstr "Bundan sonra {domain} alanındaki herkesin resimleri yüklenecek"
 
-#: app/src/gpui/shell.rs:28499
+#: app/src/gpui/shell.rs:30155
 msgid "Images from {sender} will load from now on"
 msgstr "Bundan sonra {sender} göndericisinden gelen resimler yüklenecek"
 
-#: app/src/gpui/shell.rs:28503
+#: app/src/gpui/shell.rs:30159
 msgid "Could not remember that sender: {reason}"
 msgstr "Bu gönderen hatırlanamadı: {reason}"
 
-#: app/src/gpui/shell.rs:28558
+#: app/src/gpui/shell.rs:30214
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "Tarihler"
 
-#: app/src/gpui/shell.rs:28622 app/src/gpui/shell.rs:28628
+#: app/src/gpui/shell.rs:30278 app/src/gpui/shell.rs:30284
 msgid "Add an account to reply or forward"
 msgstr "Yanıtlamak veya iletmek için bir hesap ekleyin"
 
-#: app/src/gpui/shell.rs:28648
+#: app/src/gpui/shell.rs:30304
 msgid "Find…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:28675
+#: app/src/gpui/shell.rs:30331
 msgid "Export…"
 msgstr "Dışa Aktar…"
 
-#: app/src/gpui/shell.rs:28684
+#: app/src/gpui/shell.rs:30340
 msgid "Always Load Images…"
 msgstr "Resimleri Her Zaman Yükle…"
 
-#: app/src/gpui/shell.rs:28902
+#: app/src/gpui/shell.rs:30558
 msgid "Open in Another Program"
 msgstr "Başka Programda Aç"
 
-#: app/src/gpui/shell.rs:28927
+#: app/src/gpui/shell.rs:30583
 msgid "{file}, preview"
 msgstr "{file}, önizleme"
 
-#: app/src/gpui/shell.rs:29077
+#: app/src/gpui/shell.rs:30733
 msgid "gpg holds no key for {addresses}."
 msgstr "gpg'de {addresses} için anahtar yok."
 
-#: app/src/gpui/shell.rs:29559 app/src/gpui/shell.rs:29573
+#: app/src/gpui/shell.rs:31215 app/src/gpui/shell.rs:31229
 msgid "The mail is already there"
 msgstr "Posta zaten orada"
 
@@ -4210,15 +4451,15 @@ msgstr ""
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: bilinmeyen seçenek {option}"
 
-#: app/src/main.rs:264
+#: app/src/main.rs:268
 msgid "penguin-mail: built without the GPUI shell"
 msgstr ""
 
-#: app/src/main.rs:529
+#: app/src/main.rs:533
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail Başlatılamadı"
 
-#: app/src/main.rs:534 app/src/ui/about.rs:181
+#: app/src/main.rs:538 app/src/ui/about.rs:181
 msgid "Report a Problem"
 msgstr "Sorun Bildir"
 
@@ -4801,7 +5042,23 @@ msgstr[1] ""
 "{address} artık JMAP kullanıyor. Klasörleri sunucuda olmadığı için {count} "
 "kural kapalı."
 
-#: app/src/open_thread/card.rs:38
+#: app/src/open_thread/card.rs:19
+msgid "This meeting moved from {when}"
+msgstr "Bu toplantı {when} zamanından taşındı"
+
+#: app/src/open_thread/card.rs:22
+msgid "The organizer changed this meeting"
+msgstr "Düzenleyici bu toplantıyı değiştirdi"
+
+#: app/src/open_thread/card.rs:23
+msgid "The organizer canceled this meeting"
+msgstr "Düzenleyici bu toplantıyı iptal etti"
+
+#: app/src/open_thread/card.rs:24
+msgid "This meeting is canceled"
+msgstr "Bu toplantı iptal edildi"
+
+#: app/src/open_thread/card.rs:57
 msgid "{calendar} ({account})"
 msgstr "{calendar} ({account})"
 
@@ -5708,10 +5965,6 @@ msgstr "Bilinmeyen gönderen"
 msgid "Show or hide this message"
 msgstr "Bu iletiyi göster veya gizle"
 
-#: app/src/render.rs:294 app/src/ui/contact_card.rs:43
-msgid "Contact"
-msgstr "Kişi"
-
 #: app/src/render.rs:299
 msgid "Contact card for {person}"
 msgstr "{person} kişi kartı"
@@ -5947,6 +6200,10 @@ msgstr "{label} uygula"
 #: app/src/rules.rs:279
 msgid "Star it"
 msgstr "Yıldızla"
+
+#: app/src/rules.rs:282
+msgid "Mark as read"
+msgstr "Okundu işaretle"
 
 #: app/src/rules.rs:285
 msgid "Mark as important"
@@ -6288,10 +6545,6 @@ msgstr "Çık"
 #: app/src/ui/about.rs:174
 msgid "What's New"
 msgstr "Yenilikler"
-
-#: app/src/ui/about.rs:178 app/src/ui/hide_my_email.rs:668
-msgid "Website"
-msgstr "Web Sitesi"
 
 #: app/src/ui/about.rs:186
 msgid "License"
@@ -6801,10 +7054,6 @@ msgstr "Ofis dışında olduğum için reddedildi"
 #: app/src/ui/calendar/editor.rs:181
 msgid "Edit Event"
 msgstr "Etkinliği Düzenle"
-
-#: app/src/ui/calendar/editor.rs:268 app/src/ui/hide_my_email.rs:851
-msgid "Done"
-msgstr "Tamamlandı"
 
 #: app/src/ui/calendar/editor.rs:277
 msgid "Custom Repeat"
@@ -8299,26 +8548,6 @@ msgstr "Kaldırmak için Delete tuşuna basın"
 msgid "Picture"
 msgstr "Resim"
 
-#: app/src/ui/contact_card.rs:115
-msgid "Email"
-msgstr "E-posta"
-
-#: app/src/ui/contact_card.rs:117
-msgid "Other email"
-msgstr "Diğer e-posta"
-
-#: app/src/ui/contact_card.rs:138
-msgid "Phone"
-msgstr "Telefon"
-
-#: app/src/ui/contact_card.rs:178 app/src/ui/sidebar.rs:1440
-msgid "Remove from VIPs"
-msgstr "VIP'lerden Kaldır"
-
-#: app/src/ui/contact_card.rs:180
-msgid "Add to VIPs"
-msgstr "VIP'lere Ekle"
-
 #: app/src/ui/contacts_prefs.rs:57
 msgid "Calendar, Contacts and Rules Servers"
 msgstr "Takvim, Kişiler ve Kural Sunucuları"
@@ -8563,10 +8792,6 @@ msgstr "Bu dosya boş."
 msgid "This file does not hold a message."
 msgstr "Bu dosyada ileti yok."
 
-#: app/src/ui/eml_file.rs:74 app/src/ui/ics_file.rs:69
-msgid "Could Not Open This File"
-msgstr "Bu Dosya Açılamadı"
-
 #. Translators: Google is a name; keep it as it is. App passwords is the name of
 #. Google's page; use the words Google's own page shows in your language.
 #: app/src/ui/gmail_password_page.rs:92
@@ -8605,11 +8830,6 @@ msgstr "İş veya okul yöneticisi uygulama şifrelerini kapattı."
 #: app/src/ui/gmail_password_page.rs:182
 msgid "Use another way to sign in"
 msgstr "Oturum açmak için başka bir yol kullan"
-
-#: app/src/ui/goa_page.rs:124 app/src/ui/goa_page.rs:371
-#: app/src/ui/hide_my_email.rs:828
-msgid "Copy"
-msgstr "Kopyala"
 
 #: app/src/ui/goa_page.rs:135
 msgid "Other ways to sign in"
@@ -8705,104 +8925,13 @@ msgstr "Kapalı: gelen postalar atılır"
 msgid "Waiting for its first message"
 msgstr "İlk iletisi bekleniyor"
 
-#: app/src/ui/hide_my_email.rs:128 app/src/ui/hide_my_email.rs:130
-#: app/src/ui/hide_my_email.rs:714
-msgid "Create Address"
-msgstr "Adres Oluştur"
-
 #: app/src/ui/hide_my_email.rs:193
 msgid "Created {date}"
 msgstr "Oluşturulma: {date}"
 
-#: app/src/ui/hide_my_email.rs:283
-msgid "No addresses yet"
-msgstr "Henüz adres yok"
-
-#: app/src/ui/hide_my_email.rs:284
-msgid "Create one with the + button."
-msgstr "+ düğmesiyle bir tane oluşturun."
-
-#: app/src/ui/hide_my_email.rs:311
-msgid "Loading masked addresses…"
-msgstr "Maskeli adresler yükleniyor…"
-
-#: app/src/ui/hide_my_email.rs:363
-msgid "Could not read the masked addresses: {reason}"
-msgstr "Maskeli adresler okunamadı: {reason}"
-
-#: app/src/ui/hide_my_email.rs:398
-msgid "Off: mail goes to the Trash"
-msgstr "Kapalı: postalar Çöp Kutusu'na gider"
-
-#: app/src/ui/hide_my_email.rs:410 app/src/ui/hide_my_email.rs:497
-#: app/src/ui/window/message_menu.rs:158
-msgid "Copy Address"
-msgstr "Adresi Kopyala"
-
 #: app/src/ui/hide_my_email.rs:411 app/src/ui/hide_my_email.rs:498
 msgid "Copy {address}"
 msgstr "{address} kopyala"
-
-#: app/src/ui/hide_my_email.rs:420 app/src/ui/hide_my_email.rs:505
-#: app/src/ui/hide_my_email.rs:838
-msgid "Address copied"
-msgstr "Adres kopyalandı"
-
-#: app/src/ui/hide_my_email.rs:428 app/src/ui/hide_my_email.rs:513
-msgid "Receive Mail"
-msgstr "Posta Al"
-
-#: app/src/ui/hide_my_email.rs:433 app/src/ui/hide_my_email.rs:518
-msgid "Receive mail at {address}"
-msgstr "{address} adresinde posta al"
-
-#: app/src/ui/hide_my_email.rs:448 app/src/ui/hide_my_email.rs:538
-msgid "Mail to this address reaches you again"
-msgstr "Bu adrese gönderilen postalar size tekrar ulaşır"
-
-#: app/src/ui/hide_my_email.rs:451
-msgid "Mail to this address now goes to the Trash"
-msgstr "Bu adrese gönderilen postalar artık Çöp Kutusu'na gider"
-
-#: app/src/ui/hide_my_email.rs:455 app/src/ui/hide_my_email.rs:542
-msgid "Could not change the address: {reason}"
-msgstr "Adres değiştirilemedi: {reason}"
-
-#: app/src/ui/hide_my_email.rs:466 app/src/ui/hide_my_email.rs:553
-msgid "Delete Address"
-msgstr "Adresi Sil"
-
-#: app/src/ui/hide_my_email.rs:468 app/src/ui/hide_my_email.rs:554
-msgid "Delete {address}"
-msgstr "{address} sil"
-
-#: app/src/ui/hide_my_email.rs:540
-msgid "Mail to this address is now dropped"
-msgstr "Bu adrese gönderilen postalar artık atılır"
-
-#: app/src/ui/hide_my_email.rs:569 app/src/ui/hide_my_email.rs:596
-msgid "Delete Address?"
-msgstr "Adres Silinsin mi?"
-
-#: app/src/ui/hide_my_email.rs:571
-msgid "{address} stops working, and mail sent to it is dropped."
-msgstr "{address} çalışmayı bırakır ve gönderilen postalar atılır."
-
-#: app/src/ui/hide_my_email.rs:587 app/src/ui/hide_my_email.rs:613
-msgid "Address deleted"
-msgstr "Adres silindi"
-
-#: app/src/ui/hide_my_email.rs:588 app/src/ui/hide_my_email.rs:615
-msgid "Could not delete the address: {reason}"
-msgstr "Adres silinemedi: {reason}"
-
-#: app/src/ui/hide_my_email.rs:599
-msgid ""
-"Mail sent to {address} arrives in your inbox again, without the Hide My "
-"Email label. To stop that mail, turn the address off instead."
-msgstr ""
-"{address} adresine gönderilen postalar, E-postamı Gizle etiketi olmadan "
-"gelen kutunuza yeniden ulaşır. Bu postaları durdurmak için adresi kapatın."
 
 #: app/src/ui/hide_my_email.rs:630
 msgid "Allow Hide My Email"
@@ -8812,94 +8941,13 @@ msgstr "E-postamı Gizle'ye İzin Ver"
 msgid "Add an account first"
 msgstr "Önce bir hesap ekleyin"
 
-#: app/src/ui/hide_my_email.rs:657
-msgid "Account"
-msgstr "Hesap"
-
-#: app/src/ui/hide_my_email.rs:670
-msgid "Where Did You Use It?"
-msgstr "Nerede Kullandınız?"
-
-#: app/src/ui/hide_my_email.rs:684
-msgid ""
-"Your provider makes a new address that delivers to you. Give it to one site "
-"only."
-msgstr ""
-"Sağlayıcınız size posta ileten yeni bir adres oluşturur. Bunu yalnızca bir "
-"siteye verin."
-
-#: app/src/ui/hide_my_email.rs:689
-msgid ""
-"You get a new address that ends in your own, such as "
-"name+kite.fern482@gmail.com. Give it to one site only."
-msgstr ""
-"name+kite.fern482@gmail.com gibi kendi adresinizle biten yeni bir adres "
-"alırsınız. Bunu yalnızca bir siteye verin."
-
-#: app/src/ui/hide_my_email.rs:751
-msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
-msgstr ""
-"Panonuza kopyalandı. Bu adrese gönderilen postalar gelen kutunuza gelir."
-
-#: app/src/ui/hide_my_email.rs:756 app/src/ui/hide_my_email.rs:780
-msgid "Could not create the address: {reason}"
-msgstr "Adres oluşturulamadı: {reason}"
-
-#: app/src/ui/hide_my_email.rs:769
-msgid ""
-"It is on your clipboard. Mail sent to it gets the Hide My Email label in "
-"Gmail."
-msgstr ""
-"Panonuza kopyalandı. Bu adrese gönderilen postalar Gmail'de E-postamı Gizle "
-"etiketini alır."
-
-#: app/src/ui/hide_my_email.rs:814
-msgid "Your New Address"
-msgstr "Yeni Adresiniz"
-
-#: app/src/ui/hide_my_email.rs:866
-msgid "Address Created"
-msgstr "Adres Oluşturuldu"
-
 #: app/src/ui/ics_file.rs:47
 msgid "This file is too large to be a calendar."
 msgstr "Bu dosya takvim olamayacak kadar büyük."
 
-#: app/src/ui/ics_file.rs:66
-msgid "No Events in This File"
-msgstr "Bu Dosyada Etkinlik Yok"
-
-#: app/src/ui/ics_file.rs:67
-msgid "Penguin Mail found no event to add in it."
-msgstr "Penguin Mail içinde eklenecek etkinlik bulamadı."
-
-#: app/src/ui/ics_file.rs:132
-msgid "No app on this desktop opens calendar files"
-msgstr "Bu masaüstünde takvim dosyalarını açan uygulama yok"
-
-#: app/src/ui/ics_file.rs:143
+#: app/src/ui/ics_file.rs:151
 msgid "A file has nobody to answer to"
 msgstr "Dosyada yanıt verilecek kimse yok"
-
-#: app/src/ui/ics_file.rs:180
-msgid ""
-"No account here has a calendar Penguin Mail can add to. Add an account with "
-"a calendar, or turn one on in Preferences, under Calendar, then open the "
-"file again."
-msgstr ""
-"Buradaki hesapların hiçbirinde Penguin Mail'in ekleme yapabileceği bir "
-"takvim yok. Takvimli bir hesap ekleyin veya Tercihler'de Takvim altında "
-"birini açın, ardından dosyayı tekrar açın."
-
-#: app/src/ui/ics_file.rs:273
-msgid ""
-"Penguin Mail has no permission to use this calendar. Allow it in Preferences."
-msgstr ""
-"Penguin Mail'in bu takvimi kullanma izni yok. Tercihler'den izin verin."
-
-#: app/src/ui/ics_file.rs:276
-msgid "Could not add to your calendar: {reason}"
-msgstr "Takviminize eklenemedi: {reason}"
 
 #: app/src/ui/invitation.rs:262
 msgid "What the answer covers"
@@ -8908,14 +8956,6 @@ msgstr "Yanıtın kapsamı"
 #: app/src/ui/invitation.rs:303 app/src/ui/invitation.rs:308
 msgid "More Answers"
 msgstr "Diğer Yanıtlar"
-
-#: app/src/ui/invitation.rs:327
-msgid "Calendar to add to"
-msgstr "Eklenecek takvim"
-
-#: app/src/ui/invitation.rs:328
-msgid "The calendar the events go on"
-msgstr "Etkinliklerin ekleneceği takvim"
 
 #: app/src/ui/invitation.rs:337
 msgid "Events to add"
@@ -8992,22 +9032,6 @@ msgstr[1] "{count} konuk"
 #: app/src/ui/invitation.rs:1299
 msgid "{guests} · {answers}"
 msgstr "{guests} · {answers}"
-
-#: app/src/ui/invitation.rs:1309
-msgid "This meeting moved from {when}"
-msgstr "Bu toplantı {when} zamanından taşındı"
-
-#: app/src/ui/invitation.rs:1312
-msgid "The organizer changed this meeting"
-msgstr "Düzenleyici bu toplantıyı değiştirdi"
-
-#: app/src/ui/invitation.rs:1313
-msgid "The organizer canceled this meeting"
-msgstr "Düzenleyici bu toplantıyı iptal etti"
-
-#: app/src/ui/invitation.rs:1314
-msgid "This meeting is canceled"
-msgstr "Bu toplantı iptal edildi"
 
 #: app/src/ui/key_import.rs:279
 msgid "Key Not Imported"
@@ -9175,88 +9199,6 @@ msgstr "Bunun yerine kopyalayıp yapıştırın"
 #: app/src/ui/own_project.rs:879
 msgid "Ready: Penguin Mail project"
 msgstr "Hazır: Penguin Mail projesi"
-
-#: app/src/ui/preferences.rs:131 app/src/ui/smart_editor.rs:116
-msgid "Inbox"
-msgstr "Gelen Kutusu"
-
-#: app/src/ui/preferences.rs:135
-msgid "Group Messages into Conversations"
-msgstr "İletileri Yazışmalarda Grupla"
-
-#: app/src/ui/preferences.rs:137
-msgid "Show a thread's replies together instead of one row per message"
-msgstr ""
-"Her ileti için ayrı satır yerine yazışmanın yanıtlarını birlikte göster"
-
-#: app/src/ui/preferences.rs:144
-msgid "Group Inbox into Categories"
-msgstr "Gelen Kutusu'nu Kategorilerde Grupla"
-
-#: app/src/ui/preferences.rs:146
-msgid ""
-"Sort the inbox into Primary, Updates, Promotions, and Social, as Gmail does"
-msgstr ""
-"Gelen kutusunu Gmail gibi Birincil, Güncellemeler, Tanıtımlar ve Sosyal "
-"olarak ayır"
-
-#: app/src/ui/preferences.rs:153
-#, fuzzy
-#| msgid "Check for mail"
-msgid "Pull to Check for Mail"
-msgstr "Postaları kontrol et"
-
-#: app/src/ui/preferences.rs:155
-msgid "Slowly pull past the top of the message list with a touchpad"
-msgstr ""
-
-#: app/src/ui/preferences.rs:162
-msgid "Open the Inbox On"
-msgstr "Gelen Kutusu'nun Açılış Kategorisi"
-
-#: app/src/ui/preferences.rs:163
-msgid "Which category the window starts on"
-msgstr "Pencerenin hangi kategoride başlayacağı"
-
-#: app/src/ui/preferences.rs:169
-msgid "Suggest Follow-Ups"
-msgstr "Takip Öner"
-
-#: app/src/ui/preferences.rs:171
-msgid "List mail you sent that has had no reply for three days"
-msgstr "Üç gündür yanıt almayan gönderilmiş postaları listele"
-
-#: app/src/ui/preferences.rs:185
-msgid "Follow Navigation After Removing Mail"
-msgstr "Posta Kaldırıldıktan Sonra Gezinme Yönünü İzle"
-
-#: app/src/ui/preferences.rs:187
-msgid ""
-"After deleting, archiving, or moving mail, select the neighbor in the "
-"direction you last moved"
-msgstr ""
-"Postayı sildikten, arşivledikten veya taşıdıktan sonra son hareket yönündeki "
-"komşuyu seç"
-
-#: app/src/ui/preferences.rs:194
-msgid "Images and Receipts"
-msgstr "Resimler ve Bildirimler"
-
-#: app/src/ui/preferences.rs:198
-msgid "Remote Images"
-msgstr "Uzak Resimler"
-
-#: app/src/ui/preferences.rs:200
-msgid "Loading them can tell senders when you read their mail"
-msgstr "Yüklemek, gönderenlere postalarını ne zaman okuduğunuzu bildirebilir"
-
-#: app/src/ui/preferences.rs:208
-msgid "Read Receipts"
-msgstr "Okundu Bildirimleri"
-
-#: app/src/ui/preferences.rs:210
-msgid "When a sender asks to know you read their message"
-msgstr "Gönderen, iletisini okuduğunuzu öğrenmek istediğinde"
 
 #: app/src/ui/preferences.rs:221
 msgid "Appearance"
@@ -9446,32 +9388,6 @@ msgstr "Gmail'de bu hesap için imza yok"
 msgid "Could not import: {reason}"
 msgstr "İçe aktarılamadı: {reason}"
 
-#: app/src/ui/preferences.rs:749 app/src/ui/preferences/accounts.rs:188
-msgid "New Messages"
-msgstr "Yeni İletiler"
-
-#: app/src/ui/preferences.rs:753
-msgid "New Messages Start As"
-msgstr "Yeni İletilerin Başlangıç Biçimi"
-
-#: app/src/ui/preferences.rs:755
-msgid "Rich text styles the words themselves; Markdown shows its marks"
-msgstr ""
-"Zengin metin sözcükleri biçimlendirir, Markdown ise işaretlerini gösterir"
-
-#: app/src/ui/preferences.rs:764
-msgid "How long you can take a message back after sending it"
-msgstr "İletiyi gönderdikten sonra geri almak için tanınan süre"
-
-#: app/src/ui/preferences.rs:771
-msgid "Check for Missing Attachments"
-msgstr "Eksik Ekleri Kontrol Et"
-
-#: app/src/ui/preferences.rs:773
-msgid "Ask before sending a message that promises a file and carries none"
-msgstr ""
-"Dosya içerdiğini söyleyip dosya içermeyen iletileri göndermeden önce sor"
-
 #: app/src/ui/preferences.rs:827
 msgid "Sign My Messages by Default"
 msgstr "İletilerimi Varsayılan Olarak İmzala"
@@ -9551,36 +9467,6 @@ msgstr "{amount} · Dolu"
 #: app/src/ui/preferences.rs:1249
 msgid "{amount} · Nearly full"
 msgstr "{amount} · Neredeyse dolu"
-
-#: app/src/ui/preferences.rs:1261
-msgid "Senders Who May Load Images"
-msgstr "Resim Yükleyebilen Gönderenler"
-
-#: app/src/ui/preferences.rs:1262 app/src/ui/preferences.rs:1271
-msgid "Nobody yet"
-msgstr "Henüz kimse yok"
-
-#: app/src/ui/preferences.rs:1273
-msgid "{count} sender"
-msgid_plural "{count} senders"
-msgstr[0] "{count} gönderen"
-msgstr[1] "{count} gönderen"
-
-#: app/src/ui/preferences.rs:1283
-msgid "Anyone at this domain"
-msgstr "Bu alan adındaki herkes"
-
-#: app/src/ui/preferences.rs:1285
-msgid "This address"
-msgstr "Bu adres"
-
-#: app/src/ui/preferences.rs:1290
-msgid "Stop Loading Images from This Sender"
-msgstr "Bu Gönderenin Resimlerini Yüklemeyi Durdur"
-
-#: app/src/ui/preferences.rs:1297
-msgid "Stop loading images from {sender}"
-msgstr "{sender} göndericisinden resim yüklemeyi durdur"
 
 #: app/src/ui/preferences.rs:1367
 msgid "Monday to Friday"
@@ -10409,14 +10295,6 @@ msgstr[1] "{count} ileti kalıcı olarak silindi"
 #: app/src/ui/window.rs:310
 msgid "{label}, on this mail"
 msgstr "{label}, bu postada"
-
-#: app/src/ui/window.rs:339
-msgid "Added {person} to VIPs"
-msgstr "{person} VIP'lere eklendi"
-
-#: app/src/ui/window.rs:340
-msgid "Removed {person} from VIPs"
-msgstr "{person} VIP'lerden kaldırıldı"
 
 #: app/src/ui/window.rs:346
 msgid "Could not load mail: {reason}"
@@ -12588,6 +12466,85 @@ msgstr "Gereksiz değil işaretle"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "{folder} klasörüne taşı"
+
+#, fuzzy
+#~| msgid "Outlook has no other calendars to add."
+#~ msgid "No account here has a calendar to add to"
+#~ msgstr "Outlook'ta eklenecek başka takvim yok."
+
+#, fuzzy
+#~| msgid "Added {count} events to {calendar}"
+#~| msgid_plural "Added {count} events to {calendar}"
+#~ msgid "Added {count} event to {calendar}"
+#~ msgid_plural "Added {count} events to {calendar}"
+#~ msgstr[0] "{calendar} takvimine {count} etkinlik eklendi"
+#~ msgstr[1] "{calendar} takvimine {count} etkinlik eklendi"
+
+#, fuzzy
+#~| msgid "No addresses yet"
+#~ msgid "No hidden addresses here yet."
+#~ msgstr "Henüz adres yok"
+
+#, fuzzy
+#~| msgid "Turn On IMAP"
+#~ msgid "Turn Off"
+#~ msgstr "IMAP'i Aç"
+
+#, fuzzy
+#~| msgid "Turn On IMAP"
+#~ msgid "Turn On"
+#~ msgstr "IMAP'i Aç"
+
+#, fuzzy
+#~| msgid "Your New Address"
+#~ msgid "New Address"
+#~ msgstr "Yeni Adresiniz"
+
+#, fuzzy
+#~| msgid "No Conversation Selected"
+#~ msgid "Show conversations as threads"
+#~ msgstr "Yazışma Seçilmedi"
+
+#, fuzzy
+#~| msgid "Group Inbox into Categories"
+#~ msgid "Split the inbox into categories"
+#~ msgstr "Gelen Kutusu'nu Kategorilerde Grupla"
+
+#, fuzzy
+#~| msgid "Ask before sending a message that promises a file and carries none"
+#~ msgid "Ask before a message that promises a file goes without one"
+#~ msgstr ""
+#~ "Dosya içerdiğini söyleyip dosya içermeyen iletileri göndermeden önce sor"
+
+#, fuzzy
+#~| msgid "Hide from the List"
+#~ msgid "Pictures from the network"
+#~ msgstr "Listeden Gizle"
+
+#, fuzzy
+#~| msgid "Undo Send"
+#~ msgid "Undo Send waits"
+#~ msgstr "Göndermeyi Geri Al"
+
+#, fuzzy
+#~| msgid "Text Size"
+#~ msgid "Text size"
+#~ msgstr "Metin Boyutu"
+
+#, fuzzy
+#~| msgid "This file holds no OpenPGP key."
+#~ msgid "The file holds no events."
+#~ msgstr "Bu dosyada OpenPGP anahtarı yok."
+
+#, fuzzy
+#~| msgid "Outlook has no other calendars to add."
+#~ msgid "No account here has a calendar to add to."
+#~ msgstr "Outlook'ta eklenecek başka takvim yok."
+
+#, fuzzy
+#~| msgid "Show in Calendar"
+#~ msgid "Open in Calendar App"
+#~ msgstr "Takvimde Göster"
 
 #, fuzzy
 #~| msgid "Automatic reply is on"

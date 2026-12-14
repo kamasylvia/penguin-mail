@@ -1,0 +1,17 @@
+# A two-event calendar file opened from the desktop. Run with
+# scripts/check-gpui-calendar-file.sh <shots>.
+#
+# The dialog lists both events ticked and the account's calendars in its
+# picker. Untick the second, add the first, and the card turns into Show
+# in Calendar with GTK's "Added to Personal" line.
+wait 12000
+resize 1200 800
+wait 3000
+shot calendar-file
+click 663 181
+wait 800
+shot calendar-file-picked
+click 781 260
+wait 3000
+shot calendar-file-added
+quit

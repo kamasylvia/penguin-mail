@@ -20,8 +20,12 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+set -- --gpui --demo
+if [ -n "${PENGUIN_MAIL_OPEN:-}" ]; then
+    set -- "$@" "$PENGUIN_MAIL_OPEN"
+fi
 PENGUIN_MAIL_DRIVE=$script PENGUIN_MAIL_DRIVE_SHOTS=$(cd "$shots" && pwd) \
-    ./target/debug/penguin-mail --gpui --demo &
+    ./target/debug/penguin-mail "$@" &
 runner=$!
 # A script that never says quit still ends: two minutes is plenty.
 (

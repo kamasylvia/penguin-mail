@@ -251,7 +251,11 @@ fn main() -> glib::ExitCode {
             .as_ref()
             .filter(|file| file.kind == FileKind::Mail)
             .map(|file| file.path.clone());
-        return match gpui::run(demo, mail_file) {
+        let calendar_file = file
+            .as_ref()
+            .filter(|file| file.kind == FileKind::Calendar)
+            .map(|file| file.path.clone());
+        return match gpui::run(demo, mail_file, calendar_file) {
             Ok(()) => glib::ExitCode::SUCCESS,
             Err(err) => {
                 eprintln!("penguin-mail: {err:#}");

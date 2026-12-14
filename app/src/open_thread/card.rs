@@ -7,6 +7,25 @@ use mailrs_domain::{AccountId, Address, EpochMillis};
 use mailrs_domain::translate::{fill, gettext};
 use mailrs_sync::{Change, Spot};
 
+/// The line above the card: what this message does to an event the user
+/// already has, or that the organizer called it off.
+pub fn news_line(
+    change: Option<Change>,
+    invitation: &Invitation,
+    now: chrono::DateTime<chrono::Local>,
+) -> Option<String> {
+    match change {
+        Some(Change::Moved { was, all_day }) => Some(fill(
+            &gettext("This meeting moved from {when}"),
+            &[("when", &crate::format::event_moved_from(was, all_day, now))],
+        )),
+        Some(Change::Updated) => Some(gettext("The organizer changed this meeting")),
+        Some(Change::Cancelled) => Some(gettext("The organizer canceled this meeting")),
+        None if invitation.cancelled() => Some(gettext("This meeting is canceled")),
+        None => None,
+    }
+}
+
 /// A calendar the card offers to add a file's events to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AddTo {

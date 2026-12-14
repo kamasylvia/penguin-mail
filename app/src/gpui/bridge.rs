@@ -1240,6 +1240,31 @@ impl Bridge {
         .await
     }
 
+    /// Refreshes the local calendar copy of every account whose cadence is
+    /// due, the way GTK's `refresh_calendars` does.
+    pub async fn refresh_calendar_copy(
+        &self,
+    ) -> Result<mailrs_sync::calendar_copy::Refreshed> {
+        let accounts: Vec<AccountId> = self
+            .accounts()
+            .await?
+            .into_iter()
+            .map(|account| account.id)
+            .collect();
+        if accounts.is_empty() {
+            return Ok(mailrs_sync::calendar_copy::Refreshed::default());
+        }
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        let now = mailrs_sync::now_millis();
+        core.call(async move {
+            copy.refresh_due(&accounts, now, true)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
     /// Asks the organizer for another time. The proposal is a question,
     /// not an answer, so nothing on either calendar changes until the
     /// organizer says so.
@@ -1345,38 +1370,37 @@ impl Bridge {
         self.settings().hidden_addresses
     }
 
-    /// Makes a hidden address of `account_email`, with `note` saying where
-    /// it was given out, and keeps it in the settings file.
+    /// Makes a hidden address of `account_id`, with `note` saying where it
+    /// was given out, and keeps it in the settings file.
     pub async fn create_hidden_address(
         &self,
-        account_email: String,
+        account_id: AccountId,
         note: String,
-    ) -> Result<mailrs_sync::hidden::HiddenAddress> {
+    ) -> Result<mailrs_sync::Permitted<mailrs_sync::hidden::HiddenAddress>> {
         let core = Arc::clone(&self.core);
         let settings = core.gmail_settings();
         let taken = self.hidden_addresses();
-        let account_id = self
+        let account = self
             .accounts()
             .await?
             .into_iter()
-            .find(|account| account.email.eq_ignore_ascii_case(&account_email))
-            .map(|account| account.id)
+            .find(|account| account.id == account_id)
             .ok_or_else(|| anyhow::anyhow!("that account is not connected"))?;
+        if core.account(account_id).is_none() {
+            anyhow::bail!("{} is not syncing yet", account.email);
+        }
+        let email = account.email;
         let made = core
             .call(async move {
                 settings
-                    .create_hidden_address(account_id, &account_email, &note, &taken)
+                    .create_hidden_address(account_id, &email, &note, &taken)
                     .await
             })
             .await
             .map_err(|err| anyhow::anyhow!(err))?;
-        let made = match made {
-            mailrs_sync::Permitted::Done(made) => made,
-            mailrs_sync::Permitted::NeedsPermission => {
-                anyhow::bail!("the account has not given permission to change its settings")
-            }
-        };
-        self.keep_hidden(made.clone())?;
+        if let mailrs_sync::Permitted::Done(hidden) = &made {
+            self.keep_hidden(hidden.clone())?;
+        }
         Ok(made)
     }
 
@@ -1400,22 +1424,59 @@ impl Bridge {
         .await
     }
 
-    /// Turns a hidden address on or off, keeping what comes back.
-    pub async fn set_hidden_active(
+    /// Every masked address of `account_id`, from its server.
+    pub async fn masked_addresses(
         &self,
-        account_email: String,
-        hidden: mailrs_sync::hidden::HiddenAddress,
-        active: bool,
+        account_id: AccountId,
+    ) -> Result<Vec<mailrs_sync::masked::MaskedAddress>> {
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        core.call(async move {
+            settings
+                .masked_addresses(account_id)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Turns a masked address on or off, or deletes it.
+    pub async fn set_masked_state(
+        &self,
+        account_id: AccountId,
+        id: String,
+        state: mailrs_sync::masked::MaskedState,
     ) -> Result<()> {
         let core = Arc::clone(&self.core);
         let settings = core.gmail_settings();
+        core.call(async move {
+            settings
+                .set_masked_state(account_id, &id, state)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Turns a hidden address on or off, keeping what comes back.
+    pub async fn set_hidden_active(
+        &self,
+        address: String,
+        active: bool,
+    ) -> Result<mailrs_sync::Permitted<()>> {
+        let hidden = mailrs_sync::hidden::find(&self.hidden_addresses(), &address)
+            .cloned()
+            .ok_or_else(|| anyhow::anyhow!("{address} is not a Hide My Email address"))?;
         let account_id = self
             .accounts()
             .await?
             .into_iter()
-            .find(|account| account.email.eq_ignore_ascii_case(&account_email))
+            .find(|account| account.email.eq_ignore_ascii_case(&hidden.account))
             .map(|account| account.id)
-            .ok_or_else(|| anyhow::anyhow!("that account is not connected"))?;
+            .filter(|id| self.core.account(*id).is_some())
+            .ok_or_else(|| anyhow::anyhow!("{} is not connected", hidden.account))?;
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
         let changed = core
             .call(async move {
                 settings
@@ -1425,9 +1486,12 @@ impl Bridge {
             .await
             .map_err(|err| anyhow::anyhow!(err))?;
         match changed {
-            mailrs_sync::Permitted::Done(changed) => self.keep_hidden(changed),
+            mailrs_sync::Permitted::Done(changed) => {
+                self.keep_hidden(changed)?;
+                Ok(mailrs_sync::Permitted::Done(()))
+            }
             mailrs_sync::Permitted::NeedsPermission => {
-                anyhow::bail!("the account has not given permission to change its settings")
+                Ok(mailrs_sync::Permitted::NeedsPermission)
             }
         }
     }
@@ -1435,19 +1499,22 @@ impl Bridge {
     /// Drops a hidden address and the filters it needed.
     pub async fn delete_hidden_address(
         &self,
-        account_email: String,
-        hidden: mailrs_sync::hidden::HiddenAddress,
-    ) -> Result<()> {
-        let core = Arc::clone(&self.core);
-        let settings = core.gmail_settings();
+        address: String,
+    ) -> Result<mailrs_sync::Permitted<()>> {
+        let hidden = mailrs_sync::hidden::find(&self.hidden_addresses(), &address)
+            .cloned()
+            .ok_or_else(|| anyhow::anyhow!("{address} is not a Hide My Email address"))?;
         let account_id = self
             .accounts()
             .await?
             .into_iter()
-            .find(|account| account.email.eq_ignore_ascii_case(&account_email))
+            .find(|account| account.email.eq_ignore_ascii_case(&hidden.account))
             .map(|account| account.id)
-            .ok_or_else(|| anyhow::anyhow!("that account is not connected"))?;
-        let address = hidden.address.clone();
+            .filter(|id| self.core.account(*id).is_some())
+            .ok_or_else(|| anyhow::anyhow!("{} is not connected", hidden.account))?;
+        let core = Arc::clone(&self.core);
+        let settings = core.gmail_settings();
+        let gone = hidden.address.clone();
         let dropped = core
             .call(async move { settings.delete_hidden_address(account_id, &hidden).await })
             .await
@@ -1458,12 +1525,12 @@ impl Bridge {
                 let mut settings = crate::settings::Settings::open(&path).settings;
                 settings
                     .hidden_addresses
-                    .retain(|kept| !kept.address.eq_ignore_ascii_case(&address));
+                    .retain(|kept| !kept.address.eq_ignore_ascii_case(&gone));
                 settings.save(&path)?;
-                Ok(())
+                Ok(mailrs_sync::Permitted::Done(()))
             }
             mailrs_sync::Permitted::NeedsPermission => {
-                anyhow::bail!("the account has not given permission to change its settings")
+                Ok(mailrs_sync::Permitted::NeedsPermission)
             }
         }
     }
@@ -1735,23 +1802,16 @@ impl Bridge {
         account_id: mailrs_domain::AccountId,
         calendar: String,
         events: Vec<mailrs_domain::invitation::Invitation>,
-    ) -> Result<mailrs_sync::calendar::Added> {
+    ) -> Result<mailrs_sync::Permitted<mailrs_sync::calendar::Added>> {
         let core = Arc::clone(&self.core);
         let calendars = Arc::clone(&core).calendar();
-        match core
-            .call(async move {
-                calendars
-                    .import(account_id, Some(&calendar), &events)
-                    .await
-            })
-            .await
-            .map_err(|err| anyhow::anyhow!(err))?
-        {
-            mailrs_sync::Permitted::Done(added) => Ok(added),
-            mailrs_sync::Permitted::NeedsPermission => {
-                anyhow::bail!("the account has not given permission to change its calendar")
-            }
-        }
+        core.call(async move {
+            calendars
+                .import(account_id, Some(&calendar), &events)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
     }
 
     /// The calendars the accounts list, in the order the sidebar shows
@@ -2511,6 +2571,19 @@ impl Bridge {
                 mailrs_store::image_senders::allow(conn, &sender, whole_domain, now)
             })
             .await?;
+            Ok::<_, anyhow::Error>(())
+        })
+        .await
+    }
+
+    /// Takes a sender off the allowed-pictures list, so its pictures ask
+    /// again, the way GTK's preferences row does.
+    pub async fn forget_image_sender(&self, sender: String) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            db.write(move |conn| mailrs_store::image_senders::forget(conn, &sender))
+                .await?;
             Ok::<_, anyhow::Error>(())
         })
         .await
@@ -3763,6 +3836,9 @@ mod tests {
             events,
         ))
         .expect("the import writes");
+        let mailrs_sync::Permitted::Done(added) = added else {
+            panic!("the import is allowed");
+        };
         assert_eq!(added.spots.len(), 1, "the event lands");
         assert_eq!(added.skipped, 0, "nothing is left out");
     }

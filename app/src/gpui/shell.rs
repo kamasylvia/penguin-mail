@@ -83,6 +83,11 @@ const COALESCE: Duration = Duration::from_millis(150);
 static REMINDERS_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// Runs the calendar copy's refresh tick once for the process, like the
+/// reminder check.
+static CALENDAR_STARTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 use super::body::{Body, Entered, Inline};
 use super::bridge::{Bridge, InvitationLook, Keyring, OpenedBody, ReaderBody, SendOutcome, StripRow};
 use super::find::{count_matches, find_text, Find, FindPlace};
@@ -347,17 +352,11 @@ pub struct MailShell {
     open_event: Option<OpenedEvent>,
     /// The event editor, while it is open.
     event_form: Option<EventForm>,
-    /// The events a chosen `.ics` file holds, as title, when and place,
-    /// while the preview is open.
-    ics_preview: Option<Vec<(String, String, String)>>,
-    /// The file's events as parsed, kept for adding them to a calendar.
-    ics_invitations: Vec<mailrs_domain::invitation::Invitation>,
-    /// The writable calendars the preview offers, and which one is picked.
-    ics_targets: Vec<crate::open_thread::AddTo>,
-    ics_target: usize,
-    /// The file the preview was read from, kept for handing it to the
-    /// desktop's calendar app.
-    ics_file: Option<std::path::PathBuf>,
+    /// The calendar file preview, while the preview or its status is open.
+    ics_preview: Option<IcsPreview>,
+    /// The status page a calendar file that could not be read shows:
+    /// GTK's heading and the line under it.
+    ics_status: Option<(String, String)>,
     /// The contacts page, while the person is looking at it.
     contacts_view: Option<ContactsPage>,
     /// The contact whose card a click opened.
@@ -459,6 +458,8 @@ pub struct MailShell {
     /// Senders whose pictures load without asking, from the store's
     /// table the GTK reader writes.
     image_senders: Vec<mailrs_store::image_senders::ImageSender>,
+    /// Whether the allowed-pictures senders expander is open.
+    pref_image_senders_open: bool,
     /// The sender the reader is asking about, with their domain.
     image_offer: Option<(String, Option<String>)>,
     /// The rule form, while adding or editing.
@@ -586,6 +587,11 @@ pub struct MailShell {
     /// Selected rows by thread, for multi-select actions. The reader
     /// follows the first of them.
     selected: std::collections::BTreeSet<(AccountId, String)>,
+    /// Whether the last selection change moved backwards through the list,
+    /// and where it stood, so the neighbor chosen after mail leaves follows
+    /// the direction the person last moved.
+    navigation_backwards: bool,
+    navigation_position: Option<usize>,
     /// Search field; empty means no search. The shell builds it once the
     /// window is at hand and lists the stored matches for what it holds,
     /// the way the GTK search does.
@@ -842,12 +848,47 @@ impl PendingWrite {
     }
 }
 
-/// The hidden addresses dialog: the account and the addresses kept for
-/// it.
+/// Which page of the hidden addresses dialog is showing.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum HiddenView {
+    List,
+    Create,
+    Created,
+}
+
+/// One masked address row, already turned into its words.
+#[derive(Clone)]
+struct MaskedRow {
+    account_id: AccountId,
+    id: String,
+    email: String,
+    details: String,
+    state: mailrs_sync::masked::MaskedState,
+}
+
+/// One address waiting on the delete question.
+#[derive(Clone)]
+struct DeleteHidden {
+    address: String,
+    account_id: AccountId,
+    masked: Option<(AccountId, String)>,
+}
+
+/// The hidden addresses dialog: the addresses kept for it and each
+/// masked account's addresses, read from its server.
 struct HiddenPage {
-    account: String,
+    chosen: AccountId,
     kept: Vec<mailrs_sync::hidden::HiddenAddress>,
+    masked: Vec<MaskedRow>,
+    masked_issues: Vec<String>,
+    masked_loading: bool,
+    view: HiddenView,
     note: Option<Entity<InputState>>,
+    site: Option<Entity<InputState>>,
+    masked_note: Option<Entity<InputState>>,
+    created: Option<(String, String)>,
+    delete: Option<DeleteHidden>,
+    reloads: u64,
 }
 
 /// The rules dialog: the account, its rules, its labels, and what
@@ -1018,6 +1059,31 @@ struct OpenedEvent {
     calendar: String,
 }
 
+/// A chosen `.ics` file as its card shows it, and what the Add button
+/// has done with it so far.
+#[derive(Clone)]
+struct IcsPreview {
+    file: std::path::PathBuf,
+    events: Vec<Invitation>,
+    /// One tick per event; a file of several adds only the ticked ones.
+    picked: Vec<bool>,
+    targets: Vec<crate::open_thread::AddTo>,
+    target: usize,
+    /// Set when the file has no calendar to add to, so Add stays off.
+    cannot_add: bool,
+    /// Set when no account can take a calendar, for GTK's note under the
+    /// card.
+    no_accounts: bool,
+    /// Where the first added event sits, with whether it is all-day.
+    added: Option<(mailrs_sync::Spot, bool)>,
+    /// The line under the buttons after adding, in GTK's words.
+    went: Option<String>,
+    /// What the last action could not do, or left out, as GTK's toast
+    /// would say.
+    message: Option<String>,
+    guests_open: bool,
+}
+
 /// The invitation strip's own state for one message: the note a person
 /// opened, which occurrences an answer covers, whether the guest list
 /// shows, and where the last answer or proposal went.
@@ -1031,6 +1097,10 @@ struct InvitationStrip {
     /// The line under the buttons saying where the answer or proposal
     /// went, in GTK's words.
     went: Option<String>,
+    /// The calendar picked for a file's events, in `InvitationLook.targets`.
+    target: usize,
+    /// One tick per event of a file, as GTK's check buttons hold them.
+    picked: Vec<bool>,
 }
 
 /// The Propose New Time dialog: the time the person typed for the
@@ -2584,6 +2654,7 @@ impl MailShell {
         let sidebar_width = bridge.column_width(crate::settings::MailColumn::Mailboxes);
         let list_width = bridge.column_width(crate::settings::MailColumn::Messages);
         let first_run_demo = bridge.demo() && std::env::var_os("MAILRS_DEMO_FIRST_RUN").is_some();
+        let default_category = bridge.settings().default_category;
         let microsoft_sign_in = crate::ui::add_account::signs_in_to_microsoft(bridge.core());
         #[cfg(target_os = "macos")]
         let inline = Arc::new(super::inline::Inline::new(Arc::clone(&bridge)));
@@ -2603,10 +2674,7 @@ impl MailShell {
             open_event: None,
             event_form: None,
             ics_preview: None,
-            ics_invitations: Vec::new(),
-            ics_targets: Vec::new(),
-            ics_target: 0,
-            ics_file: None,
+            ics_status: None,
             contacts_view: None,
             contact_open: None,
             save_offer: None,
@@ -2648,6 +2716,7 @@ impl MailShell {
             pref_template_remove: None,
             pref_template_keys_back: false,
             image_senders: Vec::new(),
+            pref_image_senders_open: false,
             image_offer: None,
             rule_form: None,
             rule_takeover: None,
@@ -2699,8 +2768,10 @@ impl MailShell {
             empty_subtitle: String::new(),
             selected: std::collections::BTreeSet::new(),
             search: None,
+            navigation_backwards: false,
+            navigation_position: None,
             searching: None,
-            category: Category::All,
+            category: default_category,
             open: None,
             filter: ListFilter::default(),
             bodies: Vec::new(),
@@ -2812,6 +2883,7 @@ impl MailShell {
         shell.watch_notifications(cx);
         shell.follow_events(cx);
         shell.start_event_reminders(cx);
+        shell.start_calendar_watch(cx);
         shell.start_update_checks(cx);
         shell.start_rules_watch(cx);
         // The senders the person already allowed keep their pictures on
@@ -2828,6 +2900,27 @@ impl MailShell {
             let list = bridge.image_senders().await.unwrap_or_default();
             let _ = this.update(cx, |this, cx| {
                 this.image_senders = list;
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Drops one sender from the allowed-pictures list, as GTK's
+    /// preferences row does, and keeps the reader's copy in step.
+    fn forget_image_sender(&mut self, sender: String, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let forgotten = bridge.forget_image_sender(sender.clone()).await;
+            let _ = this.update(cx, |this, cx| {
+                match forgotten {
+                    Ok(()) => {
+                        this.image_senders.retain(|entry| {
+                            !entry.sender.eq_ignore_ascii_case(&sender)
+                        });
+                    }
+                    Err(err) => this.error = Some(err.to_string()),
+                }
                 cx.notify();
             });
         })
@@ -3152,6 +3245,55 @@ impl MailShell {
             return;
         }
         self.check_event_reminders(cx);
+    }
+
+    /// Keeps the calendar copy fresh on GTK's 15-second tick, then reads
+    /// the open thread's invitations again once new events have landed,
+    /// so a card that offered Add to Calendar before the copy held the
+    /// event offers Show in Calendar.
+    fn start_calendar_watch(&mut self, cx: &mut Context<Self>) {
+        if self.bridge.demo()
+            || CALENDAR_STARTED.swap(true, std::sync::atomic::Ordering::SeqCst)
+        {
+            return;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            loop {
+                if !bridge.network() {
+                    cx.background_executor().timer(Duration::from_secs(15)).await;
+                    continue;
+                }
+                let refreshed = bridge.refresh_calendar_copy().await;
+                if let Ok(refreshed) = &refreshed {
+                    let events = refreshed.events;
+                    let calendars = refreshed.calendars_changed
+                        || !refreshed.turned_down.is_empty()
+                        || !refreshed.needs_permission.is_empty();
+                    if events > 0 || calendars {
+                        let _ = this.update(cx, |this, cx| {
+                            if this.calendar.is_some() {
+                                this.load_calendar(cx);
+                            }
+                            if events > 0
+                                && this
+                                    .bodies
+                                    .iter()
+                                    .any(|body| body.invitation.is_some())
+                            {
+                                this.look_up_invitations(cx);
+                            }
+                            if events > 0 {
+                                this.check_event_reminders(cx);
+                            }
+                            cx.notify();
+                        });
+                    }
+                }
+                cx.background_executor().timer(Duration::from_secs(15)).await;
+            }
+        })
+        .detach();
     }
 
     /// Reads the store, posts what is due, records it, and sets the
@@ -3812,6 +3954,7 @@ impl MailShell {
         self.pref_space.clear();
         self.read_keyrings(cx);
         self.read_templates(cx);
+        self.reload_image_senders(cx);
         let bridge = Arc::clone(&self.bridge);
         let accounts: Vec<mailrs_domain::AccountId> =
             self.accounts.iter().map(|account| account.id).collect();
@@ -6989,6 +7132,13 @@ impl MailShell {
                 this.scope = Scope::of_mail_accounts(&accounts);
                 this.accounts = accounts;
                 this.accounts_read = true;
+                if this.ics_preview.as_ref().is_some_and(|preview| {
+                    preview.targets.is_empty()
+                        && preview.added.is_none()
+                        && !preview.cannot_add
+                }) {
+                    this.load_ics_targets(cx);
+                }
                 this.sidebar = mailbox.entries;
                 this.counts = mailbox.counts;
                 this.sidebar_labels = mailbox.labels;
@@ -7133,6 +7283,10 @@ impl MailShell {
         if !query.is_empty() {
             self.load_search_page(query, cx);
             return;
+        }
+        if let Some(bar) = self.inbox_bar() {
+            let default = self.bridge.settings().default_category;
+            self.category = crate::offered::category_after(bar, self.category, default);
         }
         let ticket = self.feed.reload();
         self.load_first_page(ticket, cx);
@@ -7377,15 +7531,43 @@ impl MailShell {
         .detach();
     }
 
+    /// The inbox switcher the mailbox on screen shows, if any: the
+    /// account's inbox with categories or Focused Inbox on.
+    fn inbox_bar(&self) -> Option<crate::offered::InboxBar> {
+        let mailbox = self.showing()?;
+        let ids: Vec<AccountId> = mailrs_domain::mail_accounts(&self.accounts)
+            .iter()
+            .map(|account| account.id)
+            .collect();
+        crate::offered::inbox_bar(
+            self.bridge.settings().inbox_categories,
+            mailbox,
+            &ids,
+            |id| self.bridge.offers(id),
+        )
+    }
+
+    /// Moves the inbox slice to one the shown switcher has, the way GTK's
+    /// follow_categories does when the bar or its default changes.
+    fn follow_categories(&mut self, cx: &mut Context<Self>) {
+        if let Some(bar) = self.inbox_bar() {
+            let default = self.bridge.settings().default_category;
+            self.category = crate::offered::category_after(bar, self.category, default);
+        }
+        self.request_listing(cx);
+    }
+
     /// The settings that change what the mailbox on screen lists: row
     /// filters, the inbox slice, threading, Follow Up, and the clock.
     fn view(&self) -> View {
         let settings = self.bridge.settings();
-        let takes = self.showing().is_some_and(|m| m.takes_categories());
+        let category = self.inbox_bar().map(|bar| {
+            crate::offered::category_after(bar, self.category, settings.default_category)
+        });
         View {
             filter: self.filter,
             threading: settings.threading,
-            category: takes.then_some(self.category),
+            category,
             follow_ups: settings.suggest_follow_ups,
             now: now_millis(),
             limit: None,
@@ -7430,6 +7612,54 @@ impl MailShell {
             return;
         }
         self.open_thread(first, cx);
+    }
+
+    /// Selects a row the person picked, updating the list's navigation
+    /// direction the way GTK's Navigation::selected does.
+    fn select_thread_as_user(&mut self, index: usize, replace: bool, cx: &mut Context<Self>) {
+        let before = self.navigation_position;
+        self.select_thread(index, replace, cx);
+        let single = match self.selected.len() {
+            1 => self.selected.iter().next().and_then(|key| {
+                self.rows
+                    .iter()
+                    .position(|row| (row.account_id, row.id.clone()) == *key)
+            }),
+            _ => None,
+        };
+        if let (Some(before), Some(after)) = (before, single)
+            && before != after
+        {
+            self.navigation_backwards = after < before;
+        }
+        self.navigation_position = single;
+    }
+
+    /// The row to open once the selected rows leave, preferring the
+    /// navigation direction when follow_direction asks for it, as GTK's
+    /// neighbour_of_selected does.
+    fn neighbour_of_selection(&self, follow_direction: bool) -> Option<(AccountId, String)> {
+        let positions: Vec<usize> = self
+            .rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| {
+                self.selected
+                    .contains(&(row.account_id, row.id.clone()))
+            })
+            .map(|(at, _)| at)
+            .collect();
+        let (&first, &last) = (positions.first()?, positions.last()?);
+        let before = first.checked_sub(1);
+        let after = (last + 1 < self.rows.len()).then_some(last + 1);
+        let backwards = follow_direction && self.navigation_backwards;
+        let at = if backwards {
+            before.or(after)
+        } else {
+            after.or(before)
+        }?;
+        let row = &self.rows[at];
+        Some((row.account_id, row.id.clone()))
     }
 
     /// The thread whose bodies are on screen, if any.
@@ -8155,7 +8385,7 @@ impl MailShell {
         let last = self.rows.len() as i32 - 1;
         let next = (current as i32 + step).clamp(0, last) as usize;
         self.narrow_reader = true;
-        self.select_thread(next, true, cx);
+        self.select_thread_as_user(next, true, cx);
         if let Some(list) = self.list.clone() {
             let row = IndexPath::new(next);
             list.update(cx, |list, cx| {
@@ -9188,11 +9418,23 @@ impl MailShell {
             _ => Vec::new(),
         };
         if !held.is_empty() {
+            let follow = self.bridge.settings().follow_selection_direction;
+            let neighbour = self.neighbour_of_selection(follow);
             for key in &held {
                 self.inflight.insert(key.clone());
             }
             self.rows
                 .retain(|row| !self.inflight.contains(&(row.account_id, row.id.clone())));
+            if let Some(key) = neighbour
+                && let Some(position) = self
+                    .rows
+                    .iter()
+                    .position(|row| (row.account_id, row.id.clone()) == key)
+            {
+                self.selected.clear();
+                self.selected.insert(key);
+                self.navigation_position = Some(position);
+            }
             self.keep_reader_or_open(cx);
             cx.notify();
         }
@@ -10228,6 +10470,9 @@ impl MailShell {
                 }
                 if effects.has(Effect::ListShape) {
                     self.request_listing(cx);
+                }
+                if effects.has(Effect::Categories) {
+                    self.follow_categories(cx);
                 }
                 if effects.has(Effect::Categories)
                     || effects.has(Effect::FollowUps)
@@ -11314,14 +11559,36 @@ impl MailShell {
         let Some(opened) = body.invitation.clone() else {
             return;
         };
-        let events: Vec<Invitation> = std::iter::once(opened.invitation)
+        if opened.invitation.card() != mailrs_domain::invitation::Card::Add {
+            self.hand_off_invitation(message_id, body.calendar.clone());
+            return;
+        }
+        let picked = self
+            .invitation_strips
+            .get(message_id)
+            .map(|strip| (strip.target, strip.picked.clone()))
+            .unwrap_or_default();
+        let all: Vec<Invitation> = std::iter::once(opened.invitation)
             .chain(opened.also)
             .collect();
-        let Some(target) = self
-            .invitation_looks
-            .get(message_id)
-            .and_then(|look| look.targets.first().cloned())
-        else {
+        let events: Vec<Invitation> = if picked.1.is_empty() || all.len() == 1 {
+            all
+        } else {
+            all.into_iter()
+                .zip(picked.1.iter())
+                .filter(|(_, ticked)| **ticked)
+                .map(|(event, _)| event)
+                .collect()
+        };
+        if events.is_empty() {
+            return;
+        }
+        let Some(target) = self.invitation_looks.get(message_id).and_then(|look| {
+            look.targets
+                .get(picked.0)
+                .or_else(|| look.targets.first())
+                .cloned()
+        }) else {
             self.hand_off_invitation(message_id, body.calendar.clone());
             return;
         };
@@ -11336,13 +11603,13 @@ impl MailShell {
                     return;
                 }
                 match added {
-                    Ok(added) if added.spots.is_empty() => {
+                    Ok(mailrs_sync::Permitted::Done(added)) if added.spots.is_empty() => {
                         this.toast = Some(gettext(
                             "Nothing in this file can be added, since its events have no id \
                              or start time",
                         ));
                     }
-                    Ok(added) => {
+                    Ok(mailrs_sync::Permitted::Done(added)) => {
                         let line = added_to_calendar_line(&added.calendar, added.spots.len());
                         this.invitation_strips.entry(id.clone()).or_default().went = Some(line);
                         if let Some(first) = added.spots.first().cloned() {
@@ -11358,10 +11625,19 @@ impl MailShell {
                             this.load_calendar(cx);
                         }
                     }
+                    Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                        this.ask_permission(
+                            account,
+                            crate::permission::Permission::Calendar,
+                            crate::permission::Occasion::Offer,
+                            cx,
+                        );
+                    }
                     Err(err) => {
-                        if !ask_for_denied(this, account, &err, cx) {
-                            this.error = Some(err.to_string());
-                        }
+                        this.toast = Some(fill(
+                            &gettext("Could not add to your calendar: {reason}"),
+                            &[("reason", &err.to_string())],
+                        ));
                     }
                 }
                 cx.notify();
@@ -11609,7 +11885,7 @@ impl MailShell {
             .min_w_0()
             .child(self.invitation_head(index, message_id, opened, cx))
             .child(self.invitation_body(index, message_id, opened, cx));
-        div()
+        let card = div()
             .v_flex()
             .gap_2()
             .p_3()
@@ -11631,8 +11907,34 @@ impl MailShell {
                             .bg(bar),
                     )
                     .child(column),
-            )
-            .into_any_element()
+            );
+        let news = crate::open_thread::news_line(
+            opened.change,
+            &opened.invitation,
+            chrono::Local::now(),
+        );
+        match news {
+            Some(line) => {
+                let cancelled = opened.invitation.cancelled()
+                    || matches!(opened.change, Some(mailrs_sync::Change::Cancelled));
+                div()
+                    .v_flex()
+                    .gap_1()
+                    .child(
+                        UiLabel::new(line)
+                            .id(format!("invitation-news-{index}"))
+                            .text_size(rems(0.85))
+                            .text_color(if cancelled {
+                                colors.danger
+                            } else {
+                                colors.muted_foreground
+                            }),
+                    )
+                    .child(card)
+                    .into_any_element()
+            }
+            None => card.into_any_element(),
+        }
     }
 
     /// The card's face: the title, when and where, the series line with
@@ -11819,7 +12121,62 @@ impl MailShell {
         let invitation = &opened.invitation;
         let state = self.invitation_strips.get(message_id);
         let answerable = invitation.card() == Card::Answer;
+        let card_adds = invitation.card() == Card::Add;
+        let door = self.invitation_door(message_id, opened);
+        let adding = matches!(door, Some(CalendarDoor::Add { .. })) && card_adds;
+        let total_events = 1 + opened.also.len();
+        let picked_state: Vec<bool> = state
+            .map(|state| state.picked.clone())
+            .unwrap_or_default();
+        let any_checked = opened.also.is_empty()
+            || (0..total_events)
+                .any(|at| picked_state.get(at).copied().unwrap_or(true));
         let mut column = div().v_flex().gap_1().min_w_0();
+        // GTK lists a file's several events above the strip, each ticked
+        // to say which ones Add to Calendar takes.
+        if card_adds && !opened.also.is_empty() {
+            let mut picks = div().v_flex().gap_1().id(format!("invitation-events-{index}"));
+            let now = chrono::Local::now();
+            for (at, event) in std::iter::once(&opened.invitation)
+                .chain(opened.also.iter())
+                .enumerate()
+            {
+                let title = match event.summary.trim().is_empty() {
+                    true => gettext("Untitled event"),
+                    false => event.summary.clone(),
+                };
+                let when = event
+                    .when
+                    .as_ref()
+                    .map(|when| crate::format::event_when(when, now));
+                let label = joined(&[Some(title), when]);
+                let checked = picked_state.get(at).copied().unwrap_or(true);
+                let mut check =
+                    Checkbox::new(SharedString::from(format!("invitation-event-{index}-{at}")))
+                        .label(label.clone())
+                        .accessibility_label(label)
+                        .disabled(!adding)
+                        .checked(checked);
+                if adding {
+                    let id = message_id.to_string();
+                    let weak = cx.entity().downgrade();
+                    check = check.on_click(move |checked: &bool, _, cx| {
+                        let _ = weak.update(cx, |this, cx| {
+                            let strip = this.invitation_strips.entry(id.clone()).or_default();
+                            if strip.picked.len() != total_events {
+                                strip.picked = vec![true; total_events];
+                            }
+                            if let Some(slot) = strip.picked.get_mut(at) {
+                                *slot = *checked;
+                            }
+                            cx.notify();
+                        });
+                    });
+                }
+                picks = picks.child(check);
+            }
+            column = column.child(picks);
+        }
         // The note sits over the buttons that send it, as GTK's entry
         // does.
         if let Some(note) = state.and_then(|state| state.note.as_ref()) {
@@ -11885,13 +12242,61 @@ impl MailShell {
         // goes under the row instead, beside the sentence that says why
         // the permission is missing, which is where GTK puts it.
         let mut grant = None;
-        if let Some(door) = self.invitation_door(message_id, opened) {
+        if let Some(door) = door {
             let under_the_row = matches!(door, CalendarDoor::Grant);
-            let button = Button::new(format!("invitation-door-{index}"))
-                .label(door.label())
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    door.clone().run(this, cx);
-                }));
+            let is_add = matches!(door, CalendarDoor::Add { .. });
+            if is_add
+                && card_adds
+                && let Some(look) = self.invitation_looks.get(message_id)
+                && !look.targets.is_empty()
+            {
+                let selected = state
+                    .map(|state| state.target)
+                    .unwrap_or(0)
+                    .min(look.targets.len() - 1);
+                let label = look.targets[selected].label.clone();
+                let choices: Vec<(String, bool)> = look
+                    .targets
+                    .iter()
+                    .enumerate()
+                    .map(|(at, target)| (target.label.clone(), at == selected))
+                    .collect();
+                let weak = cx.entity().downgrade();
+                let id = message_id.to_string();
+                let picker = Button::new(format!("invitation-picker-{index}"))
+                    .compact()
+                    .label(label)
+                    .accessibility_label(gettext("Calendar to add to"))
+                    .tooltip(gettext("The calendar the events go on"))
+                    .dropdown_menu(move |mut menu, _, _| {
+                        for (at, (label, on)) in choices.iter().enumerate() {
+                            let weak = weak.clone();
+                            let id = id.clone();
+                            menu = menu.item(
+                                PopupMenuItem::new(label.clone()).checked(*on).on_click(
+                                    move |_, _, cx| {
+                                        let id = id.clone();
+                                        let _ = weak.update(cx, |this, cx| {
+                                            this.invitation_strips.entry(id).or_default().target =
+                                                at;
+                                            cx.notify();
+                                        });
+                                    },
+                                ),
+                            );
+                        }
+                        menu
+                    });
+                answers = answers.child(picker);
+            }
+            let mut button = Button::new(format!("invitation-door-{index}"))
+                .label(door.label());
+            if is_add && card_adds && !any_checked {
+                button = button.disabled(true);
+            }
+            let button = button.on_click(cx.listener(move |this, _, _, cx| {
+                door.clone().run(this, cx);
+            }));
             if under_the_row {
                 grant = Some(button.ghost().compact());
             } else {
@@ -12088,13 +12493,13 @@ impl MailShell {
                 let message = match added {
                     true => {
                         fill(
-                            &gettext("已将 {person} 标为重要联系人"),
+                            &gettext("Added {person} to VIPs"),
                             &[("person", &name)],
                         )
                     }
                     false => {
                         fill(
-                            &gettext("已取消 {person} 的重要联系人"),
+                            &gettext("Removed {person} from VIPs"),
                             &[("person", &name)],
                         )
                     }
@@ -13960,65 +14365,207 @@ impl MailShell {
         self.open_hidden_for(account_id, cx);
     }
 
+    /// The accounts that can hold hidden addresses: a server that makes
+    /// masked addresses, or rules on the server.
+    fn hidden_accounts(&self) -> Vec<Account> {
+        crate::ui::hide_my_email::with_rules(self.accounts.clone(), |id| {
+            self.bridge.offers(id)
+        })
+    }
+
     /// Opens the hidden addresses kept for `account_id`, as the account's
     /// own row's menu does.
     fn open_hidden_for(&mut self, account_id: AccountId, cx: &mut Context<Self>) {
-        let Some(account) = self
-            .accounts
+        let eligible = self.hidden_accounts();
+        let chosen = if eligible.iter().any(|account| account.id == account_id) {
+            account_id
+        } else {
+            eligible.first().map_or(account_id, |account| account.id)
+        };
+        let masked = eligible
             .iter()
-            .find(|account| account.id == account_id)
-            .map(|account| account.email.clone())
-        else {
-            return;
+            .any(|account| self.bridge.offers(account.id).masked_email);
+        let view = if self.bridge.hidden_addresses().is_empty() && !masked {
+            HiddenView::Create
+        } else {
+            HiddenView::List
         };
         self.hidden_page = Some(HiddenPage {
-            account,
+            chosen,
             kept: Vec::new(),
+            masked: Vec::new(),
+            masked_issues: Vec::new(),
+            masked_loading: false,
+            view,
             note: None,
+            site: None,
+            masked_note: None,
+            created: None,
+            delete: None,
+            reloads: 0,
         });
         self.reload_hidden(cx);
         cx.notify();
     }
 
-    /// Reads the kept hidden addresses into the dialog.
+    /// Reads the kept hidden addresses and each masked account's addresses
+    /// from its server into the dialog.
     fn reload_hidden(&mut self, cx: &mut Context<Self>) {
         let kept = self.bridge.hidden_addresses();
-        if let Some(page) = self.hidden_page.as_mut() {
-            page.kept = kept
-                .into_iter()
-                .filter(|hidden| hidden.account.eq_ignore_ascii_case(&page.account))
-                .collect();
-        }
-        cx.notify();
-    }
-
-    /// Makes a new hidden address for the dialog's account.
-    fn new_hidden(&mut self, cx: &mut Context<Self>) {
-        let Some(account) = self.hidden_page.as_ref().map(|page| page.account.clone()) else {
+        let masked_accounts: Vec<Account> = self
+            .hidden_accounts()
+            .into_iter()
+            .filter(|account| self.bridge.offers(account.id).masked_email)
+            .collect();
+        let Some(page) = self.hidden_page.as_mut() else {
             return;
         };
-        let note = self
-            .hidden_page
+        page.kept = kept;
+        page.reloads += 1;
+        let reload = page.reloads;
+        page.masked.clear();
+        page.masked_issues.clear();
+        page.masked_loading = !masked_accounts.is_empty();
+        cx.notify();
+        if masked_accounts.is_empty() {
+            return;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let mut rows = Vec::new();
+            let mut issues = Vec::new();
+            for account in masked_accounts {
+                match bridge.masked_addresses(account.id).await {
+                    Ok(list) => {
+                        for masked in list {
+                            rows.push(MaskedRow {
+                                account_id: account.id,
+                                details: crate::ui::hide_my_email::masked_details(&masked),
+                                id: masked.id,
+                                email: masked.email,
+                                state: masked.state,
+                            });
+                        }
+                    }
+                    Err(err) => issues.push(mailrs_domain::translate::with_reason(
+                        &gettext("Could not read the masked addresses: {reason}"),
+                        &err,
+                        &[],
+                    )),
+                }
+            }
+            let _ = this.update(cx, |this, cx| {
+                if let Some(page) = this.hidden_page.as_mut()
+                    && page.reloads == reload
+                {
+                    page.masked = rows;
+                    page.masked_issues = issues;
+                    page.masked_loading = false;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Makes a new hidden address or masked address for the chosen account.
+    fn new_hidden(&mut self, cx: &mut Context<Self>) {
+        let Some(page) = self.hidden_page.as_ref() else {
+            return;
+        };
+        let chosen = self
+            .hidden_accounts()
+            .into_iter()
+            .find(|account| account.id == page.chosen);
+        let Some(chosen) = chosen else {
+            return;
+        };
+        let masked = self.bridge.offers(chosen.id).masked_email;
+        let note = if masked {
+            page.masked_note
+                .as_ref()
+                .map(|input| input.read(cx).value().trim().to_string())
+        } else {
+            page.note
+                .as_ref()
+                .map(|input| input.read(cx).value().trim().to_string())
+        };
+        let Some(note) = note else {
+            return;
+        };
+        let site = page
+            .site
             .as_ref()
-            .and_then(|page| page.note.as_ref())
-            .map(|note| note.read(cx).value().trim().to_string())
+            .map(|input| input.read(cx).value().trim().to_string())
             .unwrap_or_default();
         let bridge = Arc::clone(&self.bridge);
-        let account_id = self
-            .accounts
-            .iter()
-            .find(|known| known.email.eq_ignore_ascii_case(&account))
-            .map(|known| known.id);
+        let account_id = chosen.id;
         cx.spawn(async move |this, cx| {
-            let made = bridge.create_hidden_address(account, note).await;
+            if masked {
+                let made = bridge.create_masked_address(account_id, site, note).await;
+                let _ = this.update(cx, |this, cx| {
+                    match made {
+                        Ok(masked) => {
+                            cx.write_to_clipboard(ClipboardItem::new_string(
+                                masked.email.clone(),
+                            ));
+                            if let Some(page) = this.hidden_page.as_mut() {
+                                page.created = Some((
+                                    masked.email,
+                                    gettext(
+                                        "It is on your clipboard. Mail sent to it arrives in your inbox.",
+                                    ),
+                                ));
+                                page.view = HiddenView::Created;
+                            }
+                            this.reload_hidden(cx);
+                        }
+                        Err(err) => {
+                            this.show_toast(mailrs_domain::translate::with_reason(
+                                &gettext("Could not create the address: {reason}"),
+                                &err,
+                                &[],
+                            ));
+                        }
+                    }
+                    cx.notify();
+                });
+                return;
+            }
+            let made = bridge.create_hidden_address(account_id, note).await;
             let _ = this.update(cx, |this, cx| {
                 match made {
-                    Ok(_) => this.reload_hidden(cx),
+                    Ok(mailrs_sync::Permitted::Done(hidden)) => {
+                        cx.write_to_clipboard(ClipboardItem::new_string(
+                            hidden.address.clone(),
+                        ));
+                        if let Some(page) = this.hidden_page.as_mut() {
+                            page.created = Some((
+                                hidden.address,
+                                gettext(
+                                    "It is on your clipboard. Mail sent to it gets the Hide My Email label in Gmail.",
+                                ),
+                            ));
+                            page.view = HiddenView::Created;
+                        }
+                        this.reload_hidden(cx);
+                    }
+                    Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                        this.ask_permission(
+                            account_id,
+                            crate::permission::Permission::Settings,
+                            crate::permission::Occasion::Offer,
+                            cx,
+                        );
+                    }
                     Err(err) => {
-                        let asked = account_id
-                            .is_some_and(|id| ask_for_denied(this, id, &err, cx));
+                        let asked = ask_for_denied(this, account_id, &err, cx);
                         if !asked {
-                            this.error = Some(err.to_string());
+                            this.show_toast(mailrs_domain::translate::with_reason(
+                                &gettext("Could not create the address: {reason}"),
+                                &err,
+                                &[],
+                            ));
                         }
                     }
                 }
@@ -14030,34 +14577,49 @@ impl MailShell {
 
     /// Turns one hidden address on or off.
     fn set_hidden(&mut self, address: String, active: bool, cx: &mut Context<Self>) {
-        let Some(page) = self.hidden_page.as_ref() else {
-            return;
-        };
-        let Some(hidden) = page
-            .kept
-            .iter()
-            .find(|hidden| hidden.address.eq_ignore_ascii_case(&address))
-            .cloned()
-        else {
-            return;
-        };
-        let account = page.account.clone();
         let account_id = self
-            .accounts
-            .iter()
-            .find(|known| known.email.eq_ignore_ascii_case(&account))
-            .map(|known| known.id);
+            .bridge
+            .hidden_addresses()
+            .into_iter()
+            .find(|hidden| hidden.address.eq_ignore_ascii_case(&address))
+            .and_then(|hidden| {
+                self.accounts
+                    .iter()
+                    .find(|known| known.email.eq_ignore_ascii_case(&hidden.account))
+                    .map(|known| known.id)
+            });
+        let Some(account_id) = account_id else {
+            return;
+        };
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let changed = bridge.set_hidden_active(account, hidden, active).await;
+            let changed = bridge.set_hidden_active(address, active).await;
             let _ = this.update(cx, |this, cx| {
                 match changed {
-                    Ok(()) => this.reload_hidden(cx),
+                    Ok(mailrs_sync::Permitted::Done(())) => {
+                        this.show_toast(if active {
+                            gettext("Mail to this address reaches you again")
+                        } else {
+                            gettext("Mail to this address now goes to the Trash")
+                        });
+                        this.reload_hidden(cx);
+                    }
+                    Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                        this.ask_permission(
+                            account_id,
+                            crate::permission::Permission::Settings,
+                            crate::permission::Occasion::Offer,
+                            cx,
+                        );
+                    }
                     Err(err) => {
-                        let asked = account_id
-                            .is_some_and(|id| ask_for_denied(this, id, &err, cx));
+                        let asked = ask_for_denied(this, account_id, &err, cx);
                         if !asked {
-                            this.error = Some(err.to_string());
+                            this.show_toast(mailrs_domain::translate::with_reason(
+                                &gettext("Could not change the address: {reason}"),
+                                &err,
+                                &[],
+                            ));
                         }
                     }
                 }
@@ -14067,39 +14629,115 @@ impl MailShell {
         .detach();
     }
 
-    /// Drops one hidden address and its filters.
-    fn delete_hidden(&mut self, address: String, cx: &mut Context<Self>) {
-        let Some(page) = self.hidden_page.as_ref() else {
-            return;
+    /// Turns one masked address on or off on its server.
+    fn set_masked(
+        &mut self,
+        account_id: AccountId,
+        id: String,
+        active: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let state = if active {
+            mailrs_sync::masked::MaskedState::Enabled
+        } else {
+            mailrs_sync::masked::MaskedState::Disabled
         };
-        let Some(hidden) = page
-            .kept
-            .iter()
-            .find(|hidden| hidden.address.eq_ignore_ascii_case(&address))
-            .cloned()
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let changed = bridge.set_masked_state(account_id, id, state).await;
+            let _ = this.update(cx, |this, cx| {
+                match changed {
+                    Ok(()) => {
+                        this.show_toast(if active {
+                            gettext("Mail to this address reaches you again")
+                        } else {
+                            gettext("Mail to this address is now dropped")
+                        });
+                        this.reload_hidden(cx);
+                    }
+                    Err(err) => {
+                        this.show_toast(mailrs_domain::translate::with_reason(
+                            &gettext("Could not change the address: {reason}"),
+                            &err,
+                            &[],
+                        ));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Opens GTK's delete question for a hidden or masked address.
+    fn ask_delete_hidden(&mut self, target: DeleteHidden, cx: &mut Context<Self>) {
+        if let Some(page) = self.hidden_page.as_mut() {
+            page.delete = Some(target);
+        }
+        cx.notify();
+    }
+
+    /// Drops the address the delete question names.
+    fn delete_hidden_now(&mut self, cx: &mut Context<Self>) {
+        let Some(target) = self
+            .hidden_page
+            .as_mut()
+            .and_then(|page| page.delete.take())
         else {
             return;
         };
-        let account = page.account.clone();
-        let account_id = self
-            .accounts
-            .iter()
-            .find(|known| known.email.eq_ignore_ascii_case(&account))
-            .map(|known| known.id);
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let dropped = bridge.delete_hidden_address(account, hidden).await;
+            if let Some((account_id, id)) = target.masked {
+                let changed = bridge
+                    .set_masked_state(
+                        account_id,
+                        id,
+                        mailrs_sync::masked::MaskedState::Deleted,
+                    )
+                    .await;
+                let _ = this.update(cx, |this, cx| {
+                    match changed {
+                        Ok(()) => this.show_toast(gettext("Address deleted")),
+                        Err(err) => {
+                            this.show_toast(mailrs_domain::translate::with_reason(
+                                &gettext("Could not delete the address: {reason}"),
+                                &err,
+                                &[],
+                            ));
+                        }
+                    }
+                    this.reload_hidden(cx);
+                    cx.notify();
+                });
+                return;
+            }
+            let dropped = bridge.delete_hidden_address(target.address).await;
             let _ = this.update(cx, |this, cx| {
                 match dropped {
-                    Ok(()) => this.reload_hidden(cx),
+                    Ok(mailrs_sync::Permitted::Done(())) => {
+                        this.show_toast(gettext("Address deleted"));
+                    }
+                    Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                        this.ask_permission(
+                            target.account_id,
+                            crate::permission::Permission::Settings,
+                            crate::permission::Occasion::Offer,
+                            cx,
+                        );
+                    }
                     Err(err) => {
-                        let asked = account_id
-                            .is_some_and(|id| ask_for_denied(this, id, &err, cx));
+                        let asked = ask_for_denied(this, target.account_id, &err, cx);
                         if !asked {
-                            this.error = Some(err.to_string());
+                            this.show_toast(mailrs_domain::translate::with_reason(
+                                &gettext("Could not delete the address: {reason}"),
+                                &err,
+                                &[],
+                            ));
                         }
                     }
                 }
+                this.reload_hidden(cx);
                 cx.notify();
             });
         })
@@ -14611,13 +15249,35 @@ impl MailShell {
     }
 
     /// Reads the writable calendars for the preview's picker, each
-    /// account's own first.
+    /// account's own first, and says when the file has no calendar to go
+    /// on.
     fn load_ics_targets(&mut self, cx: &mut Context<Self>) {
-        let held: Vec<(mailrs_domain::AccountId, String)> = self
+        if !self.accounts_read {
+            return;
+        }
+        let Some(file) = self.ics_preview.as_ref().map(|preview| preview.file.clone()) else {
+            return;
+        };
+        let held: Vec<(AccountId, String)> = self
             .accounts
             .iter()
+            .filter(|account| {
+                self.bridge.core().account(account.id).is_some()
+                    && self.bridge.offers(account.id).calendar
+                    && !self.bridge.withheld(account.id).calendar
+            })
             .map(|account| (account.id, account.email.clone()))
             .collect();
+        if held.is_empty() {
+            if let Some(preview) = self.ics_preview.as_mut()
+                && preview.file == file
+            {
+                preview.no_accounts = true;
+                preview.cannot_add = true;
+            }
+            cx.notify();
+            return;
+        }
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let mut targets = Vec::new();
@@ -14631,63 +15291,108 @@ impl MailShell {
                 ));
             }
             let _ = this.update(cx, |this, cx| {
-                this.ics_targets = targets;
-                this.ics_target = 0;
+                if let Some(preview) = this.ics_preview.as_mut()
+                    && preview.file == file
+                    && preview.targets.is_empty()
+                    && preview.added.is_none()
+                {
+                    preview.no_accounts = false;
+                    if targets.is_empty() {
+                        preview.cannot_add = true;
+                    } else {
+                        preview.target = targets.iter().position(|t| t.primary).unwrap_or(0);
+                        preview.targets = targets;
+                    }
+                }
                 cx.notify();
             });
         })
         .detach();
     }
 
-    /// Adds the preview's events to the picked calendar, the way GTK's
-    /// invitation card does, then reads the grids again.
-    fn import_calendar_file(&mut self, cx: &mut Context<Self>) {
-        let Some(target) = self.ics_targets.get(self.ics_target).cloned() else {
-            self.error = Some(gettext("No account here has a calendar to add to"));
+    /// Add to Calendar on the preview: a file of events goes on the
+    /// picked calendar, unless the card is news, where it is handed to
+    /// the desktop as GTK's card does.
+    fn ics_add(&mut self, cx: &mut Context<Self>) {
+        let Some(preview) = self.ics_preview.clone() else {
             return;
         };
-        let events = std::mem::take(&mut self.ics_invitations);
+        let card_adds = preview
+            .events
+            .first()
+            .is_some_and(|event| event.card() == mailrs_domain::invitation::Card::Add);
+        let Some(target) = preview.targets.get(preview.target).cloned() else {
+            self.ics_handoff(cx);
+            return;
+        };
+        if !card_adds {
+            self.ics_handoff(cx);
+            return;
+        }
+        let events: Vec<Invitation> = if preview.events.len() > 1 {
+            preview
+                .events
+                .iter()
+                .zip(preview.picked.iter())
+                .filter(|(_, ticked)| **ticked)
+                .map(|(event, _)| event.clone())
+                .collect()
+        } else {
+            preview.events.clone()
+        };
+        if events.is_empty() {
+            return;
+        }
+        let all_day = events
+            .first()
+            .and_then(|event| event.when.as_ref())
+            .is_some_and(|when| when.all_day());
         let bridge = Arc::clone(&self.bridge);
-        let account_id = target.account_id;
+        let file = preview.file.clone();
+        let account = target.account_id;
         cx.spawn(async move |this, cx| {
             let added = bridge
-                .import_invitations(target.account_id, target.calendar.clone(), events)
+                .import_invitations(account, target.calendar.clone(), events)
                 .await;
             let _ = this.update(cx, |this, cx| {
-                match added {
-                    Ok(added) if added.spots.is_empty() => {
-                        this.error = Some(gettext(
-                            "Nothing in this file can be added, since its events have no id or start time",
-                        ));
-                    }
-                    Ok(added) => {
-                        let count = added.spots.len();
-                        this.toast = Some(fill_plural(
-                            "Added {count} event to {calendar}",
-                            "Added {count} events to {calendar}",
-                            count,
-                            &[
-                                ("count", &count.to_string()),
-                                ("calendar", &added.calendar),
-                            ],
-                        ));
-                        if added.skipped > 0 {
-                            this.error = Some(gettext(
-                                "Some events were left out, since they have no id or start time",
+                let has_calendar = this.calendar.is_some();
+                let mut reload = false;
+                if let Some(preview) = this.ics_preview.as_mut()
+                    && preview.file == file
+                {
+                    match added {
+                        Ok(mailrs_sync::Permitted::Done(added)) if added.spots.is_empty() => {
+                            preview.message = Some(gettext(
+                                "Nothing in this file can be added, since its events have no id or start time",
                             ));
                         }
-                        this.ics_preview = None;
-                        this.ics_file = None;
-                        this.ics_invitations = Vec::new();
-                        if this.calendar.is_some() {
-                            this.load_calendar(cx);
+                        Ok(mailrs_sync::Permitted::Done(added)) => {
+                            preview.went =
+                                Some(added_to_calendar_line(&added.calendar, added.spots.len()));
+                            preview.added =
+                                added.spots.first().cloned().map(|spot| (spot, all_day));
+                            if added.skipped > 0 {
+                                preview.message = Some(gettext(
+                                    "Some events were left out, since they have no id or start time",
+                                ));
+                            }
+                            reload = has_calendar;
+                        }
+                        Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                            preview.message = Some(gettext(
+                                "Penguin Mail has no permission to use this calendar. Allow it in Preferences.",
+                            ));
+                        }
+                        Err(err) => {
+                            preview.message = Some(fill(
+                                &gettext("Could not add to your calendar: {reason}"),
+                                &[("reason", &err.to_string())],
+                            ));
                         }
                     }
-                    Err(err) => {
-                        if !ask_for_denied(this, account_id, &err, cx) {
-                            this.error = Some(err.to_string());
-                        }
-                    }
+                }
+                if reload {
+                    this.load_calendar(cx);
                 }
                 cx.notify();
             });
@@ -14698,11 +15403,10 @@ impl MailShell {
     /// Hands the chosen file to the desktop's calendar app, the way GTK's
     /// Add to Calendar does, keeping a copy where the invitation would be
     /// saved.
-    fn add_calendar_file(&mut self, cx: &mut Context<Self>) {
-        let Some(path) = self.ics_file.take() else {
+    fn ics_handoff(&mut self, cx: &mut Context<Self>) {
+        let Some(path) = self.ics_preview.as_ref().map(|preview| preview.file.clone()) else {
             return;
         };
-        self.ics_preview = None;
         let name = path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
@@ -14713,18 +15417,73 @@ impl MailShell {
             .join("invitations");
         let copied = std::fs::create_dir_all(&dir)
             .and_then(|()| std::fs::copy(&path, dir.join(&name)));
-        match copied {
-            Ok(_) => open_external(&dir.join(&name).to_string_lossy()),
-            Err(err) => self.error = Some(fill(
+        let trouble = match copied {
+            Ok(_) => open_external_result(&dir.join(&name).to_string_lossy())
+                .err()
+                .map(|_| gettext("No app on this desktop opens calendar files")),
+            Err(err) => Some(fill(
                 &gettext("Could not keep the calendar file: {reason}"),
                 &[("reason", &err.to_string())],
             )),
+        };
+        if let Some(trouble) = trouble
+            && let Some(preview) = self.ics_preview.as_mut()
+        {
+            preview.message = Some(trouble);
         }
         cx.notify();
     }
 
-    /// Reads an `.ics` file and shows the events it names. Nothing is
-    /// written yet: adding them to a calendar follows.
+    /// Toggles the guest list under the preview card's meta line.
+    fn toggle_ics_guests(&mut self, cx: &mut Context<Self>) {
+        if let Some(preview) = self.ics_preview.as_mut() {
+            preview.guests_open = !preview.guests_open;
+        }
+        cx.notify();
+    }
+
+    /// Reads `path` and shows its card, or GTK's status page when the file
+    /// cannot be read or holds no event.
+    pub(crate) fn open_calendar_path(
+        &mut self,
+        path: std::path::PathBuf,
+        cx: &mut Context<Self>,
+    ) {
+        match crate::ui::ics_file::read_events(&path) {
+            Err(why) => {
+                self.ics_preview = None;
+                self.ics_status = Some((gettext("Could Not Open This File"), why));
+            }
+            Ok(events) if events.is_empty() => {
+                self.ics_preview = None;
+                self.ics_status = Some((
+                    gettext("No Events in This File"),
+                    gettext("Penguin Mail found no event to add in it."),
+                ));
+            }
+            Ok(events) => {
+                self.ics_status = None;
+                let picked = vec![true; events.len()];
+                self.ics_preview = Some(IcsPreview {
+                    file: path,
+                    events,
+                    picked,
+                    targets: Vec::new(),
+                    target: 0,
+                    cannot_add: false,
+                    no_accounts: false,
+                    added: None,
+                    went: None,
+                    message: None,
+                    guests_open: false,
+                });
+                self.load_ics_targets(cx);
+            }
+        }
+        cx.notify();
+    }
+
+    /// Reads an `.ics` file the person picked and shows the events it names.
     fn open_calendar_file(&mut self, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             let picked = rfd::AsyncFileDialog::new()
@@ -14735,18 +15494,7 @@ impl MailShell {
                 return;
             };
             let path = file.path().to_path_buf();
-            let text = std::fs::read_to_string(&path).unwrap_or_default();
-            let invitations = mailrs_domain::invitation::read_all(&text);
-            let found = ics_rows(&invitations);
-            let _ = this.update(cx, |this, cx| {
-                this.ics_preview = Some(found);
-                this.ics_invitations = invitations;
-                this.ics_file = Some(path);
-                this.ics_targets = Vec::new();
-                this.ics_target = 0;
-                this.load_ics_targets(cx);
-                cx.notify();
-            });
+            let _ = this.update(cx, |this, cx| this.open_calendar_path(path, cx));
         })
         .detach();
     }
@@ -16391,13 +17139,13 @@ impl MailShell {
         let Some(mailbox) = self.showing() else {
             return Vec::new();
         };
-        let ids: Vec<AccountId> = self.accounts.iter().map(|a| a.id).collect();
+        let ids: Vec<AccountId> = mailrs_domain::mail_accounts(&self.accounts)
+            .iter()
+            .map(|a| a.id)
+            .collect();
         let on = self.bridge.settings().inbox_categories;
         match crate::offered::inbox_bar(on, mailbox, &ids, |id| self.bridge.offers(id)) {
-            Some(crate::offered::InboxBar::Categories) => Category::ALL
-                .into_iter()
-                .filter(|c| *c != Category::All)
-                .collect(),
+            Some(crate::offered::InboxBar::Categories) => Category::ALL.to_vec(),
             Some(crate::offered::InboxBar::Focus) => Category::FOCUS.to_vec(),
             None => Vec::new(),
         }
@@ -16673,7 +17421,7 @@ impl ListDelegate for ThreadRows {
                     return;
                 }
                 let _ = opening.update(cx, |shell, cx| {
-                    shell.select_thread(index, true, cx);
+                    shell.select_thread_as_user(index, true, cx);
                     shell.open_detached_window(cx);
                 });
             },
@@ -16683,7 +17431,7 @@ impl ListDelegate for ThreadRows {
             let replace = !modifiers.secondary(cx) && !modifiers.shift;
             let _ = shell.update(cx, |shell, cx| {
                 shell.narrow_reader = true;
-                shell.select_thread(index, replace, cx);
+                shell.select_thread_as_user(index, replace, cx);
             });
         });
         // A right click takes the row under the pointer, as GTK's list
@@ -16695,7 +17443,7 @@ impl ListDelegate for ThreadRows {
             move |_: &gpui_kit::MouseDownEvent, window, cx| {
                 let _ = opening_row.update(cx, |shell, cx| {
                     if !shell.selected.contains(&key) {
-                        shell.select_thread(index, true, cx);
+                        shell.select_thread_as_user(index, true, cx);
                     }
                     shell.open_row_menu_at_row(index, window, cx);
                 });
@@ -20206,120 +20954,535 @@ impl Render for MailShell {
         {
             let note = cx.new(|cx| {
                 InputState::new(window, cx)
-                    .placeholder(gettext("Note (where it was given out)"))
+                    .placeholder(gettext("Where Did You Use It?"))
+            });
+            let site = cx.new(|cx| InputState::new(window, cx).placeholder(gettext("Website")));
+            let masked_note = cx.new(|cx| {
+                InputState::new(window, cx)
+                    .placeholder(gettext("Where Did You Use It?"))
             });
             if let Some(page) = self.hidden_page.as_mut() {
                 page.note = Some(note);
+                page.site = Some(site);
+                page.masked_note = Some(masked_note);
             }
         }
         if let Some(page) = self.hidden_page.as_ref() {
-            let close = cx.entity().downgrade();
-            let mut list = div().v_flex().gap_1().max_h(px(360.)).overflow_y_scrollbar();
-            if page.kept.is_empty() {
-                list = list.child(
-                    UiLabel::new(gettext("No hidden addresses here yet."))
-                        .id("hidden-empty"),
-                );
-            }
-            for (at, hidden) in page.kept.iter().enumerate() {
-                let address = hidden.address.clone();
-                let on = !hidden.active;
-                let mut row = div()
-                    .h_flex()
-                    .items_center()
-                    .gap_2()
-                    .id(format!("hidden-row-{at}"))
-                    .child(
-                        UiLabel::new(format!(
-                            "{}{}",
-                            match hidden.active {
-                                true => "✓ ",
-                                false => "  ",
-                            },
-                            hidden.address
-                        ))
-                        .id(format!("hidden-address-{at}")),
-                    )
-                    .child(
-                        Button::new(format!("hidden-toggle-{at}"))
-                            .ghost()
-                            .compact()
-                            .label(match hidden.active {
-                                true => gettext("Turn Off"),
-                                false => gettext("Turn On"),
-                            })
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_hidden(address.clone(), on, cx);
-                            })),
-                    )
-                    .child({
-                        let gone = hidden.address.clone();
-                        Button::new(format!("hidden-delete-{at}"))
-                            .ghost()
-                            .compact()
-                            .label(gettext("Delete"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.delete_hidden(gone.clone(), cx);
-                            }))
-                    });
-                if !hidden.note.trim().is_empty() {
-                    row = row.child(
-                        UiLabel::new(hidden.note.clone()).id(format!("hidden-note-{at}")),
-                    );
-                }
-                list = list.child(row);
-            }
-            return panes.child(
-                dialog_layer()
-                    .child(
+            let weak = cx.entity().downgrade();
+            if let Some(ask) = self.permission_ask.clone() {
+                let words = ask
+                    .permission
+                    .wording(ask.occasion, &ask.email, ask.provider);
+                let grant = weak.clone();
+                let close = weak.clone();
+                return panes.child(
+                    dialog_layer().child(
                         AlertDialog::new(cx)
                             .confirm()
-                            .show_cancel(false)
-                            .width(px(520.))
-                            .title(
-                                UiLabel::new(gettext("Hide My Email"))
-                                    .id("hidden-heading"),
-                            )
-                            .description(
-                                div()
-                                    .v_flex()
-                                    .gap_2()
-                                    .child(list)
+                            .width(px(440.))
+                            .title(UiLabel::new(words.heading).id("permission-heading"))
+                            .description(UiLabel::new(words.body).id("permission-body"))
+                            .footer(
+                                DialogFooter::new()
                                     .child(
-                                        div()
-                                            .h_flex()
-                                            .items_center()
-                                            .gap_2()
-                                            .child(div().flex_1().min_w_0().child(
-                                                Input::new(
-                                                    page.note
-                                                        .as_ref()
-                                                        .expect("note made above"),
-                                                )
-                                                .cleanable(true)
-                                                .id("hidden-note"),
-                                            ))
-                                            .child(
-                                                Button::new("hidden-new")
-                                                    .compact()
-                                                    .label(gettext("New Address"))
-                                                    .on_click(cx.listener(
-                                                        |this, _, _, cx| {
-                                                            this.new_hidden(cx);
-                                                        },
-                                                    )),
-                                            ),
+                                        Button::new("permission-later")
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Not Now"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = close.update(cx, |this, cx| {
+                                                    this.permission_ask = None;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                    )
+                                    .child(
+                                        Button::new("permission-grant")
+                                            .compact()
+                                            .primary()
+                                            .label(gettext("Grant Access"))
+                                            .on_click(move |_, _, cx| {
+                                                let _ = grant.update(cx, |this, cx| {
+                                                    this.hidden_page = None;
+                                                    this.grant_access(cx);
+                                                });
+                                            }),
                                     ),
+                            ),
+                    ),
+                );
+            }
+            if let Some(target) = page.delete.clone() {
+                let close = weak.clone();
+                let body = match &target.masked {
+                    Some((_, _)) => fill(
+                        &gettext("{address} stops working, and mail sent to it is dropped."),
+                        &[("address", &target.address)],
+                    ),
+                    None => fill(
+                        &gettext(
+                            "Mail sent to {address} arrives in your inbox again, without the \
+                             Hide My Email label. To stop that mail, turn the address off instead.",
+                        ),
+                        &[("address", &target.address)],
+                    ),
+                };
+                return panes.child(
+                    dialog_layer().child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .title(
+                                UiLabel::new(gettext("Delete Address?"))
+                                    .id("hidden-delete-heading"),
                             )
-                            .ok_text(gettext("Close"))
+                            .description(UiLabel::new(body).id("hidden-delete-body"))
+                            .ok_text(gettext("Delete"))
+                            .ok_variant(ButtonVariant::Danger)
                             .on_ok(move |_, _, cx| {
+                                let _ = weak.update(cx, |this, cx| this.delete_hidden_now(cx));
+                                true
+                            })
+                            .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
-                                    this.hidden_page = None;
+                                    if let Some(page) = this.hidden_page.as_mut() {
+                                        page.delete = None;
+                                    }
                                     cx.notify();
                                 });
                                 true
                             }),
                     ),
+                );
+            }
+            let eligible = self.hidden_accounts();
+            let masked_accounts: Vec<Account> = eligible
+                .iter()
+                .filter(|account| self.bridge.offers(account.id).masked_email)
+                .cloned()
+                .collect();
+            let chosen = eligible
+                .iter()
+                .find(|account| account.id == page.chosen)
+                .cloned();
+            let chosen_masked = chosen
+                .as_ref()
+                .is_some_and(|account| self.bridge.offers(account.id).masked_email);
+            let heading = match page.view {
+                HiddenView::List => gettext("Hide My Email"),
+                HiddenView::Create => gettext("Create Address"),
+                HiddenView::Created => gettext("Address Created"),
+            };
+            let close = weak.clone();
+            let body: gpui_kit::AnyElement = match page.view {
+                HiddenView::Created => {
+                    let Some((address, said)) = page.created.clone() else {
+                        return panes;
+                    };
+                    let copy_weak = weak.clone();
+                    let copy_address = address.clone();
+                    div()
+                        .v_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            UiLabel::new(gettext("Your New Address"))
+                                .id("hidden-created-title"),
+                        )
+                        .child(
+                            UiLabel::new(crate::ui::hide_my_email::breakable(&address))
+                                .id("hidden-created-address"),
+                        )
+                        .child(
+                            Button::new("hidden-created-copy")
+                                .compact()
+                                .label(gettext("Copy"))
+                                .on_click(move |_, _, cx| {
+                                    let _ = copy_weak.update(cx, |this, cx| {
+                                        cx.write_to_clipboard(ClipboardItem::new_string(
+                                            copy_address.clone(),
+                                        ));
+                                        this.show_toast(gettext("Address copied"));
+                                    });
+                                }),
+                        )
+                        .child(
+                            UiLabel::new(said)
+                                .id("hidden-created-said")
+                                .text_size(rems(0.85)),
+                        )
+                        .into_any_element()
+                }
+                HiddenView::Create => {
+                    let Some(chosen) = chosen else {
+                        return panes;
+                    };
+                    let mut form = div().v_flex().gap_2();
+                    if eligible.len() > 1 {
+                        let mut accounts_row = div().v_flex().gap_1();
+                        accounts_row = accounts_row.child(
+                            UiLabel::new(gettext("Account")).id("hidden-create-account-label"),
+                        );
+                        let mut choices = div().h_flex().flex_wrap().gap_1();
+                        for account in &eligible {
+                            let id = account.id;
+                            let selected = id == chosen.id;
+                            let mut button = Button::new(format!("hidden-account-{}", account.email))
+                                .ghost()
+                                .compact()
+                                .label(account.email.clone());
+                            if selected {
+                                button = button.primary();
+                            }
+                            choices = choices.child(button.on_click(cx.listener(
+                                move |this, _, _, cx| {
+                                    if let Some(page) = this.hidden_page.as_mut() {
+                                        page.chosen = id;
+                                    }
+                                    cx.notify();
+                                },
+                            )));
+                        }
+                        accounts_row = accounts_row.child(choices);
+                        form = form.child(accounts_row);
+                    }
+                    let desc = if chosen_masked {
+                        gettext(
+                            "Your provider makes a new address that delivers to you. Give it \
+                             to one site only.",
+                        )
+                    } else {
+                        gettext(
+                            "You get a new address that ends in your own, such as \
+                             name+kite.fern482@gmail.com. Give it to one site only.",
+                        )
+                    };
+                    form = form.child(UiLabel::new(desc).id("hidden-create-about"));
+                    if chosen_masked {
+                        form = form.child(
+                            Input::new(page.site.as_ref().expect("site made above"))
+                                .id("hidden-site"),
+                        );
+                        form = form.child(
+                            Input::new(page.masked_note.as_ref().expect("note made above"))
+                                .id("hidden-masked-note"),
+                        );
+                    } else {
+                        form = form.child(
+                            Input::new(page.note.as_ref().expect("note made above"))
+                                .id("hidden-note"),
+                        );
+                    }
+                    form.into_any_element()
+                }
+                HiddenView::List => {
+                    let mut list = div().v_flex().gap_2().max_h(px(380.)).overflow_y_scrollbar();
+                    list = list.child(
+                        UiLabel::new(if masked_accounts.is_empty() {
+                            crate::ui::hide_my_email::about()
+                        } else {
+                            crate::ui::hide_my_email::about_masked()
+                        })
+                        .id("hidden-about")
+                        .text_size(rems(0.85)),
+                    );
+                    if page.masked_loading {
+                        list = list.child(
+                            UiLabel::new(gettext("Loading masked addresses…"))
+                                .id("hidden-loading"),
+                        );
+                    }
+                    let all_empty = page.kept.is_empty()
+                        && page.masked.is_empty()
+                        && page.masked_issues.is_empty()
+                        && !page.masked_loading;
+                    if all_empty {
+                        list = list.child(
+                            UiLabel::new(gettext("No addresses yet")).id("hidden-empty-title"),
+                        )
+                        .child(
+                            UiLabel::new(gettext("Create one with the + button."))
+                                .id("hidden-empty"),
+                        );
+                    }
+                    for (at, hidden) in page.kept.iter().rev().enumerate() {
+                        let address = hidden.address.clone();
+                        let mut details = Vec::new();
+                        if !hidden.note.is_empty() {
+                            details.push(hidden.note.clone());
+                        }
+                        details.push(crate::ui::hide_my_email::created_on(hidden.created));
+                        if !hidden.active {
+                            details.push(gettext("Off: mail goes to the Trash"));
+                        }
+                        details.retain(|d| !d.is_empty());
+                        let mut row = div()
+                            .v_flex()
+                            .gap_0p5()
+                            .id(format!("hidden-row-{at}"))
+                            .child(
+                                UiLabel::new(hidden.address.clone())
+                                    .id(format!("hidden-address-{at}"))
+                                    .text_size(rems(1.0)),
+                            )
+                            .child(
+                                UiLabel::new(details.join(" · "))
+                                    .id(format!("hidden-detail-{at}"))
+                                    .text_size(rems(0.85)),
+                            );
+                        let copy_address = hidden.address.clone();
+                        let active = hidden.active;
+                        let deleting = DeleteHidden {
+                            address: hidden.address.clone(),
+                            account_id: self
+                                .accounts
+                                .iter()
+                                .find(|known| {
+                                    known.email.eq_ignore_ascii_case(&hidden.account)
+                                })
+                                .map(|known| known.id)
+                                .unwrap_or(chosen.as_ref().map_or(page.chosen, |a| a.id)),
+                            masked: None,
+                        };
+                        row = row.child(
+                            div()
+                                .h_flex()
+                                .gap_1()
+                                .child(
+                                    Button::new(format!("hidden-copy-{at}"))
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Copy Address"))
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            cx.write_to_clipboard(
+                                                ClipboardItem::new_string(copy_address.clone()),
+                                            );
+                                            this.show_toast(gettext("Address copied"));
+                                        })),
+                                )
+                                .child(
+                                    Switch::new(format!("hidden-toggle-{at}"))
+                                        .checked(active)
+                                        .accessibility_label(fill(
+                                            &gettext("Receive mail at {address}"),
+                                            &[("address", &address)],
+                                        ))
+                                        .tooltip(gettext("Receive Mail"))
+                                        .on_click(cx.listener(
+                                            move |this, checked: &bool, _, cx| {
+                                                this.set_hidden(address.clone(), *checked, cx);
+                                            },
+                                        )),
+                                )
+                                .child(
+                                    Button::new(format!("hidden-delete-{at}"))
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Delete Address"))
+                                        .tooltip(fill(
+                                            &gettext("Delete {address}"),
+                                            &[("address", &hidden.address)],
+                                        ))
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.ask_delete_hidden(deleting.clone(), cx);
+                                        })),
+                                ),
+                        );
+                        list = list.child(row);
+                    }
+                    for (at, masked) in page.masked.iter().enumerate() {
+                        let off = masked.state == mailrs_sync::masked::MaskedState::Disabled;
+                        let email = masked.email.clone();
+                        let active = !off;
+                        let account_id = masked.account_id;
+                        let id = masked.id.clone();
+                        let deleting = DeleteHidden {
+                            address: email.clone(),
+                            account_id,
+                            masked: Some((account_id, id.clone())),
+                        };
+                        let row = div()
+                            .v_flex()
+                            .gap_0p5()
+                            .id(format!("masked-row-{at}"))
+                            .child(
+                                UiLabel::new(masked.email.clone())
+                                    .id(format!("masked-address-{at}"))
+                                    .text_size(rems(1.0)),
+                            )
+                            .child(
+                                UiLabel::new(masked.details.clone())
+                                    .id(format!("masked-detail-{at}"))
+                                    .text_size(rems(0.85)),
+                            )
+                            .child(
+                                div()
+                                    .h_flex()
+                                    .gap_1()
+                                    .child(
+                                        Button::new(format!("masked-copy-{at}"))
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Copy Address"))
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                cx.write_to_clipboard(
+                                                    ClipboardItem::new_string(email.clone()),
+                                                );
+                                                this.show_toast(gettext("Address copied"));
+                                            })),
+                                    )
+                                    .child(
+                                        Switch::new(format!("masked-toggle-{at}"))
+                                            .checked(active)
+                                            .accessibility_label(fill(
+                                                &gettext("Receive mail at {address}"),
+                                                &[("address", &masked.email)],
+                                            ))
+                                            .tooltip(gettext("Receive Mail"))
+                                            .on_click(cx.listener(
+                                                move |this, checked: &bool, _, cx| {
+                                                    this.set_masked(
+                                                        account_id,
+                                                        id.clone(),
+                                                        *checked,
+                                                        cx,
+                                                    );
+                                                },
+                                            )),
+                                    )
+                                    .child(
+                                        Button::new(format!("masked-delete-{at}"))
+                                            .ghost()
+                                            .compact()
+                                            .label(gettext("Delete Address"))
+                                            .tooltip(fill(
+                                                &gettext("Delete {address}"),
+                                                &[("address", &masked.email)],
+                                            ))
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.ask_delete_hidden(deleting.clone(), cx);
+                                            })),
+                                    ),
+                            );
+                        list = list.child(row);
+                    }
+                    for (at, issue) in page.masked_issues.iter().enumerate() {
+                        list = list.child(
+                            div()
+                                .h_flex()
+                                .items_center()
+                                .gap_2()
+                                .child(
+                                    UiLabel::new(issue.clone())
+                                        .id(format!("masked-issue-{at}")),
+                                )
+                                .child(
+                                    Button::new(format!("masked-retry-{at}"))
+                                        .ghost()
+                                        .compact()
+                                        .label(gettext("Try Again"))
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.reload_hidden(cx);
+                                        })),
+                                ),
+                        );
+                    }
+                    list.into_any_element()
+                }
+            };
+            let footer = {
+                let close_weak = close.clone();
+                let mut footer = DialogFooter::new();
+                match page.view {
+                    HiddenView::List => {
+                        let add = weak.clone();
+                        footer = footer
+                            .child(
+                                Button::new("hidden-close")
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Close"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = close_weak.update(cx, |this, cx| {
+                                            this.hidden_page = None;
+                                            cx.notify();
+                                        });
+                                    }),
+                            )
+                            .child(
+                                Button::new("hidden-new")
+                                    .compact()
+                                    .label("+")
+                                    .accessibility_label(gettext("Create Address"))
+                                    .tooltip(gettext("Create Address"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = add.update(cx, |this, cx| {
+                                            if let Some(page) = this.hidden_page.as_mut() {
+                                                page.view = HiddenView::Create;
+                                            }
+                                            cx.notify();
+                                        });
+                                    }),
+                            );
+                    }
+                    HiddenView::Create => {
+                        let create = weak.clone();
+                        footer = footer
+                            .child(
+                                Button::new("hidden-create-cancel")
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Cancel"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = close_weak.update(cx, |this, cx| {
+                                            if let Some(page) = this.hidden_page.as_mut() {
+                                                page.view = HiddenView::List;
+                                            }
+                                            cx.notify();
+                                        });
+                                    }),
+                            )
+                            .child(
+                                Button::new("hidden-create")
+                                    .compact()
+                                    .primary()
+                                    .label(gettext("Create"))
+                                    .on_click(move |_, _, cx| {
+                                        let _ = create.update(cx, |this, cx| {
+                                            this.new_hidden(cx);
+                                        });
+                                    }),
+                            );
+                    }
+                    HiddenView::Created => {
+                        footer = footer.child(
+                            Button::new("hidden-created-done")
+                                .compact()
+                                .primary()
+                                .label(gettext("Done"))
+                                .on_click(move |_, _, cx| {
+                                    let _ = close_weak.update(cx, |this, cx| {
+                                        if let Some(page) = this.hidden_page.as_mut() {
+                                            page.view = HiddenView::List;
+                                            page.created = None;
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                    }
+                }
+                footer
+            };
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .show_cancel(false)
+                        .width(px(560.))
+                        .title(UiLabel::new(heading).id("hidden-heading"))
+                        .description(body)
+                        .footer(footer),
+                ),
             );
         }
         if self.about {
@@ -21065,67 +22228,7 @@ impl Render for MailShell {
             let colors = cx.theme().colors;
             let weak = cx.entity().downgrade();
             let mut rows = div().v_flex().gap_2();
-            rows = rows.child(pref_row(
-                "pref-row-threading",
-                gettext("Show conversations as threads"),
-                Checkbox::new("pref-threading")
-                    .checked(settings.threading)
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.apply_preference(
-                            crate::settings::Change::Threading(*checked),
-                            cx,
-                        );
-                    })),
-            ));
-            rows = rows.child(pref_row(
-                "pref-row-categories",
-                gettext("Split the inbox into categories"),
-                Checkbox::new("pref-categories")
-                    .checked(settings.inbox_categories)
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.apply_preference(
-                            crate::settings::Change::InboxCategories(*checked),
-                            cx,
-                        );
-                    })),
-            ));
-            rows = rows.child(pref_row(
-                "pref-row-follow-ups",
-                gettext("Suggest Follow Up for mail nobody answered"),
-                Checkbox::new("pref-follow-ups")
-                    .checked(settings.suggest_follow_ups)
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.apply_preference(
-                            crate::settings::Change::SuggestFollowUps(*checked),
-                            cx,
-                        );
-                    })),
-            ));
-            rows = rows.child(pref_row(
-                "pref-row-pull",
-                gettext("Check for mail when the list is pulled"),
-                Checkbox::new("pref-pull")
-                    .checked(settings.pull_to_refresh)
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.apply_preference(
-                            crate::settings::Change::PullToRefresh(*checked),
-                            cx,
-                        );
-                    })),
-            ));
-            rows = rows.child(pref_row(
-                "pref-row-attachments",
-                gettext("Ask before a message that promises a file goes without one"),
-                Checkbox::new("pref-attachments")
-                    .checked(settings.check_attachments)
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.apply_preference(
-                            crate::settings::Change::CheckAttachments(*checked),
-                            cx,
-                        );
-                    })),
-            ));
-            // The three choices GTK offers as menus.
+            // The combos GTK offers as menus.
             let choices = |label: &str,
                                current: String,
                                items: Vec<(String, bool, crate::settings::Change)>| {
@@ -21152,6 +22255,97 @@ impl Render for MailShell {
                     });
                 button.into_any_element()
             };
+            rows = rows.child(
+                UiLabel::new(gettext("Inbox"))
+                    .id("pref-inbox-heading")
+                    .text_size(rems(0.95)),
+            );
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-threading",
+                gettext("Group Messages into Conversations"),
+                Some(gettext(
+                    "Show a thread's replies together instead of one row per message",
+                )),
+                Checkbox::new("pref-threading")
+                    .checked(settings.threading)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::Threading(*checked),
+                            cx,
+                        );
+                    })),
+            ));
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-categories",
+                gettext("Group Inbox into Categories"),
+                Some(gettext(
+                    "Sort the inbox into Primary, Updates, Promotions, and Social, as Gmail does",
+                )),
+                Checkbox::new("pref-categories")
+                    .checked(settings.inbox_categories)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::InboxCategories(*checked),
+                            cx,
+                        );
+                    })),
+            ));
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-pull",
+                gettext("Pull to Check for Mail"),
+                Some(gettext(
+                    "Slowly pull past the top of the message list with a touchpad",
+                )),
+                Checkbox::new("pref-pull")
+                    .checked(settings.pull_to_refresh)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::PullToRefresh(*checked),
+                            cx,
+                        );
+                    })),
+            ));
+            let default_category = choices(
+                "default-category",
+                settings.default_category.label(),
+                Category::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.default_category,
+                            crate::settings::Change::DefaultCategory(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-default-category",
+                gettext("Open the Inbox On"),
+                Some(gettext("Which category the window starts on")),
+                default_category,
+            ));
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-follow-ups",
+                gettext("Suggest Follow-Ups"),
+                Some(gettext(
+                    "List mail you sent that has had no reply for three days",
+                )),
+                Checkbox::new("pref-follow-ups")
+                    .checked(settings.suggest_follow_ups)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::SuggestFollowUps(*checked),
+                            cx,
+                        );
+                    })),
+            ));
             let mark_read = choices(
                 "mark-read",
                 settings.mark_read.label(),
@@ -21167,7 +22361,34 @@ impl Render for MailShell {
                     })
                     .collect(),
             );
-            rows = rows.child(pref_row("pref-row-mark-read", gettext("Mark as read"), mark_read));
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-mark-read",
+                gettext("Mark as Read"),
+                None,
+                mark_read,
+            ));
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-follow-navigation",
+                gettext("Follow Navigation After Removing Mail"),
+                Some(gettext(
+                    "After deleting, archiving, or moving mail, select the neighbor in the direction you last moved",
+                )),
+                Checkbox::new("pref-follow-navigation")
+                    .checked(settings.follow_selection_direction)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::FollowSelectionDirection(*checked),
+                            cx,
+                        );
+                    })),
+            ));
+            rows = rows.child(
+                UiLabel::new(gettext("Images and Receipts"))
+                    .id("pref-images-heading")
+                    .text_size(rems(0.95)),
+            );
             let images = choices(
                 "remote-images",
                 settings.remote_images.label(),
@@ -21183,10 +22404,198 @@ impl Render for MailShell {
                     })
                     .collect(),
             );
-            rows = rows.child(pref_row(
+            rows = rows.child(pref_row_hint(
+                cx,
                 "pref-row-images",
-                gettext("Pictures from the network"),
+                gettext("Remote Images"),
+                Some(gettext(
+                    "Loading them can tell senders when you read their mail",
+                )),
                 images,
+            ));
+            let sender_count = self.image_senders.len();
+            let sender_count_text = match sender_count {
+                0 => gettext("Nobody yet"),
+                count => fill_plural(
+                    "{count} sender",
+                    "{count} senders",
+                    count,
+                    &[("count", &count.to_string())],
+                ),
+            };
+            let senders_open = self.pref_image_senders_open;
+            let mut senders = div()
+                .v_flex()
+                .gap_1()
+                .id("pref-image-senders");
+            senders = senders.child(
+                div()
+                    .h_flex()
+                    .justify_between()
+                    .items_center()
+                    .gap_3()
+                    .child(
+                        div()
+                            .v_flex()
+                            .gap_0p5()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                UiLabel::new(gettext("Senders Who May Load Images"))
+                                    .id("pref-image-senders-title"),
+                            )
+                            .child(
+                                UiLabel::new(sender_count_text)
+                                    .id("pref-image-senders-count")
+                                    .text_size(rems(0.85))
+                                    .text_color(colors.muted_foreground),
+                            ),
+                    )
+                    .child(
+                        Button::new("pref-image-senders-toggle")
+                            .ghost()
+                            .compact()
+                            .icon(match senders_open {
+                                true => IconName::ChevronDown,
+                                false => IconName::ChevronRight,
+                            })
+                            .accessibility_label(gettext("Senders Who May Load Images"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.pref_image_senders_open =
+                                    !this.pref_image_senders_open;
+                                cx.notify();
+                            })),
+                    ),
+            );
+            if senders_open {
+                for (at, entry) in self.image_senders.clone().into_iter().enumerate() {
+                    let sender = entry.sender.clone();
+                    let subtitle = match entry.whole_domain {
+                        true => gettext("Anyone at this domain"),
+                        false => gettext("This address"),
+                    };
+                    let spoken = fill(
+                        &gettext("Stop loading images from {sender}"),
+                        &[("sender", &sender)],
+                    );
+                    senders = senders.child(
+                        div()
+                            .id(format!("pref-image-sender-{at}"))
+                            .h_flex()
+                            .justify_between()
+                            .items_center()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .v_flex()
+                                    .gap_0p5()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(
+                                        UiLabel::new(sender.clone()).id(format!(
+                                            "pref-image-sender-{at}-name"
+                                        )),
+                                    )
+                                    .child(
+                                        UiLabel::new(subtitle)
+                                            .id(format!("pref-image-sender-{at}-kind"))
+                                            .text_size(rems(0.8))
+                                            .text_color(colors.muted_foreground),
+                                    ),
+                            )
+                            .child(
+                                Button::new(format!("pref-image-sender-remove-{at}"))
+                                    .ghost()
+                                    .compact()
+                                    .icon(gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Trash))
+                                    .tooltip(gettext(
+                                        "Stop Loading Images from This Sender",
+                                    ))
+                                    .accessibility_label(spoken)
+                                    .on_click(cx.listener(
+                                        move |this, _, _, cx| {
+                                            this.forget_image_sender(sender.clone(), cx);
+                                        },
+                                    )),
+                            ),
+                    );
+                }
+            }
+            rows = rows.child(senders);
+            let receipts = choices(
+                "read-receipts",
+                settings.read_receipts.label(),
+                crate::settings::ReadReceipts::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.read_receipts,
+                            crate::settings::Change::ReadReceipts(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-receipts",
+                gettext("Read Receipts"),
+                Some(gettext(
+                    "When a sender asks to know you read their message",
+                )),
+                receipts,
+            ));
+            let text = choices(
+                "text-size",
+                settings.text_size.label(),
+                crate::settings::TextSize::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.text_size,
+                            crate::settings::Change::TextSize(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-text",
+                gettext("Text Size"),
+                None,
+                text,
+            ));
+            rows = rows.child(
+                UiLabel::new(gettext("New Messages"))
+                    .id("pref-new-messages-heading")
+                    .text_size(rems(0.95)),
+            );
+            let format = choices(
+                "compose-format",
+                settings.compose_format.label(),
+                crate::settings::ComposeFormat::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.compose_format,
+                            crate::settings::Change::ComposeFormat(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-compose-format",
+                gettext("New Messages Start As"),
+                Some(gettext(
+                    "Rich text styles the words themselves; Markdown shows its marks",
+                )),
+                format,
             ));
             let undo = choices(
                 "undo-send",
@@ -21203,23 +22612,31 @@ impl Render for MailShell {
                     })
                     .collect(),
             );
-            rows = rows.child(pref_row("pref-row-undo", gettext("Undo Send waits"), undo));
-            let text = choices(
-                "text-size",
-                settings.text_size.label(),
-                crate::settings::TextSize::ALL
-                    .iter()
-                    .copied()
-                    .map(|choice| {
-                        (
-                            choice.label(),
-                            choice == settings.text_size,
-                            crate::settings::Change::TextSize(choice),
-                        )
-                    })
-                    .collect(),
-            );
-            rows = rows.child(pref_row("pref-row-text", gettext("Text size"), text));
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-undo",
+                gettext("Undo Send"),
+                Some(gettext(
+                    "How long you can take a message back after sending it",
+                )),
+                undo,
+            ));
+            rows = rows.child(pref_row_hint(
+                cx,
+                "pref-row-attachments",
+                gettext("Check for Missing Attachments"),
+                Some(gettext(
+                    "Ask before sending a message that promises a file and carries none",
+                )),
+                Checkbox::new("pref-attachments")
+                    .checked(settings.check_attachments)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::CheckAttachments(*checked),
+                            cx,
+                        );
+                    })),
+            ));
             let mut account_rows = div().v_flex().gap_2();
             let mut signature_rows = div().v_flex().gap_2();
             let mut startup_rows = div().v_flex().gap_2().child(
@@ -24533,32 +25950,60 @@ impl Render for MailShell {
             let search_name = contact.email().unwrap_or("").to_string();
             let vip_now = !write_to.is_empty() && self.bridge.is_vip(&write_to);
             let mut lines = div().v_flex().gap_1();
-            for (at, email) in contact.emails.iter().enumerate() {
-                let writer = writer.clone();
-                let to = email.clone();
-                lines = lines.child(
-                    Button::new(format!("contact-card-email-{at}"))
-                        .ghost()
-                        .compact()
-                        .label(email.clone())
-                        .on_click(move |_, _, cx| {
-                            let _ = writer.update(cx, |this, cx| {
-                                this.contact_open = None;
-                                this.contacts_view = None;
-                                this.write_to_address(to.clone(), cx);
-                            });
-                        }),
-                );
-            }
+            lines = lines.child(
+                UiLabel::new(contact.display().to_string()).id("contact-card-name"),
+            );
             if let Some(organization) = contact.organization.clone() {
                 lines = lines.child(UiLabel::new(organization).id("contact-card-org"));
             }
+            for (at, email) in contact.emails.iter().enumerate() {
+                let writer = writer.clone();
+                let to = email.clone();
+                let subtitle = if Some(email.as_str()) == contact.email() {
+                    gettext("Email")
+                } else {
+                    gettext("Other email")
+                };
+                lines = lines.child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(
+                            Button::new(format!("contact-card-email-{at}"))
+                                .ghost()
+                                .compact()
+                                .label(email.clone())
+                                .on_click(move |_, _, cx| {
+                                    let _ = writer.update(cx, |this, cx| {
+                                        this.contact_open = None;
+                                        this.contacts_view = None;
+                                        this.write_to_address(to.clone(), cx);
+                                    });
+                                }),
+                        )
+                        .child(
+                            UiLabel::new(subtitle)
+                                .id(format!("contact-card-email-kind-{at}"))
+                                .text_size(rems(0.8)),
+                        ),
+                );
+            }
             if let Some(phone) = contact.phone.clone() {
-                lines = lines.child(UiLabel::new(phone).id("contact-card-phone"));
+                lines = lines.child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(UiLabel::new(phone).id("contact-card-phone"))
+                        .child(
+                            UiLabel::new(gettext("Phone"))
+                                .id("contact-card-phone-kind")
+                                .text_size(rems(0.8)),
+                        ),
+                );
             }
             let vip_label = match vip_now {
-                true => gettext("取消重要联系人"),
-                false => gettext("标为重要联系人"),
+                true => gettext("Remove from VIPs"),
+                false => gettext("Add to VIPs"),
             };
             let vip_name = contact.display().to_string();
             let vip_email = write_to.clone();
@@ -24610,10 +26055,7 @@ impl Render for MailShell {
                             .confirm()
                             .show_cancel(false)
                             .width(px(420.))
-                            .title(
-                                UiLabel::new(contact.display().to_string())
-                                    .id("contact-card-name"),
-                            )
+                            .title(UiLabel::new(gettext("Contact")).id("contact-card-title"))
                             .description(lines)
                             .ok_text(gettext("Close"))
                             .on_ok(move |_, _, cx| {
@@ -24732,52 +26174,8 @@ impl Render for MailShell {
                     ),
             );
         }
-        if let Some(rows) = self.ics_preview.clone() {
+        if let Some((title, body)) = self.ics_status.clone() {
             let close = cx.entity().downgrade();
-            let add = cx.entity().downgrade();
-            let hand = cx.entity().downgrade();
-            let picker = cx.entity().downgrade();
-            let mut list = div().v_flex().gap_2();
-            for (at, (title, when, place)) in rows.iter().enumerate() {
-                let mut entry = div()
-                    .v_flex()
-                    .gap_0p5()
-                    .child(UiLabel::new(title.clone()).id(format!("ics-title-{at}")));
-                if !when.is_empty() {
-                    entry = entry.child(UiLabel::new(when.clone()).id(format!("ics-when-{at}")));
-                }
-                if !place.is_empty() {
-                    entry = entry.child(UiLabel::new(place.clone()).id(format!("ics-place-{at}")));
-                }
-                list = list.child(entry);
-            }
-            if rows.is_empty() {
-                list = list
-                    .child(UiLabel::new(gettext("The file holds no events.")).id("ics-empty"));
-            }
-            let mut targets = div().h_flex().flex_wrap().gap_2().id("ics-targets");
-            for (at, target) in self.ics_targets.iter().enumerate() {
-                let label = target.label.clone();
-                let mut button = Button::new(format!("ics-target-{at}"))
-                    .compact()
-                    .label(label);
-                if at == self.ics_target {
-                    button = button.primary();
-                }
-                let picker = picker.clone();
-                targets = targets.child(button.on_click(move |_, _, cx| {
-                    let _ = picker.update(cx, |this, cx| {
-                        this.ics_target = at;
-                        cx.notify();
-                    });
-                }));
-            }
-            if self.ics_targets.is_empty() {
-                targets = targets.child(
-                    UiLabel::new(gettext("No account here has a calendar to add to."))
-                        .id("ics-no-target"),
-                );
-            }
             return panes.child(
                 dialog_layer()
                     .child(
@@ -24789,39 +26187,314 @@ impl Render for MailShell {
                             .description(
                                 div()
                                     .v_flex()
-                                    .gap_2()
-                                    .max_h(px(360.))
-                                    .overflow_y_scrollbar()
-                                    .child(list)
-                                    .child(targets)
+                                    .gap_1()
+                                    .child(UiLabel::new(title).id("ics-status-title"))
                                     .child(
-                                        Button::new("ics-handoff")
-                                            .ghost()
-                                            .compact()
-                                            .label(gettext("Open in Calendar App"))
-                                            .on_click(move |_, _, cx| {
-                                                let _ = hand.update(cx, |this, cx| {
-                                    this.add_calendar_file(cx)
-                                });
-                                            }),
+                                        UiLabel::new(body)
+                                            .id("ics-status-body")
+                                            .text_size(rems(0.9)),
                                     ),
                             )
-                            .ok_text(gettext("Add to Calendar"))
-                            .cancel_text(gettext("Close"))
+                            .ok_text(gettext("Close"))
                             .on_ok(move |_, _, cx| {
-                                let _ = add.update(cx, |this, cx| this.import_calendar_file(cx));
-                                true
-                            })
-                            .on_cancel(move |_, _, cx| {
                                 let _ = close.update(cx, |this, cx| {
-                                    this.ics_preview = None;
-                                    this.ics_file = None;
-                                    this.ics_invitations = Vec::new();
-                                    this.ics_targets = Vec::new();
+                                    this.ics_status = None;
                                     cx.notify();
                                 });
                                 true
                             }),
+                    ),
+            );
+        }
+        if let Some(preview) = self.ics_preview.clone() {
+            let colors = cx.theme().colors;
+            let first = match preview.events.first() {
+                Some(first) => first.clone(),
+                None => return panes,
+            };
+            let now = chrono::Local::now();
+            let card_adds =
+                first.card() == mailrs_domain::invitation::Card::Add;
+            let mut column = div()
+                .v_flex()
+                .gap_2()
+                .max_h(px(420.))
+                .overflow_y_scrollbar();
+            if let Some(line) = crate::open_thread::news_line(None, &first, now) {
+                column = column.child(
+                    UiLabel::new(line)
+                        .id("ics-news")
+                        .text_size(rems(0.85)),
+                );
+            }
+            let title = if preview.events.len() > 1 {
+                fill_plural(
+                    "{count} events",
+                    "{count} events",
+                    preview.events.len(),
+                    &[("count", &preview.events.len().to_string())],
+                )
+            } else if first.summary.trim().is_empty() {
+                gettext("Untitled event")
+            } else {
+                first.summary.clone()
+            };
+            column = column.child(UiLabel::new(title).id("ics-title"));
+            if preview.events.len() == 1 {
+                let when = first
+                    .when
+                    .as_ref()
+                    .map(|when| crate::format::event_when(when, now));
+                let line = joined(&[when, first.location.clone()]);
+                if !line.is_empty() {
+                    column = column.child(
+                        UiLabel::new(line)
+                            .id("ics-when")
+                            .text_size(rems(0.9))
+                            .text_color(colors.muted_foreground),
+                    );
+                }
+            }
+            let meta = joined(&[first.repeats.clone(), organizer_line(&first)]);
+            let me_emails: Vec<String> = self
+                .accounts
+                .iter()
+                .map(|account| account.email.clone())
+                .collect();
+            let mine = first
+                .me(&me_emails)
+                .map(|guest| guest.who.email.clone());
+            let attending: Vec<(String, Option<mailrs_domain::invitation::Answer>)> = first
+                .guests
+                .iter()
+                .map(|guest| {
+                    let is_me = mine.as_deref() == Some(guest.who.email.as_str());
+                    (
+                        match is_me {
+                            true => gettext("You"),
+                            false => guest.who.display().to_string(),
+                        },
+                        guest.answer,
+                    )
+                })
+                .collect();
+            if !meta.is_empty() || !attending.is_empty() {
+                let mut row = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .flex_wrap()
+                    .min_w_0();
+                if !meta.is_empty() {
+                    row = row.child(
+                        UiLabel::new(meta)
+                            .id("ics-meta")
+                            .text_size(rems(0.85))
+                            .text_color(colors.muted_foreground),
+                    );
+                }
+                if !attending.is_empty() {
+                    let said = crate::ui::calendar::words::said_yes_words(
+                        attending.iter().map(|(_, answer)| *answer),
+                    );
+                    let toggler = cx.entity().downgrade();
+                    row = row.child(
+                        Button::new("ics-guests")
+                            .ghost()
+                            .compact()
+                            .label(said)
+                            .on_click(move |_, _, cx| {
+                                let _ = toggler
+                                    .update(cx, |this, cx| this.toggle_ics_guests(cx));
+                            }),
+                    );
+                }
+                column = column.child(row);
+            }
+            if preview.guests_open && !attending.is_empty() {
+                let mut list = div().v_flex().gap_1().id("ics-guest-list");
+                for (slot, (name, answer)) in attending.iter().enumerate() {
+                    let said = match answer {
+                        Some(answer) => answer.said(),
+                        None => gettext("No reply yet"),
+                    };
+                    list = list.child(
+                        div()
+                            .h_flex()
+                            .items_center()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .truncate()
+                                    .child(
+                                        UiLabel::new(name.clone())
+                                            .id(format!("ics-guest-{slot}")),
+                                    ),
+                            )
+                            .child(
+                                UiLabel::new(said)
+                                    .id(format!("ics-guest-answer-{slot}"))
+                                    .text_size(rems(0.8))
+                                    .text_color(colors.muted_foreground),
+                            ),
+                    );
+                }
+                column = column.child(list);
+            }
+            if card_adds && preview.events.len() > 1 {
+                let mut picks = div().v_flex().gap_1().id("ics-events");
+                for (at, event) in preview.events.iter().enumerate() {
+                    let title = match event.summary.trim().is_empty() {
+                        true => gettext("Untitled event"),
+                        false => event.summary.clone(),
+                    };
+                    let when = event
+                        .when
+                        .as_ref()
+                        .map(|when| crate::format::event_when(when, now));
+                    let label = joined(&[Some(title), when]);
+                    let weak = cx.entity().downgrade();
+                    picks = picks.child(
+                        Checkbox::new(SharedString::from(format!("ics-event-{at}")))
+                            .label(label.clone())
+                            .accessibility_label(label)
+                            .disabled(preview.added.is_some())
+                            .checked(preview.picked.get(at).copied().unwrap_or(true))
+                            .on_click(move |checked: &bool, _, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    if let Some(preview) = this.ics_preview.as_mut()
+                                        && let Some(slot) = preview.picked.get_mut(at)
+                                    {
+                                        *slot = *checked;
+                                    }
+                                    cx.notify();
+                                });
+                            }),
+                    );
+                }
+                column = column.child(picks);
+            }
+            if card_adds && !preview.targets.is_empty() && preview.added.is_none() {
+                let selected = preview
+                    .targets
+                    .get(preview.target)
+                    .map(|target| target.label.clone())
+                    .unwrap_or_default();
+                let choices: Vec<(String, bool)> = preview
+                    .targets
+                    .iter()
+                    .enumerate()
+                    .map(|(at, target)| (target.label.clone(), at == preview.target))
+                    .collect();
+                let weak = cx.entity().downgrade();
+                let picker = Button::new("ics-target-picker")
+                    .compact()
+                    .label(selected)
+                    .accessibility_label(gettext("Calendar to add to"))
+                    .tooltip(gettext("The calendar the events go on"))
+                    .dropdown_menu(move |mut menu, _, _| {
+                        for (at, (label, on)) in choices.iter().enumerate() {
+                            let weak = weak.clone();
+                            menu = menu.item(
+                                PopupMenuItem::new(label.clone()).checked(*on).on_click(
+                                    move |_, _, cx| {
+                                        let _ = weak.update(cx, |this, cx| {
+                                            if let Some(preview) =
+                                                this.ics_preview.as_mut()
+                                            {
+                                                preview.target = at;
+                                            }
+                                            cx.notify();
+                                        });
+                                    },
+                                ),
+                            );
+                        }
+                        menu
+                    });
+                column = column.child(picker);
+            }
+            if let Some(went) = &preview.went {
+                column = column.child(
+                    UiLabel::new(went.clone())
+                        .id("ics-went")
+                        .text_size(rems(0.85)),
+                );
+            }
+            if let Some(message) = &preview.message {
+                column = column.child(
+                    UiLabel::new(message.clone())
+                        .id("ics-message")
+                        .text_size(rems(0.85)),
+                );
+            }
+            if preview.cannot_add && preview.no_accounts {
+                column = column.child(
+                    UiLabel::new(gettext(
+                        "No account here has a calendar Penguin Mail can add to. Add an account with \
+                         a calendar, or turn one on in Preferences, under Calendar, then \
+                         open the file again.",
+                    ))
+                    .id("ics-no-target")
+                    .text_size(rems(0.85))
+                    .text_color(colors.muted_foreground),
+                );
+            }
+            let close = cx.entity().downgrade();
+            let close_button = Button::new("ics-close")
+                .ghost()
+                .compact()
+                .label(gettext("Close"))
+                .on_click(move |_, _, cx| {
+                    let _ = close.update(cx, |this, cx| {
+                        this.ics_preview = None;
+                        cx.notify();
+                    });
+                });
+            let footer = if let Some((spot, all_day)) = preview.added.clone() {
+                let show = cx.entity().downgrade();
+                DialogFooter::new().child(close_button).child(
+                    Button::new("ics-show")
+                        .compact()
+                        .primary()
+                        .label(gettext("Show in Calendar"))
+                        .on_click(move |_, _, cx| {
+                            let spot = spot.clone();
+                            let _ = show.update(cx, move |this, cx| {
+                                this.ics_preview = None;
+                                this.show_invitation_in_calendar(spot, all_day, cx);
+                            });
+                        }),
+                )
+            } else if !preview.cannot_add {
+                let add = cx.entity().downgrade();
+                let disabled = card_adds
+                    && preview.events.len() > 1
+                    && !preview.picked.iter().any(|ticked| *ticked);
+                DialogFooter::new().child(close_button).child(
+                    Button::new("ics-add")
+                        .compact()
+                        .primary()
+                        .disabled(disabled)
+                        .label(gettext("Add to Calendar"))
+                        .on_click(move |_, _, cx| {
+                            let _ = add.update(cx, |this, cx| this.ics_add(cx));
+                        }),
+                )
+            } else {
+                DialogFooter::new().child(close_button)
+            };
+            return panes.child(
+                dialog_layer()
+                    .child(
+                        AlertDialog::new(cx)
+                            .confirm()
+                            .width(px(520.))
+                            .title(UiLabel::new(gettext("Calendar File")).id("ics-heading"))
+                            .description(column)
+                            .footer(footer),
                     ),
             );
         }
@@ -26676,56 +28349,6 @@ async fn encrypting_for(
     crate::protection::encrypting(&held, !draft.bcc.is_empty())
 }
 
-/// The events a `.ics` file names, as title, when and place, the three
-/// lines GTK's card shows before anything is added.
-fn ics_rows(
-    invitations: &[mailrs_domain::invitation::Invitation],
-) -> Vec<(String, String, String)> {
-    let zone = chrono::Local;
-    let mut found = Vec::new();
-    for invitation in invitations {
-        let when = match &invitation.when {
-            Some(mailrs_domain::invitation::When::At {
-                starts_at,
-                ends_at,
-            }) => {
-                let Some(from) = zone.timestamp_millis_opt(*starts_at).single() else {
-                    continue;
-                };
-                let to = match ends_at {
-                    Some(ends) => zone.timestamp_millis_opt(*ends).single(),
-                    None => None,
-                };
-                match to {
-                    Some(to) => format!(
-                        "{} – {}",
-                        from.format_localized(
-                            "%a %-d %b %H:%M",
-                            mailrs_domain::translate::date_locale()
-                        ),
-                        to.format("%H:%M")
-                    ),
-                    None => from
-                        .format_localized("%a %-d %b %H:%M", mailrs_domain::translate::date_locale())
-                        .to_string(),
-                }
-            }
-            Some(mailrs_domain::invitation::When::Days { first, last }) => format!(
-                "{} – {}",
-                first.format_localized("%-d %b", mailrs_domain::translate::date_locale()),
-                last.format_localized("%-d %b", mailrs_domain::translate::date_locale())
-            ),
-            None => String::new(),
-        };
-        found.push((
-            invitation.summary.clone(),
-            when,
-            invitation.location.clone().unwrap_or_default(),
-        ));
-    }
-    found
-}
-
 /// The foreign script a refused rule write would replace, if that is
 /// why the server refused, so the window can ask first.
 fn would_replace_rule(err: &anyhow::Error) -> Option<String> {
@@ -27724,6 +29347,39 @@ fn pref_row(id: &str, label: String, control: impl IntoElement) -> impl IntoElem
         .items_center()
         .gap_3()
         .child(UiLabel::new(label).id(format!("{id}-label")))
+        .child(control)
+}
+
+/// As [`pref_row`], with GTK's second line under the label when it has one.
+fn pref_row_hint(
+    cx: &Context<MailShell>,
+    id: &str,
+    label: String,
+    hint: Option<String>,
+    control: impl IntoElement,
+) -> impl IntoElement {
+    let colors = cx.theme().colors;
+    let mut words = div()
+        .v_flex()
+        .gap_0p5()
+        .flex_1()
+        .min_w_0()
+        .child(UiLabel::new(label).id(format!("{id}-label")));
+    if let Some(hint) = hint {
+        words = words.child(
+            UiLabel::new(hint)
+                .id(format!("{id}-note"))
+                .text_size(rems(0.85))
+                .text_color(colors.muted_foreground),
+        );
+    }
+    div()
+        .id(id.to_string())
+        .h_flex()
+        .justify_between()
+        .items_center()
+        .gap_3()
+        .child(words)
         .child(control)
 }
 

@@ -18,7 +18,7 @@ use mailrs_domain::invitation::{Answer, Card, Invitation, Method, Scope, When};
 use mailrs_domain::EpochMillis;
 use mailrs_sync::{Change, Spot};
 
-use crate::format::{event_moved_from, event_when};
+use crate::format::event_when;
 use crate::ui::calendar::{tint, words};
 use crate::ui::name;
 use mailrs_domain::translate::{fill, fill_plural, gettext};
@@ -1304,17 +1304,7 @@ fn guest_summary(guests: &[Attending]) -> String {
 /// The line above the card: what this message does to an event the user
 /// already has, or that the organizer called it off.
 fn news(showing: &Showing, now: chrono::DateTime<Local>) -> Option<String> {
-    match showing.change {
-        Some(Change::Moved { was, all_day }) => Some(fill(
-            &gettext("This meeting moved from {when}"),
-            &[("when", &event_moved_from(was, all_day, now))],
-        )),
-        Some(Change::Updated) => Some(gettext("The organizer changed this meeting")),
-        Some(Change::Cancelled) => Some(gettext("The organizer canceled this meeting")),
-        None if showing.invitation.cancelled() => Some(gettext("This meeting is canceled")),
-        None if showing.invitation.method == Method::Reply => None,
-        None => None,
-    }
+    crate::open_thread::news_line(showing.change, &showing.invitation, now)
 }
 
 /// A line of the More Answers menu, read as a menu item: flush left and

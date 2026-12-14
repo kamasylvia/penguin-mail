@@ -21,7 +21,7 @@ use crate::ui::invitation::{Action, AddTo, EventCard, Showing};
 
 /// The largest file read. A calendar file is text, and a few hundred
 /// kilobytes already holds years of events.
-const MOST_BYTES: u64 = 4 * 1024 * 1024;
+pub(crate) const MOST_BYTES: u64 = 4 * 1024 * 1024;
 
 /// The events of a file, as the card offers them. A request asks somebody
 /// to answer it, and a file has nobody to answer to, so it reads as an
@@ -49,17 +49,25 @@ fn unreadable(path: &Path) -> Option<String> {
     }
 }
 
+/// Reads `path` into the events its card offers, or the words saying
+/// why it could not be read. Both windows read a calendar file through
+/// this, so the size ceiling, the mapping of a saved invitation and the
+/// failure line stay the same.
+pub(crate) fn read_events(path: &Path) -> Result<Vec<Invitation>, String> {
+    match unreadable(path) {
+        Some(why) => Err(why),
+        None => std::fs::read(path)
+            .map(|bytes| events_of(&String::from_utf8_lossy(&bytes)))
+            .map_err(|err| err.to_string()),
+    }
+}
+
 /// Opens `path` in a window of its own and hands the window back.
 pub fn open(app: &Rc<App>, path: &Path) -> adw::Window {
     crate::ensure_gtk();
     let (window, toasts) = crate::ui::file_window::shell(&gettext("Calendar File"));
 
-    let events = match unreadable(path) {
-        Some(why) => Err(why),
-        None => std::fs::read(path)
-            .map(|bytes| events_of(&String::from_utf8_lossy(&bytes)))
-            .map_err(|err| err.to_string()),
-    };
+    let events = read_events(path);
     match events {
         Ok(events) if !events.is_empty() => show_events(app, &window, &toasts, path, events),
         Ok(_) => toasts.set_child(Some(&status(

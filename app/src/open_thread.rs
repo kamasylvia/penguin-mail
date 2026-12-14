@@ -22,7 +22,7 @@ pub mod run;
 pub mod strip;
 
 pub use inline::{InlineImage, Served};
-pub use card::{AddTo, Proposal, Showing, targets_of};
+pub use card::{AddTo, Proposal, Showing, news_line, targets_of};
 pub use loose::{Loose, Origin, Parsed, loose_id};
 #[cfg(test)]
 pub use page::Document;
