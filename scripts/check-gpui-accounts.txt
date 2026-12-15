@@ -1,28 +1,26 @@
-# Accounts: Preferences' Servers tab with the Gmail rows, the account drag
-# handle, and the Signatures tab with a signature for a sending address
-# beside the Gmail import button. Run with
+# Accounts: Preferences' Signatures page with a signature for a sending
+# address beside the Gmail import button, and Servers page with the account
+# rows and their drag handles, moved into another order. Run with
 # scripts/drive-gpui-macos.sh scripts/check-gpui-accounts.txt <shots>.
 #
 # Points count from the content view's top left, so a point read off a
 # shot is 32 above here (the shot carries the titlebar). Cmd+, opens
-# Preferences on Reading, whose tab row sits at content y 72; Signatures
-# and Servers are at x 505 and 682. The first account drag handle sits
-# at 290, 143 and the second account's row at 290, 337.
+# Preferences on Accounts, whose sidebar sits at x 200; Signatures is at
+# y 211 and Servers at y 275. The first account's drag handle is at
+# 392, 201, and the second card sits below 372.
 wait 15000
 move 40 60
 resize 1200 800
 wait 3000
 key , cmd
 wait 2500
-click 505 72
+click 200 211
 wait 2500
 shot accounts-signatures
-click 320 72
-wait 1500
-click 682 72
+click 200 275
 wait 2500
 shot accounts-servers
-drag 290 143 290 420
+drag 392 201 392 480
 wait 2500
 shot accounts-reordered
 quit

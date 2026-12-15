@@ -1,25 +1,28 @@
-# Preferences' reading and sending settings: the Reading tab and the
-# Encryption tab's Sign My Messages by Default and Encrypt When I Can
+# Preferences' Reading and Encryption pages: the Reading page and the
+# Encryption page's Sign My Messages by Default and Encrypt When I Can
 # switches, both turned on. Run with
 # scripts/drive-gpui-macos.sh scripts/check-gpui-reading.txt <shots>.
 #
 # Points count from the content view's top left, so a point read off a
 # shot is 32 above here (the shot carries the titlebar). Cmd+, opens
-# Preferences on Reading; the Encryption tab sits at 830 and its two
-# switches at 904, 350 and 904, 396 once that shorter page is shown.
+# Preferences on Accounts; Reading sits at 200, 307 and Encryption at
+# 200, 528. On the Encryption page the two switches sit at 1035, 310 and
+# 1035, 355.
 wait 15000
 move 40 60
 resize 1200 800
 wait 3000
 key , cmd
 wait 3000
+click 200 307
+wait 2500
 shot prefs-reading
-click 830 74
+click 200 528
 wait 2500
 shot prefs-encryption
-click 904 350
+click 1035 310
 wait 800
-click 904 396
+click 1035 355
 wait 1000
 shot prefs-encryption-on
 quit

@@ -2780,6 +2780,17 @@ impl Bridge {
         .await
     }
 
+    /// The sync options the engine runs with now, to edit and apply when
+    /// Preferences closes, the way GTK's dialog holds them.
+    pub fn sync_config(&self) -> mailrs_sync::config::SyncConfig {
+        self.core.sync_config()
+    }
+
+    /// Applies sync options and restarts the account loops with them.
+    pub fn update_sync(&self, sync: mailrs_sync::config::SyncConfig) -> Result<()> {
+        self.core.update_sync(sync)
+    }
+
     /// Applies one named preference change, saving it where the GTK
     /// window reads it too, and answers which parts of the window now
     /// show something stale.

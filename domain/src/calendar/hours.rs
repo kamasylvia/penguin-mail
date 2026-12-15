@@ -79,6 +79,28 @@ impl WorkingHours {
     pub fn end_time(&self) -> NaiveTime {
         minutes_to_time(self.end_minutes)
     }
+
+    /// The day starting at `hour`, moving the end an hour after it when
+    /// the day would run backwards, which would shade the whole day.
+    pub fn starting_at(mut self, hour: u32) -> WorkingHours {
+        let start = u16::try_from(hour.min(23) * 60).unwrap_or(0);
+        self.start_minutes = start;
+        if self.end_minutes <= start {
+            self.end_minutes = start + 60;
+        }
+        self
+    }
+
+    /// The day ending at `hour`, moving the start an hour before it when
+    /// the day would run backwards.
+    pub fn ending_at(mut self, hour: u32) -> WorkingHours {
+        let end = u16::try_from(hour.clamp(1, 24) * 60).unwrap_or(24 * 60);
+        self.end_minutes = end;
+        if self.start_minutes >= end {
+            self.start_minutes = end - 60;
+        }
+        self
+    }
 }
 
 fn minutes_to_time(minutes: u16) -> NaiveTime {
@@ -181,5 +203,33 @@ mod tests {
         assert!(hours.is_working_day(Weekday::Sat));
         assert!(hours.hour_shaded(Weekday::Mon, 11));
         assert!(!hours.hour_shaded(Weekday::Sat, 11));
+    }
+
+    fn nine_to_six() -> WorkingHours {
+        WorkingHours::default()
+    }
+
+    #[test]
+    fn a_start_past_the_end_moves_the_end_an_hour_after_it() {
+        let hours = nine_to_six().starting_at(19);
+        assert_eq!((hours.start_minutes, hours.end_minutes), (19 * 60, 20 * 60));
+    }
+
+    #[test]
+    fn a_start_at_the_last_hour_ends_the_day_at_midnight() {
+        let hours = nine_to_six().starting_at(23);
+        assert_eq!((hours.start_minutes, hours.end_minutes), (23 * 60, 24 * 60));
+    }
+
+    #[test]
+    fn an_end_before_the_start_moves_the_start_an_hour_before_it() {
+        let hours = nine_to_six().ending_at(8);
+        assert_eq!((hours.start_minutes, hours.end_minutes), (7 * 60, 8 * 60));
+    }
+
+    #[test]
+    fn a_change_that_keeps_the_order_moves_nothing_else() {
+        let hours = nine_to_six().starting_at(8).ending_at(17);
+        assert_eq!((hours.start_minutes, hours.end_minutes), (8 * 60, 17 * 60));
     }
 }

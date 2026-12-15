@@ -29,6 +29,7 @@ use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::ClipboardItem;
 use gpui_kit::component::Disableable;
 use gpui_kit::component::IconName;
+use gpui_kit::assets::IconName as AssetIconName;
 use gpui_kit::component::StyledExt;
 use gpui_kit::component::ThemeStyled as _;
 use gpui_kit::component::dialog::{AlertDialog, DialogFooter};
@@ -415,9 +416,27 @@ pub struct MailShell {
     remind_form: Option<RemindForm>,
     /// The stored search the list is showing, when it is showing one.
     search_query: Option<String>,
-    /// The Preferences page on screen: Reading, Accounts, Signatures,
-    /// Addresses, Servers, or Startup.
-    pref_page: usize,
+    /// The Preferences page on screen.
+    pref_page: PrefPage,
+    /// The Preferences search field, built the first frame the window is
+    /// at hand, and whether the search entry is showing.
+    pref_search: Option<Entity<InputState>>,
+    pref_searching: bool,
+    /// Clears the search entry on the next frame, after a result was picked.
+    pref_search_clear: bool,
+    /// Gives the dialog's root the keyboard on the next frame, so
+    /// shortcuts keep working after a page switch or when a dialog
+    /// closes.
+    pref_focus_back: bool,
+    /// On a phone-width dialog, whether the page on screen shows instead
+    /// of the page list; ignored in the wide layout.
+    pref_show_content: bool,
+    /// The sync options the dialog is editing, applied when it closes.
+    pref_sync: Option<mailrs_sync::config::SyncConfig>,
+    /// Whether Preferences' Working Hours expander is open.
+    pref_hours_open: bool,
+    /// Whether Preferences' notification Buttons expander is open.
+    pref_notify_buttons_open: bool,
     /// Whether the login item starts the app at login, read when
     /// Preferences opens; `None` where no login item exists or the demo
     /// is running, where GTK's switch is disabled.
@@ -772,6 +791,8 @@ pub struct MailShell {
     action_toast: Option<ActionToast>,
     /// The toast the last frame drew, so a new one starts its own count.
     seen_toast: Option<String>,
+    /// Whether the toast offers the restart a new language waits for.
+    restart_offer: bool,
     /// Counts toast changes, so an older toast's timer leaves a newer
     /// line alone.
     toast_serial: u64,
@@ -1077,6 +1098,142 @@ enum CalendarKind {
     Week,
     Day,
     Agenda,
+}
+
+/// One Preferences page, in the sidebar's order.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PrefPage {
+    Accounts,
+    Signatures,
+    Addresses,
+    Servers,
+    Reading,
+    Writing,
+    Notifications,
+    Calendar,
+    Appearance,
+    Startup,
+    Sync,
+    Encryption,
+}
+
+impl PrefPage {
+    const ALL: [PrefPage; 12] = [
+        PrefPage::Accounts,
+        PrefPage::Signatures,
+        PrefPage::Addresses,
+        PrefPage::Servers,
+        PrefPage::Reading,
+        PrefPage::Writing,
+        PrefPage::Notifications,
+        PrefPage::Calendar,
+        PrefPage::Appearance,
+        PrefPage::Startup,
+        PrefPage::Sync,
+        PrefPage::Encryption,
+    ];
+
+    fn title(self) -> String {
+        match self {
+            PrefPage::Accounts => gettext("Accounts"),
+            PrefPage::Signatures => gettext("Signatures"),
+            PrefPage::Addresses => gettext("Addresses"),
+            PrefPage::Servers => gettext("Servers"),
+            PrefPage::Reading => gettext("Reading"),
+            PrefPage::Writing => gettext("Writing"),
+            PrefPage::Notifications => gettext("Notifications"),
+            PrefPage::Calendar => gettext("Calendar"),
+            PrefPage::Appearance => gettext("Appearance"),
+            PrefPage::Startup => gettext("Startup"),
+            PrefPage::Sync => gettext("Sync"),
+            PrefPage::Encryption => gettext("Encryption"),
+        }
+    }
+
+    fn id(self) -> &'static str {
+        match self {
+            PrefPage::Accounts => "accounts",
+            PrefPage::Signatures => "signatures",
+            PrefPage::Addresses => "addresses",
+            PrefPage::Servers => "servers",
+            PrefPage::Reading => "reading",
+            PrefPage::Writing => "writing",
+            PrefPage::Notifications => "notifications",
+            PrefPage::Calendar => "calendar",
+            PrefPage::Appearance => "appearance",
+            PrefPage::Startup => "startup",
+            PrefPage::Sync => "sync",
+            PrefPage::Encryption => "encryption",
+        }
+    }
+
+    fn icon(self) -> AssetIconName {
+        match self {
+            PrefPage::Accounts => AssetIconName::User,
+            PrefPage::Signatures => AssetIconName::FileText,
+            PrefPage::Addresses => AssetIconName::Mail,
+            PrefPage::Servers => AssetIconName::HardDrive,
+            PrefPage::Reading => AssetIconName::BookOpen,
+            PrefPage::Writing => AssetIconName::Pencil,
+            PrefPage::Notifications => AssetIconName::Bell,
+            PrefPage::Calendar => AssetIconName::Calendar,
+            PrefPage::Appearance => AssetIconName::Palette,
+            PrefPage::Startup => AssetIconName::Settings,
+            PrefPage::Sync => AssetIconName::RefreshCw,
+            PrefPage::Encryption => AssetIconName::Lock,
+        }
+    }
+}
+
+/// What a search result opens beyond its page.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PrefOpen {
+    None,
+    Hours,
+    Buttons,
+    ImageSenders,
+}
+
+/// One row Preferences can find by search: its page, its words, the
+/// breadcrumb trail under a result, the line it explains itself with, and
+/// what its page opens for it.
+#[derive(Clone)]
+struct PrefEntry {
+    page: PrefPage,
+    title: String,
+    trail: Vec<String>,
+    hint: Option<String>,
+    opens: PrefOpen,
+}
+
+impl PrefEntry {
+    fn new(page: PrefPage, title: impl Into<String>, parents: &[&str], hint: Option<String>) -> Self {
+        let mut trail = vec![page.title()];
+        trail.extend(parents.iter().map(|parent| (*parent).to_string()));
+        PrefEntry {
+            page,
+            title: title.into(),
+            trail,
+            hint,
+            opens: PrefOpen::None,
+        }
+    }
+
+    fn opens(mut self, opens: PrefOpen) -> Self {
+        self.opens = opens;
+        self
+    }
+
+    fn found_by(&self, query: &str) -> bool {
+        if query.is_empty() {
+            return true;
+        }
+        let haystack = match &self.hint {
+            Some(hint) => format!("{} {hint}", self.title),
+            None => self.title.clone(),
+        };
+        haystack.to_lowercase().contains(query)
+    }
 }
 
 /// The calendar page's month, the occurrences read for its range, and
@@ -2862,7 +3019,15 @@ impl MailShell {
             about: false,
             remind_form: None,
             search_query: None,
-            pref_page: 0,
+            pref_page: PrefPage::Accounts,
+            pref_search: None,
+            pref_searching: false,
+            pref_search_clear: false,
+            pref_focus_back: false,
+            pref_show_content: false,
+            pref_sync: None,
+            pref_hours_open: false,
+            pref_notify_buttons_open: false,
             startup_login: None,
             pref_sender_form: None,
             remove_ask: None,
@@ -3000,6 +3165,7 @@ impl MailShell {
             toast: None,
             action_toast: None,
             seen_toast: None,
+            restart_offer: false,
             toast_serial: 0,
             pending_erase: None,
             permission_ask: None,
@@ -4273,6 +4439,15 @@ impl MailShell {
     /// mailbox is as the dialog comes up, the way GTK's page does.
     fn open_preferences(&mut self, cx: &mut Context<Self>) {
         self.preferences = true;
+        self.pref_focus_back = true;
+        self.pref_page = PrefPage::Accounts;
+        self.pref_search = None;
+        self.pref_searching = false;
+        self.pref_show_content = false;
+        self.pref_hours_open = false;
+        self.pref_notify_buttons_open = false;
+        self.pref_image_senders_open = false;
+        self.pref_sync = Some(self.bridge.sync_config());
         self.startup_login = read_startup_login(self.bridge.demo());
         self.pref_space_asked = true;
         self.pref_space.clear();
@@ -4294,6 +4469,64 @@ impl MailShell {
         self.reload_image_senders(cx);
         self.refresh_pref_accounts(cx);
         self.refresh_send_as(cx);
+        // Read Online Accounts for the Calendar page's list, as GTK's
+        // page reads what Core last asked.
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let _ = bridge.goa_accounts().await;
+            let _ = this.update(cx, |this, cx| {
+                if this.preferences {
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Closes the Preferences dialog: saves the signature editors, applies
+    /// the sync options the dialog edited, and drops its search and page
+    /// state.
+    fn close_preferences(&mut self, cx: &mut Context<Self>) {
+        let written: Vec<(String, String)> = self
+            .pref_signatures
+            .iter()
+            .map(|(email, state)| (email.clone(), state.read(cx).value().to_string()))
+            .collect();
+        let current = self.bridge.settings();
+        for (email, text) in written {
+            let owner = self
+                .accounts
+                .iter()
+                .find(|account| account.email.eq_ignore_ascii_case(&email))
+                .map(|account| account.email.clone())
+                .or_else(|| {
+                    current
+                        .send_as
+                        .iter()
+                        .find(|(_, list)| {
+                            list.iter()
+                                .any(|sender| sender.email.eq_ignore_ascii_case(&email))
+                        })
+                        .map(|(account, _)| account.clone())
+                })
+                .unwrap_or_else(|| email.clone());
+            let mode = current.signature_mode(&owner, &email);
+            let _ = self
+                .bridge
+                .change_settings(crate::settings::Change::SenderSignature { email, mode, text });
+        }
+        if let Some(sync) = self.pref_sync.take()
+            && let Err(err) = self.bridge.update_sync(sync)
+        {
+            tracing::warn!(error = %err, "could not apply the sync settings");
+        }
+        self.pref_signatures.clear();
+        self.pref_search = None;
+        self.pref_searching = false;
+        self.pref_show_content = false;
+        self.pref_focus_back = true;
+        self.preferences = false;
+        cx.notify();
     }
 
     /// Reads what Preferences shows for every account: folders, server
@@ -6312,7 +6545,7 @@ impl MailShell {
                 match signed {
                     Ok(_) => {
                         this.add_account = None;
-                        this.preferences = false;
+                        this.close_preferences(cx);
                         this.reload_all(cx);
                     }
                     Err(err) => {
@@ -6364,7 +6597,7 @@ impl MailShell {
                 match signed {
                     Ok(_) => {
                         this.add_account = None;
-                        this.preferences = false;
+                        this.close_preferences(cx);
                         this.reload_all(cx);
                     }
                     Err(err) => {
@@ -6404,7 +6637,7 @@ impl MailShell {
             let _ = this.update(cx, |this, cx| match signed {
                 Ok(_) => {
                     this.add_account = None;
-                    this.preferences = false;
+                    this.close_preferences(cx);
                     this.reload_all(cx);
                 }
                 Err(err) => {
@@ -6487,7 +6720,7 @@ impl MailShell {
             let _ = this.update(cx, |this, cx| match signed {
                 Ok(_) => {
                     this.add_account = None;
-                    this.preferences = false;
+                    this.close_preferences(cx);
                     this.reload_all(cx);
                 }
                 Err(err) => {
@@ -6674,7 +6907,7 @@ impl MailShell {
                     let _ = this.update(cx, |this, cx| match signed {
                         Ok(_) => {
                             this.add_account = None;
-                            this.preferences = false;
+                            this.close_preferences(cx);
                             this.reload_all(cx);
                         }
                         Err(err) => {
@@ -6709,7 +6942,7 @@ impl MailShell {
                     let _ = this.update(cx, |this, cx| match signed {
                         Ok(_) => {
                             this.add_account = None;
-                            this.preferences = false;
+                            this.close_preferences(cx);
                             this.reload_all(cx);
                         }
                         Err(err) => {
@@ -6835,7 +7068,7 @@ impl MailShell {
                             &gettext("Removed {account}"),
                             &[("account", &email)],
                         ));
-                        this.preferences = false;
+                        this.close_preferences(cx);
                         this.reload_all(cx);
                     }
                     Err(err) => {
@@ -11142,6 +11375,7 @@ impl MailShell {
         self.toast = Some(words);
         self.seen_toast = None;
         self.action_toast = None;
+        self.restart_offer = false;
     }
 
     /// Takes the toast on screen down.
@@ -11149,6 +11383,34 @@ impl MailShell {
         self.toast = None;
         self.seen_toast = None;
         self.action_toast = None;
+        self.restart_offer = false;
+    }
+
+    /// Says that the new language waits for a restart, offering Restart
+    /// beside the line as GTK's toast does. Nothing on screen changes
+    /// until then.
+    fn offer_restart(&mut self, cx: &mut Context<Self>) {
+        self.toast = Some(gettext(
+            "Penguin Mail shows the new language after a restart",
+        ));
+        self.seen_toast = None;
+        self.action_toast = None;
+        self.restart_offer = true;
+        cx.notify();
+    }
+
+    /// Starts a new copy of the app in this process's place, for the
+    /// restart a new language waits for.
+    fn restart_app(&mut self, cx: &mut Context<Self>) {
+        use std::os::unix::process::CommandExt;
+        let Ok(exe) = crate::exe::launcher() else {
+            return;
+        };
+        let mut command = std::process::Command::new(exe);
+        command.args(std::env::args_os().skip(1));
+        let err = command.exec();
+        tracing::warn!(error = %err, "could not restart for the new language");
+        let _ = cx;
     }
 
     /// The accounts the selected threads belong to, in order: what the
@@ -11516,7 +11778,10 @@ impl MailShell {
         cx: &mut Context<Self>,
     ) -> bool {
         // A dialog on top takes the keys, as GTK's modals do.
-        if self.compose.is_some() || self.rule_form.is_some() {
+        if self.compose.is_some()
+            || self.rule_form.is_some()
+            || self.preferences
+        {
             return false;
         }
         if secondary && alt {
@@ -11840,6 +12105,822 @@ impl MailShell {
         })
         .detach();
     }
+    /// The Preferences search field, built the first frame the window is
+    /// at hand: making one needs the window, which `open_preferences`
+    /// never sees.
+    fn pref_search_field(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<InputState> {
+        if let Some(search) = &self.pref_search {
+            return search.clone();
+        }
+        let search = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(gettext("Search preferences"))
+        });
+        cx.subscribe(&search, |this: &mut MailShell, state, event, cx| match event {
+            InputEvent::Change => cx.notify(),
+            InputEvent::PressEnter { .. } if this.pref_searching => {
+                let query = state.read(cx).value().to_lowercase();
+                if let Some(entry) = this.pref_results(&query).into_iter().next() {
+                    this.open_pref_entry(entry, cx);
+                }
+            }
+            _ => {}
+        })
+        .detach();
+        self.pref_search = Some(search.clone());
+        search
+    }
+
+    /// Opens Preferences' search: the header shows its entry and the
+    /// content lists the rows matching what is typed.
+    fn open_pref_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.pref_searching = true;
+        let search = self.pref_search_field(window, cx);
+        let handle = search.read(cx).focus_handle(cx);
+        window.focus(&handle, cx);
+        cx.notify();
+    }
+
+    /// Leaves Preferences' search and clears its entry on the next frame.
+    fn stop_pref_search(&mut self, cx: &mut Context<Self>) {
+        self.pref_searching = false;
+        self.pref_search_clear = true;
+        cx.notify();
+    }
+
+    /// The header's Back button and Alt+Left: leaves search first, then
+    /// the page on a phone-width dialog, as GTK's back button does.
+    fn pref_back(&mut self, cx: &mut Context<Self>) {
+        if self.pref_searching {
+            self.stop_pref_search(cx);
+        } else {
+            self.pref_show_content = false;
+            self.pref_focus_back = true;
+            cx.notify();
+        }
+    }
+
+    /// Whether Preferences shows its sidebar, search or a page rather than
+    /// one of the forms it can open.
+    fn pref_plain(&self) -> bool {
+        self.preferences
+            && self.add_account.is_none()
+            && self.shared_form.is_none()
+            && self.consent_form.is_none()
+            && self.pref_template_form.is_none()
+            && self.pref_template_remove.is_none()
+            && self.key_report.is_none()
+            && self.remove_ask.is_none()
+    }
+
+    /// The Preferences rows that match `query`, in the pages' own order.
+    fn pref_results(&self, query: &str) -> Vec<PrefEntry> {
+        let query = query.to_lowercase();
+        self.pref_catalog()
+            .into_iter()
+            .filter(|entry| entry.found_by(&query))
+            .collect()
+    }
+
+    /// Every row Preferences can find by search, with the page it lives on
+    /// and the breadcrumb trail a result shows.
+    fn pref_catalog(&self) -> Vec<PrefEntry> {
+        fn push(
+            entries: &mut Vec<PrefEntry>,
+            page: PrefPage,
+            title: impl Into<String>,
+            parents: &[&str],
+            hint: Option<String>,
+        ) {
+            entries.push(PrefEntry::new(page, title, parents, hint));
+        }
+        let settings = self.bridge.settings();
+        let accounts: Vec<String> = self
+            .accounts
+            .iter()
+            .map(|account| account.email.clone())
+            .collect();
+        let mut entries = Vec::new();
+
+        // Accounts
+        if self.accounts.is_empty() {
+            push(
+                &mut entries,
+                PrefPage::Accounts,
+                gettext("No Accounts Yet"),
+                &[],
+                Some(gettext(
+                    "Add an account to choose a sender and write signatures.",
+                )),
+            );
+        }
+        push(
+            &mut entries,
+            PrefPage::Accounts,
+            gettext("Default Account"),
+            &[],
+            None,
+        );
+        push(
+            &mut entries,
+            PrefPage::Accounts,
+            gettext("Use Default Account for All Tasks"),
+            &[],
+            None,
+        );
+        let task_hint = gettext(
+            "Automatic follows this task's context. Use Default Account follows the choice above.",
+        );
+        for name in [
+            gettext("New messages"),
+            gettext("Replies"),
+            gettext("Forwards"),
+            gettext("Calendar"),
+            gettext("On startup"),
+        ] {
+            push(
+                &mut entries,
+                PrefPage::Accounts,
+                name,
+                &[],
+                Some(task_hint.clone()),
+            );
+        }
+
+        // Signatures
+        if self.accounts.is_empty() {
+            push(
+                &mut entries,
+                PrefPage::Signatures,
+                gettext("No Accounts Yet"),
+                &[],
+                Some(gettext(
+                    "Add an account to choose a sender and write signatures.",
+                )),
+            );
+        }
+        for email in &accounts {
+            push(
+                &mut entries,
+                PrefPage::Signatures,
+                format!("{} — {email}", gettext("Signature")),
+                &[],
+                None,
+            );
+            for sender in settings.senders(email) {
+                if sender.email.eq_ignore_ascii_case(email) {
+                    continue;
+                }
+                push(
+                    &mut entries,
+                    PrefPage::Signatures,
+                    format!("{} — {}", gettext("Signature"), sender.email),
+                    &[],
+                    None,
+                );
+            }
+            if self.accounts.iter().any(|account| {
+                account.email.eq_ignore_ascii_case(email)
+                    && account.provider == mailrs_domain::Provider::Gmail
+            }) {
+                push(
+                    &mut entries,
+                    PrefPage::Signatures,
+                    gettext("Import from Gmail"),
+                    &[email],
+                    None,
+                );
+            }
+        }
+        push(
+            &mut entries,
+            PrefPage::Signatures,
+            gettext("Spelling"),
+            &[],
+            None,
+        );
+        for email in &accounts {
+            push(
+                &mut entries,
+                PrefPage::Signatures,
+                email.clone(),
+                &[&gettext("Spelling")],
+                None,
+            );
+        }
+        push(
+            &mut entries,
+            PrefPage::Signatures,
+            gettext("Templates"),
+            &[],
+            None,
+        );
+        if let Some(saved) = &self.pref_templates {
+            for template in saved {
+                push(
+                    &mut entries,
+                    PrefPage::Signatures,
+                    template.name.clone(),
+                    &[&gettext("Templates")],
+                    Some(template_summary(template)),
+                );
+            }
+        }
+        push(
+            &mut entries,
+            PrefPage::Signatures,
+            gettext("Add Template"),
+            &[&gettext("Templates")],
+            None,
+        );
+
+        // Addresses
+        push(
+            &mut entries,
+            PrefPage::Addresses,
+            gettext("Addresses You Send From"),
+            &[],
+            None,
+        );
+        for email in &accounts {
+            push(
+                &mut entries,
+                PrefPage::Addresses,
+                email.clone(),
+                &[],
+                None,
+            );
+            for sender in settings.senders(email) {
+                if sender.email.eq_ignore_ascii_case(email) {
+                    continue;
+                }
+                let shown = match sender.name.as_deref() {
+                    Some(name) if !name.is_empty() => format!("{} <{}>", name, sender.email),
+                    _ => sender.email.clone(),
+                };
+                push(&mut entries, PrefPage::Addresses, shown, &[email], None);
+            }
+            push(
+                &mut entries,
+                PrefPage::Addresses,
+                gettext("Add Address…"),
+                &[email],
+                None,
+            );
+        }
+
+        // Servers
+        push(
+            &mut entries,
+            PrefPage::Servers,
+            gettext("Space on the Server"),
+            &[],
+            None,
+        );
+        for account in &self.accounts {
+            let email = account.email.clone();
+            push(
+                &mut entries,
+                PrefPage::Servers,
+                email.clone(),
+                &[],
+                None,
+            );
+            push(
+                &mut entries,
+                PrefPage::Servers,
+                gettext("Remove Account…"),
+                &[&email],
+                None,
+            );
+            if account.provider == mailrs_domain::Provider::Imap {
+                push(
+                    &mut entries,
+                    PrefPage::Servers,
+                    gettext("Show Only Subscribed Folders"),
+                    &[&email],
+                    Some(gettext(
+                        "Folders you do not subscribe to stay out of the sidebar. Choose them in Manage Folders, in the account's menu.",
+                    )),
+                );
+            }
+            if matches!(
+                account.provider,
+                mailrs_domain::Provider::Imap
+                    | mailrs_domain::Provider::Pop3
+                    | mailrs_domain::Provider::Jmap
+            ) {
+                push(
+                    &mut entries,
+                    PrefPage::Servers,
+                    gettext("Calendar, Contacts and Rules Servers"),
+                    &[&email],
+                    Some(gettext(
+                        "Penguin Mail looks for these when you add an account, and signs in with the account's password, or the app password you gave for its calendar.",
+                    )),
+                );
+            }
+            push(
+                &mut entries,
+                PrefPage::Servers,
+                gettext("Contacts"),
+                &[&email],
+                None,
+            );
+            if account.provider == mailrs_domain::Provider::Gmail
+                && crate::offered::calendar_link(account, self.bridge.offers(account.id))
+                    .shows_connect()
+            {
+                for title in [gettext("Calendar"), gettext("Contacts")] {
+                    push(
+                        &mut entries,
+                        PrefPage::Servers,
+                        title,
+                        &[&email],
+                        Some(gettext("Not connected")),
+                    );
+                }
+            }
+            if account.provider == mailrs_domain::Provider::Microsoft
+                && account.provider_name() == "Microsoft 365"
+            {
+                push(
+                    &mut entries,
+                    PrefPage::Servers,
+                    gettext("Add Shared Mailbox"),
+                    &[&email],
+                    Some(gettext("Open a shared mailbox using this account's sign-in.")),
+                );
+            }
+            if let Some(lines) = self.pref_servers.get(&account.id) {
+                for line in lines {
+                    push(
+                        &mut entries,
+                        PrefPage::Servers,
+                        line.title.clone(),
+                        &[&email],
+                        Some(line.subtitle.clone()),
+                    );
+                }
+            }
+        }
+
+        // Reading
+        for (title, hint) in [
+            (
+                gettext("Group Messages into Conversations"),
+                Some(gettext(
+                    "Show a thread's replies together instead of one row per message",
+                )),
+            ),
+            (
+                gettext("Group Inbox into Categories"),
+                Some(gettext(
+                    "Sort the inbox into Primary, Updates, Promotions, and Social, as Gmail does",
+                )),
+            ),
+            (
+                gettext("Pull to Check for Mail"),
+                Some(gettext(
+                    "Slowly pull past the top of the message list with a touchpad",
+                )),
+            ),
+            (
+                gettext("Open the Inbox On"),
+                Some(gettext("Which category the window starts on")),
+            ),
+            (
+                gettext("Suggest Follow-Ups"),
+                Some(gettext(
+                    "List mail you sent that has had no reply for three days",
+                )),
+            ),
+            (gettext("Mark as Read"), None),
+            (
+                gettext("Follow Navigation After Removing Mail"),
+                Some(gettext(
+                    "After deleting, archiving, or moving mail, select the neighbor in the direction you last moved",
+                )),
+            ),
+            (
+                gettext("Remote Images"),
+                Some(gettext(
+                    "Loading them can tell senders when you read their mail",
+                )),
+            ),
+        ] {
+            push(&mut entries, PrefPage::Reading, title, &[], hint);
+        }
+        let sender_count_text = match self.image_senders.len() {
+            0 => gettext("Nobody yet"),
+            count => fill_plural(
+                "{count} sender",
+                "{count} senders",
+                count,
+                &[("count", &count.to_string())],
+            ),
+        };
+        push(
+            &mut entries,
+            PrefPage::Reading,
+            gettext("Senders Who May Load Images"),
+            &[],
+            Some(sender_count_text),
+        );
+        for entry in &self.image_senders {
+            entries.push(
+                PrefEntry::new(
+                    PrefPage::Reading,
+                    entry.sender.clone(),
+                    &[&gettext("Senders Who May Load Images")],
+                    Some(match entry.whole_domain {
+                        true => gettext("Anyone at this domain"),
+                        false => gettext("This address"),
+                    }),
+                )
+                .opens(PrefOpen::ImageSenders),
+            );
+        }
+        push(
+            &mut entries,
+            PrefPage::Reading,
+            gettext("Read Receipts"),
+            &[],
+            Some(gettext(
+                "When a sender asks to know you read their message",
+            )),
+        );
+
+        // Writing
+        if self.accounts.is_empty() {
+            push(
+                &mut entries,
+                PrefPage::Writing,
+                gettext("No Accounts Yet"),
+                &[],
+                Some(gettext(
+                    "Add an account to choose a sender and write signatures.",
+                )),
+            );
+        } else {
+            for (title, hint) in [
+                (
+                    gettext("New Messages Start As"),
+                    Some(gettext(
+                        "Rich text styles the words themselves; Markdown shows its marks",
+                    )),
+                ),
+                (
+                    gettext("Undo Send"),
+                    Some(gettext(
+                        "How long you can take a message back after sending it",
+                    )),
+                ),
+                (
+                    gettext("Check for Missing Attachments"),
+                    Some(gettext(
+                        "Ask before sending a message that promises a file and carries none",
+                    )),
+                ),
+            ] {
+                push(&mut entries, PrefPage::Writing, title, &[], hint);
+            }
+        }
+
+        // Notifications
+        push(
+            &mut entries,
+            PrefPage::Notifications,
+            gettext("Notify About New Mail"),
+            &[],
+            None,
+        );
+        push(
+            &mut entries,
+            PrefPage::Notifications,
+            gettext("Only for VIPs"),
+            &[],
+            Some(gettext("Stay quiet about mail from everyone else")),
+        );
+        push(
+            &mut entries,
+            PrefPage::Notifications,
+            gettext("Show Sender and Subject"),
+            &[],
+            Some(gettext("Turn off to see only how much mail arrived")),
+        );
+        #[cfg(target_os = "macos")]
+        push(
+            &mut entries,
+            PrefPage::Notifications,
+            gettext("Bold Subject"),
+            &[],
+            None,
+        );
+        push(
+            &mut entries,
+            PrefPage::Notifications,
+            gettext("Show Message Preview"),
+            &[],
+            Some(gettext(
+                "Include a short extract of the message below the subject",
+            )),
+        );
+        push(
+            &mut entries,
+            PrefPage::Notifications,
+            gettext("Message Preview Length"),
+            &[],
+            Some(gettext(
+                "The desktop may show fewer characters to fit the notification",
+            )),
+        );
+        push(
+            &mut entries,
+            PrefPage::Notifications,
+            gettext("Buttons"),
+            &[],
+            Some(gettext(
+                "What a notification offers besides opening the conversation",
+            )),
+        );
+        for button in crate::notify::Button::ALL {
+            entries.push(
+                PrefEntry::new(
+                    PrefPage::Notifications,
+                    button.label(),
+                    &[&gettext("Buttons")],
+                    None,
+                )
+                .opens(PrefOpen::Buttons),
+            );
+        }
+
+        // Calendar
+        push(
+            &mut entries,
+            PrefPage::Calendar,
+            gettext("Event Reminders"),
+            &[],
+            Some(gettext(
+                "A notification before each event, at the times the event or its calendar sets",
+            )),
+        );
+        push(
+            &mut entries,
+            PrefPage::Calendar,
+            gettext("Week Starts On"),
+            &[],
+            Some(gettext(
+                "Automatic follows the locale's own first day of the week",
+            )),
+        );
+        push(
+            &mut entries,
+            PrefPage::Calendar,
+            gettext("Time Format"),
+            &[],
+            Some(gettext("Automatic follows the system clock format")),
+        );
+        push(
+            &mut entries,
+            PrefPage::Calendar,
+            gettext("Working Hours"),
+            &[],
+            Some(crate::ui::calendar::words::working_hours_words(
+                &settings.working_hours,
+            )),
+        );
+        for title in [gettext("Hours"), gettext("Days")] {
+            entries.push(
+                PrefEntry::new(
+                    PrefPage::Calendar,
+                    title,
+                    &[&gettext("Working Hours")],
+                    None,
+                )
+                .opens(PrefOpen::Hours),
+            );
+        }
+        for account in &self.accounts {
+            let offers = self.bridge.offers(account.id);
+            if crate::offered::calendar_link(account, offers).shows_connect() {
+                push(
+                    &mut entries,
+                    PrefPage::Calendar,
+                    account.email.clone(),
+                    &[],
+                    Some(gettext("Not connected")),
+                );
+                continue;
+            }
+            if !offers.calendar {
+                let missed = self
+                    .bridge
+                    .missed(account.id, mailrs_sync::Missing::Calendar);
+                push(
+                    &mut entries,
+                    PrefPage::Calendar,
+                    account.email.clone(),
+                    &[],
+                    Some(crate::offered::reason(
+                        account,
+                        mailrs_sync::Missing::Calendar,
+                        missed,
+                    )),
+                );
+                continue;
+            }
+            let withheld = self.bridge.withheld(account.id);
+            if withheld.calendar || withheld.calendar_list {
+                push(
+                    &mut entries,
+                    PrefPage::Calendar,
+                    account.email.clone(),
+                    &[],
+                    Some(gettext("Not allowed when you signed in")),
+                );
+                continue;
+            }
+            if let Some(known) = self.bridge.core().goa_holds(&account.email) {
+                push(
+                    &mut entries,
+                    PrefPage::Calendar,
+                    account.email.clone(),
+                    &[&gettext("GNOME Online Accounts")],
+                    Some(match known {
+                        true => mailrs_domain::translate::pgettext(
+                            "an account in Online Accounts",
+                            "Added",
+                        ),
+                        false => mailrs_domain::translate::pgettext(
+                            "an account in Online Accounts",
+                            "Not added",
+                        ),
+                    }),
+                );
+            }
+        }
+
+        // Appearance
+        for (title, hint) in [
+            (gettext("Style"), None),
+            (gettext("Text Size"), None),
+            (
+                gettext("Message Preview"),
+                Some(gettext("Lines of message text below the subject")),
+            ),
+            (
+                gettext("Bold Unread Messages"),
+                Some(gettext(
+                    "Use heavier text for unread senders, subjects, and dates",
+                )),
+            ),
+            (
+                gettext("Always Bold Senders"),
+                Some(gettext(
+                    "Use heavier sender text for both read and unread messages",
+                )),
+            ),
+            (
+                gettext("Show Avatars"),
+                Some(gettext(
+                    "Show contact pictures or initials in the message list",
+                )),
+            ),
+        ] {
+            push(&mut entries, PrefPage::Appearance, title, &[], hint);
+        }
+        #[cfg(target_os = "linux")]
+        push(
+            &mut entries,
+            PrefPage::Appearance,
+            gettext("Draw Messages Without the GPU"),
+            &[],
+            Some(gettext(
+                "Turn on when messages show blank or garbled. Takes effect after a restart",
+            )),
+        );
+        push(
+            &mut entries,
+            PrefPage::Appearance,
+            gettext("Language"),
+            &[],
+            Some(gettext(
+                "Penguin Mail shows a new language after a restart",
+            )),
+        );
+
+        // Startup
+        push(
+            &mut entries,
+            PrefPage::Startup,
+            gettext("Start in the Tray at Login"),
+            &[],
+            Some(gettext("Penguin Mail keeps syncing with no window open")),
+        );
+        if self.updater.is_some() {
+            push(
+                &mut entries,
+                PrefPage::Startup,
+                gettext("Check for Updates"),
+                &[],
+                Some(gettext("Look for a new release once a day")),
+            );
+        } else if crate::packaging::BUILT_FOR.updated_by().is_some() {
+            push(
+                &mut entries,
+                PrefPage::Startup,
+                gettext("Updates"),
+                &[],
+                crate::packaging::BUILT_FOR.updated_by().map(|up| up.line()),
+            );
+        }
+
+        // Sync
+        let sync = self
+            .pref_sync
+            .clone()
+            .unwrap_or_else(|| self.bridge.sync_config());
+        let days = sync
+            .window_days
+            .unwrap_or(mailrs_sync::DEFAULT_WINDOW_DAYS);
+        for (title, hint) in [
+            (gettext("Check for New Mail"), None),
+            (
+                gettext("Keep Mail on This Computer For"),
+                Some(crate::settings::window_note(days)),
+            ),
+            (
+                gettext("Message Cache"),
+                Some(gettext("Message text kept for opening offline")),
+            ),
+            (
+                gettext("Download Recent Inbox Messages"),
+                Some(gettext(
+                    "Download message text in each account for faster opening and offline reading. Attachments and remote images aren't downloaded.",
+                )),
+            ),
+        ] {
+            push(&mut entries, PrefPage::Sync, title, &[], hint);
+        }
+
+        // Encryption
+        if self.bridge.has_gpg() || self.bridge.has_gpgsm() {
+            if self.bridge.has_gpg() {
+                push(
+                    &mut entries,
+                    PrefPage::Encryption,
+                    gettext("Your OpenPGP Keys"),
+                    &[],
+                    None,
+                );
+            }
+            if self.bridge.has_gpgsm() {
+                push(
+                    &mut entries,
+                    PrefPage::Encryption,
+                    gettext("Your S/MIME Certificates"),
+                    &[],
+                    None,
+                );
+            }
+            for (title, hint) in [
+                (
+                    gettext("Sign My Messages by Default"),
+                    Some(gettext("New messages open with Sign turned on")),
+                ),
+                (
+                    gettext("Encrypt When I Can"),
+                    Some(gettext(
+                        "Turn Encrypt on as soon as every recipient has a key or a certificate",
+                    )),
+                ),
+            ] {
+                push(&mut entries, PrefPage::Encryption, title, &[], hint);
+            }
+        }
+        entries
+    }
+
+    /// Shows the page a search result names, opening the expander that
+    /// holds it, and leaves the search.
+    fn open_pref_entry(&mut self, entry: PrefEntry, cx: &mut Context<Self>) {
+        self.pref_page = entry.page;
+        self.pref_searching = false;
+        self.pref_show_content = true;
+        self.pref_search_clear = true;
+        match entry.opens {
+            PrefOpen::None => {}
+            PrefOpen::Hours => self.pref_hours_open = true,
+            PrefOpen::Buttons => self.pref_notify_buttons_open = true,
+            PrefOpen::ImageSenders => self.pref_image_senders_open = true,
+        }
+        cx.notify();
+    }
 
     fn apply_preference(&mut self, change: crate::settings::Change, cx: &mut Context<Self>) {
         match self.bridge.change_settings(change) {
@@ -11854,6 +12935,50 @@ impl MailShell {
                 }
                 if effects.has(Effect::Categories) {
                     self.follow_categories(cx);
+                }
+                if effects.has(Effect::Theme) {
+                    let settings = self.bridge.settings();
+                    let system = match cx.window_appearance() {
+                        gpui_kit::WindowAppearance::Dark
+                        | gpui_kit::WindowAppearance::VibrantDark => {
+                            gpui_kit::component::theme::ThemeMode::Dark
+                        }
+                        _ => gpui_kit::component::theme::ThemeMode::Light,
+                    };
+                    let mode = match settings.color_scheme {
+                        crate::settings::ColorScheme::Light => {
+                            gpui_kit::component::theme::ThemeMode::Light
+                        }
+                        crate::settings::ColorScheme::Dark => {
+                            gpui_kit::component::theme::ThemeMode::Dark
+                        }
+                        crate::settings::ColorScheme::System => system,
+                    };
+                    gpui_kit::component::theme::Theme::change(mode, None, cx);
+                }
+                if effects.has(Effect::Calendar) {
+                    let settings = self.bridge.settings();
+                    crate::locale_time::set_week_start_setting(settings.week_start);
+                    crate::clock_format::set_preference(settings.calendar_clock);
+                    if self.calendar_open {
+                        if let Some(page) = self.calendar.as_mut() {
+                            let around = match page.kind {
+                                CalendarKind::Month | CalendarKind::Agenda => {
+                                    crate::ui::calendar::range::ViewKind::Month
+                                }
+                                CalendarKind::Week => crate::ui::calendar::range::ViewKind::Week,
+                                CalendarKind::Day => crate::ui::calendar::range::ViewKind::Day,
+                            };
+                            page.range = crate::ui::calendar::range::Range::around(
+                                around,
+                                chrono::Local::now().date_naive(),
+                            );
+                        }
+                        self.load_calendar(cx);
+                    }
+                }
+                if effects.has(Effect::Language) {
+                    self.offer_restart(cx);
                 }
                 if effects.has(Effect::Categories)
                     || effects.has(Effect::FollowUps)
@@ -19963,7 +21088,7 @@ impl Render for MailShell {
                         .timer(Duration::from_secs(4))
                         .await;
                     let _ = this.update(cx, |this, cx| {
-                        if this.toast_serial == serial && this.toast.is_some() {
+                        if this.toast_serial == serial && this.toast.is_some() && !this.restart_offer {
                             this.clear_toast();
                             cx.notify();
                         }
@@ -20707,8 +21832,8 @@ impl Render for MailShell {
                                         full: Some(full),
                                     },
                                 );
-                                this.pref_page = 4;
                                 this.open_preferences(cx);
+                                this.pref_page = PrefPage::Servers;
                                 cx.notify();
                             })),
                     )
@@ -21412,6 +22537,15 @@ impl Render for MailShell {
                         .compact()
                         .label(gettext("Undo"))
                         .on_click(cx.listener(move |this, _, _, cx| this.undo_toast(cx))),
+                );
+            }
+            if self.restart_offer {
+                line = line.child(
+                    Button::new("toast-restart")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Restart"))
+                        .on_click(cx.listener(move |this, _, _, cx| this.restart_app(cx))),
                 );
             }
             reader_pane = reader_pane.child(line);
@@ -22341,6 +23475,7 @@ impl Render for MailShell {
             .track_focus(&self.focus)
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let secondary = event.keystroke.modifiers.secondary(cx);
+                let compact = f32::from(window.viewport_size().width) - 32.0 <= 450.0;
                 let handled = match (secondary, event.keystroke.key.as_str()) {
                     (true, "n") if event.keystroke.modifiers.shift => {
                         let _ = weak.update(cx, |this, cx| this.check_for_mail(cx));
@@ -22375,7 +23510,15 @@ impl Render for MailShell {
                         true
                     }
                     (true, "f") => {
-                        let _ = weak.update(cx, |this, cx| this.open_find(window, cx));
+                        let _ = weak.update(cx, |this, cx| {
+                            if this.preferences {
+                                if this.pref_plain() {
+                                    this.open_pref_search(window, cx);
+                                }
+                            } else {
+                                this.open_find(window, cx);
+                            }
+                        });
                         true
                     }
                     (true, "o") if event.keystroke.modifiers.shift => {
@@ -22421,6 +23564,20 @@ impl Render for MailShell {
                     (false, "pagedown") => weak
                         .update(cx, |this, cx| this.scroll_reader(0.9, cx))
                         .unwrap_or(false),
+                    (false, "left") if event.keystroke.modifiers.alt => weak
+                        .update(cx, |this, cx| {
+                            if this.preferences
+                                && this.pref_plain()
+                                && compact
+                                && (this.pref_searching || this.pref_show_content)
+                            {
+                                this.pref_back(cx);
+                                true
+                            } else {
+                                false
+                            }
+                        })
+                        .unwrap_or(false),
                     (false, "down") => weak
                         .update(cx, |this, cx| this.move_selection(1, window, cx))
                         .unwrap_or(false),
@@ -22445,7 +23602,14 @@ impl Render for MailShell {
                         .unwrap_or(false),
                     (false, "escape") => weak
                         .update(cx, |this, cx| {
-                            if this.find.is_some() {
+                            if this.preferences
+                                && this.pref_plain()
+                                && (this.pref_searching
+                                    || (compact && this.pref_show_content))
+                            {
+                                this.pref_back(cx);
+                                true
+                            } else if this.find.is_some() {
                                 this.close_find(cx);
                                 true
                             } else if this.narrow_reader {
@@ -23909,6 +25073,10 @@ impl Render for MailShell {
                 ),
             );
         }
+        if self.pref_focus_back {
+            self.pref_focus_back = false;
+            window.focus(&self.focus, cx);
+        }
         if self.preferences {
             // GTK leaves the keyboard with the window when the template
             // editor closes; the fields' own handles would keep it here,
@@ -23923,6 +25091,17 @@ impl Render for MailShell {
             let close = cx.entity().downgrade();
             let settings = self.bridge.settings();
             let colors = cx.theme().colors;
+            let pref_search = self.pref_search_field(window, cx);
+            if self.pref_search_clear {
+                self.pref_search_clear = false;
+                pref_search.update(cx, |state, cx| state.set_value("", window, cx));
+                if !self.pref_searching {
+                    window.focus(&self.focus, cx);
+                }
+            }
+            let viewport = window.viewport_size();
+            let compact = f32::from(viewport.width) - 32.0 <= 450.0;
+            let body_height = (f32::from(viewport.height) - 240.0).clamp(260.0, 560.0);
             if let Some((email, text)) = self.pref_imported.take()
                 && let Some(state) = self.pref_signatures.get(&email).cloned()
             {
@@ -23945,14 +25124,18 @@ impl Render for MailShell {
             );
             let weak = cx.entity().downgrade();
             let mut rows = div().v_flex().gap_2();
-            // The combos GTK offers as menus.
-            let choices = |label: &str,
-                               current: String,
-                               items: Vec<(String, bool, crate::settings::Change)>| {
+            let choices_with = |label: &str,
+                                aria: Option<&str>,
+                                current: String,
+                                items: Vec<(String, bool, crate::settings::Change)>| {
                 let weak = weak.clone();
-                let button = Button::new(format!("pref-{label}"))
+                let mut button = Button::new(format!("pref-{label}"))
                     .compact()
-                    .label(current)
+                    .label(current);
+                if let Some(aria) = aria {
+                    button = button.accessibility_label(aria.to_string());
+                }
+                button
                     .dropdown_menu(move |mut menu, _, _| {
                         for (name, on, change) in &items {
                             let weak = weak.clone();
@@ -23969,8 +25152,13 @@ impl Render for MailShell {
                             );
                         }
                         menu
-                    });
-                button.into_any_element()
+                    })
+                    .into_any_element()
+            };
+            let choices = |label: &str,
+                           current: String,
+                           items: Vec<(String, bool, crate::settings::Change)>| {
+                choices_with(label, None, current, items)
             };
             rows = rows.child(
                 UiLabel::new(gettext("Inbox"))
@@ -23979,6 +25167,7 @@ impl Render for MailShell {
             );
             rows = rows.child(pref_row_hint(
                 cx,
+                compact,
                 "pref-row-threading",
                 gettext("Group Messages into Conversations"),
                 Some(gettext(
@@ -23995,6 +25184,7 @@ impl Render for MailShell {
             ));
             rows = rows.child(pref_row_hint(
                 cx,
+                compact,
                 "pref-row-categories",
                 gettext("Group Inbox into Categories"),
                 Some(gettext(
@@ -24011,6 +25201,7 @@ impl Render for MailShell {
             ));
             rows = rows.child(pref_row_hint(
                 cx,
+                compact,
                 "pref-row-pull",
                 gettext("Pull to Check for Mail"),
                 Some(gettext(
@@ -24042,6 +25233,7 @@ impl Render for MailShell {
             );
             rows = rows.child(pref_row_hint(
                 cx,
+                compact,
                 "pref-row-default-category",
                 gettext("Open the Inbox On"),
                 Some(gettext("Which category the window starts on")),
@@ -24049,6 +25241,7 @@ impl Render for MailShell {
             ));
             rows = rows.child(pref_row_hint(
                 cx,
+                compact,
                 "pref-row-follow-ups",
                 gettext("Suggest Follow-Ups"),
                 Some(gettext(
@@ -24080,6 +25273,7 @@ impl Render for MailShell {
             );
             rows = rows.child(pref_row_hint(
                 cx,
+                compact,
                 "pref-row-mark-read",
                 gettext("Mark as Read"),
                 None,
@@ -24087,6 +25281,7 @@ impl Render for MailShell {
             ));
             rows = rows.child(pref_row_hint(
                 cx,
+                compact,
                 "pref-row-follow-navigation",
                 gettext("Follow Navigation After Removing Mail"),
                 Some(gettext(
@@ -24123,6 +25318,7 @@ impl Render for MailShell {
             );
             rows = rows.child(pref_row_hint(
                 cx,
+                compact,
                 "pref-row-images",
                 gettext("Remote Images"),
                 Some(gettext(
@@ -24256,6 +25452,7 @@ impl Render for MailShell {
             );
             rows = rows.child(pref_row_hint(
                 cx,
+                compact,
                 "pref-row-receipts",
                 gettext("Read Receipts"),
                 Some(gettext(
@@ -24263,97 +25460,100 @@ impl Render for MailShell {
                 )),
                 receipts,
             ));
-            let text = choices(
-                "text-size",
-                settings.text_size.label(),
-                crate::settings::TextSize::ALL
-                    .iter()
-                    .copied()
-                    .map(|choice| {
-                        (
-                            choice.label(),
-                            choice == settings.text_size,
-                            crate::settings::Change::TextSize(choice),
+            let mut writing_rows = div().v_flex().gap_2();
+            if self.accounts.is_empty() {
+                writing_rows = writing_rows.child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(
+                            UiLabel::new(gettext("No Accounts Yet"))
+                                .id("pref-writing-none")
+                                .text_size(rems(0.95)),
                         )
-                    })
-                    .collect(),
-            );
-            rows = rows.child(pref_row_hint(
-                cx,
-                "pref-row-text",
-                gettext("Text Size"),
-                None,
-                text,
-            ));
-            rows = rows.child(
-                UiLabel::new(gettext("New Messages"))
-                    .id("pref-new-messages-heading")
-                    .text_size(rems(0.95)),
-            );
-            let format = choices(
-                "compose-format",
-                settings.compose_format.label(),
-                crate::settings::ComposeFormat::ALL
-                    .iter()
-                    .copied()
-                    .map(|choice| {
-                        (
-                            choice.label(),
-                            choice == settings.compose_format,
-                            crate::settings::Change::ComposeFormat(choice),
-                        )
-                    })
-                    .collect(),
-            );
-            rows = rows.child(pref_row_hint(
-                cx,
-                "pref-row-compose-format",
-                gettext("New Messages Start As"),
-                Some(gettext(
-                    "Rich text styles the words themselves; Markdown shows its marks",
-                )),
-                format,
-            ));
-            let undo = choices(
-                "undo-send",
-                settings.undo_send.label(),
-                crate::settings::UndoSend::ALL
-                    .iter()
-                    .copied()
-                    .map(|choice| {
-                        (
-                            choice.label(),
-                            choice == settings.undo_send,
-                            crate::settings::Change::UndoSend(choice),
-                        )
-                    })
-                    .collect(),
-            );
-            rows = rows.child(pref_row_hint(
-                cx,
-                "pref-row-undo",
-                gettext("Undo Send"),
-                Some(gettext(
-                    "How long you can take a message back after sending it",
-                )),
-                undo,
-            ));
-            rows = rows.child(pref_row_hint(
-                cx,
-                "pref-row-attachments",
-                gettext("Check for Missing Attachments"),
-                Some(gettext(
-                    "Ask before sending a message that promises a file and carries none",
-                )),
-                Checkbox::new("pref-attachments")
-                    .checked(settings.check_attachments)
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.apply_preference(
-                            crate::settings::Change::CheckAttachments(*checked),
-                            cx,
-                        );
-                    })),
-            ));
+                        .child(
+                            UiLabel::new(gettext(
+                                "Add an account to choose a sender and write signatures.",
+                            ))
+                            .id("pref-writing-none-note")
+                            .text_size(rems(0.85))
+                            .text_color(colors.muted_foreground),
+                        ),
+                );
+            } else {
+                writing_rows = writing_rows.child(
+                    UiLabel::new(gettext("New Messages"))
+                        .id("pref-new-messages-heading")
+                        .text_size(rems(0.95)),
+                );
+                let format = choices(
+                    "compose-format",
+                    settings.compose_format.label(),
+                    crate::settings::ComposeFormat::ALL
+                        .iter()
+                        .copied()
+                        .map(|choice| {
+                            (
+                                choice.label(),
+                                choice == settings.compose_format,
+                                crate::settings::Change::ComposeFormat(choice),
+                            )
+                        })
+                        .collect(),
+                );
+                writing_rows = writing_rows.child(pref_row_hint(
+                    cx,
+                    compact,
+                    "pref-row-compose-format",
+                    gettext("New Messages Start As"),
+                    Some(gettext(
+                        "Rich text styles the words themselves; Markdown shows its marks",
+                    )),
+                    format,
+                ));
+                let undo = choices(
+                    "undo-send",
+                    settings.undo_send.label(),
+                    crate::settings::UndoSend::ALL
+                        .iter()
+                        .copied()
+                        .map(|choice| {
+                            (
+                                choice.label(),
+                                choice == settings.undo_send,
+                                crate::settings::Change::UndoSend(choice),
+                            )
+                        })
+                        .collect(),
+                );
+                writing_rows = writing_rows.child(pref_row_hint(
+                    cx,
+                    compact,
+                    "pref-row-undo",
+                    gettext("Undo Send"),
+                    Some(gettext(
+                        "How long you can take a message back after sending it",
+                    )),
+                    undo,
+                ));
+                writing_rows = writing_rows.child(pref_row_hint(
+                    cx,
+                    compact,
+                    "pref-row-attachments",
+                    gettext("Check for Missing Attachments"),
+                    Some(gettext(
+                        "Ask before sending a message that promises a file and carries none",
+                    )),
+                    Checkbox::new("pref-attachments")
+                        .checked(settings.check_attachments)
+                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                            this.apply_preference(
+                                crate::settings::Change::CheckAttachments(*checked),
+                                cx,
+                            );
+                        })),
+                ));
+            }
             let mut account_rows = div().v_flex().gap_2();
             let mut signature_rows = div().v_flex().gap_2();
             let mut startup_rows = div().v_flex().gap_2().child(
@@ -24488,6 +25688,7 @@ impl Render for MailShell {
                 let sign_label = gettext("Sign My Messages by Default");
                 group = group.child(pref_row_hint(
                     cx,
+                    compact,
                     "pref-row-sign-default",
                     sign_label.clone(),
                     Some(gettext("New messages open with Sign turned on")),
@@ -24504,6 +25705,7 @@ impl Render for MailShell {
                 let encrypt_label = gettext("Encrypt When I Can");
                 group = group.child(pref_row_hint(
                     cx,
+                    compact,
                     "pref-row-encrypt-when-possible",
                     encrypt_label.clone(),
                     Some(gettext(
@@ -24678,6 +25880,7 @@ impl Render for MailShell {
                                 let label = gettext("Contacts");
                                 pref_row_hint(
                                     cx,
+                                    compact,
                                     &format!("pref-row-contacts-{id}"),
                                     label.clone(),
                                     Some(gettext("Shared mailboxes support mail only.")),
@@ -24703,6 +25906,7 @@ impl Render for MailShell {
                                 let label = gettext("Contacts");
                                 pref_row_hint(
                                     cx,
+                                    compact,
                                     &format!("pref-row-contacts-{id}"),
                                     label.clone(),
                                     Some(crate::offered::reason(
@@ -24723,6 +25927,7 @@ impl Render for MailShell {
                                 let grant = cx.entity().downgrade();
                                 pref_row_hint(
                                     cx,
+                                    compact,
                                     &format!("pref-row-contacts-{id}"),
                                     label,
                                     Some(gettext("Not allowed when you signed in")),
@@ -24753,6 +25958,7 @@ impl Render for MailShell {
                                 let on = self.bridge.settings().reads_contacts(&email);
                                 pref_row_hint(
                                     cx,
+                                    compact,
                                     &format!("pref-row-contacts-{id}"),
                                     label.clone(),
                                     None,
@@ -24782,6 +25988,7 @@ impl Render for MailShell {
                             if let Some(owner) = owner {
                                 pref_row_hint(
                                     cx,
+                                    compact,
                                     &format!(
                                         "pref-row-shared-mailbox-{}",
                                         account.id
@@ -25168,7 +26375,16 @@ impl Render for MailShell {
                     ));
                 }
                 let button = choices(&format!("task-{name}"), label, items);
-                account_rows = account_rows.child(pref_row(&format!("pref-row-task-{name}"), name.clone(), button));
+                account_rows = account_rows.child(pref_row_hint(
+                    cx,
+                    compact,
+                    &format!("pref-row-task-{name}"),
+                    name.clone(),
+                    Some(gettext(
+                        "Automatic follows this task's context. Use Default Account follows the choice above.",
+                    )),
+                    button,
+                ));
             }
             signature_rows = signature_rows.child(
                 UiLabel::new(gettext("Signatures"))
@@ -25731,6 +26947,968 @@ impl Render for MailShell {
                 }
                 address_rows = address_rows.child(group);
             }
+            // Notifications
+            let mut notifications_rows = div().v_flex().gap_2().child(
+                UiLabel::new(gettext("Notifications"))
+                    .id("pref-notifications-heading")
+                    .text_size(rems(0.95)),
+            );
+            let notify_on = settings.notifications;
+            let previews_on = settings.notification_previews;
+            let message_preview_on = settings.notification_message_preview;
+            let notify_title = gettext("Notify About New Mail");
+            notifications_rows = notifications_rows.child(pref_switch_row(
+                cx,
+                compact,
+                "pref-row-notifications",
+                notify_title.clone(),
+                None,
+                pref_switch(
+                    "pref-notifications",
+                    &notify_title,
+                    None,
+                    notify_on,
+                    false,
+                ),
+                crate::settings::Change::Notifications,
+            ));
+            let vip_title = gettext("Only for VIPs");
+            let vip_hint = gettext("Stay quiet about mail from everyone else");
+            notifications_rows = notifications_rows.child(pref_switch_row(
+                cx,
+                compact,
+                "pref-row-vip-only",
+                vip_title.clone(),
+                Some(vip_hint.clone()),
+                pref_switch(
+                    "pref-vip-only",
+                    &vip_title,
+                    Some(&vip_hint),
+                    settings.notify_vips_only,
+                    !notify_on,
+                ),
+                crate::settings::Change::NotifyVipsOnly,
+            ));
+            let preview_title = gettext("Show Sender and Subject");
+            let preview_hint = gettext("Turn off to see only how much mail arrived");
+            notifications_rows = notifications_rows.child(pref_switch_row(
+                cx,
+                compact,
+                "pref-row-notification-previews",
+                preview_title.clone(),
+                Some(preview_hint.clone()),
+                pref_switch(
+                    "pref-notification-previews",
+                    &preview_title,
+                    Some(&preview_hint),
+                    previews_on,
+                    !notify_on,
+                ),
+                crate::settings::Change::NotificationPreviews,
+            ));
+            #[cfg(target_os = "macos")]
+            {
+                let bold_title = gettext("Bold Subject");
+                notifications_rows = notifications_rows.child(pref_switch_row(
+                    cx,
+                    compact,
+                    "pref-row-notification-bold",
+                    bold_title.clone(),
+                    None,
+                    pref_switch(
+                        "pref-notification-bold",
+                        &bold_title,
+                        None,
+                        settings.notification_bold_subject,
+                        !(notify_on && previews_on),
+                    ),
+                    crate::settings::Change::NotificationBoldSubject,
+                ));
+            }
+            let message_title = gettext("Show Message Preview");
+            let message_hint = gettext(
+                "Include a short extract of the message below the subject",
+            );
+            notifications_rows = notifications_rows.child(pref_switch_row(
+                cx,
+                compact,
+                "pref-row-notification-message",
+                message_title.clone(),
+                Some(message_hint.clone()),
+                pref_switch(
+                    "pref-notification-message",
+                    &message_title,
+                    Some(&message_hint),
+                    message_preview_on,
+                    !(notify_on && previews_on),
+                ),
+                crate::settings::Change::NotificationMessagePreview,
+            ));
+            let length = choices(
+                "notification-length",
+                settings.notification_preview_length.label(),
+                crate::settings::NotificationPreviewLength::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.notification_preview_length,
+                            crate::settings::Change::NotificationPreviewLength(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            let length_disabled = !(notify_on && previews_on && message_preview_on);
+            let length_control: gpui_kit::AnyElement = if length_disabled {
+                Button::new("pref-notification-length")
+                    .compact()
+                    .label(settings.notification_preview_length.label())
+                    .disabled(true)
+                    .into_any_element()
+            } else {
+                length
+            };
+            notifications_rows = notifications_rows.child(pref_row_hint(
+                cx,
+                compact,
+                "pref-row-notification-length",
+                gettext("Message Preview Length"),
+                Some(gettext(
+                    "The desktop may show fewer characters to fit the notification",
+                )),
+                length_control,
+            ));
+            let buttons_open = self.pref_notify_buttons_open;
+            let mut buttons = div().v_flex().gap_1();
+            let buttons_title = gettext("Buttons");
+            buttons = buttons.child(pref_row_hint(
+                cx,
+                compact,
+                "pref-row-buttons",
+                buttons_title.clone(),
+                Some(gettext(
+                    "What a notification offers besides opening the conversation",
+                )),
+                Button::new("pref-buttons-toggle")
+                    .ghost()
+                    .compact()
+                    .icon(match buttons_open {
+                        true => IconName::ChevronDown,
+                        false => IconName::ChevronRight,
+                    })
+                    .disabled(!notify_on)
+                    .accessibility_label(buttons_title)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.pref_notify_buttons_open =
+                            !this.pref_notify_buttons_open;
+                        cx.notify();
+                    })),
+            ));
+            if buttons_open {
+                let mut list = div().v_flex().gap_1().pl(px(12.)).id("pref-buttons-list");
+                for button in crate::notify::Button::ALL {
+                    let title = button.label();
+                    let id = format!("pref-notify-button-{}", button.key());
+                    let row_id = format!("pref-row-notify-button-{}", button.key());
+                    list = list.child(pref_switch_row(
+                        cx,
+                        compact,
+                        &row_id,
+                        title.clone(),
+                        None,
+                        pref_switch(
+                            &id,
+                            &title,
+                            None,
+                            settings.notification_buttons.contains(&button),
+                            !notify_on,
+                        ),
+                        move |show| crate::settings::Change::NotificationButton { button, show },
+                    ));
+                }
+                buttons = buttons.child(list);
+            }
+            notifications_rows = notifications_rows.child(buttons);
+
+            // Calendar
+            let mut calendar_rows = div().v_flex().gap_2().child(
+                UiLabel::new(gettext("Calendar"))
+                    .id("pref-calendar-heading")
+                    .text_size(rems(0.95)),
+            );
+            calendar_rows = calendar_rows.child(
+                UiLabel::new(gettext(
+                    "Penguin Mail shows each account's meetings and reminds you before they start.",
+                ))
+                .id("pref-calendar-description")
+                .w_full()
+                .text_size(rems(0.85))
+                .text_color(colors.muted_foreground),
+            );
+            let reminders_title = gettext("Event Reminders");
+            let reminders_hint = gettext(
+                "A notification before each event, at the times the event or its calendar sets",
+            );
+            calendar_rows = calendar_rows.child(pref_switch_row(
+                cx,
+                compact,
+                "pref-row-event-reminders",
+                reminders_title.clone(),
+                Some(reminders_hint.clone()),
+                pref_switch(
+                    "pref-event-reminders",
+                    &reminders_title,
+                    Some(&reminders_hint),
+                    settings.event_reminders,
+                    false,
+                ),
+                crate::settings::Change::EventReminders,
+            ));
+            let week_start = choices_with(
+                "week-start",
+                Some(&gettext("Week Starts On")),
+                settings.week_start.label(),
+                mailrs_domain::calendar::week::WeekStart::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.week_start,
+                            crate::settings::Change::WeekStart(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            calendar_rows = calendar_rows.child(pref_row_hint(
+                cx,
+                compact,
+                "pref-row-week-start",
+                gettext("Week Starts On"),
+                Some(gettext(
+                    "Automatic follows the locale's own first day of the week",
+                )),
+                week_start,
+            ));
+            let clock = choices_with(
+                "calendar-clock",
+                Some(&gettext("Time Format")),
+                settings.calendar_clock.label(),
+                crate::settings::CalendarClock::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.calendar_clock,
+                            crate::settings::Change::CalendarClock(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            calendar_rows = calendar_rows.child(pref_row_hint(
+                cx,
+                compact,
+                "pref-row-calendar-clock",
+                gettext("Time Format"),
+                Some(gettext("Automatic follows the system clock format")),
+                clock,
+            ));
+            let hours = settings.working_hours;
+            let hours_open = self.pref_hours_open;
+            let mut working_hours = div().v_flex().gap_1().child(
+                div()
+                    .h_flex()
+                    .justify_between()
+                    .items_center()
+                    .gap_3()
+                    .child(
+                        div()
+                            .v_flex()
+                            .gap_0p5()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                UiLabel::new(gettext("Working Hours"))
+                                    .id("pref-row-working-hours-label"),
+                            )
+                            .child(
+                                UiLabel::new(crate::ui::calendar::words::working_hours_words(
+                                    &hours,
+                                ))
+                                .id("pref-row-working-hours-note")
+                                .text_size(rems(0.85))
+                                .text_color(colors.muted_foreground),
+                            ),
+                    )
+                    .child(
+                        Button::new("pref-working-hours-toggle")
+                            .ghost()
+                            .compact()
+                            .icon(match hours_open {
+                                true => IconName::ChevronDown,
+                                false => IconName::ChevronRight,
+                            })
+                            .accessibility_label(gettext("Working Hours"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.pref_hours_open = !this.pref_hours_open;
+                                cx.notify();
+                            })),
+                    ),
+            );
+            if hours_open {
+                let weak_hours = cx.entity().downgrade();
+                let hour_choices = |id: &str,
+                                    aria: &str,
+                                    current: String,
+                                    items: Vec<(String, bool, crate::settings::Change)>| {
+                    let weak = weak_hours.clone();
+                    Button::new(format!("pref-{id}"))
+                        .compact()
+                        .label(current)
+                        .accessibility_label(aria.to_string())
+                        .dropdown_menu(move |mut menu, _, _| {
+                            for (name, on, change) in &items {
+                                let weak = weak.clone();
+                                let change = change.clone();
+                                menu = menu.item(
+                                    PopupMenuItem::new(name.clone()).checked(*on).on_click(
+                                        move |_, _, cx| {
+                                            let change = change.clone();
+                                            let _ = weak.update(cx, move |this, cx| {
+                                                this.apply_preference(change, cx);
+                                            });
+                                        },
+                                    ),
+                                );
+                            }
+                            menu
+                        })
+                        .into_any_element()
+                };
+                let start_items: Vec<(String, bool, crate::settings::Change)> = (0..24)
+                    .map(|hour| {
+                        (
+                            crate::clock_format::time_text(
+                                chrono::NaiveTime::from_hms_opt(hour, 0, 0)
+                                    .unwrap_or_default(),
+                            ),
+                            u32::from(hours.start_minutes / 60) == hour,
+                            crate::settings::Change::WorkingHours(hours.starting_at(hour)),
+                        )
+                    })
+                    .collect();
+                let end_items: Vec<(String, bool, crate::settings::Change)> = (1..=24)
+                    .map(|hour| {
+                        (
+                            crate::clock_format::time_text(
+                                chrono::NaiveTime::from_hms_opt(hour % 24, 0, 0)
+                                    .unwrap_or_default(),
+                            ),
+                            u32::from(hours.end_minutes / 60) == hour,
+                            crate::settings::Change::WorkingHours(hours.ending_at(hour)),
+                        )
+                    })
+                    .collect();
+                let start_label = crate::clock_format::time_text(hours.start_time());
+                let end_label = crate::clock_format::time_text(hours.end_time());
+                let times = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_1()
+                    .child(hour_choices(
+                        "hours-start",
+                        &gettext("Starts"),
+                        start_label,
+                        start_items,
+                    ))
+                    .child(UiLabel::new(gettext("–")))
+                    .child(hour_choices(
+                        "hours-end",
+                        &gettext("Ends"),
+                        end_label,
+                        end_items,
+                    ));
+                let mut days_box = div().h_flex().items_center().gap_1();
+                for (index, day) in
+                    crate::ui::calendar::words::WEEK_MONDAY_FIRST.iter().enumerate()
+                {
+                    let short = crate::ui::calendar::words::weekday_words(*day, &gettext("%a"));
+                    let initial = short.chars().next().map(|c| c.to_string()).unwrap_or_default();
+                    let full = crate::ui::calendar::words::weekday_words(*day, &gettext("%A"));
+                    let mut button = Button::new(format!("pref-day-{index}"))
+                        .compact()
+                        .label(initial)
+                        .accessibility_label(full);
+                    button = match hours.days[index] {
+                        true => button.primary(),
+                        false => button.ghost(),
+                    };
+                    let mut next = hours;
+                    next.days[index] = !next.days[index];
+                    days_box = days_box.child(button.on_click(cx.listener(move |this, _, _, cx| {
+                        this.apply_preference(
+                            crate::settings::Change::WorkingHours(next),
+                            cx,
+                        );
+                    })));
+                }
+                working_hours = working_hours
+                    .child(
+                        div().pl(px(12.)).child(pref_row(
+                            "pref-row-hours",
+                            gettext("Hours"),
+                            times,
+                        )),
+                    )
+                    .child(
+                        div().pl(px(12.)).child(pref_row(
+                            "pref-row-days",
+                            gettext("Days"),
+                            days_box,
+                        )),
+                    );
+            }
+            calendar_rows = calendar_rows.child(working_hours);
+            let mut online_rows = Vec::new();
+            for account in &self.accounts {
+                let offers = self.bridge.offers(account.id);
+                if crate::offered::calendar_link(account, offers).shows_connect() {
+                    let title = account.email.clone();
+                    let spoken = fill(
+                        &gettext("Connect the calendar for {account}"),
+                        &[("account", &account.email)],
+                    );
+                    let picked = account.clone();
+                    calendar_rows = calendar_rows.child(
+                        div()
+                            .h_flex()
+                            .justify_between()
+                            .items_center()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .v_flex()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .gap_0p5()
+                                    .child(UiLabel::new(title).id(format!(
+                                        "pref-calendar-account-{}",
+                                        account.id
+                                    )))
+                                    .child(
+                                        UiLabel::new(gettext("Not connected"))
+                                            .id(format!(
+                                                "pref-calendar-missing-{}",
+                                                account.id
+                                            ))
+                                            .text_size(rems(0.8))
+                                            .text_color(colors.muted_foreground),
+                                    ),
+                            )
+                            .child(
+                                Button::new(format!(
+                                    "pref-calendar-connect-{}",
+                                    account.id
+                                ))
+                                .compact()
+                                .label(gettext("Connect"))
+                                .accessibility_label(spoken)
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.start_calendar_consent(picked.clone(), cx);
+                                })),
+                            ),
+                    );
+                    continue;
+                }
+                let lack = if !offers.calendar {
+                    let missed = self
+                        .bridge
+                        .missed(account.id, mailrs_sync::Missing::Calendar);
+                    Some(crate::offered::reason(
+                        account,
+                        mailrs_sync::Missing::Calendar,
+                        missed,
+                    ))
+                } else {
+                    let withheld = self.bridge.withheld(account.id);
+                    if withheld.calendar || withheld.calendar_list {
+                        Some(gettext("Not allowed when you signed in"))
+                    } else {
+                        None
+                    }
+                };
+                if let Some(lack) = lack {
+                    let withheld = self.bridge.withheld(account.id);
+                    let title = account.email.clone();
+                    let mut row = div()
+                        .h_flex()
+                        .justify_between()
+                        .items_center()
+                        .gap_3()
+                        .child(
+                            div()
+                                .v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap_0p5()
+                                .child(UiLabel::new(title).id(format!(
+                                    "pref-calendar-account-{}",
+                                    account.id
+                                )))
+                                .child(
+                                    UiLabel::new(lack.clone())
+                                        .id(format!("pref-calendar-lack-{}", account.id))
+                                        .w_full()
+                                        .text_size(rems(0.8))
+                                        .text_color(colors.muted_foreground),
+                                ),
+                        );
+                    if offers.calendar
+                        && (withheld.calendar || withheld.calendar_list)
+                    {
+                        let id = account.id;
+                        let spoken = fill(
+                            &gettext("Grant Access for {account}"),
+                            &[("account", &account.email)],
+                        );
+                        row = row.child(
+                            Button::new(format!(
+                                "pref-calendar-grant-{}",
+                                account.id
+                            ))
+                            .compact()
+                            .label(gettext("Grant Access"))
+                            .accessibility_label(spoken)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.ask_permission(
+                                    id,
+                                    crate::permission::Permission::Calendar,
+                                    crate::permission::Occasion::Needed,
+                                    cx,
+                                );
+                            })),
+                        );
+                    }
+                    calendar_rows = calendar_rows.child(row);
+                    continue;
+                }
+                if let Some(known) = self.bridge.core().goa_holds(&account.email) {
+                    online_rows.push((account.email.clone(), known));
+                }
+            }
+            if !online_rows.is_empty() {
+                let mut group = div()
+                    .v_flex()
+                    .gap_1()
+                    .child(
+                        UiLabel::new(gettext("GNOME Online Accounts"))
+                            .id("pref-online-accounts-heading")
+                            .text_size(rems(0.95)),
+                    )
+                    .child(
+                        UiLabel::new(gettext(
+                            "Add an account to GNOME Online Accounts to see its meetings in GNOME Calendar and the clock too.",
+                        ))
+                        .id("pref-online-accounts-note")
+                        .w_full()
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                    );
+                for (email, known) in online_rows {
+                    let mut row = div()
+                        .h_flex()
+                        .justify_between()
+                        .items_center()
+                        .gap_3()
+                        .child(
+                            div()
+                                .v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap_0p5()
+                                .child(UiLabel::new(email.clone()).id(format!(
+                                    "pref-online-account-{email}"
+                                )))
+                                .child(
+                                    UiLabel::new(match known {
+                                        true => mailrs_domain::translate::pgettext(
+                                            "an account in Online Accounts",
+                                            "Added",
+                                        ),
+                                        false => mailrs_domain::translate::pgettext(
+                                            "an account in Online Accounts",
+                                            "Not added",
+                                        ),
+                                    })
+                                    .id(format!("pref-online-state-{email}"))
+                                    .text_size(rems(0.8))
+                                    .text_color(colors.muted_foreground),
+                                ),
+                        );
+                    if !known {
+                        let spoken = fill(
+                            &gettext("Add {account} to GNOME Online Accounts"),
+                            &[("account", &email)],
+                        );
+                        row = row.child(
+                            Button::new(format!("pref-online-add-{email}"))
+                                .compact()
+                                .label(gettext("Add to Online Accounts…"))
+                                .accessibility_label(spoken)
+                                .on_click(|_, _, _| {
+                                    let _ = std::thread::Builder::new()
+                                        .name("online-accounts".to_string())
+                                        .spawn(|| {
+                                            if let Err(err) =
+                                                crate::goa::open_online_accounts_sync()
+                                            {
+                                                tracing::warn!(
+                                                    error = %err,
+                                                    "could not open Online Accounts"
+                                                );
+                                            }
+                                        });
+                                }),
+                        );
+                    }
+                    group = group.child(row);
+                }
+                calendar_rows = calendar_rows.child(group);
+            }
+
+            // Appearance
+            let mut appearance_rows = div().v_flex().gap_2();
+            let style = choices(
+                "style",
+                settings.color_scheme.label(),
+                crate::settings::ColorScheme::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.color_scheme,
+                            crate::settings::Change::ColorScheme(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            appearance_rows = appearance_rows
+                .child(pref_row("pref-row-style", gettext("Style"), style));
+            let text_size = choices(
+                "appearance-text-size",
+                settings.text_size.label(),
+                crate::settings::TextSize::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.text_size,
+                            crate::settings::Change::TextSize(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            appearance_rows = appearance_rows.child(pref_row(
+                "pref-row-text",
+                gettext("Text Size"),
+                text_size,
+            ));
+            let preview = choices(
+                "message-preview",
+                settings.preview_lines.label(),
+                crate::settings::PreviewLines::ALL
+                    .iter()
+                    .copied()
+                    .map(|choice| {
+                        (
+                            choice.label(),
+                            choice == settings.preview_lines,
+                            crate::settings::Change::PreviewLines(choice),
+                        )
+                    })
+                    .collect(),
+            );
+            appearance_rows = appearance_rows.child(pref_row_hint(
+                cx,
+                compact,
+                "pref-row-preview",
+                gettext("Message Preview"),
+                Some(gettext("Lines of message text below the subject")),
+                preview,
+            ));
+            let bold_unread_title = gettext("Bold Unread Messages");
+            let bold_unread_hint =
+                gettext("Use heavier text for unread senders, subjects, and dates");
+            appearance_rows = appearance_rows.child(pref_switch_row(
+                cx,
+                compact,
+                "pref-row-bold-unread",
+                bold_unread_title.clone(),
+                Some(bold_unread_hint.clone()),
+                pref_switch(
+                    "pref-bold-unread",
+                    &bold_unread_title,
+                    Some(&bold_unread_hint),
+                    settings.bold_unread,
+                    false,
+                ),
+                crate::settings::Change::BoldUnread,
+            ));
+            let bold_senders_title = gettext("Always Bold Senders");
+            let bold_senders_hint =
+                gettext("Use heavier sender text for both read and unread messages");
+            appearance_rows = appearance_rows.child(pref_switch_row(
+                cx,
+                compact,
+                "pref-row-bold-senders",
+                bold_senders_title.clone(),
+                Some(bold_senders_hint.clone()),
+                pref_switch(
+                    "pref-bold-senders",
+                    &bold_senders_title,
+                    Some(&bold_senders_hint),
+                    settings.bold_senders,
+                    false,
+                ),
+                crate::settings::Change::BoldSenders,
+            ));
+            let avatars_title = gettext("Show Avatars");
+            let avatars_hint =
+                gettext("Show contact pictures or initials in the message list");
+            appearance_rows = appearance_rows.child(pref_switch_row(
+                cx,
+                compact,
+                "pref-row-avatars",
+                avatars_title.clone(),
+                Some(avatars_hint.clone()),
+                pref_switch(
+                    "pref-avatars",
+                    &avatars_title,
+                    Some(&avatars_hint),
+                    settings.show_avatars,
+                    false,
+                ),
+                crate::settings::Change::ShowAvatars,
+            ));
+            #[cfg(target_os = "linux")]
+            {
+                let gpu_title = gettext("Draw Messages Without the GPU");
+                let gpu_hint = gettext(
+                    "Turn on when messages show blank or garbled. Takes effect after a restart",
+                );
+                appearance_rows = appearance_rows.child(pref_switch_row(
+                    cx,
+                    compact,
+                    "pref-row-software-rendering",
+                    gpu_title.clone(),
+                    Some(gpu_hint.clone()),
+                    pref_switch(
+                        "pref-software-rendering",
+                        &gpu_title,
+                        Some(&gpu_hint),
+                        settings.software_rendering,
+                        false,
+                    ),
+                    crate::settings::Change::SoftwareRendering,
+                ));
+            }
+            let languages = crate::language::choices();
+            let language_label = match settings.language.is_empty() {
+                true => gettext("Follow System"),
+                false => languages
+                    .iter()
+                    .find(|language| language.code == settings.language)
+                    .map(|language| language.name.clone())
+                    .unwrap_or_else(|| gettext("Follow System")),
+            };
+            let mut language_items = vec![(
+                gettext("Follow System"),
+                settings.language.is_empty(),
+                crate::settings::Change::Language(String::new()),
+            )];
+            for language in &languages {
+                language_items.push((
+                    language.name.clone(),
+                    settings.language == language.code,
+                    crate::settings::Change::Language(language.code.clone()),
+                ));
+            }
+            let language = choices("language", language_label, language_items);
+            appearance_rows = appearance_rows.child(pref_row_hint(
+                cx,
+                compact,
+                "pref-row-language",
+                gettext("Language"),
+                Some(gettext(
+                    "Penguin Mail shows a new language after a restart",
+                )),
+                language,
+            ));
+
+            // Sync
+            let mut sync_rows = div().v_flex().gap_2().child(
+                UiLabel::new(gettext("Checking"))
+                    .id("pref-checking-heading")
+                    .text_size(rems(0.95)),
+            );
+            let sync_pending = self
+                .pref_sync
+                .clone()
+                .unwrap_or_else(|| self.bridge.sync_config());
+            let weak_sync = cx.entity().downgrade();
+            let sync_choices = |label: &str,
+                                current: String,
+                                items: Vec<(String, bool, i64)>,
+                                set: fn(&mut mailrs_sync::config::SyncConfig, i64)| {
+                let weak = weak_sync.clone();
+                Button::new(format!("pref-{label}"))
+                    .compact()
+                    .label(current)
+                    .dropdown_menu(move |mut menu, _, _| {
+                        for (name, on, value) in &items {
+                            let weak = weak.clone();
+                            let value = *value;
+                            menu = menu.item(
+                                PopupMenuItem::new(name.clone()).checked(*on).on_click(
+                                    move |_, _, cx| {
+                                        let _ = weak.update(cx, move |this, cx| {
+                                            let mut sync = this
+                                                .pref_sync
+                                                .clone()
+                                                .unwrap_or_else(|| {
+                                                    this.bridge.sync_config()
+                                                });
+                                            set(&mut sync, value);
+                                            this.pref_sync = Some(sync);
+                                            cx.notify();
+                                        });
+                                    },
+                                ),
+                            );
+                        }
+                        menu
+                    })
+                    .into_any_element()
+            };
+            let polls = crate::settings::poll_choices();
+            let poll = sync_pending.poll_seconds.map_or(30, |s| s as i64);
+            let poll_at = crate::settings::nearest(&polls, poll) as usize;
+            let poll_current = polls
+                .get(poll_at)
+                .map(|(_, label)| label.clone())
+                .unwrap_or_default();
+            let poll_value = polls.get(poll_at).map_or(poll, |(value, _)| *value);
+            let poll_items = polls
+                .iter()
+                .map(|(value, label)| (label.clone(), *value == poll_value, *value))
+                .collect();
+            sync_rows = sync_rows.child(pref_row(
+                "pref-row-poll",
+                gettext("Check for New Mail"),
+                sync_choices(
+                    "poll",
+                    poll_current,
+                    poll_items,
+                    |sync, value| sync.poll_seconds = Some(value as u64),
+                ),
+            ));
+            sync_rows = sync_rows.child(
+                UiLabel::new(gettext("Storage"))
+                    .id("pref-storage-heading")
+                    .text_size(rems(0.95)),
+            );
+            let windows = crate::settings::window_choices();
+            let days = sync_pending
+                .window_days
+                .unwrap_or(mailrs_sync::DEFAULT_WINDOW_DAYS);
+            let window_at = crate::settings::nearest_window(&windows, days) as usize;
+            let window_current = windows
+                .get(window_at)
+                .map(|(_, label)| label.clone())
+                .unwrap_or_default();
+            let window_value = windows.get(window_at).map_or(days, |(value, _)| *value);
+            let window_items = windows
+                .iter()
+                .map(|(value, label)| (label.clone(), *value == window_value, *value))
+                .collect();
+            sync_rows = sync_rows.child(pref_row_hint(
+                cx,
+                compact,
+                "pref-row-window",
+                gettext("Keep Mail on This Computer For"),
+                Some(crate::settings::window_note(days)),
+                sync_choices(
+                    "window",
+                    window_current,
+                    window_items,
+                    |sync, value| sync.window_days = Some(value),
+                ),
+            ));
+            let caches = crate::settings::cache_choices();
+            let cache = sync_pending.body_cache_mb.unwrap_or(1024);
+            let cache_at = crate::settings::nearest(&caches, cache) as usize;
+            let cache_current = caches
+                .get(cache_at)
+                .map(|(_, label)| label.clone())
+                .unwrap_or_default();
+            let cache_value = caches.get(cache_at).map_or(cache, |(value, _)| *value);
+            let cache_items = caches
+                .iter()
+                .map(|(value, label)| (label.clone(), *value == cache_value, *value))
+                .collect();
+            sync_rows = sync_rows.child(pref_row_hint(
+                cx,
+                compact,
+                "pref-row-cache",
+                gettext("Message Cache"),
+                Some(gettext("Message text kept for opening offline")),
+                sync_choices(
+                    "cache",
+                    cache_current,
+                    cache_items,
+                    |sync, value| sync.body_cache_mb = Some(value),
+                ),
+            ));
+            let downloads = vec![
+                (0_i64, gettext("Off")),
+                (100, gettext("100 messages")),
+                (300, gettext("300 messages")),
+                (1000, gettext("1,000 messages")),
+            ];
+            let prefetch = i64::try_from(
+                sync_pending.body_prefetch_count.unwrap_or(0),
+            )
+            .unwrap_or(i64::MAX);
+            let download_at = crate::settings::nearest(&downloads, prefetch) as usize;
+            let download_current = downloads
+                .get(download_at)
+                .map(|(_, label)| label.clone())
+                .unwrap_or_default();
+            let download_value =
+                downloads.get(download_at).map_or(prefetch, |(value, _)| *value);
+            let download_items = downloads
+                .iter()
+                .map(|(value, label)| (label.clone(), *value == download_value, *value))
+                .collect();
+            sync_rows = sync_rows.child(pref_row_hint(
+                cx,
+                compact,
+                "pref-row-downloads",
+                gettext("Download Recent Inbox Messages"),
+                Some(gettext(
+                    "Download message text in each account for faster opening and offline reading. Attachments and remote images aren't downloaded.",
+                )),
+                sync_choices(
+                    "downloads",
+                    download_current,
+                    download_items,
+                    |sync, value| sync.body_prefetch_count = Some(value as usize),
+                ),
+            ));
             let heading = if let Some(form) = self.pref_template_form.as_ref() {
                 match form.existing.is_some() {
                     true => gettext("Edit Template"),
@@ -25748,104 +27926,30 @@ impl Render for MailShell {
                 gettext("Add Account")
             } else if let Some(ask) = self.remove_ask.as_ref() {
                 ask.heading.clone()
+            } else if compact && self.pref_show_content && !self.pref_searching {
+                self.pref_page.title()
             } else {
                 gettext("Preferences")
+            };
+            let available = (f32::from(viewport.width) - 32.0).max(260.0);
+            let dialog_width = if self.pref_plain() {
+                match compact {
+                    true => available.min(360.),
+                    false => available.min(920.),
+                }
+            } else {
+                660.0
             };
             let page = dialog_layer()
                     .child(
                         AlertDialog::new(cx)
                             .confirm()
-                            .width(px(660.))
+                            .width(px(dialog_width))
                             .title(
                                 UiLabel::new(heading)
                                 .id("preferences-heading"),
                             )
                             .description({
-                                let reading_tab = cx.entity().downgrade();
-                                let accounts_tab = cx.entity().downgrade();
-                                let signatures_tab = cx.entity().downgrade();
-                                let addresses_tab = cx.entity().downgrade();
-                                let server_tab = cx.entity().downgrade();
-                                let mut reading = Button::new("pref-tab-reading")
-                                    .compact()
-                                    .label(gettext("Reading"))
-                                    .on_click(move |_, _, cx| {
-                                        let _ = reading_tab.update(cx, |this, cx| {
-                                            this.pref_page = 0;
-                                            cx.notify();
-                                        });
-                                    });
-                                let mut accounts_tab = Button::new("pref-tab-accounts")
-                                    .compact()
-                                    .label(gettext("Accounts"))
-                                    .on_click(move |_, _, cx| {
-                                        let _ = accounts_tab.update(cx, |this, cx| {
-                                            this.pref_page = 1;
-                                            cx.notify();
-                                        });
-                                    });
-                                let mut signatures_tab = Button::new("pref-tab-signatures")
-                                    .compact()
-                                    .label(gettext("Signatures"))
-                                    .on_click(move |_, _, cx| {
-                                        let _ = signatures_tab.update(cx, |this, cx| {
-                                            this.pref_page = 2;
-                                            cx.notify();
-                                        });
-                                    });
-                                let mut server_tab = Button::new("pref-tab-server")
-                                    .compact()
-                                    .label(gettext("Servers"))
-                                    .on_click(move |_, _, cx| {
-                                        let _ = server_tab.update(cx, |this, cx| {
-                                            this.pref_page = 4;
-                                            cx.notify();
-                                        });
-                                    });
-                                let mut addresses_tab = Button::new("pref-tab-addresses")
-                                    .compact()
-                                    .label(gettext("Addresses"))
-                                    .on_click(move |_, _, cx| {
-                                        let _ = addresses_tab.update(cx, |this, cx| {
-                                            this.pref_page = 3;
-                                            cx.notify();
-                                        });
-                                    });
-                                let startup = cx.entity().downgrade();
-                                let mut startup_tab = Button::new("pref-tab-startup")
-                                    .compact()
-                                    .label(gettext("Startup"))
-                                    .on_click(move |_, _, cx| {
-                                        let _ = startup.update(cx, |this, cx| {
-                                            this.pref_page = 5;
-                                            cx.notify();
-                                        });
-                                    });
-                                let encryption = cx.entity().downgrade();
-                                let mut encryption_tab = Button::new("pref-tab-encryption")
-                                    .compact()
-                                    .label(gettext("Encryption"))
-                                    .on_click(move |_, _, cx| {
-                                        let _ = encryption.update(cx, |this, cx| {
-                                            this.pref_page = 6;
-                                            cx.notify();
-                                        });
-                                    });
-                                if self.pref_page == 0 {
-                                    reading = reading.primary();
-                                } else if self.pref_page == 1 {
-                                    accounts_tab = accounts_tab.primary();
-                                } else if self.pref_page == 2 {
-                                    signatures_tab = signatures_tab.primary();
-                                } else if self.pref_page == 3 {
-                                    addresses_tab = addresses_tab.primary();
-                                } else if self.pref_page == 5 {
-                                    startup_tab = startup_tab.primary();
-                                } else if self.pref_page == 6 {
-                                    encryption_tab = encryption_tab.primary();
-                                } else {
-                                    server_tab = server_tab.primary();
-                                }
                                 if let Some(form) = self.shared_form.as_ref() {
                                     let mut fields = div()
                                         .v_flex()
@@ -27029,40 +29133,351 @@ impl Render for MailShell {
                                     }
                                     body
                                 } else {
-                                    let mut tabs = div()
-                                        .h_flex()
-                                        .flex_wrap()
-                                        .gap_2()
-                                        .child(reading)
-                                        .child(accounts_tab)
-                                        .child(signatures_tab)
-                                        .child(addresses_tab)
-                                        .child(server_tab)
-                                        .child(startup_tab);
-                                    if self.bridge.has_gpg() || self.bridge.has_gpgsm() {
-                                        tabs = tabs.child(encryption_tab);
-                                    }
-                                    div()
+                                    let page_content = match self.pref_page {
+                                        PrefPage::Accounts => account_rows,
+                                        PrefPage::Signatures => signature_rows,
+                                        PrefPage::Addresses => address_rows,
+                                        PrefPage::Servers => server_rows,
+                                        PrefPage::Reading => rows,
+                                        PrefPage::Writing => writing_rows,
+                                        PrefPage::Notifications => notifications_rows,
+                                        PrefPage::Calendar => calendar_rows,
+                                        PrefPage::Appearance => appearance_rows,
+                                        PrefPage::Startup => startup_rows,
+                                        PrefPage::Sync => sync_rows,
+                                        PrefPage::Encryption => encryption_rows,
+                                    };
+                                    let pages: Vec<PrefPage> = PrefPage::ALL
+                                        .into_iter()
+                                        .filter(|page| {
+                                            *page != PrefPage::Encryption
+                                                || self.bridge.has_gpg()
+                                                || self.bridge.has_gpgsm()
+                                        })
+                                        .collect();
+                                    let mut body = div()
                                         .v_flex()
                                         .gap_3()
-                                        .child(tabs)
-                                        .child(match self.pref_page {
-                                            0 => rows,
-                                            1 => account_rows,
-                                            2 => signature_rows,
-                                            3 => address_rows,
-                                            4 => server_rows,
-                                            5 => startup_rows,
-                                            _ => encryption_rows,
-                                        })
-                                        .child(
-                                            UiLabel::new(gettext(
-                                                "Both windows read this file, so a change here shows in the GTK window too.",
-                                            ))
-                                            .id("preferences-footnote")
-                                            .text_size(rems(0.8))
-                                            .text_color(colors.muted_foreground),
-                                        )
+                                        .w_full()
+                                        .min_h(px(body_height));
+                                    let mut top = div().h_flex().items_center().gap_2().w_full();
+                                    if compact
+                                        && (self.pref_searching || self.pref_show_content)
+                                    {
+                                        let back = weak.clone();
+                                        top = top.child(
+                                            Button::new("pref-back")
+                                                .ghost()
+                                                .compact()
+                                                .icon(IconName::ChevronLeft)
+                                                .tooltip(gettext("Back"))
+                                                .accessibility_label(gettext("Back"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = back.update(cx, |this, cx| {
+                                                        this.pref_back(cx);
+                                                    });
+                                                }),
+                                        );
+                                    }
+                                    {
+                                        let toggle = weak.clone();
+                                        let searching = self.pref_searching;
+                                        top = top.child(
+                                            Button::new("pref-search-toggle")
+                                                .ghost()
+                                                .compact()
+                                                .icon(IconName::Search)
+                                                .tooltip(gettext("Search"))
+                                                .accessibility_label(gettext("Search"))
+                                                .on_click(move |_, window, cx| {
+                                                    let _ =
+                                                        toggle.update(cx, |this, cx| {
+                                                            if searching {
+                                                                this.stop_pref_search(cx);
+                                                            } else {
+                                                                this.open_pref_search(
+                                                                    window, cx,
+                                                                );
+                                                            }
+                                                        });
+                                                }),
+                                        );
+                                    }
+                                    if self.pref_searching {
+                                        let search_escape = weak.clone();
+                                        top = top.child(
+                                            div()
+                                                .flex_1()
+                                                .min_w_0()
+                                                .capture_action(move |_: &Escape, _, cx| {
+                                                    let _ = search_escape.update(
+                                                        cx,
+                                                        |this, cx| {
+                                                            if this.pref_searching {
+                                                                this.pref_back(cx);
+                                                            }
+                                                        },
+                                                    );
+                                                    cx.stop_propagation();
+                                                })
+                                                .child(
+                                                    Input::new(&pref_search)
+                                                        .cleanable(true)
+                                                        .id("pref-search-entry")
+                                                        .aria_label(gettext(
+                                                            "Search preferences",
+                                                        )),
+                                                ),
+                                        );
+                                    }
+                                    body = body.child(top);
+                                    if self.pref_searching {
+                                        let query =
+                                            pref_search.read(cx).value().to_lowercase();
+                                        let results = self.pref_results(&query);
+                                        let mut found = div()
+                                            .v_flex()
+                                            .gap_1()
+                                            .w_full()
+                                            .max_h(px(body_height))
+                                            .overflow_y_scrollbar();
+                                        if results.is_empty() {
+                                            found = found.child(
+                                                div()
+                                                    .v_flex()
+                                                    .items_center()
+                                                    .gap_1()
+                                                    .w_full()
+                                                    .py_8()
+                                                    .child(
+                                                        gpui_kit::component::Icon::new(
+                                                            IconName::Search,
+                                                        )
+                                                        .size(px(32.))
+                                                        .text_color(
+                                                            colors.muted_foreground,
+                                                        ),
+                                                    )
+                                                    .child(
+                                                        UiLabel::new(gettext(
+                                                            "No Results Found",
+                                                        ))
+                                                        .id("pref-results-empty-title")
+                                                        .text_size(rems(1.05)),
+                                                    )
+                                                    .child(
+                                                        UiLabel::new(gettext(
+                                                            "Try a different search",
+                                                        ))
+                                                        .id("pref-results-empty-note")
+                                                        .text_size(rems(0.85))
+                                                        .text_color(
+                                                            colors.muted_foreground,
+                                                        ),
+                                                    ),
+                                            );
+                                        } else {
+                                            for (at, entry) in
+                                                results.into_iter().enumerate()
+                                            {
+                                                let title = entry.title.clone();
+                                                let trail = entry.trail.join(" · ");
+                                                let spoken = match trail.is_empty() {
+                                                    true => title.clone(),
+                                                    false => {
+                                                        format!("{title}, {trail}")
+                                                    }
+                                                };
+                                                let chosen = weak.clone();
+                                                let row = div()
+                                                    .id(format!("pref-result-{at}"))
+                                                    .role(Role::Button)
+                                                    .aria_label(spoken)
+                                                    .cursor_pointer()
+                                                    .h_flex()
+                                                    .items_center()
+                                                    .justify_between()
+                                                    .gap_3()
+                                                    .w_full()
+                                                    .px_2()
+                                                    .py_1()
+                                                    .rounded(px(6.))
+                                                    .hover(move |this| {
+                                                        this.bg(colors.muted)
+                                                    })
+                                                    .on_click(move |_, _, cx| {
+                                                        let entry = entry.clone();
+                                                        let _ = chosen.update(
+                                                            cx,
+                                                            move |this, cx| {
+                                                                this.open_pref_entry(
+                                                                    entry, cx,
+                                                                );
+                                                            },
+                                                        );
+                                                    })
+                                                    .child(
+                                                        div()
+                                                            .v_flex()
+                                                            .items_start()
+                                                            .gap_0p5()
+                                                            .min_w_0()
+                                                            .child(
+                                                                UiLabel::new(title)
+                                                                    .id(format!(
+                                                                        "pref-result-title-{at}"
+                                                                    )),
+                                                            )
+                                                            .child(
+                                                                UiLabel::new(trail)
+                                                                    .id(format!(
+                                                                        "pref-result-trail-{at}"
+                                                                    ))
+                                                                    .text_size(rems(0.8))
+                                                                    .text_color(
+                                                                        colors.muted_foreground,
+                                                                    ),
+                                                            ),
+                                                    )
+                                                    .child(
+                                                        gpui_kit::component::Icon::new(
+                                                            IconName::ChevronRight,
+                                                        )
+                                                        .text_color(
+                                                            colors.muted_foreground,
+                                                        ),
+                                                    );
+                                                found = found.child(row);
+                                            }
+                                        }
+                                        body = body.child(found);
+                                    } else {
+                                        let current = self.pref_page;
+                                        let sidebar = {
+                                            let mut list = div()
+                                                .v_flex()
+                                                .w(px(210.))
+                                                .flex_shrink_0()
+                                                .gap_1()
+                                                .max_h(px(body_height))
+                                                .overflow_y_scrollbar();
+                                            for page in pages {
+                                                let nav = weak.clone();
+                                                let selected = page == current;
+                                                let title = page.title();
+                                                let icon = page.icon();
+                                                let mut row = div()
+                                                    .id(format!(
+                                                        "pref-nav-{}",
+                                                        page.id()
+                                                    ))
+                                                    .role(Role::Button)
+                                                    .aria_label(title.clone())
+                                                    .cursor_pointer()
+                                                    .h_flex()
+                                                    .items_center()
+                                                    .gap_2()
+                                                    .w_full()
+                                                    .px_2()
+                                                    .py_1()
+                                                    .rounded(px(6.))
+                                                    .child(
+                                                        gpui_kit::component::Icon::new(
+                                                            icon,
+                                                        )
+                                                        .text_color(
+                                                            if selected {
+                                                                colors.accent
+                                                            } else {
+                                                                colors.foreground
+                                                            },
+                                                        ),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .flex_1()
+                                                            .min_w_0()
+                                                            .child(
+                                                                UiLabel::new(title)
+                                                                    .id(format!(
+                                                                        "pref-nav-label-{}",
+                                                                        page.id()
+                                                                    )),
+                                                            ),
+                                                    );
+                                                if compact {
+                                                    row = row.child(
+                                                        gpui_kit::component::Icon::new(
+                                                            IconName::ChevronRight,
+                                                        )
+                                                        .text_color(
+                                                            colors.muted_foreground,
+                                                        ),
+                                                    );
+                                                }
+                                                if selected {
+                                                    row = row
+                                                        .bg(colors.accent.opacity(0.18))
+                                                        .text_color(colors.accent);
+                                                } else {
+                                                    row = row.hover(move |this| {
+                                                        this.bg(colors.muted)
+                                                    });
+                                                }
+                                                list = list.child(row.on_click(
+                                                    move |_, _, cx| {
+                                                        let _ = nav.update(
+                                                            cx,
+                                                            |this, cx| {
+                                                                this.pref_page = page;
+                                                                this.pref_focus_back = true;
+                                                                if compact {
+                                                                    this.pref_show_content =
+                                                                        true;
+                                                                }
+                                                                cx.notify();
+                                                            },
+                                                        );
+                                                    },
+                                                ));
+                                            }
+                                            list
+                                        };
+                                        if compact && !self.pref_show_content {
+                                            body = body.child(sidebar);
+                                        } else {
+                                            let mut split = div()
+                                                .h_flex()
+                                                .items_start()
+                                                .gap_4()
+                                                .w_full();
+                                            if !compact {
+                                                split = split.child(sidebar);
+                                            }
+                                            split = split.child(
+                                                div()
+                                                    .v_flex()
+                                                    .flex_1()
+                                                    .min_w_0()
+                                                    .gap_3()
+                                                    .max_h(px(body_height))
+                                                    .overflow_y_scrollbar()
+                                                    .child(page_content)
+                                                    .child(
+                                                        UiLabel::new(gettext(
+                                                            "Both windows read this file, so a change here shows in the GTK window too.",
+                                                        ))
+                                                        .id("preferences-footnote")
+                                                        .text_size(rems(0.8))
+                                                        .text_color(
+                                                            colors.muted_foreground,
+                                                        ),
+                                                    ),
+                                            );
+                                            body = body.child(split);
+                                        }
+                                    }
+                                    body
                                 }
                             })
                             .footer(if self.shared_form.is_some() {
@@ -27394,66 +29809,7 @@ impl Render for MailShell {
                                         .label(gettext("Close"))
                                         .on_click(move |_, _, cx| {
                                             let _ = close.update(cx, |this, cx| {
-                                                // The signatures are saved when
-                                                // the dialog closes, as GTK saves
-                                                // them when the field is left.
-                                                let written: Vec<(String, String)> = this
-                                                    .pref_signatures
-                                                    .iter()
-                                                    .map(|(email, state)| {
-                                                        (email.clone(), state.read(cx).value().to_string())
-                                                    })
-                                                    .collect();
-                                                let current = this.bridge.settings();
-                                                for (email, text) in written {
-                                                    let owner = this
-                                                        .accounts
-                                                        .iter()
-                                                        .find(|account| {
-                                                            account
-                                                                .email
-                                                                .eq_ignore_ascii_case(
-                                                                    &email,
-                                                                )
-                                                        })
-                                                        .map(|account| {
-                                                            account.email.clone()
-                                                        })
-                                                        .or_else(|| {
-                                                            current
-                                                                .send_as
-                                                                .iter()
-                                                                .find(|(_, list)| {
-                                                                    list.iter().any(
-                                                                        |sender| {
-                                                                            sender
-                                                                                .email
-                                                                                .eq_ignore_ascii_case(
-                                                                                    &email,
-                                                                                )
-                                                                        },
-                                                                    )
-                                                                })
-                                                                .map(
-                                                                    |(account, _)| {
-                                                                        account.clone()
-                                                                    },
-                                                                )
-                                                        })
-                                                        .unwrap_or_else(|| {
-                                                            email.clone()
-                                                        });
-                                                    let mode = current
-                                                        .signature_mode(
-                                                            &owner, &email,
-                                                        );
-                                                    let _ = this.bridge.change_settings(
-                                                        crate::settings::Change::SenderSignature { email, mode, text },
-                                                    );
-                                                }
-                                                this.pref_signatures.clear();
-                                                this.preferences = false;
-                                                cx.notify();
+                                                this.close_preferences(cx);
                                             });
                                         }),
                                 )
@@ -32073,8 +34429,11 @@ fn pref_row(id: &str, label: String, control: impl IntoElement) -> impl IntoElem
 }
 
 /// As [`pref_row`], with GTK's second line under the label when it has one.
+/// On a phone-width dialog the line is hidden and kept as the row's spoken
+/// description, as GTK's breakpoint does.
 fn pref_row_hint(
     cx: &Context<MailShell>,
+    compact: bool,
     id: &str,
     label: String,
     hint: Option<String>,
@@ -32087,22 +34446,69 @@ fn pref_row_hint(
         .flex_1()
         .min_w_0()
         .child(UiLabel::new(label).id(format!("{id}-label")));
+    let mut hidden_hint = None;
     if let Some(hint) = hint {
-        words = words.child(
-            UiLabel::new(hint)
-                .id(format!("{id}-note"))
-                .text_size(rems(0.85))
-                .text_color(colors.muted_foreground),
-        );
+        if compact {
+            hidden_hint = Some(hint);
+        } else {
+            words = words.child(
+                UiLabel::new(hint)
+                    .id(format!("{id}-note"))
+                    .text_size(rems(0.85))
+                    .text_color(colors.muted_foreground),
+            );
+        }
     }
-    div()
+    let mut row = div()
         .id(id.to_string())
         .h_flex()
         .justify_between()
         .items_center()
         .gap_3()
         .child(words)
-        .child(control)
+        .child(control);
+    if let Some(hint) = hidden_hint {
+        row = row.aria_description(hint);
+    }
+    row
+}
+
+/// One Preferences switch row's control: its state, its spoken name, its
+/// explanation as a tooltip, and whether it takes input.
+fn pref_switch(
+    id: &str,
+    label: &str,
+    hint: Option<&str>,
+    checked: bool,
+    disabled: bool,
+) -> Switch {
+    let mut switch = Switch::new(SharedString::from(id.to_string()))
+        .checked(checked)
+        .accessibility_label(label.to_string());
+    if disabled {
+        switch = switch.disabled(true);
+    }
+    if let Some(hint) = hint {
+        switch = switch.tooltip(hint.to_string());
+    }
+    switch
+}
+
+/// A Preferences switch row: the label and its explanation on the left,
+/// the switch on the right, saving one named change when flipped.
+fn pref_switch_row(
+    cx: &mut Context<MailShell>,
+    compact: bool,
+    row_id: &str,
+    title: String,
+    hint: Option<String>,
+    switch: Switch,
+    change: impl Fn(bool) -> crate::settings::Change + 'static,
+) -> impl IntoElement {
+    let control = switch.on_click(cx.listener(move |this, checked: &bool, _, cx| {
+        this.apply_preference(change(*checked), cx);
+    }));
+    pref_row_hint(cx, compact, row_id, title, hint, control)
 }
 
 /// What a template's row says under its name: the subject, or the first

@@ -1,14 +1,14 @@
 # Contacts: a contact's card with its photo (Mara Okafor) and its
 # initials when no photo is kept (Jonas Weber), then Preferences' Servers
-# tab and the account's Contacts switch turned on. Run with
+# page and the account's Contacts switch turned on. Run with
 # scripts/drive-gpui-macos.sh scripts/check-gpui-contacts.txt <shots>.
 #
 # Points count from the content view's top left, so a point read off a
 # shot is 32 above here (the shot carries the titlebar). Contacts in the
 # header opens the address books; a row opens its card, whose Close
-# button sits near the panel's foot. Cmd+, opens Preferences and its
-# Servers tab sits at 665; the first account's Contacts switch is at 367,
-# 207.
+# button sits near the panel's foot. Cmd+, opens Preferences on Accounts;
+# Servers sits at 200, 275 in the sidebar, and the first account's
+# Contacts switch is at 460, 266.
 wait 15000
 move 40 60
 resize 1200 800
@@ -30,10 +30,10 @@ click 763 401
 wait 1200
 key , cmd
 wait 3000
-click 665 74
+click 200 275
 wait 2500
 shot pref-servers
-click 367 207
+click 460 266
 wait 2500
 shot pref-servers-contacts-on
 quit

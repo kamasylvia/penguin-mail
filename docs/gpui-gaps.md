@@ -13,7 +13,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Mute / Unmute (`Shift+M`)~~ | `app/src/ui/window/shortcuts.rs`, sync's `MailAction::Mute` | Done: the key runs the sync action, with GTK's toast. |
 | ~~Remind Me… (`remind-custom`)~~ | `app/src/ui/window/reminders.rs`, `MailAction::Remind` | Done: GTK's presets, a month grid and a time picker of one's own, and Remind Me's Delete cancels. |
 | ~~Keyboard Shortcuts dialog~~ | `app/src/ui/window/shortcuts.rs` (`SHORTCUTS`) | Done: Cmd+? lists what the window binds. |
-| Preferences | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Partial: More… Preferences… or Cmd+, opens one modal whose tabs carry Reading, Accounts, Signatures, Addresses, Servers, Startup and Encryption, as the parity table says. Accounts is at parity in its own row. The Notifications, Calendar and Appearance pages, Sync's checking and storage rows, and GTK's search, sidebar and phone layout follow. |
+| ~~Preferences~~ | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Done: More… Preferences… or Cmd+, opens GTK's desktop dialog with the searchable sidebar (Search preferences, breadcrumbs, No Results Found, Cmd+F, Back, page title on a phone) and the 450 sp layout, carrying Accounts, Signatures, Addresses, Servers, Reading, Writing, Notifications, Calendar, Appearance, Startup, Sync and Encryption (where gpg or gpgsm is installed). Search walks every page, expander and account child and opens the page and expander it names; the footer says both windows read the same file. Drive on the macOS demo visits the pages, Working Hours, the notification switch, search and the phone layout (`scripts/check-gpui-preferences.txt`). |
 | Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Partial: the dialog opens at the pick page with GTK's tiles and the row that types a server's settings by hand, then discovers an address and signs in over IMAP or POP3, typed servers, Google/Microsoft browser (Google through GTK's route page), JMAP password/token with its browser offer and Use IMAP Instead, or a Gmail app password with GTK's three steps and failure words. The address step shows the provider list's advice card with its link and source line, and a domain one slip from a listed one offers GTK's did-you-mean row with the button that takes the correction (shown live while the field holds the typo, where GTK shows it on Continue). Missing: the pick page's calendar row, the full Server Settings form (protocol, per-server user names, outgoing password, POP3 removal), Online Accounts (the row names it, the page is missing), own project (the route row is there; the setup pages are missing), calendar accounts, the Account Added page with its first-sync progress, sign-in again, and the Gmail calendar and contacts consent. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots in the header's order, with the tick, the drag handle, the arrows and Restore Defaults; the header draws the shared default of ten or the saved order, and the buttons GTK's list has no name for follow it. |
@@ -93,15 +93,146 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 
 ## 4. Platform pieces with no GPUI surface
 
-The Preferences pages and account rows the parity doc still marks
-`partial`: Notifications, Calendar, Appearance and Sync's checking and
-storage rows.
-Permission prompts have a
-twin now, as the Permissions row says. Notifications now have a surface on
+The remaining partial rows are Calendar views and Event editor; their gaps
+follow below. Permission prompts have a twin now, as the Permissions row
+says. Notifications now have a surface on
 both platforms, and the Linux tray has one in GPUI. One limit belongs to
 the desktop: a Linux notification service that sends no `ActionInvoked`
 leaves the notice a plain banner, and its body click opens the conversation
 only where the service delivers the `default` action.
+
+## Calendar views and Event editor left partial
+
+Each item states what the shell is missing, where the code sits, why it
+stops here, and what the shell does today.
+
+### Calendar views
+
+- **Symptom.** Clicking an event opens a centered dialog where GTK opens
+  an anchored event popover that also carries Accept/Decline/Tentative,
+  Propose New Time, Open the invitation in Mail, Edit gated to the
+  calendar access and a guest's own parts, and Remove.
+- **Code.** GPUI `open_calendar_event` and the details dialog
+  (`app/src/gpui/shell.rs:16284`, `:31764`), `answer_invitation` in
+  `app/src/gpui/bridge.rs:1342`; GTK `show_event` and `find_invitation_mail`
+  (`app/src/ui/calendar/mod.rs:1939`, `:2012`), `popover.rs`.
+- **Blocker.** `gpui-kit` exposes dropdowns and dialogs but no anchored
+  rich-content popover; the bridge has no `invitations.mail_thread`
+  lookup for Open the invitation in Mail and no `draft::editing` gate, so
+  a read-only event or a guest's limited copy would need permission rules
+  mirrored before Edit and Delete are shown.
+- **Fallback.** The modal card shows title, when, calendar, place and
+  description, with Edit… and Delete; invitation answers happen from the
+  mail card's invitation strip.
+
+- **Symptom.** GTK moves or resizes events by dragging in Month, the all-day
+  row and the timed grid, creates an event by dragging across empty time or
+  pressing N, opens the editor on double-click or Enter, and nudges a
+  focused event with the arrow keys before asking a confirmation that
+  covers series scope and guest updates.
+- **Code.** GPUI `calendar_view` (`app/src/gpui/shell.rs:18172`),
+  `open_calendar_day` (`:15807`), `open_event_form` (`:15875`); GTK
+  `move_event` (`app/src/ui/calendar/mod.rs:1314`), `month.rs`,
+  `time_grid.rs`, `agenda.rs`.
+- **Blocker.** No drag-and-drop layer or slot hit-testing for GPUI's
+  month and time grids; an optimistic move that holds its card until the
+  write lands, springs back on failure, and queues an Undo toast is new
+  state in each grid.
+- **Fallback.** A day number starts a new event on that day, a cell's +N
+  opens the day grid, and New Event opens the form; moves and resizes are
+  not offered.
+
+- **Symptom.** GTK searches events from a header search bar, navigates
+  beside a mini month, and steps between periods by swipe, scroll or key;
+  the shell has Today, previous, next and the view switch only.
+- **Code.** GPUI `step_calendar`, `set_calendar_kind` and `calendar_view`
+  (`app/src/gpui/shell.rs:15844`, `:15822`, `:18172`); GTK `search`
+  (`app/src/ui/calendar/mod.rs:1924`) and `sidebar.rs`.
+- **Blocker.** The bridge has no event-search query matching GTK's
+  `run.search`; the kit has no carousel or mini-month widget, and the
+  pointer/keyboard period gestures need grid-level routing.
+- **Fallback.** Previous/next/Today and the Month, Week, Day and Agenda
+  switch navigate the sixty-day window; events are found by browsing.
+
+- **Symptom.** GTK's sidebar carries Waiting for your answer with Open
+  mail, Add Calendar/Subscribe/Holidays, per-calendar name, colour,
+  delete, unsubscribe and hidden-calendar sheets, and per-account
+  Connect/Grant Access/Sign In Again and Options.
+- **Code.** GPUI `calendar_sidebar` (`app/src/gpui/shell.rs:18066`),
+  `toggle_calendar_shown` (`:18143`), `set_calendar_shown` in
+  `app/src/gpui/bridge.rs:2193`; GTK `app/src/ui/calendar/sidebar.rs`.
+- **Blocker.** Most of these actions have no bridge call (adding,
+  renaming, recolouring, deleting or unsubscribing a calendar, holiday
+  calendars, account reconnect, invitation mail lookup); the waiting list
+  also needs the invitation search.
+- **Fallback.** The sidebar lists each account's calendars with colour,
+  hides and shows them on a click, and offers Mailboxes and Open Calendar
+  File….
+
+- **Symptom.** GTK offers a ten-second Undo toast when a move, quick
+  create or delete changes a calendar; the shell writes immediately and
+  reports failures, without a holdable undo.
+- **Code.** GPUI `start_write` and `write_pending`
+  (`app/src/gpui/shell.rs:16160`, `:16193`); GTK `offer_undo`
+  (`app/src/ui/calendar/mod.rs:2175`).
+- **Blocker.** `EventChange` accepts `Undo::Skip` in the bridge, and the
+  shell has no queue that holds a write until the toast closes or queues
+  it on dismissal.
+- **Fallback.** Writes go through at once; the same details card or form
+  must be used again to change or remove the event.
+
+### Event editor
+
+- **Symptom.** GTK's editor edits Type (Event, Focus time, Out of office,
+  with the primary-calendar rule), Meetings Decline (None, New only, New
+  and existing) and its message, place, Notes, calendar picker,
+  attachments with Grant Access and Share, multiple reminders including
+  email and the calendar's inherited default, custom repeats (interval,
+  weekday, stop date or count), time zone, Show as busy, Private, color
+  and Google Meet; it also shows the organizer's read-only note and
+  disables fields that organizer controls.
+- **Code.** GPUI `open_event_form` and `save_new_event`
+  (`app/src/gpui/shell.rs:15875`, `:15983`), the form at `:31616`; GTK
+  `app/src/ui/calendar/editor.rs` (`type_row`:463, repeat/custom
+  repeat:898-1181, `place`:1309, `reminders`:1464, Notes/Attachments:
+  1601, 1628, More:1950).
+- **Blocker.** The shell's form is a compact field set; the richer GTK
+  rows need new widgets and draft parsing (custom repeat rule, multiple
+  reminder methods, attachment upload/share bridge calls, organizer
+  read-only state). The GPUI save path only copies title, start, end,
+  all-day, guests, reminders and rules onto the event.
+- **Fallback.** The form covers title, day and hours or first/last all-day
+  dates, Repeat cycling Never/Every day/Every week/Every month/Every
+  year, comma-separated guests, and one notification reminder in minutes;
+  other fields can be edited in GTK.
+
+- **Symptom.** GTK lists guests with their answers, validates addresses
+  and completes from Contacts; editing a meeting keeps the organizer and
+  guest answers. The shell rebuilds guests from a comma list with no
+  answers, organizer or me flags, silently drops text without an @,
+  and writes them back as fresh guests.
+- **Code.** GPUI `save_new_event` guest mapping
+  (`app/src/gpui/shell.rs:15993`), form Guests row (`:31679`); GTK
+  `editor.rs:1324-1463`.
+- **Blocker.** The GPUI guest field is an `InputState` string; the bridge
+  has no Contacts completion for calendar guests, and the editor needs a
+  guest model that keeps existing `Guest` records and answer states when
+  unchanged.
+- **Fallback.** Guests type as comma or semicolon addresses with
+  removable chips; use GTK to inspect or change answers.
+
+- **Symptom.** GTK gates Edit and Delete by calendar access and
+  organizer/guest role, lets a guest edit only limited reminders, color
+  and busy, and asks calendar permission when it was withheld. The shell
+  shows Edit… and Delete on every event card and opens the full form.
+- **Code.** GPUI `open_calendar_event` and `open_event_form` above; GTK
+  `editing` (`app/src/ui/calendar/mod.rs:2044`) and `draft::editing`.
+- **Blocker.** The shell has no `draft::editing` twin or permission
+  question wired into the event card; the bridge also returns the
+  calendar permission failure only after a write.
+- **Fallback.** Events open with Edit and Delete; a read-only or limited
+  event may fail on save instead of offering GTK's limited editor or
+  permission prompt.
 
 ## The reader's web view on Linux
 
@@ -139,9 +270,10 @@ route page and the Gmail app-password step (drive: `scripts/check-gpui-add-route
    accounts, the Account Added page with its first-sync progress, the
    sign-in-again entries (no expired-credential banner opens Add
    Account in the shell), and the Gmail calendar and contacts consent.
-2. The Preferences pages with no twin: Writing's compose format and signing
-   switches, Notifications, Calendar, Appearance, and Sync's checking and
-   storage rows.
+2. Calendar views' and the event editor's remaining surfaces: the
+   anchored event popover, drag/resize/quick create and nudges, event
+   search, the mini month and calendar/account options, and the editor's
+   type/place/notes/attachments/custom repeat/reminder and guest states.
 3. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
    arrange and colour pages.
 4. Link safety's text-mode cards for links the checker does not

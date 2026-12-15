@@ -37,6 +37,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- In the experimental window, Preferences carries the main window's pages, rows and words for Notifications, Calendar, Appearance and Sync, with its searchable sidebar, Cmd+F search and phone layout, and its shortcuts keep working after switching pages or closing the dialog.
 - In the experimental window, Preferences' Accounts pages carry the main window's Gmail rows and Connect consent, Add Shared Mailbox and its readout, Use It and Edit… for discovered servers, Not Available reasons, Import from Gmail, a signature per sending address and the account order's drag handle; the window remembers whether Mail or Calendar was open.
 - In the experimental window, Hide My Email lists, creates, turns off and deletes hidden addresses with the main window's pages and words.
 - In the experimental window, an invitation card lists a file's events with a tick each, picks the calendar they go on, shows the moved, changed or canceled line above the card, and reads the calendar copy again while the message stays open.

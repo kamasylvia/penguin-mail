@@ -8,15 +8,14 @@
 # Points count from the content view's top left, so a point read off a
 # shot is 32 above here (the shot carries the titlebar). The address
 # field takes the keys when the address step opens, so the typo is
-# typed with no click.
+# typed with no click. Cmd+, opens Preferences on Accounts, whose Add
+# Account… button sits at 989, 181.
 wait 15000
 resize 1200 800
 wait 2000
 key , cmd
 wait 2500
-click 405 137
-wait 2000
-click 858 180
+click 989 181
 wait 2500
 shot add-suggest-pick
 click 642 235

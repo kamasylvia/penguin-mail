@@ -5,9 +5,10 @@
 
 use std::fmt::Write as _;
 
-use chrono::{DateTime, Datelike, Days, NaiveDate, TimeZone, Utc};
+use chrono::{DateTime, Datelike, Days, NaiveDate, TimeZone, Utc, Weekday};
 use chrono_tz::Tz;
 use mailrs_domain::EpochMillis;
+use mailrs_domain::calendar::hours::WorkingHours;
 use mailrs_domain::calendar::repeat::{Custom, Ends, Frequency, Repeat};
 use mailrs_domain::calendar::{Guest, Occurrence};
 use mailrs_domain::invitation::Answer;
@@ -33,6 +34,59 @@ pub fn full_date_words(date: NaiveDate) -> String {
 pub fn day_words(date: NaiveDate) -> String {
     date.format_localized(&gettext("%A %-d"), date_locale())
         .to_string()
+}
+
+/// The seven weekdays in `Settings::working_hours.days`' own storage
+/// order, Monday first. Preferences shows the week starting on Monday
+/// whatever the desktop's own locale does: this is a settings row, not
+/// the calendar's own grid, and the storage order it edits is fixed.
+pub const WEEK_MONDAY_FIRST: [Weekday; 7] = [
+    Weekday::Mon,
+    Weekday::Tue,
+    Weekday::Wed,
+    Weekday::Thu,
+    Weekday::Fri,
+    Weekday::Sat,
+    Weekday::Sun,
+];
+
+/// `day` in `pattern`'s words: `Weekday` carries no date of its own, so
+/// this pairs it with a known Monday, the way
+/// `ui::calendar::sidebar::weekday_initials` names the mini month's
+/// weekday row.
+pub fn weekday_words(day: Weekday, pattern: &str) -> String {
+    let monday = NaiveDate::from_ymd_opt(2024, 1, 1).expect("2024-01-01 is a Monday");
+    (monday + Days::new(u64::from(day.num_days_from_monday())))
+        .format_localized(pattern, date_locale())
+        .to_string()
+}
+
+/// "09:00–18:00, Monday to Friday": [`WorkingHours`]'s hours and days in
+/// words, for the row's subtitle.
+pub fn working_hours_words(hours: &WorkingHours) -> String {
+    let time = fill(
+        &gettext("{start}–{end}"),
+        &[
+            ("start", &crate::clock_format::time_text(hours.start_time())),
+            ("end", &crate::clock_format::time_text(hours.end_time())),
+        ],
+    );
+    let days = match hours.days {
+        [true, true, true, true, true, false, false] => gettext("Monday to Friday"),
+        [true, true, true, true, true, true, true] => gettext("Every day of the week"),
+        [false, false, false, false, false, false, false] => gettext("No days"),
+        _ => WEEK_MONDAY_FIRST
+            .iter()
+            .zip(hours.days)
+            .filter(|(_, worked)| *worked)
+            .map(|(&day, _)| weekday_words(day, &gettext("%a")))
+            .collect::<Vec<_>>()
+            .join(&gettext(", ")),
+    };
+    fill(
+        &gettext("{time}, {days}"),
+        &[("time", &time), ("days", &days)],
+    )
 }
 
 /// "10:00" or "10:00 AM" in `zone`'s local time, in the clock

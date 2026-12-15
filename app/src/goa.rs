@@ -76,6 +76,25 @@ pub async fn open_online_accounts() -> Result<Opened, glib::Error> {
     }
 }
 
+/// Opens Online Accounts without waiting on a GLib main loop, for the
+/// GPUI shell. It opens the same panel as [`open_online_accounts`].
+#[cfg(feature = "gpui")]
+pub fn open_online_accounts_sync() -> Result<Opened, glib::Error> {
+    let packaging = crate::packaging::BUILT_FOR;
+    match opener(packaging, has_settings(), has_standalone()) {
+        Opener::SettingsCommand => launch(PANEL).map(|()| Opened::Window),
+        Opener::GoaGtk => launch(STANDALONE).map(|()| Opened::Window),
+        Opener::SettingsAction => Ok(match open_panel_sync() {
+            Ok(()) => Opened::Window,
+            Err(err) => {
+                tracing::warn!(error = %err, "could not open the Online Accounts panel");
+                Opened::Menu
+            }
+        }),
+        Opener::Menu => Ok(Opened::Menu),
+    }
+}
+
 fn launch(command: &str) -> Result<(), glib::Error> {
     let app = gio::AppInfo::create_from_commandline(command, None, gio::AppInfoCreateFlags::NONE)?;
     app.launch(&[], gio::AppLaunchContext::NONE)
@@ -100,6 +119,27 @@ async fn open_panel() -> Result<(), glib::Error> {
         20_000,
     )
     .await
+    .map(|_| ())
+}
+
+/// The synchronous twin of [`open_panel`], for the GPUI shell.
+#[cfg(feature = "gpui")]
+fn open_panel_sync() -> Result<(), glib::Error> {
+    let bus = gio::bus_get_sync(gio::BusType::Session, None::<&gio::Cancellable>)?;
+    let panel = ("online-accounts", Vec::<glib::Variant>::new()).to_variant();
+    let args = vec![panel];
+    let params = ("launch-panel", args, glib::VariantDict::new(None).end()).to_variant();
+    bus.call_sync(
+        Some("org.gnome.Settings"),
+        "/org/gnome/Settings",
+        "org.freedesktop.Application",
+        "ActivateAction",
+        Some(&params),
+        None,
+        gio::DBusCallFlags::NONE,
+        20_000,
+        None::<&gio::Cancellable>,
+    )
     .map(|_| ())
 }
 

@@ -18,10 +18,12 @@ mod find;
 mod inline;
 mod shell;
 
-// The kit's icons, plus the chain the composer's link button draws: the
-// default bundle leaves `icons/link.svg` out, so the button drew nothing
-// and logged a missing asset on every frame.
-gpui_kit::assets::icon_assets!(OwnIcons, [Link]);
+// The kit's icons, plus the icons the shell draws that the default bundle
+// leaves out, so none of them logs a missing asset on every frame.
+gpui_kit::assets::icon_assets!(
+    OwnIcons,
+    [Link, Archive, Lock, Mail, Pencil, Tag, Trash, Users, X]
+);
 
 /// What the shell's icons come from.
 struct IconAssets;
@@ -69,14 +71,27 @@ pub fn run(
         .with_assets(IconAssets)
         .run(move |cx| {
             gpui_kit::init(cx);
-            // Follow the desktop's appearance the way GTK's Adwaita does:
-            // the shell's own chrome and the reader's pages agree on light
-            // or dark, instead of a light window around dark mail.
-            let mode = match cx.window_appearance() {
+            let settings = bridge.settings();
+            crate::locale_time::set_week_start_setting(settings.week_start);
+            crate::clock_format::set_preference(settings.calendar_clock);
+            // Follow the saved Style setting, or the desktop's appearance
+            // when it follows the system, the way GTK's Adwaita does: the
+            // shell's own chrome and the reader's pages agree on light or
+            // dark, instead of a light window around dark mail.
+            let system = match cx.window_appearance() {
                 gpui_kit::WindowAppearance::Dark | gpui_kit::WindowAppearance::VibrantDark => {
                     gpui_kit::component::theme::ThemeMode::Dark
                 }
                 _ => gpui_kit::component::theme::ThemeMode::Light,
+            };
+            let mode = match settings.color_scheme {
+                crate::settings::ColorScheme::Light => {
+                    gpui_kit::component::theme::ThemeMode::Light
+                }
+                crate::settings::ColorScheme::Dark => {
+                    gpui_kit::component::theme::ThemeMode::Dark
+                }
+                crate::settings::ColorScheme::System => system,
             };
             gpui_kit::component::theme::Theme::change(mode, None, cx);
             // An app that never activates draws its first frames and then

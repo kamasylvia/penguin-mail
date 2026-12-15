@@ -1,0 +1,85 @@
+# Preferences: the wide dialog's sidebar, Notifications and Calendar
+# pages, the Working Hours expander and a day toggle, the Appearance and
+# Sync pages, GTK's search with results and its empty state, and the
+# phone-width sidebar, page, Back button and search. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-preferences.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). Cmd+, opens
+# Preferences on Accounts, whose sidebar sits at x 200: Notifications is
+# at y 368, Calendar at 400, Appearance at 432 and Sync at 496. On the
+# Calendar page Working Hours' chevron sits at 1028, 381; Monday's day
+# button sits at 810, 463. Notification's first switch is at 1034, 203.
+# The Close button sits at 1016, 750. On a 420-wide window the dialog is
+# the phone layout: its sidebar rows shift left, Calendar sits at 150,
+# 404, Back at 60, 136.
+wait 15000
+move 40 60
+resize 1200 800
+wait 3000
+key , cmd
+wait 2500
+shot prefs-accounts
+click 200 400
+wait 1500
+shot prefs-calendar
+click 1028 381
+wait 1500
+shot prefs-working-hours
+click 810 463
+wait 1500
+shot prefs-working-hours-toggled
+click 810 463
+wait 1000
+click 200 368
+wait 1500
+shot prefs-notifications
+click 1034 203
+wait 1500
+shot prefs-notifications-off
+click 1034 203
+wait 1000
+click 200 432
+wait 1500
+shot prefs-appearance
+click 200 496
+wait 1500
+shot prefs-sync
+key f cmd
+wait 1000
+type hours
+wait 1200
+shot prefs-search
+click 500 232
+wait 1500
+shot prefs-search-opened
+key f cmd
+wait 1000
+type zzz
+wait 1200
+shot prefs-search-empty
+key Escape
+wait 1000
+shot prefs-search-closed
+click 1016 750
+wait 1000
+resize 420 820
+wait 2500
+key , cmd
+wait 2500
+shot prefs-phone-list
+click 150 404
+wait 1500
+shot prefs-phone-page
+click 60 136
+wait 1500
+shot prefs-phone-back
+key f cmd
+wait 1000
+type style
+wait 1200
+shot prefs-phone-search
+key Escape
+wait 1000
+shot prefs-phone-search-closed
+quit

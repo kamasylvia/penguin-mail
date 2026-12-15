@@ -1551,11 +1551,11 @@ msgstr "Máy chủ đã gửi thư này."
 msgid "This message was canceled in another app and is no longer in Drafts."
 msgstr "Thư này bị hủy trong ứng dụng khác và không còn trong Thư nháp."
 
-#: app/src/gpui/bridge.rs:3318
+#: app/src/gpui/bridge.rs:3329
 msgid "gpg could not be asked: {reason}"
 msgstr "Không thể truy vấn gpg: {reason}"
 
-#: app/src/gpui/bridge.rs:3340
+#: app/src/gpui/bridge.rs:3351
 msgid "gpgsm could not be asked: {reason}"
 msgstr "Không thể truy vấn gpgsm: {reason}"
 
@@ -1568,272 +1568,328 @@ msgid "{position} of {total} match"
 msgid_plural "{position} of {total} matches"
 msgstr[0] "Kết quả {position} trong {total}"
 
-#: app/src/gpui/mod.rs:89
+#: app/src/gpui/mod.rs:104
 msgid "Penguin Mail (Demo)"
 msgstr "Penguin Mail (Minh họa)"
 
-#: app/src/gpui/mod.rs:91 app/src/gpui/shell.rs:23201
+#: app/src/gpui/mod.rs:106 app/src/gpui/shell.rs:24365
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:1352
+#: app/src/gpui/shell.rs:1138 app/src/gpui/shell.rs:7526
+#: app/src/gpui/shell.rs:26272
+msgid "Accounts"
+msgstr "Tài khoản"
+
+#: app/src/gpui/shell.rs:1139 app/src/gpui/shell.rs:26390
+#, fuzzy
+#| msgid "Signature"
+msgid "Signatures"
+msgstr "Chữ ký"
+
+#: app/src/gpui/shell.rs:1140
+#, fuzzy
+#| msgid "Sender Addresses"
+msgid "Addresses"
+msgstr "Địa chỉ người gửi"
+
+#: app/src/gpui/shell.rs:1141
+msgid "Servers"
+msgstr "Máy chủ"
+
+#: app/src/gpui/shell.rs:1142 app/src/gpui/shell.rs:33451
+msgid "Reading"
+msgstr "Đọc thư"
+
+#: app/src/gpui/shell.rs:1143 app/src/gpui/shell.rs:33488
+msgid "Writing"
+msgstr "Soạn thư"
+
+#: app/src/gpui/shell.rs:1144 app/src/gpui/shell.rs:26952
+msgid "Notifications"
+msgstr "Thông báo"
+
+#: app/src/gpui/shell.rs:1145 app/src/gpui/shell.rs:5061
+#: app/src/gpui/shell.rs:12241 app/src/gpui/shell.rs:12437
+#: app/src/gpui/shell.rs:21585 app/src/gpui/shell.rs:26346
+#: app/src/gpui/shell.rs:27136
+msgid "Calendar"
+msgstr "Lịch"
+
+#: app/src/gpui/shell.rs:1146
+msgid "Appearance"
+msgstr "Giao diện"
+
+#: app/src/gpui/shell.rs:1147 app/src/gpui/shell.rs:25560
+msgid "Startup"
+msgstr "Khởi động"
+
+#: app/src/gpui/shell.rs:1148
+msgid "Sync"
+msgstr "Đồng bộ"
+
+#: app/src/gpui/shell.rs:1149
+#, fuzzy
+#| msgid "Encrypt"
+msgid "Encryption"
+msgstr "Mã hóa"
+
+#: app/src/gpui/shell.rs:1509
 msgid "Add a recipient this computer can encrypt to."
 msgstr "Thêm người nhận mà máy tính này có thể mã hóa thư cho họ."
 
-#: app/src/gpui/shell.rs:2099
+#: app/src/gpui/shell.rs:2256
 msgid "Moved to {mailbox}"
 msgstr "Đã chuyển vào {mailbox}"
 
-#: app/src/gpui/shell.rs:2133 app/src/gpui/shell.rs:2151
-#: app/src/gpui/shell.rs:34026 app/src/gpui/shell.rs:34046
+#: app/src/gpui/shell.rs:2290 app/src/gpui/shell.rs:2308
+#: app/src/gpui/shell.rs:36432 app/src/gpui/shell.rs:36452
 msgid "Mail cannot go there"
 msgstr "Không thể chuyển thư tới đó"
 
-#: app/src/gpui/shell.rs:2358 app/src/gpui/shell.rs:2360
+#: app/src/gpui/shell.rs:2515 app/src/gpui/shell.rs:2517
 msgid "VIPs"
 msgstr "Người quan trọng"
 
-#: app/src/gpui/shell.rs:2403 app/src/gpui/shell.rs:31853
+#: app/src/gpui/shell.rs:2560 app/src/gpui/shell.rs:34209
 msgid "Outbox"
 msgstr "Hộp thư đi"
 
-#: app/src/gpui/shell.rs:2408 app/src/gpui/shell.rs:31854
+#: app/src/gpui/shell.rs:2565 app/src/gpui/shell.rs:34210
 msgid "Send Later"
 msgstr "Gửi sau"
 
-#: app/src/gpui/shell.rs:2413 app/src/gpui/shell.rs:21059
-#: app/src/gpui/shell.rs:23474 app/src/gpui/shell.rs:23519
-#: app/src/gpui/shell.rs:31855
+#: app/src/gpui/shell.rs:2570 app/src/gpui/shell.rs:22184
+#: app/src/gpui/shell.rs:24638 app/src/gpui/shell.rs:24683
+#: app/src/gpui/shell.rs:34211
 msgid "Remind Me"
 msgstr "Nhắc tôi"
 
-#: app/src/gpui/shell.rs:2418 app/src/gpui/shell.rs:31856
+#: app/src/gpui/shell.rs:2575 app/src/gpui/shell.rs:34212
 msgid "Follow Up"
 msgstr "Theo dõi"
 
-#: app/src/gpui/shell.rs:3164
+#: app/src/gpui/shell.rs:3330
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "Tìm thư, ví dụ: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:3609 app/src/gpui/shell.rs:3653
-#: app/src/gpui/shell.rs:3670 app/src/gpui/shell.rs:3697
+#: app/src/gpui/shell.rs:3775 app/src/gpui/shell.rs:3819
+#: app/src/gpui/shell.rs:3836 app/src/gpui/shell.rs:3863
 msgid "A rule that waited was refused: {reason}"
 msgstr "Quy tắc đang chờ bị từ chối: {reason}"
 
-#: app/src/gpui/shell.rs:4410
+#: app/src/gpui/shell.rs:4643
 msgid "The calendar and contacts of {account} are connected."
 msgstr "Lịch và danh bạ của {account} đã được kết nối."
 
-#: app/src/gpui/shell.rs:4420
+#: app/src/gpui/shell.rs:4653
 #, fuzzy
 #| msgid "Could not rename the calendar: {reason}"
 msgid "Could not connect the calendar: {reason}"
 msgstr "Không thể đổi tên lịch: {reason}"
 
-#: app/src/gpui/shell.rs:4440
+#: app/src/gpui/shell.rs:4673
 msgid "This account is not syncing yet"
 msgstr "Tài khoản này chưa đồng bộ"
 
-#: app/src/gpui/shell.rs:4461
+#: app/src/gpui/shell.rs:4694
 msgid "Imported the signature from Gmail"
 msgstr "Đã nhập chữ ký từ Gmail"
 
-#: app/src/gpui/shell.rs:4466
+#: app/src/gpui/shell.rs:4699
 msgid "Gmail has no signature for this account"
 msgstr "Gmail không có chữ ký cho tài khoản này"
 
-#: app/src/gpui/shell.rs:4470
+#: app/src/gpui/shell.rs:4703
 msgid "Could not import: {reason}"
 msgstr "Không thể nhập: {reason}"
 
-#: app/src/gpui/shell.rs:4506 app/src/gpui/shell.rs:24940
+#: app/src/gpui/shell.rs:4739 app/src/gpui/shell.rs:26147
 msgid "Calendar (CalDAV) URL"
 msgstr "URL lịch (CalDAV)"
 
-#: app/src/gpui/shell.rs:4511 app/src/gpui/shell.rs:24951
+#: app/src/gpui/shell.rs:4744 app/src/gpui/shell.rs:26158
 msgid "Contacts (CardDAV) URL"
 msgstr "URL danh bạ (CardDAV)"
 
-#: app/src/gpui/shell.rs:4591
+#: app/src/gpui/shell.rs:4824
 msgid "Could not use that server: {reason}"
 msgstr "Không thể dùng máy chủ đó: {reason}"
 
-#: app/src/gpui/shell.rs:4617 app/src/gpui/shell.rs:25866
+#: app/src/gpui/shell.rs:4850 app/src/gpui/shell.rs:27970
 msgid "Shared Mailbox Address"
 msgstr "Địa chỉ hộp thư dùng chung"
 
-#: app/src/gpui/shell.rs:4652
+#: app/src/gpui/shell.rs:4885
 msgid "Finish signing in with Microsoft, then return here."
 msgstr "Hoàn tất đăng nhập Microsoft rồi quay lại đây."
 
-#: app/src/gpui/shell.rs:4739
+#: app/src/gpui/shell.rs:4972
 msgid "Gmail"
 msgstr "Gmail"
 
-#: app/src/gpui/shell.rs:4749
+#: app/src/gpui/shell.rs:4982
 msgid "Every feature"
 msgstr "Mọi tính năng"
 
-#: app/src/gpui/shell.rs:4750
+#: app/src/gpui/shell.rs:4983
 msgid "Mail, calendar and contacts"
 msgstr "Thư, lịch và danh bạ"
 
-#: app/src/gpui/shell.rs:4760
+#: app/src/gpui/shell.rs:4993
 msgid "Gmail features"
 msgstr "Tính năng Gmail"
 
-#: app/src/gpui/shell.rs:4791
+#: app/src/gpui/shell.rs:5024
 msgid "Signed in through your own Google project"
 msgstr "Đã đăng nhập qua dự án Google của riêng bạn"
 
-#: app/src/gpui/shell.rs:4802
+#: app/src/gpui/shell.rs:5035
 msgid "Open Google Cloud"
 msgstr "Mở Google Cloud"
 
-#: app/src/gpui/shell.rs:4820
+#: app/src/gpui/shell.rs:5053
 msgid "Calendar and contacts"
 msgstr "Lịch và danh bạ"
 
-#: app/src/gpui/shell.rs:4828 app/src/gpui/shell.rs:20460
-#: app/src/gpui/shell.rs:25139
-msgid "Calendar"
-msgstr "Lịch"
-
-#: app/src/gpui/shell.rs:4830
+#: app/src/gpui/shell.rs:5063 app/src/gpui/shell.rs:27380
 msgid "Connect the calendar for {account}"
 msgstr "Kết nối lịch cho {account}"
 
-#: app/src/gpui/shell.rs:4836 app/src/gpui/shell.rs:20470
-#: app/src/gpui/shell.rs:24678 app/src/gpui/shell.rs:24703
-#: app/src/gpui/shell.rs:24722 app/src/gpui/shell.rs:24752
+#: app/src/gpui/shell.rs:5069 app/src/gpui/shell.rs:12429
+#: app/src/gpui/shell.rs:12437 app/src/gpui/shell.rs:21595
+#: app/src/gpui/shell.rs:25880 app/src/gpui/shell.rs:25906
+#: app/src/gpui/shell.rs:25926 app/src/gpui/shell.rs:25957
 msgid "Contacts"
 msgstr "Danh bạ"
 
-#: app/src/gpui/shell.rs:4838
+#: app/src/gpui/shell.rs:5071
 msgid "Connect the contacts for {account}"
 msgstr "Kết nối danh bạ cho {account}"
 
-#: app/src/gpui/shell.rs:4861
+#: app/src/gpui/shell.rs:5094 app/src/gpui/shell.rs:12443
+#: app/src/gpui/shell.rs:12716 app/src/gpui/shell.rs:27401
 msgid "Not connected"
 msgstr "Chưa kết nối"
 
-#: app/src/gpui/shell.rs:4876
+#: app/src/gpui/shell.rs:5109 app/src/gpui/shell.rs:27416
 msgid "Connect"
 msgstr "Kết nối"
 
-#: app/src/gpui/shell.rs:4890
+#: app/src/gpui/shell.rs:5123
 msgid "On gmail.com"
 msgstr "Trên gmail.com"
 
-#: app/src/gpui/shell.rs:4966
+#: app/src/gpui/shell.rs:5199
 msgid "Use It"
 msgstr "Dùng"
 
-#: app/src/gpui/shell.rs:4968
+#: app/src/gpui/shell.rs:5201
 msgid "Use {host} for {account}"
 msgstr "Dùng {host} cho {account}"
 
-#: app/src/gpui/shell.rs:4999
+#: app/src/gpui/shell.rs:5232
 msgid "Find Again"
 msgstr "Tìm lại"
 
-#: app/src/gpui/shell.rs:5017 app/src/gpui/shell.rs:25546
-#: app/src/gpui/shell.rs:29453
+#: app/src/gpui/shell.rs:5250 app/src/gpui/shell.rs:26762
+#: app/src/gpui/shell.rs:31809
 msgid "Edit…"
 msgstr "Sửa…"
 
-#: app/src/gpui/shell.rs:5081 app/src/gpui/shell.rs:24467
+#: app/src/gpui/shell.rs:5314 app/src/gpui/shell.rs:25667
 msgid "Import OpenPGP Keys"
 msgstr "Nhập khóa OpenPGP"
 
-#: app/src/gpui/shell.rs:5082
+#: app/src/gpui/shell.rs:5315
 msgid "OpenPGP Keys"
 msgstr "Khóa OpenPGP"
 
-#: app/src/gpui/shell.rs:5084 app/src/gpui/shell.rs:24483
+#: app/src/gpui/shell.rs:5317 app/src/gpui/shell.rs:25683
 msgid "Import S/MIME Certificates"
 msgstr "Nhập chứng chỉ S/MIME"
 
-#: app/src/gpui/shell.rs:5085
+#: app/src/gpui/shell.rs:5318
 msgid "Certificates"
 msgstr "Chứng chỉ"
 
-#: app/src/gpui/shell.rs:5087
+#: app/src/gpui/shell.rs:5320
 msgid "All Files"
 msgstr "Mọi tệp"
 
-#: app/src/gpui/shell.rs:5166
+#: app/src/gpui/shell.rs:5399 app/src/gpui/shell.rs:12837
 msgid "Updates"
 msgstr "Bản cập nhật"
 
-#: app/src/gpui/shell.rs:5190 app/src/gpui/shell.rs:5203
+#: app/src/gpui/shell.rs:5423 app/src/gpui/shell.rs:5436
+#: app/src/gpui/shell.rs:12829
 msgid "Check for Updates"
 msgstr "Kiểm tra bản cập nhật"
 
-#: app/src/gpui/shell.rs:5194
+#: app/src/gpui/shell.rs:5427 app/src/gpui/shell.rs:12831
 msgid "Look for a new release once a day"
 msgstr "Kiểm tra bản phát hành mới mỗi ngày"
 
-#: app/src/gpui/shell.rs:5240
+#: app/src/gpui/shell.rs:5473
 msgid "The installer's log is at {path}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:5604
+#: app/src/gpui/shell.rs:5837
 #, fuzzy
 #| msgid "For example, user+shop@example.com"
 msgid "name@example.com"
 msgstr "Ví dụ: user+shop@example.com"
 
-#: app/src/gpui/shell.rs:5613 app/src/gpui/shell.rs:26868
+#: app/src/gpui/shell.rs:5846 app/src/gpui/shell.rs:28972
 msgid "App Password for Calendar"
 msgstr "Mật khẩu ứng dụng cho lịch"
 
-#: app/src/gpui/shell.rs:5918
+#: app/src/gpui/shell.rs:6151
 msgid "Add your first account"
 msgstr "Thêm tài khoản đầu tiên"
 
-#: app/src/gpui/shell.rs:5926
+#: app/src/gpui/shell.rs:6159
 msgid ""
 "Choose where your mail lives. You can add more later from the main menu."
 msgstr "Chọn nơi lưu thư. Bạn có thể thêm tài khoản sau từ trình đơn chính."
 
-#: app/src/gpui/shell.rs:5983
+#: app/src/gpui/shell.rs:6216
 msgid "Signs in through your browser"
 msgstr "Đăng nhập qua trình duyệt"
 
-#: app/src/gpui/shell.rs:6001
+#: app/src/gpui/shell.rs:6234
 msgid "Enter server settings by hand"
 msgstr "Nhập cài đặt máy chủ thủ công"
 
-#: app/src/gpui/shell.rs:6239
+#: app/src/gpui/shell.rs:6472
 #, fuzzy
 #| msgid "Set up your own Google project"
 msgid "Setting up your own Google project is not in this window yet."
 msgstr "Thiết lập dự án Google của riêng bạn"
 
-#: app/src/gpui/shell.rs:6257
+#: app/src/gpui/shell.rs:6490
 msgid "Online Accounts is not in this window yet; use an app password instead."
 msgstr ""
 
-#: app/src/gpui/shell.rs:6302 app/src/gpui/shell.rs:6352
+#: app/src/gpui/shell.rs:6535 app/src/gpui/shell.rs:6585
 #, fuzzy
 #| msgid "Waiting for the model…"
 msgid "Waiting for the browser…"
 msgstr "Đang chờ mô hình…"
 
-#: app/src/gpui/shell.rs:6432 app/src/gpui/shell.rs:6513
+#: app/src/gpui/shell.rs:6665 app/src/gpui/shell.rs:6746
 #, fuzzy
 #| msgid "“{address}” is not an email address."
 msgid "That is not an email address."
 msgstr "“{address}” không phải địa chỉ email."
 
-#: app/src/gpui/shell.rs:6461
+#: app/src/gpui/shell.rs:6694
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "Each server needs a name and a port."
 msgstr "Máy chủ không cung cấp thư."
 
-#: app/src/gpui/shell.rs:6754
+#: app/src/gpui/shell.rs:6987
 msgid ""
 "Could not check for messages the server holds to send later, so {account} "
 "stays: {reason}"
@@ -1841,98 +1897,93 @@ msgstr ""
 "Không thể kiểm tra các thư máy chủ đang giữ để gửi sau, nên tài khoản "
 "{account} được giữ lại: {reason}"
 
-#: app/src/gpui/shell.rs:6770
+#: app/src/gpui/shell.rs:7003
 msgid "Remove {account}?"
 msgstr "Xóa {account}?"
 
-#: app/src/gpui/shell.rs:6775 app/src/gpui/shell.rs:25639
+#: app/src/gpui/shell.rs:7008 app/src/gpui/shell.rs:26855
 msgid "Remove"
 msgstr "Xóa"
 
-#: app/src/gpui/shell.rs:6804
+#: app/src/gpui/shell.rs:7037
 msgid "Remove Anyway"
 msgstr "Vẫn xóa"
 
-#: app/src/gpui/shell.rs:6835
+#: app/src/gpui/shell.rs:7068
 msgid "Removed {account}"
 msgstr "Đã xóa {account}"
 
-#: app/src/gpui/shell.rs:6843
+#: app/src/gpui/shell.rs:7076
 msgid "Could not remove {account}: {reason}"
 msgstr "Không thể xóa {account}: {reason}"
 
-#: app/src/gpui/shell.rs:6935 app/src/gpui/shell.rs:6966
-#: app/src/gpui/shell.rs:7020
+#: app/src/gpui/shell.rs:7168 app/src/gpui/shell.rs:7199
+#: app/src/gpui/shell.rs:7253
 #, fuzzy
 #| msgid "Favorites"
 msgid "Favorite name"
 msgstr "Yêu thích"
 
-#: app/src/gpui/shell.rs:7275 app/src/gpui/shell.rs:16930
-#: app/src/gpui/shell.rs:17008 app/src/gpui/shell.rs:19993
+#: app/src/gpui/shell.rs:7508 app/src/gpui/shell.rs:18055
+#: app/src/gpui/shell.rs:18133 app/src/gpui/shell.rs:21118
 msgid "Mailboxes"
 msgstr "Hộp thư"
 
-#: app/src/gpui/shell.rs:7284 app/src/gpui/shell.rs:7697
-#: app/src/gpui/shell.rs:7709 app/src/gpui/shell.rs:7905
+#: app/src/gpui/shell.rs:7517 app/src/gpui/shell.rs:7930
+#: app/src/gpui/shell.rs:7942 app/src/gpui/shell.rs:8138
 msgid "Favorites"
 msgstr "Yêu thích"
 
-#: app/src/gpui/shell.rs:7293 app/src/gpui/shell.rs:25065
-#: app/src/gpui/shell.rs:25780
-msgid "Accounts"
-msgstr "Tài khoản"
-
-#: app/src/gpui/shell.rs:7333
+#: app/src/gpui/shell.rs:7566
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Customize Mailboxes"
 msgstr "Hiện hộp thư"
 
-#: app/src/gpui/shell.rs:7343 app/src/gpui/shell.rs:23875
+#: app/src/gpui/shell.rs:7576 app/src/gpui/shell.rs:25039
 msgid "Restore Defaults"
 msgstr "Khôi phục mặc định"
 
-#: app/src/gpui/shell.rs:7364 app/src/gpui/shell.rs:23131
-#: app/src/gpui/shell.rs:23507 app/src/gpui/shell.rs:23725
-#: app/src/gpui/shell.rs:23889 app/src/gpui/shell.rs:24978
-#: app/src/gpui/shell.rs:25676 app/src/gpui/shell.rs:27080
-#: app/src/gpui/shell.rs:27162 app/src/gpui/shell.rs:27190
-#: app/src/gpui/shell.rs:27278 app/src/gpui/shell.rs:27367
-#: app/src/gpui/shell.rs:27645 app/src/gpui/shell.rs:27710
-#: app/src/gpui/shell.rs:27760 app/src/gpui/shell.rs:28470
-#: app/src/gpui/shell.rs:28515 app/src/gpui/shell.rs:28836
-#: app/src/gpui/shell.rs:29508 app/src/gpui/shell.rs:30584
-#: app/src/gpui/shell.rs:30741 app/src/gpui/shell.rs:32024
+#: app/src/gpui/shell.rs:7597 app/src/gpui/shell.rs:24295
+#: app/src/gpui/shell.rs:24671 app/src/gpui/shell.rs:24889
+#: app/src/gpui/shell.rs:25053 app/src/gpui/shell.rs:26185
+#: app/src/gpui/shell.rs:26892 app/src/gpui/shell.rs:29495
+#: app/src/gpui/shell.rs:29577 app/src/gpui/shell.rs:29605
+#: app/src/gpui/shell.rs:29693 app/src/gpui/shell.rs:29782
+#: app/src/gpui/shell.rs:30001 app/src/gpui/shell.rs:30066
+#: app/src/gpui/shell.rs:30116 app/src/gpui/shell.rs:30826
+#: app/src/gpui/shell.rs:30871 app/src/gpui/shell.rs:31192
+#: app/src/gpui/shell.rs:31864 app/src/gpui/shell.rs:32940
+#: app/src/gpui/shell.rs:33097 app/src/gpui/shell.rs:34380
 msgid "Cancel"
 msgstr "Hủy"
 
-#: app/src/gpui/shell.rs:7379 app/src/gpui/shell.rs:23737
-#: app/src/gpui/shell.rs:23901 app/src/gpui/shell.rs:24994
-#: app/src/gpui/shell.rs:27154 app/src/gpui/shell.rs:27658
-#: app/src/gpui/shell.rs:28469 app/src/gpui/shell.rs:28572
-#: app/src/gpui/shell.rs:29393
+#: app/src/gpui/shell.rs:7612 app/src/gpui/shell.rs:24901
+#: app/src/gpui/shell.rs:25065 app/src/gpui/shell.rs:26201
+#: app/src/gpui/shell.rs:29569 app/src/gpui/shell.rs:30014
+#: app/src/gpui/shell.rs:30825 app/src/gpui/shell.rs:30928
+#: app/src/gpui/shell.rs:31749
 msgid "Save"
 msgstr "Lưu"
 
-#: app/src/gpui/shell.rs:7431 app/src/gpui/shell.rs:7522
-#: app/src/gpui/shell.rs:7604
+#: app/src/gpui/shell.rs:7664 app/src/gpui/shell.rs:7755
+#: app/src/gpui/shell.rs:7837
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Show {mailbox}"
 msgstr "Hiện hộp thư"
 
-#: app/src/gpui/shell.rs:7461 app/src/gpui/shell.rs:7552
-#: app/src/gpui/shell.rs:7639 app/src/gpui/shell.rs:7837
+#: app/src/gpui/shell.rs:7694 app/src/gpui/shell.rs:7785
+#: app/src/gpui/shell.rs:7872 app/src/gpui/shell.rs:8070
 msgid "Move {button} Up"
 msgstr "Di chuyển {button} lên"
 
-#: app/src/gpui/shell.rs:7477 app/src/gpui/shell.rs:7569
-#: app/src/gpui/shell.rs:7658 app/src/gpui/shell.rs:7855
+#: app/src/gpui/shell.rs:7710 app/src/gpui/shell.rs:7802
+#: app/src/gpui/shell.rs:7891 app/src/gpui/shell.rs:8088
 msgid "Move {button} Down"
 msgstr "Di chuyển {button} xuống"
 
-#: app/src/gpui/shell.rs:7494
+#: app/src/gpui/shell.rs:7727
 #, fuzzy
 #| msgid ""
 #| "Choose buttons, then drag them or use the arrows to change their order."
@@ -1940,214 +1991,697 @@ msgid ""
 "Choose the rows under Mailboxes, then use the arrows to change their order."
 msgstr "Chọn các nút, rồi kéo hoặc dùng mũi tên để đổi thứ tự."
 
-#: app/src/gpui/shell.rs:7760 app/src/gpui/shell.rs:7761
+#: app/src/gpui/shell.rs:7993 app/src/gpui/shell.rs:7994
 #, fuzzy
 #| msgid "Favorites"
 msgid "Add to Favorites"
 msgstr "Yêu thích"
 
-#: app/src/gpui/shell.rs:7803
+#: app/src/gpui/shell.rs:8036
 msgid "Name for {mailbox} in Favorites"
 msgstr ""
 
-#: app/src/gpui/shell.rs:7816 app/src/gpui/shell.rs:7817
+#: app/src/gpui/shell.rs:8049 app/src/gpui/shell.rs:8050
 #, fuzzy
 #| msgid "Remove from VIPs"
 msgid "Remove from Favorites"
 msgstr "Xóa khỏi người quan trọng"
 
-#: app/src/gpui/shell.rs:7895
+#: app/src/gpui/shell.rs:8128
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Available Mailboxes"
 msgstr "Hộp thư thông minh"
 
-#: app/src/gpui/shell.rs:8070
+#: app/src/gpui/shell.rs:8303
 msgid "Checking for mail"
 msgstr "Đang kiểm tra thư"
 
-#: app/src/gpui/shell.rs:8385 app/src/gpui/shell.rs:9099
-#: app/src/gpui/shell.rs:9111 app/src/gpui/shell.rs:9517
-#: app/src/gpui/shell.rs:15464
+#: app/src/gpui/shell.rs:8618 app/src/gpui/shell.rs:9332
+#: app/src/gpui/shell.rs:9344 app/src/gpui/shell.rs:9750
+#: app/src/gpui/shell.rs:16589
 msgid "That account is not connected"
 msgstr "Tài khoản đó chưa kết nối"
 
-#: app/src/gpui/shell.rs:9055 app/src/gpui/shell.rs:9140
-#: app/src/gpui/shell.rs:32762 app/src/gpui/shell.rs:33122
+#: app/src/gpui/shell.rs:9288 app/src/gpui/shell.rs:9373
+#: app/src/gpui/shell.rs:35168 app/src/gpui/shell.rs:35528
 msgid "Saved {file}"
 msgstr "Đã lưu {file}"
 
-#: app/src/gpui/shell.rs:9060 app/src/gpui/shell.rs:32764
+#: app/src/gpui/shell.rs:9293 app/src/gpui/shell.rs:35170
 msgid "Could not export the mail: {reason}"
 msgstr "Không thể xuất thư: {reason}"
 
-#: app/src/gpui/shell.rs:9089 app/src/gpui/shell.rs:9269
+#: app/src/gpui/shell.rs:9322 app/src/gpui/shell.rs:9502
 msgid "Downloading {file}…"
 msgstr "Đang tải {file}…"
 
-#: app/src/gpui/shell.rs:9120 app/src/gpui/shell.rs:9146
-#: app/src/gpui/shell.rs:33126
+#: app/src/gpui/shell.rs:9353 app/src/gpui/shell.rs:9379
+#: app/src/gpui/shell.rs:35532
 msgid "Could not save {file}: {reason}"
 msgstr "Không thể lưu {file}: {reason}"
 
-#: app/src/gpui/shell.rs:9179
+#: app/src/gpui/shell.rs:9412
 msgid "Saving {count} attachment…"
 msgid_plural "Saving {count} attachments…"
 msgstr[0] "Đang lưu {count} tệp đính kèm…"
 
-#: app/src/gpui/shell.rs:9229
+#: app/src/gpui/shell.rs:9462
 msgid "Saved {count} attachment to {folder}"
 msgid_plural "Saved {count} attachments to {folder}"
 msgstr[0] "Đã lưu {count} tệp đính kèm vào {folder}"
 
-#: app/src/gpui/shell.rs:9236
+#: app/src/gpui/shell.rs:9469
 msgid "Saved {count} to {folder}. Could not save {files}"
 msgstr "Đã lưu {count} vào {folder}. Không thể lưu {files}"
 
-#: app/src/gpui/shell.rs:9289 app/src/gpui/shell.rs:9426
+#: app/src/gpui/shell.rs:9522 app/src/gpui/shell.rs:9659
 msgid "Could not open {file}: {reason}"
 msgstr "Không thể mở {file}: {reason}"
 
-#: app/src/gpui/shell.rs:9309 app/src/gpui/shell.rs:9418
+#: app/src/gpui/shell.rs:9542 app/src/gpui/shell.rs:9651
 msgid "Could not open {file}"
 msgstr "Không thể mở {file}"
 
-#: app/src/gpui/shell.rs:9440
+#: app/src/gpui/shell.rs:9673
 #, fuzzy
 #| msgid "{detail} {files}"
 msgid "Mail file"
 msgstr "{detail} {files}"
 
-#: app/src/gpui/shell.rs:9478
+#: app/src/gpui/shell.rs:9711
 msgid "Conversation"
 msgstr "Cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:10002 app/src/gpui/shell.rs:20311
+#: app/src/gpui/shell.rs:10235 app/src/gpui/shell.rs:21436
 msgid "Options for {account}"
 msgstr "Tùy chọn cho {account}"
 
-#: app/src/gpui/shell.rs:10073
+#: app/src/gpui/shell.rs:10306
 msgid "Rename…"
 msgstr "Đổi tên…"
 
-#: app/src/gpui/shell.rs:10113
+#: app/src/gpui/shell.rs:10346
 msgid "Color"
 msgstr "Màu"
 
-#: app/src/gpui/shell.rs:10120
+#: app/src/gpui/shell.rs:10353
 msgid "Move Up"
 msgstr "Chuyển lên"
 
-#: app/src/gpui/shell.rs:10121
+#: app/src/gpui/shell.rs:10354
 msgid "Move Down"
 msgstr "Chuyển xuống"
 
-#: app/src/gpui/shell.rs:10143 app/src/gpui/shell.rs:25563
+#: app/src/gpui/shell.rs:10376 app/src/gpui/shell.rs:26779
 msgid "Delete…"
 msgstr "Xóa…"
 
-#: app/src/gpui/shell.rs:10184
+#: app/src/gpui/shell.rs:10417
 msgid "Automatic Reply…"
 msgstr "Trả lời tự động…"
 
-#: app/src/gpui/shell.rs:10196 app/src/gpui/shell.rs:20542
+#: app/src/gpui/shell.rs:10429 app/src/gpui/shell.rs:21667
 msgid "Rules…"
 msgstr "Quy tắc…"
 
-#: app/src/gpui/shell.rs:10206 app/src/gpui/shell.rs:20624
+#: app/src/gpui/shell.rs:10439 app/src/gpui/shell.rs:21749
 msgid "Hide My Email…"
 msgstr "Ẩn email của tôi…"
 
-#: app/src/gpui/shell.rs:10238 app/src/gpui/shell.rs:10270
-#: app/src/gpui/shell.rs:22499
+#: app/src/gpui/shell.rs:10471 app/src/gpui/shell.rs:10503
+#: app/src/gpui/shell.rs:23663
 msgid "Name, or Parent/Name to nest it"
 msgstr "Tên hoặc Cha/Tên để lồng vào"
 
-#: app/src/gpui/shell.rs:10326
+#: app/src/gpui/shell.rs:10559
 msgid "Created “{name}”"
 msgstr "Đã tạo “{name}”"
 
-#: app/src/gpui/shell.rs:10388
+#: app/src/gpui/shell.rs:10621
 msgid "Could not change the color: {reason}"
 msgstr "Không thể đổi màu: {reason}"
 
-#: app/src/gpui/shell.rs:10414
+#: app/src/gpui/shell.rs:10647
 msgid "Deleted “{name}”"
 msgstr "Đã xóa “{name}”"
 
-#: app/src/gpui/shell.rs:10644 app/src/gpui/shell.rs:10666
+#: app/src/gpui/shell.rs:10877 app/src/gpui/shell.rs:10899
 #, fuzzy
 #| msgid "Could not build the message: {reason}"
 msgid "Could not check sent messages: {reason}"
 msgstr "Không thể tạo thư: {reason}"
 
-#: app/src/gpui/shell.rs:10920 app/src/gpui/shell.rs:10950
+#: app/src/gpui/shell.rs:11153 app/src/gpui/shell.rs:11183
 msgid "Undo will run when this finishes"
 msgstr "Sẽ hoàn tác ngay khi việc này xong"
 
-#: app/src/gpui/shell.rs:10981
+#: app/src/gpui/shell.rs:11214
 msgid "Nothing to undo"
 msgstr "Không có gì để hoàn tác"
 
-#: app/src/gpui/shell.rs:10988
+#: app/src/gpui/shell.rs:11221
 msgid "{action} undone"
 msgstr "Đã hoàn tác {action}"
 
-#: app/src/gpui/shell.rs:11323 app/src/gpui/shell.rs:32693
+#: app/src/gpui/shell.rs:11394
+msgid "Penguin Mail shows the new language after a restart"
+msgstr "Penguin Mail hiển thị ngôn ngữ mới sau khi khởi động lại"
+
+#: app/src/gpui/shell.rs:11585 app/src/gpui/shell.rs:35099
 msgid "Find in the conversation"
 msgstr "Tìm trong cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:11416 app/src/gpui/shell.rs:19301
-#: app/src/gpui/shell.rs:19796
+#: app/src/gpui/shell.rs:11678 app/src/gpui/shell.rs:20426
+#: app/src/gpui/shell.rs:20921
 msgid "The displayed address points to a different site."
 msgstr "Địa chỉ hiển thị trỏ đến một trang web khác."
 
-#: app/src/gpui/shell.rs:11419 app/src/gpui/shell.rs:19304
-#: app/src/gpui/shell.rs:19799
+#: app/src/gpui/shell.rs:11681 app/src/gpui/shell.rs:20429
+#: app/src/gpui/shell.rs:20924
 msgid "This address contains a username that can disguise the destination."
 msgstr "Địa chỉ này chứa tên người dùng có thể che giấu địa chỉ đích."
 
-#: app/src/gpui/shell.rs:11422 app/src/gpui/shell.rs:19307
-#: app/src/gpui/shell.rs:19802
+#: app/src/gpui/shell.rs:11684 app/src/gpui/shell.rs:20432
+#: app/src/gpui/shell.rs:20927
 msgid "This link contains hidden or direction-changing characters."
 msgstr "Liên kết này chứa ký tự ẩn hoặc ký tự thay đổi hướng văn bản."
 
-#: app/src/gpui/shell.rs:11772
+#: app/src/gpui/shell.rs:12037
 msgid "Give the template a name"
 msgstr "Đặt tên cho mẫu thư"
 
-#: app/src/gpui/shell.rs:11898
+#: app/src/gpui/shell.rs:12120 app/src/gpui/shell.rs:29228
+msgid "Search preferences"
+msgstr "Tìm trong tùy chọn"
+
+#: app/src/gpui/shell.rs:12213 app/src/gpui/shell.rs:12258
+#: app/src/gpui/shell.rs:12562 app/src/gpui/shell.rs:25470
+#: app/src/gpui/shell.rs:26295 app/src/gpui/shell.rs:26400
+msgid "No Accounts Yet"
+msgstr "Chưa có tài khoản"
+
+#: app/src/gpui/shell.rs:12216 app/src/gpui/shell.rs:12261
+#: app/src/gpui/shell.rs:12565 app/src/gpui/shell.rs:25476
+#: app/src/gpui/shell.rs:26301 app/src/gpui/shell.rs:26406
+msgid "Add an account to choose a sender and write signatures."
+msgstr "Thêm tài khoản để chọn người gửi và viết chữ ký."
+
+#: app/src/gpui/shell.rs:12223 app/src/gpui/shell.rs:26327
+#: app/src/gpui/shell.rs:26353 app/src/gpui/shell.rs:26362
+msgid "Default Account"
+msgstr "Tài khoản mặc định"
+
+#: app/src/gpui/shell.rs:12230 app/src/gpui/shell.rs:26333
+msgid "Use Default Account for All Tasks"
+msgstr "Dùng tài khoản mặc định cho mọi tác vụ"
+
+#: app/src/gpui/shell.rs:12235 app/src/gpui/shell.rs:26384
+msgid ""
+"Automatic follows this task's context. Use Default Account follows the "
+"choice above."
+msgstr ""
+"Tự động chọn theo ngữ cảnh của tác vụ. Dùng tài khoản mặc định sẽ áp dụng "
+"lựa chọn ở trên."
+
+#: app/src/gpui/shell.rs:12238 app/src/gpui/shell.rs:26343
+#, fuzzy
+#| msgid "New message"
+msgid "New messages"
+msgstr "Thư mới"
+
+#: app/src/gpui/shell.rs:12239 app/src/gpui/shell.rs:26344
+msgid "Replies"
+msgstr "Trả lời"
+
+#: app/src/gpui/shell.rs:12240 app/src/gpui/shell.rs:26345
+msgid "Forwards"
+msgstr "Chuyển tiếp"
+
+#: app/src/gpui/shell.rs:12242 app/src/gpui/shell.rs:26347
+#, fuzzy
+#| msgid "Startup"
+msgid "On startup"
+msgstr "Khởi động"
+
+#: app/src/gpui/shell.rs:12269 app/src/gpui/shell.rs:12280
+#: app/src/gpui/shell.rs:26468 app/src/gpui/shell.rs:26568
+msgid "Signature"
+msgstr "Chữ ký"
+
+#: app/src/gpui/shell.rs:12292 app/src/gpui/shell.rs:26494
+msgid "Import from Gmail"
+msgstr "Nhập từ Gmail"
+
+#: app/src/gpui/shell.rs:12301 app/src/gpui/shell.rs:12310
+#: app/src/gpui/shell.rs:26596
+msgid "Spelling"
+msgstr "Chính tả"
+
+#: app/src/gpui/shell.rs:12317 app/src/gpui/shell.rs:12327
+#: app/src/gpui/shell.rs:12336 app/src/gpui/shell.rs:26697
+#: app/src/gpui/shell.rs:32548
+msgid "Templates"
+msgstr "Mẫu thư"
+
+#: app/src/gpui/shell.rs:12335 app/src/gpui/shell.rs:26704
+msgid "Add Template"
+msgstr "Thêm mẫu thư"
+
+#: app/src/gpui/shell.rs:12344 app/src/gpui/shell.rs:26806
+msgid "Addresses You Send From"
+msgstr "Địa chỉ gửi thư"
+
+#: app/src/gpui/shell.rs:12369 app/src/gpui/shell.rs:26919
+#, fuzzy
+#| msgid "Add Address"
+msgid "Add Address…"
+msgstr "Thêm địa chỉ"
+
+#: app/src/gpui/shell.rs:12379 app/src/gpui/shell.rs:25728
+msgid "Space on the Server"
+msgstr "Dung lượng trên máy chủ"
+
+#: app/src/gpui/shell.rs:12395 app/src/gpui/shell.rs:25832
+msgid "Remove Account…"
+msgstr "Xóa tài khoản…"
+
+#: app/src/gpui/shell.rs:12403 app/src/gpui/shell.rs:25854
+msgid "Show Only Subscribed Folders"
+msgstr ""
+
+#: app/src/gpui/shell.rs:12406
+msgid ""
+"Folders you do not subscribe to stay out of the sidebar. Choose them in "
+"Manage Folders, in the account's menu."
+msgstr ""
+
+#: app/src/gpui/shell.rs:12419
+msgid "Calendar, Contacts and Rules Servers"
+msgstr "Máy chủ lịch, danh bạ và quy tắc"
+
+#: app/src/gpui/shell.rs:12422
+msgid ""
+"Penguin Mail looks for these when you add an account, and signs in with the "
+"account's password, or the app password you gave for its calendar."
+msgstr ""
+"Penguin Mail tìm các máy chủ này khi bạn thêm tài khoản và đăng nhập bằng "
+"mật khẩu tài khoản hoặc mật khẩu ứng dụng bạn cung cấp cho lịch."
+
+#: app/src/gpui/shell.rs:12453 app/src/gpui/shell.rs:26029
+#: app/src/gpui/shell.rs:26031 app/src/gpui/shell.rs:27918
+#: app/src/gpui/shell.rs:29510
+msgid "Add Shared Mailbox"
+msgstr "Thêm hộp thư dùng chung"
+
+#: app/src/gpui/shell.rs:12455 app/src/gpui/shell.rs:26049
+msgid "Open a shared mailbox using this account's sign-in."
+msgstr "Mở hộp thư dùng chung bằng thông tin đăng nhập của tài khoản này."
+
+#: app/src/gpui/shell.rs:12474 app/src/gpui/shell.rs:25172
+msgid "Group Messages into Conversations"
+msgstr "Nhóm thư thành cuộc hội thoại"
+
+#: app/src/gpui/shell.rs:12476 app/src/gpui/shell.rs:25174
+msgid "Show a thread's replies together instead of one row per message"
+msgstr "Hiện các thư trả lời cùng nhau thay vì một hàng cho mỗi thư"
+
+#: app/src/gpui/shell.rs:12480 app/src/gpui/shell.rs:25189
+msgid "Group Inbox into Categories"
+msgstr "Nhóm Hộp thư đến theo danh mục"
+
+#: app/src/gpui/shell.rs:12482 app/src/gpui/shell.rs:25191
+msgid ""
+"Sort the inbox into Primary, Updates, Promotions, and Social, as Gmail does"
+msgstr ""
+"Phân loại hộp thư đến thành Chính, Cập nhật, Quảng cáo và Mạng xã hội như "
+"Gmail"
+
+#: app/src/gpui/shell.rs:12486 app/src/gpui/shell.rs:25206
+#, fuzzy
+#| msgid "Check for mail"
+msgid "Pull to Check for Mail"
+msgstr "Kiểm tra thư"
+
+#: app/src/gpui/shell.rs:12488 app/src/gpui/shell.rs:25208
+msgid "Slowly pull past the top of the message list with a touchpad"
+msgstr ""
+
+#: app/src/gpui/shell.rs:12492 app/src/gpui/shell.rs:25238
+msgid "Open the Inbox On"
+msgstr "Mở Hộp thư đến ở"
+
+#: app/src/gpui/shell.rs:12493 app/src/gpui/shell.rs:25239
+msgid "Which category the window starts on"
+msgstr "Danh mục hiển thị khi cửa sổ mở"
+
+#: app/src/gpui/shell.rs:12496 app/src/gpui/shell.rs:25246
+msgid "Suggest Follow-Ups"
+msgstr "Gợi ý theo dõi"
+
+#: app/src/gpui/shell.rs:12498 app/src/gpui/shell.rs:25248
+msgid "List mail you sent that has had no reply for three days"
+msgstr "Liệt kê thư bạn đã gửi mà chưa có trả lời sau ba ngày"
+
+#: app/src/gpui/shell.rs:12503 app/src/gpui/shell.rs:25286
+msgid "Follow Navigation After Removing Mail"
+msgstr "Theo hướng điều hướng sau khi bỏ thư"
+
+#: app/src/gpui/shell.rs:12505 app/src/gpui/shell.rs:25288
+msgid ""
+"After deleting, archiving, or moving mail, select the neighbor in the "
+"direction you last moved"
+msgstr ""
+"Sau khi xóa, lưu trữ hoặc di chuyển thư, chọn thư liền kề theo hướng di "
+"chuyển gần nhất"
+
+#: app/src/gpui/shell.rs:12509 app/src/gpui/shell.rs:25323
+msgid "Remote Images"
+msgstr "Hình ảnh từ xa"
+
+#: app/src/gpui/shell.rs:12511 app/src/gpui/shell.rs:25325
+msgid "Loading them can tell senders when you read their mail"
+msgstr "Tải hình ảnh có thể cho người gửi biết khi bạn đọc thư"
+
+#: app/src/gpui/shell.rs:12518 app/src/gpui/shell.rs:25331
+msgid "Nobody yet"
+msgstr "Chưa có ai"
+
+#: app/src/gpui/shell.rs:12520 app/src/gpui/shell.rs:25333
+msgid "{count} sender"
+msgid_plural "{count} senders"
+msgstr[0] "{count} người gửi"
+
+#: app/src/gpui/shell.rs:12529 app/src/gpui/shell.rs:12538
+#: app/src/gpui/shell.rs:25357 app/src/gpui/shell.rs:25375
+msgid "Senders Who May Load Images"
+msgstr "Người gửi được phép tải hình ảnh"
+
+#: app/src/gpui/shell.rs:12540 app/src/gpui/shell.rs:25387
+msgid "Anyone at this domain"
+msgstr "Mọi người thuộc tên miền này"
+
+#: app/src/gpui/shell.rs:12541 app/src/gpui/shell.rs:25388
+msgid "This address"
+msgstr "Địa chỉ này"
+
+#: app/src/gpui/shell.rs:12550 app/src/gpui/shell.rs:25457
+msgid "Read Receipts"
+msgstr "Xác nhận đã đọc"
+
+#: app/src/gpui/shell.rs:12553 app/src/gpui/shell.rs:25459
+msgid "When a sender asks to know you read their message"
+msgstr "Khi người gửi muốn biết bạn đã đọc thư"
+
+#: app/src/gpui/shell.rs:12571 app/src/gpui/shell.rs:25508
+msgid "New Messages Start As"
+msgstr "Thư mới bắt đầu ở dạng"
+
+#: app/src/gpui/shell.rs:12573 app/src/gpui/shell.rs:25510
+msgid "Rich text styles the words themselves; Markdown shows its marks"
+msgstr ""
+"Văn bản có định dạng hiển thị kiểu chữ; Markdown hiển thị các dấu định dạng"
+
+#: app/src/gpui/shell.rs:12577 app/src/gpui/shell.rs:19367
+#: app/src/gpui/shell.rs:25533
+msgid "Undo Send"
+msgstr "Hoàn tác gửi"
+
+#: app/src/gpui/shell.rs:12579 app/src/gpui/shell.rs:25535
+msgid "How long you can take a message back after sending it"
+msgstr "Khoảng thời gian có thể thu hồi thư sau khi gửi"
+
+#: app/src/gpui/shell.rs:12583 app/src/gpui/shell.rs:25543
+msgid "Check for Missing Attachments"
+msgstr "Kiểm tra tệp đính kèm bị thiếu"
+
+#: app/src/gpui/shell.rs:12585 app/src/gpui/shell.rs:25545
+msgid "Ask before sending a message that promises a file and carries none"
+msgstr "Hỏi trước khi gửi thư đề cập tới tệp nhưng không đính kèm tệp"
+
+#: app/src/gpui/shell.rs:12597 app/src/gpui/shell.rs:26959
+msgid "Notify About New Mail"
+msgstr "Thông báo thư mới"
+
+#: app/src/gpui/shell.rs:12604 app/src/gpui/shell.rs:26975
+msgid "Only for VIPs"
+msgstr "Chỉ cho người quan trọng"
+
+#: app/src/gpui/shell.rs:12606 app/src/gpui/shell.rs:26976
+msgid "Stay quiet about mail from everyone else"
+msgstr "Không thông báo thư từ người khác"
+
+#: app/src/gpui/shell.rs:12611 app/src/gpui/shell.rs:26992
+msgid "Show Sender and Subject"
+msgstr "Hiện người gửi và tiêu đề"
+
+#: app/src/gpui/shell.rs:12613 app/src/gpui/shell.rs:26993
+msgid "Turn off to see only how much mail arrived"
+msgstr "Tắt để chỉ thấy số lượng thư nhận được"
+
+#: app/src/gpui/shell.rs:12619 app/src/gpui/shell.rs:27011
+#, fuzzy
+#| msgid "Subject"
+msgid "Bold Subject"
+msgstr "Tiêu đề"
+
+#: app/src/gpui/shell.rs:12626 app/src/gpui/shell.rs:27028
+#, fuzzy
+#| msgid "Message Preview"
+msgid "Show Message Preview"
+msgstr "Xem trước thư"
+
+#: app/src/gpui/shell.rs:12629 app/src/gpui/shell.rs:27030
+#, fuzzy
+#| msgid "Lines of message text below the subject"
+msgid "Include a short extract of the message below the subject"
+msgstr "Số dòng nội dung thư dưới tiêu đề"
+
+#: app/src/gpui/shell.rs:12635 app/src/gpui/shell.rs:27076
+#, fuzzy
+#| msgid "Message Preview"
+msgid "Message Preview Length"
+msgstr "Xem trước thư"
+
+#: app/src/gpui/shell.rs:12638 app/src/gpui/shell.rs:27078
+msgid "The desktop may show fewer characters to fit the notification"
+msgstr ""
+
+#: app/src/gpui/shell.rs:12644 app/src/gpui/shell.rs:12655
+#: app/src/gpui/shell.rs:27084
+msgid "Buttons"
+msgstr "Nút"
+
+#: app/src/gpui/shell.rs:12647 app/src/gpui/shell.rs:27091
+msgid "What a notification offers besides opening the conversation"
+msgstr "Thao tác thông báo cung cấp ngoài việc mở cuộc hội thoại"
+
+#: app/src/gpui/shell.rs:12666 app/src/gpui/shell.rs:27149
+msgid "Event Reminders"
+msgstr "Lời nhắc sự kiện"
+
+#: app/src/gpui/shell.rs:12669 app/src/gpui/shell.rs:27151
+msgid ""
+"A notification before each event, at the times the event or its calendar sets"
+msgstr "Thông báo trước mỗi sự kiện, theo thời gian do sự kiện hoặc lịch đặt"
+
+#: app/src/gpui/shell.rs:12675 app/src/gpui/shell.rs:27170
+#: app/src/gpui/shell.rs:27188
+msgid "Week Starts On"
+msgstr "Tuần bắt đầu vào"
+
+#: app/src/gpui/shell.rs:12678 app/src/gpui/shell.rs:27190
+msgid "Automatic follows the locale's own first day of the week"
+msgstr "Tự động dùng ngày đầu tuần của thiết lập vùng"
+
+#: app/src/gpui/shell.rs:12684 app/src/gpui/shell.rs:27196
+#: app/src/gpui/shell.rs:27214
+msgid "Time Format"
+msgstr "Định dạng giờ"
+
+#: app/src/gpui/shell.rs:12686 app/src/gpui/shell.rs:27215
+msgid "Automatic follows the system clock format"
+msgstr "Tự động theo định dạng giờ hệ thống"
+
+#: app/src/gpui/shell.rs:12691 app/src/gpui/shell.rs:12702
+#: app/src/gpui/shell.rs:27233 app/src/gpui/shell.rs:27253
+msgid "Working Hours"
+msgstr "Giờ làm việc"
+
+#: app/src/gpui/shell.rs:12697 app/src/gpui/shell.rs:27368
+msgid "Days"
+msgstr "Ngày"
+
+#: app/src/gpui/shell.rs:12697 app/src/gpui/shell.rs:27361
+msgid "Hours"
+msgstr "Giờ"
+
+#: app/src/gpui/shell.rs:12744 app/src/gpui/shell.rs:25933
+#: app/src/gpui/shell.rs:27437
+msgid "Not allowed when you signed in"
+msgstr "Không được cho phép khi đăng nhập"
+
+#: app/src/gpui/shell.rs:12753 app/src/gpui/shell.rs:27506
+msgid "GNOME Online Accounts"
+msgstr "Tài khoản trực tuyến GNOME"
+
+#: app/src/gpui/shell.rs:12757 app/src/gpui/shell.rs:27538
+msgctxt "an account in Online Accounts"
+msgid "Added"
+msgstr "Đã thêm"
+
+#: app/src/gpui/shell.rs:12761 app/src/gpui/shell.rs:27542
+msgctxt "an account in Online Accounts"
+msgid "Not added"
+msgstr "Chưa thêm"
+
+#: app/src/gpui/shell.rs:12770 app/src/gpui/shell.rs:27599
+msgid "Style"
+msgstr "Kiểu"
+
+#: app/src/gpui/shell.rs:12771 app/src/gpui/shell.rs:22320
+#: app/src/gpui/shell.rs:27617
+msgid "Text Size"
+msgstr "Cỡ chữ"
+
+#: app/src/gpui/shell.rs:12773 app/src/gpui/shell.rs:27639
+msgid "Message Preview"
+msgstr "Xem trước thư"
+
+#: app/src/gpui/shell.rs:12774 app/src/gpui/shell.rs:27640
+msgid "Lines of message text below the subject"
+msgstr "Số dòng nội dung thư dưới tiêu đề"
+
+#: app/src/gpui/shell.rs:12777 app/src/gpui/shell.rs:27643
+msgid "Bold Unread Messages"
+msgstr "In đậm thư chưa đọc"
+
+#: app/src/gpui/shell.rs:12779 app/src/gpui/shell.rs:27645
+msgid "Use heavier text for unread senders, subjects, and dates"
+msgstr "Dùng chữ đậm hơn cho người gửi, tiêu đề và ngày của thư chưa đọc"
+
+#: app/src/gpui/shell.rs:12783 app/src/gpui/shell.rs:27661
+msgid "Always Bold Senders"
+msgstr "Luôn in đậm người gửi"
+
+#: app/src/gpui/shell.rs:12785 app/src/gpui/shell.rs:27663
+msgid "Use heavier sender text for both read and unread messages"
+msgstr "Dùng chữ đậm hơn cho người gửi ở cả thư đã đọc và chưa đọc"
+
+#: app/src/gpui/shell.rs:12789 app/src/gpui/shell.rs:27679
+msgid "Show Avatars"
+msgstr "Hiện ảnh đại diện"
+
+#: app/src/gpui/shell.rs:12791 app/src/gpui/shell.rs:27681
+msgid "Show contact pictures or initials in the message list"
+msgstr "Hiện ảnh hoặc chữ viết tắt tên liên hệ trong danh sách thư"
+
+#: app/src/gpui/shell.rs:12801 app/src/gpui/shell.rs:27699
+msgid "Draw Messages Without the GPU"
+msgstr "Vẽ thư không dùng GPU"
+
+#: app/src/gpui/shell.rs:12804 app/src/gpui/shell.rs:27701
+msgid ""
+"Turn on when messages show blank or garbled. Takes effect after a restart"
+msgstr "Bật khi thư hiển thị trống hoặc lỗi. Có hiệu lực sau khi khởi động lại"
+
+#: app/src/gpui/shell.rs:12810 app/src/gpui/shell.rs:27745
+msgid "Language"
+msgstr "Ngôn ngữ"
+
+#: app/src/gpui/shell.rs:12813 app/src/gpui/shell.rs:27747
+msgid "Penguin Mail shows a new language after a restart"
+msgstr "Penguin Mail hiển thị ngôn ngữ mới sau khi khởi động lại"
+
+#: app/src/gpui/shell.rs:12821 app/src/gpui/shell.rs:25575
+#: app/src/gpui/shell.rs:25598
+msgid "Start in the Tray at Login"
+msgstr "Khởi động trong khay hệ thống khi đăng nhập"
+
+#: app/src/gpui/shell.rs:12852 app/src/gpui/shell.rs:27811
+msgid "Check for New Mail"
+msgstr "Kiểm tra thư mới"
+
+#: app/src/gpui/shell.rs:12854 app/src/gpui/shell.rs:27842
+msgid "Keep Mail on This Computer For"
+msgstr "Giữ thư trên máy tính này trong"
+
+#: app/src/gpui/shell.rs:12858 app/src/gpui/shell.rs:27867
+msgid "Message Cache"
+msgstr "Bộ nhớ đệm thư"
+
+#: app/src/gpui/shell.rs:12859 app/src/gpui/shell.rs:27868
+msgid "Message text kept for opening offline"
+msgstr "Nội dung thư được lưu để mở khi ngoại tuyến"
+
+#: app/src/gpui/shell.rs:12862 app/src/gpui/shell.rs:27901
+msgid "Download Recent Inbox Messages"
+msgstr "Tải về thư gần đây trong Hộp thư đến"
+
+#: app/src/gpui/shell.rs:12864 app/src/gpui/shell.rs:27903
+msgid ""
+"Download message text in each account for faster opening and offline "
+"reading. Attachments and remote images aren't downloaded."
+msgstr ""
+"Tải về nội dung thư của mỗi tài khoản để mở nhanh hơn và đọc khi ngoại "
+"tuyến. Tệp đính kèm và hình ảnh từ xa không được tải về."
+
+#: app/src/gpui/shell.rs:12877 app/src/gpui/shell.rs:25665
+msgid "Your OpenPGP Keys"
+msgstr "Khóa OpenPGP của bạn"
+
+#: app/src/gpui/shell.rs:12886 app/src/gpui/shell.rs:25681
+msgid "Your S/MIME Certificates"
+msgstr "Chứng chỉ S/MIME của bạn"
+
+#: app/src/gpui/shell.rs:12893 app/src/gpui/shell.rs:25688
+msgid "Sign My Messages by Default"
+msgstr "Mặc định ký thư của tôi"
+
+#: app/src/gpui/shell.rs:12894 app/src/gpui/shell.rs:25694
+msgid "New messages open with Sign turned on"
+msgstr "Thư mới mở với tùy chọn Ký được bật"
+
+#: app/src/gpui/shell.rs:12897 app/src/gpui/shell.rs:25705
+msgid "Encrypt When I Can"
+msgstr "Mã hóa khi có thể"
+
+#: app/src/gpui/shell.rs:12899 app/src/gpui/shell.rs:25712
+msgid "Turn Encrypt on as soon as every recipient has a key or a certificate"
+msgstr "Bật Mã hóa ngay khi mọi người nhận có khóa hoặc chứng chỉ"
+
+#: app/src/gpui/shell.rs:13023
 msgid "That time does not exist on this clock"
 msgstr ""
 
-#: app/src/gpui/shell.rs:11927
+#: app/src/gpui/shell.rs:13052
 msgid "Will remind you {when}"
 msgstr "Sẽ nhắc bạn {when}"
 
-#: app/src/gpui/shell.rs:12050 app/src/gpui/shell.rs:20969
-#: app/src/gpui/shell.rs:31195 app/src/gpui/shell.rs:32956
+#: app/src/gpui/shell.rs:13175 app/src/gpui/shell.rs:22094
+#: app/src/gpui/shell.rs:33551 app/src/gpui/shell.rs:35362
 msgid "Reply"
 msgstr "Trả lời"
 
-#: app/src/gpui/shell.rs:12051 app/src/gpui/shell.rs:20972
-#: app/src/gpui/shell.rs:31196 app/src/gpui/shell.rs:32959
+#: app/src/gpui/shell.rs:13176 app/src/gpui/shell.rs:22097
+#: app/src/gpui/shell.rs:33552 app/src/gpui/shell.rs:35365
 msgid "Reply All"
 msgstr "Trả lời tất cả"
 
-#: app/src/gpui/shell.rs:12052 app/src/gpui/shell.rs:20977
-#: app/src/gpui/shell.rs:31197 app/src/gpui/shell.rs:32964
+#: app/src/gpui/shell.rs:13177 app/src/gpui/shell.rs:22102
+#: app/src/gpui/shell.rs:33553 app/src/gpui/shell.rs:35370
 msgid "Forward"
 msgstr "Chuyển tiếp"
 
-#: app/src/gpui/shell.rs:12261
+#: app/src/gpui/shell.rs:13386
 msgid "Read receipt sent"
 msgstr "Đã gửi xác nhận đã đọc"
 
-#: app/src/gpui/shell.rs:12273
+#: app/src/gpui/shell.rs:13398
 msgid "The receipt was not sent, and you can try again: {reason}"
 msgstr "Chưa gửi xác nhận đã đọc và bạn có thể thử lại: {reason}"
 
-#: app/src/gpui/shell.rs:12282
+#: app/src/gpui/shell.rs:13407
 msgid ""
 "The receipt may have gone out, so Penguin Mail will not send it again: "
 "{reason}"
@@ -2155,16 +2689,16 @@ msgstr ""
 "Xác nhận đã đọc có thể đã được gửi nên Penguin Mail sẽ không gửi lại: "
 "{reason}"
 
-#: app/src/gpui/shell.rs:12524 app/src/gpui/shell.rs:12583
-#: app/src/gpui/shell.rs:30477
+#: app/src/gpui/shell.rs:13649 app/src/gpui/shell.rs:13708
+#: app/src/gpui/shell.rs:32833
 msgid "this list"
 msgstr "danh sách này"
 
-#: app/src/gpui/shell.rs:12615 app/src/gpui/shell.rs:12636
+#: app/src/gpui/shell.rs:13740 app/src/gpui/shell.rs:13761
 msgid "Unsubscribed from {sender}"
 msgstr "Đã hủy đăng ký từ {sender}"
 
-#: app/src/gpui/shell.rs:12643
+#: app/src/gpui/shell.rs:13768
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -2172,254 +2706,254 @@ msgstr ""
 "Yêu cầu rời danh sách của {sender} đang chờ trong Hộp thư đi. Yêu cầu sẽ "
 "được gửi ngay khi có thể."
 
-#: app/src/gpui/shell.rs:12651 app/src/gpui/shell.rs:12668
+#: app/src/gpui/shell.rs:13776 app/src/gpui/shell.rs:13793
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "Không thể hủy đăng ký từ {sender}: {reason}"
 
-#: app/src/gpui/shell.rs:12665
+#: app/src/gpui/shell.rs:13790
 msgid "The page needs you to finish it"
 msgstr "Trang cần bạn hoàn tất"
 
-#: app/src/gpui/shell.rs:12700
+#: app/src/gpui/shell.rs:13825
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "Lời mời này không có sự kiện nên không thể trả lời"
 
-#: app/src/gpui/shell.rs:12733
+#: app/src/gpui/shell.rs:13858
 msgid "This invitation names no organizer, so there is nobody to reply to"
 msgstr "Lời mời này không có người tổ chức để trả lời"
 
-#: app/src/gpui/shell.rs:12769
+#: app/src/gpui/shell.rs:13894
 msgid "Could not send your reply: {reason}"
 msgstr "Không thể gửi thư trả lời: {reason}"
 
-#: app/src/gpui/shell.rs:12845
+#: app/src/gpui/shell.rs:13970
 msgid "Add a note"
 msgstr "Thêm ghi chú"
 
-#: app/src/gpui/shell.rs:12990 app/src/gpui/shell.rs:16780
+#: app/src/gpui/shell.rs:14115 app/src/gpui/shell.rs:17905
 msgid ""
 "Nothing in this file can be added, since its events have no id or start time"
 msgstr ""
 "Không thể thêm nội dung trong tệp vì các sự kiện thiếu mã định danh hoặc "
 "thời gian bắt đầu"
 
-#: app/src/gpui/shell.rs:13002 app/src/gpui/shell.rs:16790
+#: app/src/gpui/shell.rs:14127 app/src/gpui/shell.rs:17915
 msgid "Some events were left out, since they have no id or start time"
 msgstr "Một số sự kiện bị bỏ qua vì thiếu mã định danh hoặc thời gian bắt đầu"
 
-#: app/src/gpui/shell.rs:13020 app/src/gpui/shell.rs:16802
+#: app/src/gpui/shell.rs:14145 app/src/gpui/shell.rs:17927
 msgid "Could not add to your calendar: {reason}"
 msgstr "Không thể thêm vào lịch: {reason}"
 
-#: app/src/gpui/shell.rs:13054
+#: app/src/gpui/shell.rs:14179
 msgid "Could not save the invitation: {reason}"
 msgstr "Không thể lưu lời mời: {reason}"
 
-#: app/src/gpui/shell.rs:13112 app/src/gpui/shell.rs:13120
-#: app/src/gpui/shell.rs:14912 app/src/gpui/shell.rs:15316
+#: app/src/gpui/shell.rs:14237 app/src/gpui/shell.rs:14245
+#: app/src/gpui/shell.rs:16037 app/src/gpui/shell.rs:16441
 #, fuzzy
 #| msgid "The command line does not read: {problem}"
 msgid "The date or time does not read as one."
 msgstr "Không đọc được dòng lệnh: {problem}"
 
-#: app/src/gpui/shell.rs:13183
+#: app/src/gpui/shell.rs:14308
 msgid "This invitation names no organizer, so there is nobody to ask"
 msgstr "Lời mời này không có người tổ chức để hỏi"
 
-#: app/src/gpui/shell.rs:13189
+#: app/src/gpui/shell.rs:14314
 msgid "Proposed a new time to {organizer}"
 msgstr "Đã đề xuất thời gian mới với {organizer}"
 
-#: app/src/gpui/shell.rs:13192
+#: app/src/gpui/shell.rs:14317
 msgid "Proposed a new time"
 msgstr "Đã đề xuất thời gian mới"
 
-#: app/src/gpui/shell.rs:13196
+#: app/src/gpui/shell.rs:14321
 msgid "New time proposed. The organizer decides."
 msgstr "Đã đề xuất thời gian mới. Người tổ chức quyết định."
 
-#: app/src/gpui/shell.rs:13200
+#: app/src/gpui/shell.rs:14325
 msgid "Could not send your proposal: {reason}"
 msgstr "Không thể gửi đề xuất: {reason}"
 
-#: app/src/gpui/shell.rs:13341 app/src/gpui/shell.rs:28902
+#: app/src/gpui/shell.rs:14466 app/src/gpui/shell.rs:31258
 msgid "{count} events"
 msgid_plural "{count} events"
 msgstr[0] "{count} sự kiện"
 
-#: app/src/gpui/shell.rs:13346 app/src/gpui/shell.rs:13527
-#: app/src/gpui/shell.rs:28908 app/src/gpui/shell.rs:29020
+#: app/src/gpui/shell.rs:14471 app/src/gpui/shell.rs:14652
+#: app/src/gpui/shell.rs:31264 app/src/gpui/shell.rs:31376
 msgid "Untitled event"
 msgstr "Sự kiện chưa có tiêu đề"
 
-#: app/src/gpui/shell.rs:13391 app/src/gpui/shell.rs:28944
+#: app/src/gpui/shell.rs:14516 app/src/gpui/shell.rs:31300
 msgid "You"
 msgstr "Bạn"
 
-#: app/src/gpui/shell.rs:13442 app/src/gpui/shell.rs:28989
+#: app/src/gpui/shell.rs:14567 app/src/gpui/shell.rs:31345
 msgid "No reply yet"
 msgstr "Chưa có trả lời"
 
-#: app/src/gpui/shell.rs:13568
+#: app/src/gpui/shell.rs:14693
 msgid "Note with your answer"
 msgstr "Ghi chú kèm câu trả lời"
 
-#: app/src/gpui/shell.rs:13594
+#: app/src/gpui/shell.rs:14719
 msgid "Add a Note"
 msgstr "Thêm ghi chú"
 
-#: app/src/gpui/shell.rs:13612 app/src/gpui/shell.rs:28818
+#: app/src/gpui/shell.rs:14737 app/src/gpui/shell.rs:31174
 msgid "This Event"
 msgstr "Sự kiện này"
 
-#: app/src/gpui/shell.rs:13613 app/src/gpui/shell.rs:28830
+#: app/src/gpui/shell.rs:14738 app/src/gpui/shell.rs:31186
 msgid "All Events"
 msgstr "Mọi sự kiện"
 
-#: app/src/gpui/shell.rs:13651 app/src/gpui/shell.rs:29065
+#: app/src/gpui/shell.rs:14776 app/src/gpui/shell.rs:31421
 msgid "Calendar to add to"
 msgstr "Lịch để thêm vào"
 
-#: app/src/gpui/shell.rs:13652 app/src/gpui/shell.rs:29066
+#: app/src/gpui/shell.rs:14777 app/src/gpui/shell.rs:31422
 msgid "The calendar the events go on"
 msgstr "Lịch nhận các sự kiện"
 
-#: app/src/gpui/shell.rs:13702 app/src/gpui/shell.rs:29232
+#: app/src/gpui/shell.rs:14827 app/src/gpui/shell.rs:31588
 msgid "Propose New Time"
 msgstr "Đề xuất thời gian mới"
 
-#: app/src/gpui/shell.rs:13735
+#: app/src/gpui/shell.rs:14860
 msgid "Penguin Mail needs permission to show this event in Calendar."
 msgstr "Penguin Mail cần quyền hiển thị sự kiện này trong Lịch."
 
-#: app/src/gpui/shell.rs:13804 app/src/gpui/shell.rs:21249
-#: app/src/gpui/shell.rs:31198
+#: app/src/gpui/shell.rs:14929 app/src/gpui/shell.rs:22374
+#: app/src/gpui/shell.rs:33554
 msgid "Edit Draft"
 msgstr "Sửa thư nháp"
 
-#: app/src/gpui/shell.rs:13828 app/src/gpui/shell.rs:13855
-#: app/src/gpui/shell.rs:20452 app/src/gpui/shell.rs:20915
-#: app/src/gpui/shell.rs:28689
+#: app/src/gpui/shell.rs:14953 app/src/gpui/shell.rs:14980
+#: app/src/gpui/shell.rs:21577 app/src/gpui/shell.rs:22040
+#: app/src/gpui/shell.rs:31045
 msgid "New Message"
 msgstr "Thư mới"
 
-#: app/src/gpui/shell.rs:13831 app/src/gpui/shell.rs:13858
+#: app/src/gpui/shell.rs:14956 app/src/gpui/shell.rs:14983
 #, fuzzy
 #| msgid "Add an account to reply or forward"
 msgid "Add an account to write from"
 msgstr "Thêm tài khoản để trả lời hoặc chuyển tiếp"
 
-#: app/src/gpui/shell.rs:13878
+#: app/src/gpui/shell.rs:15003
 msgid "Added {person} to VIPs"
 msgstr "Đã thêm {person} vào người quan trọng"
 
-#: app/src/gpui/shell.rs:13884
+#: app/src/gpui/shell.rs:15009
 msgid "Removed {person} from VIPs"
 msgstr "Đã xóa {person} khỏi người quan trọng"
 
-#: app/src/gpui/shell.rs:14079
+#: app/src/gpui/shell.rs:15204
 msgid "Sending from {address}"
 msgstr "Đang gửi từ {address}"
 
-#: app/src/gpui/shell.rs:14463 app/src/gpui/shell.rs:14495
+#: app/src/gpui/shell.rs:15588 app/src/gpui/shell.rs:15620
 msgid "Markdown formatted"
 msgstr "Đã định dạng Markdown"
 
-#: app/src/gpui/shell.rs:14589
+#: app/src/gpui/shell.rs:15714
 msgid "Text"
 msgstr "Văn bản"
 
-#: app/src/gpui/shell.rs:14827 app/src/gpui/shell.rs:29279
+#: app/src/gpui/shell.rs:15952 app/src/gpui/shell.rs:31635
 msgid "Title"
 msgstr "Tiêu đề"
 
-#: app/src/gpui/shell.rs:14917
+#: app/src/gpui/shell.rs:16042
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "The event would end before it starts."
 msgstr "Máy chủ không cung cấp thư."
 
-#: app/src/gpui/shell.rs:15000
+#: app/src/gpui/shell.rs:16125
 #, fuzzy
 #| msgid "The list did not give one address to write to."
 msgid "There is no calendar here you may write to."
 msgstr "Danh sách không cung cấp một địa chỉ duy nhất để gửi thư."
 
-#: app/src/gpui/shell.rs:15105
+#: app/src/gpui/shell.rs:16230
 #, fuzzy
 #| msgid "The servers you gave."
 msgid "The event was saved."
 msgstr "Các máy chủ bạn cung cấp."
 
-#: app/src/gpui/shell.rs:15223
+#: app/src/gpui/shell.rs:16348
 msgid "The reply people get while you are away"
 msgstr "Câu trả lời người gửi nhận được khi bạn vắng mặt"
 
-#: app/src/gpui/shell.rs:15348
+#: app/src/gpui/shell.rs:16473
 msgid "Automatic reply is on"
 msgstr "Trả lời tự động đang bật"
 
-#: app/src/gpui/shell.rs:15350
+#: app/src/gpui/shell.rs:16475
 msgid "Automatic reply is off"
 msgstr "Trả lời tự động đang tắt"
 
-#: app/src/gpui/shell.rs:15358
+#: app/src/gpui/shell.rs:16483
 msgid "Could not save: {reason}"
 msgstr "Không thể lưu: {reason}"
 
-#: app/src/gpui/shell.rs:15477
+#: app/src/gpui/shell.rs:16602
 msgid "Blocked {sender}"
 msgstr "Đã chặn {sender}"
 
-#: app/src/gpui/shell.rs:15507
+#: app/src/gpui/shell.rs:16632
 msgid "Could not block the sender: {reason}"
 msgstr "Không thể chặn người gửi: {reason}"
 
-#: app/src/gpui/shell.rs:15550
+#: app/src/gpui/shell.rs:16675
 msgid "Mail from {sender} now goes to {category}"
 msgstr "Thư từ {sender} hiện vào {category}"
 
-#: app/src/gpui/shell.rs:15558
+#: app/src/gpui/shell.rs:16683
 msgid "Moved mail from {sender} to {category}"
 msgstr "Đã chuyển thư từ {sender} vào {category}"
 
-#: app/src/gpui/shell.rs:15571
+#: app/src/gpui/shell.rs:16696
 msgid ""
 "Moved mail from {sender} to {category}, but could not sort new mail: {reason}"
 msgstr ""
 "Đã chuyển thư từ {sender} vào {category} nhưng không thể phân loại thư mới: "
 "{reason}"
 
-#: app/src/gpui/shell.rs:15604
+#: app/src/gpui/shell.rs:16729
 #, fuzzy
 #| msgid "Search models"
 msgid "Search People"
 msgstr "Tìm mô hình"
 
-#: app/src/gpui/shell.rs:15681
+#: app/src/gpui/shell.rs:16806
 #, fuzzy
 #| msgid "No accounts yet"
 msgid "No contacts here yet"
 msgstr "Chưa có tài khoản"
 
-#: app/src/gpui/shell.rs:15718 app/src/gpui/shell.rs:16925
+#: app/src/gpui/shell.rs:16843 app/src/gpui/shell.rs:18050
 msgid "People"
 msgstr ""
 
-#: app/src/gpui/shell.rs:15865
+#: app/src/gpui/shell.rs:16990
 msgid "Could not read the masked addresses: {reason}"
 msgstr "Không thể đọc địa chỉ ẩn: {reason}"
 
-#: app/src/gpui/shell.rs:15930
+#: app/src/gpui/shell.rs:17055
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
 msgstr ""
 "Địa chỉ đã được sao chép vào bộ nhớ tạm. Thư gửi tới sẽ vào hộp thư đến."
 
-#: app/src/gpui/shell.rs:15939 app/src/gpui/shell.rs:15979
+#: app/src/gpui/shell.rs:17064 app/src/gpui/shell.rs:17104
 msgid "Could not create the address: {reason}"
 msgstr "Không thể tạo địa chỉ: {reason}"
 
-#: app/src/gpui/shell.rs:15960
+#: app/src/gpui/shell.rs:17085
 msgid ""
 "It is on your clipboard. Mail sent to it gets the Hide My Email label in "
 "Gmail."
@@ -2427,249 +2961,245 @@ msgstr ""
 "Địa chỉ đã được sao chép vào bộ nhớ tạm. Thư gửi tới được gắn nhãn Ẩn email "
 "của tôi trong Gmail."
 
-#: app/src/gpui/shell.rs:16015 app/src/gpui/shell.rs:16066
+#: app/src/gpui/shell.rs:17140 app/src/gpui/shell.rs:17191
 msgid "Mail to this address reaches you again"
 msgstr "Thư gửi tới địa chỉ này lại được nhận"
 
-#: app/src/gpui/shell.rs:16017
+#: app/src/gpui/shell.rs:17142
 msgid "Mail to this address now goes to the Trash"
 msgstr "Thư gửi tới địa chỉ này hiện vào Thùng rác"
 
-#: app/src/gpui/shell.rs:16033 app/src/gpui/shell.rs:16074
+#: app/src/gpui/shell.rs:17158 app/src/gpui/shell.rs:17199
 msgid "Could not change the address: {reason}"
 msgstr "Không thể đổi địa chỉ: {reason}"
 
-#: app/src/gpui/shell.rs:16068
+#: app/src/gpui/shell.rs:17193
 msgid "Mail to this address is now dropped"
 msgstr "Thư gửi tới địa chỉ này hiện bị loại bỏ"
 
-#: app/src/gpui/shell.rs:16115 app/src/gpui/shell.rs:16133
+#: app/src/gpui/shell.rs:17240 app/src/gpui/shell.rs:17258
 msgid "Address deleted"
 msgstr "Đã xóa địa chỉ"
 
-#: app/src/gpui/shell.rs:16118 app/src/gpui/shell.rs:16147
+#: app/src/gpui/shell.rs:17243 app/src/gpui/shell.rs:17272
 msgid "Could not delete the address: {reason}"
 msgstr "Không thể xóa địa chỉ: {reason}"
 
-#: app/src/gpui/shell.rs:16248 app/src/gpui/shell.rs:21466
-#: app/src/gpui/shell.rs:27478 app/src/gpui/shell.rs:29953
-#: app/src/gpui/shell.rs:32933
+#: app/src/gpui/shell.rs:17373 app/src/gpui/shell.rs:22600
+#: app/src/gpui/shell.rs:29834 app/src/gpui/shell.rs:32309
+#: app/src/gpui/shell.rs:35339
 msgid "From"
 msgstr "Từ"
 
-#: app/src/gpui/shell.rs:16249 app/src/gpui/shell.rs:27479
-#: app/src/gpui/shell.rs:29604 app/src/gpui/shell.rs:32934
+#: app/src/gpui/shell.rs:17374 app/src/gpui/shell.rs:29835
+#: app/src/gpui/shell.rs:31960 app/src/gpui/shell.rs:35340
 msgid "To"
 msgstr "Đến"
 
-#: app/src/gpui/shell.rs:16250 app/src/gpui/shell.rs:21467
-#: app/src/gpui/shell.rs:25963 app/src/gpui/shell.rs:27480
-#: app/src/gpui/shell.rs:28414 app/src/gpui/shell.rs:29679
-#: app/src/gpui/shell.rs:32935
+#: app/src/gpui/shell.rs:17375 app/src/gpui/shell.rs:22601
+#: app/src/gpui/shell.rs:28067 app/src/gpui/shell.rs:29836
+#: app/src/gpui/shell.rs:30770 app/src/gpui/shell.rs:32035
+#: app/src/gpui/shell.rs:35341
 msgid "Subject"
 msgstr "Tiêu đề"
 
-#: app/src/gpui/shell.rs:16251 app/src/gpui/shell.rs:27482
+#: app/src/gpui/shell.rs:17376 app/src/gpui/shell.rs:29838
 msgid "Has the Words"
 msgstr "Có các từ"
 
-#: app/src/gpui/shell.rs:16252 app/src/gpui/shell.rs:27487
+#: app/src/gpui/shell.rs:17377 app/src/gpui/shell.rs:29843
 msgid "Doesn't Have"
 msgstr "Không có"
 
-#: app/src/gpui/shell.rs:16402
+#: app/src/gpui/shell.rs:17527
 msgid "Rule saved"
 msgstr "Đã lưu quy tắc"
 
-#: app/src/gpui/shell.rs:16403
+#: app/src/gpui/shell.rs:17528
 msgid "Rule added"
 msgstr "Đã thêm quy tắc"
 
-#: app/src/gpui/shell.rs:16414
+#: app/src/gpui/shell.rs:17539
 msgid "Saved, but Gmail kept the old rule too, so both run now: {reason}"
 msgstr "Đã lưu nhưng Gmail cũng giữ quy tắc cũ nên cả hai đang chạy: {reason}"
 
-#: app/src/gpui/shell.rs:16436 app/src/gpui/shell.rs:16475
+#: app/src/gpui/shell.rs:17561 app/src/gpui/shell.rs:17600
 msgid "Could not save the rule: {reason}"
 msgstr "Không thể lưu quy tắc: {reason}"
 
-#: app/src/gpui/shell.rs:16439
+#: app/src/gpui/shell.rs:17564
 msgid "Could not add the rule: {reason}"
 msgstr "Không thể thêm quy tắc: {reason}"
 
-#: app/src/gpui/shell.rs:16499
+#: app/src/gpui/shell.rs:17624
 msgid "Rule deleted"
 msgstr "Đã xóa quy tắc"
 
-#: app/src/gpui/shell.rs:16505
+#: app/src/gpui/shell.rs:17630
 msgid "Could not delete the rule: {reason}"
 msgstr "Không thể xóa quy tắc: {reason}"
 
-#: app/src/gpui/shell.rs:16537
+#: app/src/gpui/shell.rs:17662
 #, fuzzy
 #| msgid "Search models"
 msgid "Search folders"
 msgstr "Tìm mô hình"
 
-#: app/src/gpui/shell.rs:16642
+#: app/src/gpui/shell.rs:17767
 #, fuzzy
 #| msgid "Could not change the color: {reason}"
 msgid "Could not change the subscription: {reason}"
 msgstr "Không thể đổi màu: {reason}"
 
-#: app/src/gpui/shell.rs:16797
+#: app/src/gpui/shell.rs:17922
 msgid ""
 "Penguin Mail has no permission to use this calendar. Allow it in Preferences."
 msgstr "Penguin Mail chưa có quyền dùng lịch này. Cho phép trong Tùy chọn."
 
-#: app/src/gpui/shell.rs:16837
+#: app/src/gpui/shell.rs:17962
 msgid "No app on this desktop opens calendar files"
 msgstr "Không có ứng dụng nào trên máy tính mở được tệp lịch"
 
-#: app/src/gpui/shell.rs:16839
+#: app/src/gpui/shell.rs:17964
 #, fuzzy
 #| msgid "Could not make the calendar: {reason}"
 msgid "Could not keep the calendar file: {reason}"
 msgstr "Không thể tạo lịch: {reason}"
 
-#: app/src/gpui/shell.rs:16869
+#: app/src/gpui/shell.rs:17994
 msgid "Could Not Open This File"
 msgstr "Không thể mở tệp"
 
-#: app/src/gpui/shell.rs:16874
+#: app/src/gpui/shell.rs:17999
 msgid "No Events in This File"
 msgstr "Không có sự kiện trong tệp"
 
-#: app/src/gpui/shell.rs:16875
+#: app/src/gpui/shell.rs:18000
 msgid "Penguin Mail found no event to add in it."
 msgstr "Penguin Mail không tìm thấy sự kiện để thêm trong tệp."
 
-#: app/src/gpui/shell.rs:16951
+#: app/src/gpui/shell.rs:18076
 msgid "Calendars"
 msgstr "Lịch"
 
-#: app/src/gpui/shell.rs:16987
+#: app/src/gpui/shell.rs:18112
 msgid "hidden"
 msgstr ""
 
-#: app/src/gpui/shell.rs:17001
+#: app/src/gpui/shell.rs:18126
 #, fuzzy
 #| msgid "Calendar File"
 msgid "Open Calendar File…"
 msgstr "Tệp lịch"
 
-#: app/src/gpui/shell.rs:17086 app/src/gpui/shell.rs:29391
+#: app/src/gpui/shell.rs:18211 app/src/gpui/shell.rs:31747
 msgid "New Event"
 msgstr "Sự kiện mới"
 
-#: app/src/gpui/shell.rs:17095
+#: app/src/gpui/shell.rs:18220
 msgid "Month"
 msgstr "Tháng"
 
-#: app/src/gpui/shell.rs:17104
+#: app/src/gpui/shell.rs:18229
 msgid "Week"
 msgstr "Tuần"
 
-#: app/src/gpui/shell.rs:17113 app/src/gpui/shell.rs:29241
-#: app/src/gpui/shell.rs:29306
+#: app/src/gpui/shell.rs:18238 app/src/gpui/shell.rs:31597
+#: app/src/gpui/shell.rs:31662
 msgid "Day"
 msgstr "Ngày"
 
-#: app/src/gpui/shell.rs:17122
+#: app/src/gpui/shell.rs:18247
 msgid "Agenda"
 msgstr "Lịch trình"
 
-#: app/src/gpui/shell.rs:17416
+#: app/src/gpui/shell.rs:18541
 #, fuzzy
 #| msgid "Listing the calendars"
 msgid "Nothing on the calendar"
 msgstr "Đang liệt kê lịch"
 
-#: app/src/gpui/shell.rs:17688
+#: app/src/gpui/shell.rs:18813
 #, fuzzy
 #| msgid "Picture"
 msgid "Pictures"
 msgstr "Hình ảnh"
 
-#: app/src/gpui/shell.rs:17703
+#: app/src/gpui/shell.rs:18828
 #, fuzzy
 #| msgid "Picture"
 msgid "picture"
 msgstr "Hình ảnh"
 
-#: app/src/gpui/shell.rs:17830
+#: app/src/gpui/shell.rs:18955
 msgid "Choose a sender and enter a permitted address suffix."
 msgstr "Chọn người gửi và nhập hậu tố địa chỉ được phép."
 
-#: app/src/gpui/shell.rs:17917
+#: app/src/gpui/shell.rs:19042
 msgid "Draft saved"
 msgstr "Đã lưu thư nháp"
 
-#: app/src/gpui/shell.rs:18242 app/src/gpui/shell.rs:24335
-msgid "Undo Send"
-msgstr "Hoàn tác gửi"
-
-#: app/src/gpui/shell.rs:18540
+#: app/src/gpui/shell.rs:19665
 msgid "Copied {address}"
 msgstr "Đã sao chép {address}"
 
-#: app/src/gpui/shell.rs:18549
+#: app/src/gpui/shell.rs:19674
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "Đã sao chép {address}"
 
-#: app/src/gpui/shell.rs:18731
+#: app/src/gpui/shell.rs:19856
 msgid "VIP"
 msgstr "Người quan trọng"
 
-#: app/src/gpui/shell.rs:18742
+#: app/src/gpui/shell.rs:19867
 msgid "Muted"
 msgstr "Đã tắt thông báo"
 
-#: app/src/gpui/shell.rs:18785
+#: app/src/gpui/shell.rs:19910
 msgid "On the server"
 msgstr "Trên máy chủ"
 
-#: app/src/gpui/shell.rs:18805
+#: app/src/gpui/shell.rs:19930
 msgid "Invitation"
 msgstr "Lời mời"
 
-#: app/src/gpui/shell.rs:18831
+#: app/src/gpui/shell.rs:19956
 msgid "On the server, {lines}"
 msgstr "Trên máy chủ, {lines}"
 
-#: app/src/gpui/shell.rs:19071
+#: app/src/gpui/shell.rs:20196
 msgid "Delete This Conversation Forever?"
 msgstr "Xóa vĩnh viễn cuộc hội thoại này?"
 
-#: app/src/gpui/shell.rs:19073
+#: app/src/gpui/shell.rs:20198
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "Xóa vĩnh viễn {count} cuộc hội thoại?"
 
-#: app/src/gpui/shell.rs:19078
+#: app/src/gpui/shell.rs:20203
 msgid "Delete This Message Forever?"
 msgstr "Xóa vĩnh viễn thư này?"
 
-#: app/src/gpui/shell.rs:19080
+#: app/src/gpui/shell.rs:20205
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "Xóa vĩnh viễn {count} thư?"
 
-#: app/src/gpui/shell.rs:19103
+#: app/src/gpui/shell.rs:20228
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider} xóa thư khỏi mọi thiết bị và không thể khôi phục."
 
-#: app/src/gpui/shell.rs:19107
+#: app/src/gpui/shell.rs:20232
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider} xóa các thư khỏi mọi thiết bị và không thể khôi phục."
 
-#: app/src/gpui/shell.rs:19110
+#: app/src/gpui/shell.rs:20235
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "Máy chủ xóa thư khỏi mọi thiết bị và không thể khôi phục."
 
-#: app/src/gpui/shell.rs:19112
+#: app/src/gpui/shell.rs:20237
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
@@ -2677,7 +3207,7 @@ msgstr ""
 "Máy chủ của từng tài khoản xóa các thư khỏi mọi thiết bị và không thể khôi "
 "phục."
 
-#: app/src/gpui/shell.rs:19120
+#: app/src/gpui/shell.rs:20245
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -2688,354 +3218,354 @@ msgstr[0] ""
 "Thư trong {accounts} vẫn ở Thùng rác vì máy chủ của chúng không thể xóa thư "
 "vĩnh viễn."
 
-#: app/src/gpui/shell.rs:19131
+#: app/src/gpui/shell.rs:20256
 msgid "Delete Forever"
 msgstr "Xóa vĩnh viễn"
 
-#: app/src/gpui/shell.rs:19182
+#: app/src/gpui/shell.rs:20307
 msgid "from"
 msgstr "từ"
 
-#: app/src/gpui/shell.rs:19183
+#: app/src/gpui/shell.rs:20308
 msgid "to"
 msgstr "đến"
 
-#: app/src/gpui/shell.rs:19197
+#: app/src/gpui/shell.rs:20322
 msgid "delivered-to"
 msgstr "địa chỉ nhận thư"
 
-#: app/src/gpui/shell.rs:19198
+#: app/src/gpui/shell.rs:20323
 msgid "cc"
 msgstr "cc"
 
-#: app/src/gpui/shell.rs:19199
+#: app/src/gpui/shell.rs:20324
 msgid "date"
 msgstr "ngày"
 
-#: app/src/gpui/shell.rs:19200
+#: app/src/gpui/shell.rs:20325
 msgid "subject"
 msgstr "tiêu đề"
 
-#: app/src/gpui/shell.rs:19202
+#: app/src/gpui/shell.rs:20327
 msgid "mailed-by"
 msgstr "gửi qua"
 
-#: app/src/gpui/shell.rs:19205
+#: app/src/gpui/shell.rs:20330
 msgid "signed-by"
 msgstr "ký bởi"
 
-#: app/src/gpui/shell.rs:19209
+#: app/src/gpui/shell.rs:20334
 msgid "security"
 msgstr "bảo mật"
 
-#: app/src/gpui/shell.rs:19211
+#: app/src/gpui/shell.rs:20336
 msgid "Standard encryption (TLS)"
 msgstr "Mã hóa tiêu chuẩn (TLS)"
 
-#: app/src/gpui/shell.rs:19212
+#: app/src/gpui/shell.rs:20337
 msgid "Not encrypted in transit"
 msgstr "Không mã hóa khi truyền"
 
-#: app/src/gpui/shell.rs:19570
+#: app/src/gpui/shell.rs:20695
 msgid "Show trimmed content"
 msgstr "Hiện nội dung đã thu gọn"
 
-#: app/src/gpui/shell.rs:19609
+#: app/src/gpui/shell.rs:20734
 msgid "Checked"
 msgstr "Đã kiểm tra"
 
-#: app/src/gpui/shell.rs:19610
+#: app/src/gpui/shell.rs:20735
 msgid "Warning"
 msgstr "Cảnh báo"
 
-#: app/src/gpui/shell.rs:19611
+#: app/src/gpui/shell.rs:20736
 msgid "Not checked"
 msgstr "Chưa kiểm tra"
 
-#: app/src/gpui/shell.rs:19663 app/src/gpui/shell.rs:29132
+#: app/src/gpui/shell.rs:20788 app/src/gpui/shell.rs:31488
 msgid "Show in Calendar"
 msgstr "Hiện trong Lịch"
 
-#: app/src/gpui/shell.rs:19664 app/src/gpui/shell.rs:29151
+#: app/src/gpui/shell.rs:20789 app/src/gpui/shell.rs:31507
 msgid "Add to Calendar"
 msgstr "Thêm vào lịch"
 
-#: app/src/gpui/shell.rs:19665 app/src/gpui/shell.rs:22700
-#: app/src/gpui/shell.rs:24734 app/src/gpui/shell.rs:28311
-#: app/src/gpui/shell.rs:30690
+#: app/src/gpui/shell.rs:20790 app/src/gpui/shell.rs:23864
+#: app/src/gpui/shell.rs:25939 app/src/gpui/shell.rs:27482
+#: app/src/gpui/shell.rs:30667 app/src/gpui/shell.rs:33046
 msgid "Grant Access"
 msgstr "Cấp quyền"
 
-#: app/src/gpui/shell.rs:19981
+#: app/src/gpui/shell.rs:21106
 #, fuzzy
 #| msgid "Open Gmail Filters"
 msgid "Open Mail File…"
 msgstr "Mở bộ lọc Gmail"
 
-#: app/src/gpui/shell.rs:20190 app/src/gpui/shell.rs:28046
+#: app/src/gpui/shell.rs:21315 app/src/gpui/shell.rs:30402
 #, fuzzy
 #| msgid "Show the calendar"
 msgid "Show the folders in {folder}"
 msgstr "Hiện lịch"
 
-#: app/src/gpui/shell.rs:20194 app/src/gpui/shell.rs:28042
+#: app/src/gpui/shell.rs:21319 app/src/gpui/shell.rs:30398
 msgid "Hide the folders in {folder}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:20320
+#: app/src/gpui/shell.rs:21445
 msgid "Account options"
 msgstr "Tùy chọn tài khoản"
 
-#: app/src/gpui/shell.rs:20418
+#: app/src/gpui/shell.rs:21543
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "Thông điệp"
 
-#: app/src/gpui/shell.rs:20498
+#: app/src/gpui/shell.rs:21623
 #, fuzzy
 #| msgid "More"
 msgid "More…"
 msgstr "Thêm"
 
-#: app/src/gpui/shell.rs:20551
+#: app/src/gpui/shell.rs:21676
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Smart Mailboxes…"
 msgstr "Hộp thư thông minh"
 
-#: app/src/gpui/shell.rs:20559
+#: app/src/gpui/shell.rs:21684
 #, fuzzy
 #| msgid "Customize Toolbar…"
 msgid "Customize Mailboxes…"
 msgstr "Tùy chỉnh thanh công cụ…"
 
-#: app/src/gpui/shell.rs:20567
+#: app/src/gpui/shell.rs:21692
 msgid "Customize Toolbar…"
 msgstr "Tùy chỉnh thanh công cụ…"
 
-#: app/src/gpui/shell.rs:20575
+#: app/src/gpui/shell.rs:21700
 #, fuzzy
 #| msgid "New Folder…"
 msgid "Manage Folders…"
 msgstr "Thư mục mới…"
 
-#: app/src/gpui/shell.rs:20584
+#: app/src/gpui/shell.rs:21709
 #, fuzzy
 #| msgid "Automatic Reply…"
 msgid "Auto Reply…"
 msgstr "Trả lời tự động…"
 
-#: app/src/gpui/shell.rs:20593
+#: app/src/gpui/shell.rs:21718
 msgid "About Penguin Mail"
 msgstr "Giới thiệu Penguin Mail"
 
-#: app/src/gpui/shell.rs:20602 app/src/gpui/shell.rs:23280
+#: app/src/gpui/shell.rs:21727 app/src/gpui/shell.rs:24444
 msgid "Keyboard Shortcuts"
 msgstr "Phím tắt"
 
-#: app/src/gpui/shell.rs:20614
+#: app/src/gpui/shell.rs:21739
 #, fuzzy
 #| msgid "Preferences"
 msgid "Preferences…"
 msgstr "Tùy chọn"
 
-#: app/src/gpui/shell.rs:20702
+#: app/src/gpui/shell.rs:21827
 msgid "Review Storage"
 msgstr "Xem dung lượng"
 
-#: app/src/gpui/shell.rs:20722
+#: app/src/gpui/shell.rs:21847
 msgid "Hide Until Next Launch"
 msgstr "Ẩn đến lần khởi động sau"
 
-#: app/src/gpui/shell.rs:20724
+#: app/src/gpui/shell.rs:21849
 msgid "Hide Storage Warning Until Next Launch"
 msgstr "Ẩn cảnh báo dung lượng đến lần khởi động sau"
 
-#: app/src/gpui/shell.rs:20824
+#: app/src/gpui/shell.rs:21949
 msgid "Unread Only"
 msgstr "Chỉ thư chưa đọc"
 
-#: app/src/gpui/shell.rs:20831
+#: app/src/gpui/shell.rs:21956
 msgid "Flagged Only"
 msgstr "Chỉ thư có cờ"
 
-#: app/src/gpui/shell.rs:20838
+#: app/src/gpui/shell.rs:21963
 msgid "With Attachments"
 msgstr "Có tệp đính kèm"
 
-#: app/src/gpui/shell.rs:20901
+#: app/src/gpui/shell.rs:22026
 msgid "Show more"
 msgstr "Hiện thêm"
 
-#: app/src/gpui/shell.rs:20944
+#: app/src/gpui/shell.rs:22069
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "Đọc thư"
 
-#: app/src/gpui/shell.rs:21010 app/src/gpui/shell.rs:31199
+#: app/src/gpui/shell.rs:22135 app/src/gpui/shell.rs:33555
 msgid "Archive"
 msgstr "Lưu trữ"
 
-#: app/src/gpui/shell.rs:21017
+#: app/src/gpui/shell.rs:22142
 msgid "Cancel Reminder"
 msgstr "Hủy lời nhắc"
 
-#: app/src/gpui/shell.rs:21018 app/src/gpui/shell.rs:30752
-#: app/src/gpui/shell.rs:31200
+#: app/src/gpui/shell.rs:22143 app/src/gpui/shell.rs:33108
+#: app/src/gpui/shell.rs:33556
 msgid "Move to Trash"
 msgstr "Chuyển vào Thùng rác"
 
-#: app/src/gpui/shell.rs:21034 app/src/gpui/shell.rs:31260
+#: app/src/gpui/shell.rs:22159 app/src/gpui/shell.rs:33616
 msgid "Not Junk"
 msgstr "Không phải thư rác"
 
-#: app/src/gpui/shell.rs:21035 app/src/gpui/shell.rs:31201
-#: app/src/gpui/shell.rs:31261
+#: app/src/gpui/shell.rs:22160 app/src/gpui/shell.rs:33557
+#: app/src/gpui/shell.rs:33617
 msgid "Junk"
 msgstr "Thư rác"
 
-#: app/src/gpui/shell.rs:21077
+#: app/src/gpui/shell.rs:22202
 msgid "Choose a Time…"
 msgstr "Chọn thời gian…"
 
-#: app/src/gpui/shell.rs:21091
+#: app/src/gpui/shell.rs:22216
 msgid "Mark as Unread"
 msgstr "Đánh dấu chưa đọc"
 
-#: app/src/gpui/shell.rs:21109
+#: app/src/gpui/shell.rs:22234
 msgid "Unflag"
 msgstr "Bỏ cờ"
 
-#: app/src/gpui/shell.rs:21111 app/src/gpui/shell.rs:31203
+#: app/src/gpui/shell.rs:22236 app/src/gpui/shell.rs:33559
 msgid "Flag"
 msgstr "Gắn cờ"
 
-#: app/src/gpui/shell.rs:21150 app/src/gpui/shell.rs:31205
+#: app/src/gpui/shell.rs:22275 app/src/gpui/shell.rs:33561
 msgid "Tags"
 msgstr "Thẻ"
 
-#: app/src/gpui/shell.rs:21160 app/src/gpui/shell.rs:21413
+#: app/src/gpui/shell.rs:22285 app/src/gpui/shell.rs:22538
 msgid "Undo"
 msgstr "Hoàn tác"
 
-#: app/src/gpui/shell.rs:21168
+#: app/src/gpui/shell.rs:22293
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:21176 app/src/gpui/shell.rs:33316
-#: app/src/gpui/shell.rs:33317 app/src/gpui/shell.rs:34996
-#: app/src/gpui/shell.rs:34998
+#: app/src/gpui/shell.rs:22301 app/src/gpui/shell.rs:35722
+#: app/src/gpui/shell.rs:35723 app/src/gpui/shell.rs:37402
+#: app/src/gpui/shell.rs:37404
 msgid "Message Source"
 msgstr "Nguồn thư"
 
-#: app/src/gpui/shell.rs:21184 app/src/gpui/shell.rs:31206
-#: app/src/gpui/shell.rs:31328 app/src/gpui/shell.rs:33035
+#: app/src/gpui/shell.rs:22309 app/src/gpui/shell.rs:33562
+#: app/src/gpui/shell.rs:33684 app/src/gpui/shell.rs:35441
 msgid "Print…"
 msgstr "In…"
 
-#: app/src/gpui/shell.rs:21195 app/src/gpui/shell.rs:24284
-msgid "Text Size"
-msgstr "Cỡ chữ"
-
-#: app/src/gpui/shell.rs:21229 app/src/gpui/shell.rs:21537
+#: app/src/gpui/shell.rs:22354 app/src/gpui/shell.rs:22671
 msgid "More Actions"
 msgstr "Thao tác khác"
 
-#: app/src/gpui/shell.rs:21264 app/src/gpui/shell.rs:31355
+#: app/src/gpui/shell.rs:22389 app/src/gpui/shell.rs:33711
 msgid "Block Sender…"
 msgstr "Chặn người gửi…"
 
-#: app/src/gpui/shell.rs:21271 app/src/gpui/shell.rs:31364
+#: app/src/gpui/shell.rs:22396 app/src/gpui/shell.rs:33720
 msgid "Open a message from the sender to block"
 msgstr "Mở thư từ người gửi cần chặn"
 
-#: app/src/gpui/shell.rs:21285 app/src/gpui/shell.rs:31383
+#: app/src/gpui/shell.rs:22410 app/src/gpui/shell.rs:33739
 msgid "Categorize Sender"
 msgstr "Phân loại người gửi"
 
-#: app/src/gpui/shell.rs:21346
+#: app/src/gpui/shell.rs:22471
 msgid "Pictures from the network are held back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:21354
+#: app/src/gpui/shell.rs:22479
 msgid "Load Images"
 msgstr "Tải hình ảnh"
 
-#: app/src/gpui/shell.rs:21376 app/src/gpui/shell.rs:31976
+#: app/src/gpui/shell.rs:22501 app/src/gpui/shell.rs:34332
 msgid "Previous Match"
 msgstr "Kết quả trước"
 
-#: app/src/gpui/shell.rs:21381 app/src/gpui/shell.rs:31984
+#: app/src/gpui/shell.rs:22506 app/src/gpui/shell.rs:34340
 msgid "Next Match"
 msgstr "Kết quả sau"
 
-#: app/src/gpui/shell.rs:21386 app/src/gpui/shell.rs:23100
-#: app/src/gpui/shell.rs:23231 app/src/gpui/shell.rs:23296
-#: app/src/gpui/shell.rs:27218 app/src/gpui/shell.rs:27394
-#: app/src/gpui/shell.rs:27989 app/src/gpui/shell.rs:28149
-#: app/src/gpui/shell.rs:28207 app/src/gpui/shell.rs:28247
-#: app/src/gpui/shell.rs:28272 app/src/gpui/shell.rs:28730
-#: app/src/gpui/shell.rs:28868 app/src/gpui/shell.rs:29119
-#: app/src/gpui/shell.rs:29454 app/src/gpui/shell.rs:31990
+#: app/src/gpui/shell.rs:22511 app/src/gpui/shell.rs:24264
+#: app/src/gpui/shell.rs:24395 app/src/gpui/shell.rs:24460
+#: app/src/gpui/shell.rs:29633 app/src/gpui/shell.rs:29809
+#: app/src/gpui/shell.rs:30345 app/src/gpui/shell.rs:30505
+#: app/src/gpui/shell.rs:30563 app/src/gpui/shell.rs:30603
+#: app/src/gpui/shell.rs:30628 app/src/gpui/shell.rs:31086
+#: app/src/gpui/shell.rs:31224 app/src/gpui/shell.rs:31475
+#: app/src/gpui/shell.rs:31810 app/src/gpui/shell.rs:34346
 msgid "Close"
 msgstr "Đóng"
 
-#: app/src/gpui/shell.rs:21436
+#: app/src/gpui/shell.rs:22547
+msgid "Restart"
+msgstr "Khởi động lại"
+
+#: app/src/gpui/shell.rs:22570
 msgid "This message is from a mailing list"
 msgstr "Thư này từ danh sách gửi thư"
 
-#: app/src/gpui/shell.rs:21441 app/src/gpui/shell.rs:30598
+#: app/src/gpui/shell.rs:22575 app/src/gpui/shell.rs:32954
 msgid "Unsubscribe"
 msgstr "Hủy đăng ký"
 
-#: app/src/gpui/shell.rs:21443
+#: app/src/gpui/shell.rs:22577
 msgid "Unsubscribe…"
 msgstr "Hủy đăng ký…"
 
-#: app/src/gpui/shell.rs:21461
+#: app/src/gpui/shell.rs:22595
 msgid "No Preview"
 msgstr "Không xem trước"
 
-#: app/src/gpui/shell.rs:21462
+#: app/src/gpui/shell.rs:22596
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "Chưa chọn cuộc hội thoại"
 
-#: app/src/gpui/shell.rs:21582
+#: app/src/gpui/shell.rs:22716
 msgid "Clear Flag"
 msgstr "Bỏ cờ"
 
-#: app/src/gpui/shell.rs:21805
+#: app/src/gpui/shell.rs:22939
 msgid "Details"
 msgstr "Chi tiết"
 
-#: app/src/gpui/shell.rs:21933
+#: app/src/gpui/shell.rs:23067
 msgid "{count} attachment"
 msgid_plural "{count} attachments"
 msgstr[0] "{count} tệp đính kèm"
 
-#: app/src/gpui/shell.rs:22050 app/src/gpui/shell.rs:33098
-#: app/src/gpui/shell.rs:33266
+#: app/src/gpui/shell.rs:23184 app/src/gpui/shell.rs:35504
+#: app/src/gpui/shell.rs:35672
 msgid "Save As…"
 msgstr "Lưu thành…"
 
-#: app/src/gpui/shell.rs:22075
+#: app/src/gpui/shell.rs:23209
 msgid "Save All ({count})"
 msgid_plural "Save All ({count})"
 msgstr[0] "Lưu tất cả ({count})"
 
-#: app/src/gpui/shell.rs:22198
+#: app/src/gpui/shell.rs:23332
 msgid "Mailbox sidebar width"
 msgstr "Độ rộng thanh bên hộp thư"
 
-#: app/src/gpui/shell.rs:22199
+#: app/src/gpui/shell.rs:23333
 msgid "Message list width"
 msgstr "Độ rộng danh sách thư"
 
-#: app/src/gpui/shell.rs:22207
+#: app/src/gpui/shell.rs:23341
 msgid ""
 "Drag to resize, or use Left and Right. Home and End choose the smallest and "
 "largest widths."
@@ -3043,53 +3573,53 @@ msgstr ""
 "Kéo để đổi kích thước, hoặc dùng phím Trái và Phải. Home và End chọn độ rộng "
 "nhỏ nhất và lớn nhất."
 
-#: app/src/gpui/shell.rs:22517 app/src/gpui/shell.rs:22541
-#: app/src/gpui/shell.rs:23145 app/src/gpui/shell.rs:27155
-#: app/src/gpui/shell.rs:27659
+#: app/src/gpui/shell.rs:23681 app/src/gpui/shell.rs:23705
+#: app/src/gpui/shell.rs:24309 app/src/gpui/shell.rs:29570
+#: app/src/gpui/shell.rs:30015
 msgid "Create"
 msgstr "Tạo"
 
-#: app/src/gpui/shell.rs:22539
+#: app/src/gpui/shell.rs:23703
 msgid "Rename"
 msgstr "Đổi tên"
 
-#: app/src/gpui/shell.rs:22585
+#: app/src/gpui/shell.rs:23749
 msgid "Add a Link"
 msgstr "Thêm liên kết"
 
-#: app/src/gpui/shell.rs:22587
+#: app/src/gpui/shell.rs:23751
 msgid "Add Link"
 msgstr "Thêm liên kết"
 
-#: app/src/gpui/shell.rs:22621
+#: app/src/gpui/shell.rs:23785
 msgid "Delete “{name}”?"
 msgstr "Xóa “{name}”?"
 
-#: app/src/gpui/shell.rs:22630 app/src/gpui/shell.rs:22736
-#: app/src/gpui/shell.rs:23625 app/src/gpui/shell.rs:27205
-#: app/src/gpui/shell.rs:27922 app/src/gpui/shell.rs:29431
+#: app/src/gpui/shell.rs:23794 app/src/gpui/shell.rs:23900
+#: app/src/gpui/shell.rs:24789 app/src/gpui/shell.rs:29620
+#: app/src/gpui/shell.rs:30278 app/src/gpui/shell.rs:31787
 msgid "Delete"
 msgstr "Xóa"
 
-#: app/src/gpui/shell.rs:22654 app/src/gpui/shell.rs:22659
+#: app/src/gpui/shell.rs:23818 app/src/gpui/shell.rs:23823
 msgid "Where Did You Use It?"
 msgstr "Bạn đã dùng địa chỉ ở đâu?"
 
-#: app/src/gpui/shell.rs:22656
+#: app/src/gpui/shell.rs:23820
 msgid "Website"
 msgstr "Trang web"
 
-#: app/src/gpui/shell.rs:22688 app/src/gpui/shell.rs:27120
-#: app/src/gpui/shell.rs:28301 app/src/gpui/shell.rs:28561
-#: app/src/gpui/shell.rs:30678
+#: app/src/gpui/shell.rs:23852 app/src/gpui/shell.rs:29535
+#: app/src/gpui/shell.rs:30657 app/src/gpui/shell.rs:30917
+#: app/src/gpui/shell.rs:33034
 msgid "Not Now"
 msgstr "Để sau"
 
-#: app/src/gpui/shell.rs:22716
+#: app/src/gpui/shell.rs:23880
 msgid "{address} stops working, and mail sent to it is dropped."
 msgstr "{address} ngừng hoạt động và thư gửi tới bị loại bỏ."
 
-#: app/src/gpui/shell.rs:22721
+#: app/src/gpui/shell.rs:23885
 msgid ""
 "Mail sent to {address} arrives in your inbox again, without the Hide My "
 "Email label. To stop that mail, turn the address off instead."
@@ -3097,41 +3627,41 @@ msgstr ""
 "Thư gửi tới {address} lại vào hộp thư đến, không có nhãn Ẩn email của tôi. "
 "Muốn chặn thư đó, hãy tắt địa chỉ."
 
-#: app/src/gpui/shell.rs:22732
+#: app/src/gpui/shell.rs:23896
 msgid "Delete Address?"
 msgstr "Xóa địa chỉ?"
 
-#: app/src/gpui/shell.rs:22768
+#: app/src/gpui/shell.rs:23932
 msgid "Hide My Email"
 msgstr "Ẩn email của tôi"
 
-#: app/src/gpui/shell.rs:22769 app/src/gpui/shell.rs:23112
-#: app/src/gpui/shell.rs:23113
+#: app/src/gpui/shell.rs:23933 app/src/gpui/shell.rs:24276
+#: app/src/gpui/shell.rs:24277
 msgid "Create Address"
 msgstr "Tạo địa chỉ"
 
-#: app/src/gpui/shell.rs:22770
+#: app/src/gpui/shell.rs:23934
 msgid "Address Created"
 msgstr "Đã tạo địa chỉ"
 
-#: app/src/gpui/shell.rs:22785
+#: app/src/gpui/shell.rs:23949
 msgid "Your New Address"
 msgstr "Địa chỉ mới của bạn"
 
-#: app/src/gpui/shell.rs:22795
+#: app/src/gpui/shell.rs:23959
 msgid "Copy"
 msgstr "Sao chép"
 
-#: app/src/gpui/shell.rs:22801 app/src/gpui/shell.rs:22956
-#: app/src/gpui/shell.rs:23027
+#: app/src/gpui/shell.rs:23965 app/src/gpui/shell.rs:24120
+#: app/src/gpui/shell.rs:24191
 msgid "Address copied"
 msgstr "Đã sao chép địa chỉ"
 
-#: app/src/gpui/shell.rs:22820
+#: app/src/gpui/shell.rs:23984
 msgid "Account"
 msgstr "Tài khoản"
 
-#: app/src/gpui/shell.rs:22847
+#: app/src/gpui/shell.rs:24011
 msgid ""
 "Your provider makes a new address that delivers to you. Give it to one site "
 "only."
@@ -3139,7 +3669,7 @@ msgstr ""
 "Nhà cung cấp tạo địa chỉ mới chuyển thư tới bạn. Chỉ cung cấp địa chỉ cho "
 "một trang."
 
-#: app/src/gpui/shell.rs:22852
+#: app/src/gpui/shell.rs:24016
 msgid ""
 "You get a new address that ends in your own, such as "
 "name+kite.fern482@gmail.com. Give it to one site only."
@@ -3147,59 +3677,59 @@ msgstr ""
 "Bạn nhận địa chỉ mới kết thúc bằng địa chỉ thật, như "
 "name+kite.fern482@gmail.com. Chỉ cung cấp địa chỉ cho một trang."
 
-#: app/src/gpui/shell.rs:22887
+#: app/src/gpui/shell.rs:24051
 msgid "Loading masked addresses…"
 msgstr "Đang tải địa chỉ ẩn…"
 
-#: app/src/gpui/shell.rs:22897
+#: app/src/gpui/shell.rs:24061
 msgid "No addresses yet"
 msgstr "Chưa có địa chỉ"
 
-#: app/src/gpui/shell.rs:22900
+#: app/src/gpui/shell.rs:24064
 msgid "Create one with the + button."
 msgstr "Tạo địa chỉ bằng nút +."
 
-#: app/src/gpui/shell.rs:22912
+#: app/src/gpui/shell.rs:24076
 msgid "Off: mail goes to the Trash"
 msgstr "Tắt: thư vào Thùng rác"
 
-#: app/src/gpui/shell.rs:22951 app/src/gpui/shell.rs:23022
+#: app/src/gpui/shell.rs:24115 app/src/gpui/shell.rs:24186
 msgid "Copy Address"
 msgstr "Sao chép địa chỉ"
 
-#: app/src/gpui/shell.rs:22963 app/src/gpui/shell.rs:23034
+#: app/src/gpui/shell.rs:24127 app/src/gpui/shell.rs:24198
 msgid "Receive mail at {address}"
 msgstr "Nhận thư tại {address}"
 
-#: app/src/gpui/shell.rs:22966 app/src/gpui/shell.rs:23037
+#: app/src/gpui/shell.rs:24130 app/src/gpui/shell.rs:24201
 msgid "Receive Mail"
 msgstr "Nhận thư"
 
-#: app/src/gpui/shell.rs:22977 app/src/gpui/shell.rs:23053
+#: app/src/gpui/shell.rs:24141 app/src/gpui/shell.rs:24217
 msgid "Delete Address"
 msgstr "Xóa địa chỉ"
 
-#: app/src/gpui/shell.rs:22979 app/src/gpui/shell.rs:23055
+#: app/src/gpui/shell.rs:24143 app/src/gpui/shell.rs:24219
 msgid "Delete {address}"
 msgstr "Xóa {address}"
 
-#: app/src/gpui/shell.rs:23158
+#: app/src/gpui/shell.rs:24322
 msgid "Done"
 msgstr "Hoàn tất"
 
-#: app/src/gpui/shell.rs:23191
+#: app/src/gpui/shell.rs:24355
 msgid "Donate"
 msgstr "Quyên góp"
 
-#: app/src/gpui/shell.rs:23209
+#: app/src/gpui/shell.rs:24373
 msgid "Version {version}"
 msgstr "Phiên bản {version}"
 
-#: app/src/gpui/shell.rs:23218
+#: app/src/gpui/shell.rs:24382
 msgid "Mail and calendar for Linux. Your mail stays on your computer."
 msgstr "Thư và lịch cho Linux. Thư của bạn được giữ trên máy tính."
 
-#: app/src/gpui/shell.rs:23481
+#: app/src/gpui/shell.rs:24645
 msgid ""
 "The conversation leaves the inbox now and comes back at this time, marked "
 "unread."
@@ -3207,194 +3737,71 @@ msgstr ""
 "Cuộc hội thoại rời hộp thư đến và trở lại vào thời gian này, được đánh dấu "
 "chưa đọc."
 
-#: app/src/gpui/shell.rs:23549
+#: app/src/gpui/shell.rs:24713
 #, fuzzy
 #| msgid "Reading smart mailboxes"
 msgid "No smart mailboxes yet."
 msgstr "Đang đọc hộp thư thông minh"
 
-#: app/src/gpui/shell.rs:23575 app/src/gpui/shell.rs:27907
+#: app/src/gpui/shell.rs:24739 app/src/gpui/shell.rs:30263
 msgid "Edit"
 msgstr "Sửa"
 
-#: app/src/gpui/shell.rs:23643
+#: app/src/gpui/shell.rs:24807
 msgid "Smart Mailboxes"
 msgstr "Hộp thư thông minh"
 
-#: app/src/gpui/shell.rs:23652
+#: app/src/gpui/shell.rs:24816
 #, fuzzy
 #| msgid "Remove Condition"
 msgid "Name and conditions"
 msgstr "Xóa điều kiện"
 
-#: app/src/gpui/shell.rs:23662 app/src/gpui/shell.rs:25950
+#: app/src/gpui/shell.rs:24826 app/src/gpui/shell.rs:28054
 msgid "Name"
 msgstr "Tên"
 
-#: app/src/gpui/shell.rs:23712
+#: app/src/gpui/shell.rs:24876
 msgid "Match every condition, not any one"
 msgstr ""
 
-#: app/src/gpui/shell.rs:23777
+#: app/src/gpui/shell.rs:24941
 msgid "Drag to Reorder Buttons"
 msgstr "Kéo để sắp xếp lại các nút"
 
-#: app/src/gpui/shell.rs:23852
+#: app/src/gpui/shell.rs:25016
 msgid "Customize Toolbar"
 msgstr "Tùy chỉnh thanh công cụ"
 
-#: app/src/gpui/shell.rs:23861
+#: app/src/gpui/shell.rs:25025
 msgid "Choose buttons, then drag them or use the arrows to change their order."
 msgstr "Chọn các nút, rồi kéo hoặc dùng mũi tên để đổi thứ tự."
 
-#: app/src/gpui/shell.rs:23976
+#: app/src/gpui/shell.rs:25164
 msgid "Inbox"
 msgstr "Hộp thư đến"
 
-#: app/src/gpui/shell.rs:23983
-msgid "Group Messages into Conversations"
-msgstr "Nhóm thư thành cuộc hội thoại"
-
-#: app/src/gpui/shell.rs:23985
-msgid "Show a thread's replies together instead of one row per message"
-msgstr "Hiện các thư trả lời cùng nhau thay vì một hàng cho mỗi thư"
-
-#: app/src/gpui/shell.rs:23999
-msgid "Group Inbox into Categories"
-msgstr "Nhóm Hộp thư đến theo danh mục"
-
-#: app/src/gpui/shell.rs:24001
-msgid ""
-"Sort the inbox into Primary, Updates, Promotions, and Social, as Gmail does"
-msgstr ""
-"Phân loại hộp thư đến thành Chính, Cập nhật, Quảng cáo và Mạng xã hội như "
-"Gmail"
-
-#: app/src/gpui/shell.rs:24015
-#, fuzzy
-#| msgid "Check for mail"
-msgid "Pull to Check for Mail"
-msgstr "Kiểm tra thư"
-
-#: app/src/gpui/shell.rs:24017
-msgid "Slowly pull past the top of the message list with a touchpad"
-msgstr ""
-
-#: app/src/gpui/shell.rs:24046
-msgid "Open the Inbox On"
-msgstr "Mở Hộp thư đến ở"
-
-#: app/src/gpui/shell.rs:24047
-msgid "Which category the window starts on"
-msgstr "Danh mục hiển thị khi cửa sổ mở"
-
-#: app/src/gpui/shell.rs:24053
-msgid "Suggest Follow-Ups"
-msgstr "Gợi ý theo dõi"
-
-#: app/src/gpui/shell.rs:24055
-msgid "List mail you sent that has had no reply for three days"
-msgstr "Liệt kê thư bạn đã gửi mà chưa có trả lời sau ba ngày"
-
-#: app/src/gpui/shell.rs:24091
-msgid "Follow Navigation After Removing Mail"
-msgstr "Theo hướng điều hướng sau khi bỏ thư"
-
-#: app/src/gpui/shell.rs:24093
-msgid ""
-"After deleting, archiving, or moving mail, select the neighbor in the "
-"direction you last moved"
-msgstr ""
-"Sau khi xóa, lưu trữ hoặc di chuyển thư, chọn thư liền kề theo hướng di "
-"chuyển gần nhất"
-
-#: app/src/gpui/shell.rs:24105
+#: app/src/gpui/shell.rs:25300
 msgid "Images and Receipts"
 msgstr "Hình ảnh và xác nhận đã đọc"
 
-#: app/src/gpui/shell.rs:24127
-msgid "Remote Images"
-msgstr "Hình ảnh từ xa"
-
-#: app/src/gpui/shell.rs:24129
-msgid "Loading them can tell senders when you read their mail"
-msgstr "Tải hình ảnh có thể cho người gửi biết khi bạn đọc thư"
-
-#: app/src/gpui/shell.rs:24135
-msgid "Nobody yet"
-msgstr "Chưa có ai"
-
-#: app/src/gpui/shell.rs:24137
-msgid "{count} sender"
-msgid_plural "{count} senders"
-msgstr[0] "{count} người gửi"
-
-#: app/src/gpui/shell.rs:24161 app/src/gpui/shell.rs:24179
-msgid "Senders Who May Load Images"
-msgstr "Người gửi được phép tải hình ảnh"
-
-#: app/src/gpui/shell.rs:24191
-msgid "Anyone at this domain"
-msgstr "Mọi người thuộc tên miền này"
-
-#: app/src/gpui/shell.rs:24192
-msgid "This address"
-msgstr "Địa chỉ này"
-
-#: app/src/gpui/shell.rs:24195
+#: app/src/gpui/shell.rs:25391
 msgid "Stop loading images from {sender}"
 msgstr "Ngừng tải hình ảnh từ {sender}"
 
-#: app/src/gpui/shell.rs:24229
+#: app/src/gpui/shell.rs:25425
 msgid "Stop Loading Images from This Sender"
 msgstr "Ngừng tải hình ảnh từ người gửi này"
 
-#: app/src/gpui/shell.rs:24260
-msgid "Read Receipts"
-msgstr "Xác nhận đã đọc"
-
-#: app/src/gpui/shell.rs:24262
-msgid "When a sender asks to know you read their message"
-msgstr "Khi người gửi muốn biết bạn đã đọc thư"
-
-#: app/src/gpui/shell.rs:24289
+#: app/src/gpui/shell.rs:25485
 msgid "New Messages"
 msgstr "Thư mới"
 
-#: app/src/gpui/shell.rs:24311
-msgid "New Messages Start As"
-msgstr "Thư mới bắt đầu ở dạng"
-
-#: app/src/gpui/shell.rs:24313
-msgid "Rich text styles the words themselves; Markdown shows its marks"
-msgstr ""
-"Văn bản có định dạng hiển thị kiểu chữ; Markdown hiển thị các dấu định dạng"
-
-#: app/src/gpui/shell.rs:24337
-msgid "How long you can take a message back after sending it"
-msgstr "Khoảng thời gian có thể thu hồi thư sau khi gửi"
-
-#: app/src/gpui/shell.rs:24344
-msgid "Check for Missing Attachments"
-msgstr "Kiểm tra tệp đính kèm bị thiếu"
-
-#: app/src/gpui/shell.rs:24346
-msgid "Ask before sending a message that promises a file and carries none"
-msgstr "Hỏi trước khi gửi thư đề cập tới tệp nhưng không đính kèm tệp"
-
-#: app/src/gpui/shell.rs:24360 app/src/gpui/shell.rs:25817
-msgid "Startup"
-msgstr "Khởi động"
-
-#: app/src/gpui/shell.rs:24375 app/src/gpui/shell.rs:24398
-msgid "Start in the Tray at Login"
-msgstr "Khởi động trong khay hệ thống khi đăng nhập"
-
-#: app/src/gpui/shell.rs:24383
+#: app/src/gpui/shell.rs:25583
 msgid "Not available in demo mode"
 msgstr "Không khả dụng ở chế độ minh họa"
 
-#: app/src/gpui/shell.rs:24429
+#: app/src/gpui/shell.rs:25629
 msgid ""
 "Penguin Mail signs and encrypts through {programs}, which holds your keys "
 "and asks for your passphrase itself."
@@ -3405,206 +3812,102 @@ msgstr[0] ""
 "Penguin Mail ký và mã hóa qua {programs}, nơi lưu khóa và tự hỏi cụm mật "
 "khẩu."
 
-#: app/src/gpui/shell.rs:24438
+#: app/src/gpui/shell.rs:25638
 msgid ""
 "Penguin Mail signs and encrypts through GnuPG, which holds your keys and "
 "asks for your passphrase itself."
 msgstr ""
 "Penguin Mail ký và mã hóa qua GnuPG, nơi lưu khóa và tự hỏi cụm mật khẩu."
 
-#: app/src/gpui/shell.rs:24446
+#: app/src/gpui/shell.rs:25646
 msgid "Signing and Encryption"
 msgstr "Ký và mã hóa"
 
-#: app/src/gpui/shell.rs:24461
+#: app/src/gpui/shell.rs:25661
 msgid "Asking gpg…"
 msgstr "Đang truy vấn gpg…"
 
-#: app/src/gpui/shell.rs:24465
-msgid "Your OpenPGP Keys"
-msgstr "Khóa OpenPGP của bạn"
-
-#: app/src/gpui/shell.rs:24477
+#: app/src/gpui/shell.rs:25677
 msgid "Asking gpgsm…"
 msgstr "Đang truy vấn gpgsm…"
 
-#: app/src/gpui/shell.rs:24481
-msgid "Your S/MIME Certificates"
-msgstr "Chứng chỉ S/MIME của bạn"
-
-#: app/src/gpui/shell.rs:24488
-msgid "Sign My Messages by Default"
-msgstr "Mặc định ký thư của tôi"
-
-#: app/src/gpui/shell.rs:24493
-msgid "New messages open with Sign turned on"
-msgstr "Thư mới mở với tùy chọn Ký được bật"
-
-#: app/src/gpui/shell.rs:24504
-msgid "Encrypt When I Can"
-msgstr "Mã hóa khi có thể"
-
-#: app/src/gpui/shell.rs:24510
-msgid "Turn Encrypt on as soon as every recipient has a key or a certificate"
-msgstr "Bật Mã hóa ngay khi mọi người nhận có khóa hoặc chứng chỉ"
-
-#: app/src/gpui/shell.rs:24526
-msgid "Space on the Server"
-msgstr "Dung lượng trên máy chủ"
-
-#: app/src/gpui/shell.rs:24536
+#: app/src/gpui/shell.rs:25738
 msgid "Full"
 msgstr "Đầy"
 
-#: app/src/gpui/shell.rs:24545
+#: app/src/gpui/shell.rs:25747
 msgid "The server has not reported its storage usage."
 msgstr "Máy chủ chưa báo cáo dung lượng lưu trữ đã sử dụng."
 
-#: app/src/gpui/shell.rs:24546
+#: app/src/gpui/shell.rs:25748
 #, fuzzy
 #| msgid "Asking for the model list…"
 msgid "Asking the server how full it is…"
 msgstr "Đang yêu cầu danh sách mô hình…"
 
-#: app/src/gpui/shell.rs:24575
+#: app/src/gpui/shell.rs:25777
 msgid "Drag to Reorder Accounts"
 msgstr "Kéo để sắp xếp lại tài khoản"
 
-#: app/src/gpui/shell.rs:24630
-msgid "Remove Account…"
-msgstr "Xóa tài khoản…"
-
-#: app/src/gpui/shell.rs:24652
-msgid "Show Only Subscribed Folders"
-msgstr ""
-
-#: app/src/gpui/shell.rs:24683 app/src/gpui/shell.rs:24799
+#: app/src/gpui/shell.rs:25886 app/src/gpui/shell.rs:26006
 msgid "Shared mailboxes support mail only."
 msgstr "Hộp thư dùng chung chỉ hỗ trợ thư."
 
-#: app/src/gpui/shell.rs:24728
-msgid "Not allowed when you signed in"
-msgstr "Không được cho phép khi đăng nhập"
-
-#: app/src/gpui/shell.rs:24736
+#: app/src/gpui/shell.rs:25941 app/src/gpui/shell.rs:27473
 msgid "Grant Access for {account}"
 msgstr "Cấp quyền cho {account}"
 
-#: app/src/gpui/shell.rs:24789
+#: app/src/gpui/shell.rs:25996
 msgid "Shared Mailbox"
 msgstr "Hộp thư dùng chung"
 
-#: app/src/gpui/shell.rs:24794
+#: app/src/gpui/shell.rs:26001
 msgid "Signed in through {account}"
 msgstr "Đã đăng nhập qua {account}"
 
-#: app/src/gpui/shell.rs:24822 app/src/gpui/shell.rs:24824
-#: app/src/gpui/shell.rs:25740 app/src/gpui/shell.rs:27095
-msgid "Add Shared Mailbox"
-msgstr "Thêm hộp thư dùng chung"
-
-#: app/src/gpui/shell.rs:24842
-msgid "Open a shared mailbox using this account's sign-in."
-msgstr "Mở hộp thư dùng chung bằng thông tin đăng nhập của tài khoản này."
-
-#: app/src/gpui/shell.rs:24884
+#: app/src/gpui/shell.rs:26091
 msgid "Not Available"
 msgstr "Không khả dụng"
 
-#: app/src/gpui/shell.rs:24916
+#: app/src/gpui/shell.rs:26123
 msgid "Penguin Mail signs in to these with {account}'s password."
 msgstr ""
 "Penguin Mail đăng nhập vào các máy chủ này bằng mật khẩu của {account}."
 
-#: app/src/gpui/shell.rs:24927
+#: app/src/gpui/shell.rs:26134
 msgid "Calendar and Contacts Servers"
 msgstr "Máy chủ lịch và danh bạ"
 
-#: app/src/gpui/shell.rs:25073
+#: app/src/gpui/shell.rs:26280
 msgid "Add Account…"
 msgstr "Thêm tài khoản…"
 
-#: app/src/gpui/shell.rs:25088 app/src/gpui/shell.rs:25184
-msgid "No Accounts Yet"
-msgstr "Chưa có tài khoản"
-
-#: app/src/gpui/shell.rs:25094 app/src/gpui/shell.rs:25190
-msgid "Add an account to choose a sender and write signatures."
-msgstr "Thêm tài khoản để chọn người gửi và viết chữ ký."
-
-#: app/src/gpui/shell.rs:25109 app/src/gpui/shell.rs:25117
+#: app/src/gpui/shell.rs:26316 app/src/gpui/shell.rs:26324
 #, fuzzy
 #| msgid "Account"
 msgid "First Account"
 msgstr "Tài khoản"
 
-#: app/src/gpui/shell.rs:25120 app/src/gpui/shell.rs:25146
-#: app/src/gpui/shell.rs:25155
-msgid "Default Account"
-msgstr "Tài khoản mặc định"
-
-#: app/src/gpui/shell.rs:25126
-msgid "Use Default Account for All Tasks"
-msgstr "Dùng tài khoản mặc định cho mọi tác vụ"
-
-#: app/src/gpui/shell.rs:25136
-#, fuzzy
-#| msgid "New message"
-msgid "New messages"
-msgstr "Thư mới"
-
-#: app/src/gpui/shell.rs:25137
-msgid "Replies"
-msgstr "Trả lời"
-
-#: app/src/gpui/shell.rs:25138
-msgid "Forwards"
-msgstr "Chuyển tiếp"
-
-#: app/src/gpui/shell.rs:25140
-#, fuzzy
-#| msgid "Startup"
-msgid "On startup"
-msgstr "Khởi động"
-
-#: app/src/gpui/shell.rs:25145 app/src/gpui/shell.rs:25150
+#: app/src/gpui/shell.rs:26352 app/src/gpui/shell.rs:26357
 msgid "Automatic"
 msgstr "Tự động"
 
-#: app/src/gpui/shell.rs:25174 app/src/gpui/shell.rs:25789
-#, fuzzy
-#| msgid "Signature"
-msgid "Signatures"
-msgstr "Chữ ký"
-
-#: app/src/gpui/shell.rs:25212 app/src/gpui/shell.rs:25225
-#: app/src/gpui/shell.rs:25304 app/src/gpui/shell.rs:25319
+#: app/src/gpui/shell.rs:26428 app/src/gpui/shell.rs:26441
+#: app/src/gpui/shell.rs:26520 app/src/gpui/shell.rs:26535
 msgid "Use Account Signature"
 msgstr "Dùng chữ ký của tài khoản"
 
-#: app/src/gpui/shell.rs:25215 app/src/gpui/shell.rs:25229
-#: app/src/gpui/shell.rs:25307 app/src/gpui/shell.rs:25323
+#: app/src/gpui/shell.rs:26431 app/src/gpui/shell.rs:26445
+#: app/src/gpui/shell.rs:26523 app/src/gpui/shell.rs:26539
 msgid "Custom Signature"
 msgstr "Chữ ký tùy chỉnh"
 
-#: app/src/gpui/shell.rs:25217 app/src/gpui/shell.rs:25232
-#: app/src/gpui/shell.rs:25310 app/src/gpui/shell.rs:25326
+#: app/src/gpui/shell.rs:26433 app/src/gpui/shell.rs:26448
+#: app/src/gpui/shell.rs:26526 app/src/gpui/shell.rs:26542
 msgid "No signature"
 msgstr "Không có chữ ký"
 
-#: app/src/gpui/shell.rs:25252 app/src/gpui/shell.rs:25352
-msgid "Signature"
-msgstr "Chữ ký"
-
-#: app/src/gpui/shell.rs:25278
-msgid "Import from Gmail"
-msgstr "Nhập từ Gmail"
-
-#: app/src/gpui/shell.rs:25380
-msgid "Spelling"
-msgstr "Chính tả"
-
-#: app/src/gpui/shell.rs:25388
+#: app/src/gpui/shell.rs:26604
 msgid ""
 "No dictionaries are installed, so Penguin Mail is not checking spelling. "
 "Install a Hunspell dictionary, such as hunspell-en-us or hunspell-pt-pt, and "
@@ -3613,30 +3916,22 @@ msgstr ""
 "Chưa cài từ điển nên Penguin Mail không kiểm tra chính tả. Cài từ điển "
 "Hunspell, như hunspell-en-us hoặc hunspell-pt-pt, rồi mở lại trình soạn thư."
 
-#: app/src/gpui/shell.rs:25402
+#: app/src/gpui/shell.rs:26618
 msgid ""
 "The language each account checks spelling in. Dictionaries installed: "
 "{languages}."
 msgstr ""
 "Ngôn ngữ kiểm tra chính tả của từng tài khoản. Từ điển đã cài: {languages}."
 
-#: app/src/gpui/shell.rs:25422
+#: app/src/gpui/shell.rs:26638
 msgid "System: {language}"
 msgstr "Hệ thống: {language}"
 
-#: app/src/gpui/shell.rs:25434
+#: app/src/gpui/shell.rs:26650
 msgid "All Installed Languages"
 msgstr "Mọi ngôn ngữ đã cài"
 
-#: app/src/gpui/shell.rs:25481 app/src/gpui/shell.rs:30192
-msgid "Templates"
-msgstr "Mẫu thư"
-
-#: app/src/gpui/shell.rs:25488
-msgid "Add Template"
-msgstr "Thêm mẫu thư"
-
-#: app/src/gpui/shell.rs:25496
+#: app/src/gpui/shell.rs:26712
 msgid ""
 "Saved bodies the composer's Templates menu drops into a message. Markdown "
 "works, and {{first_name}}, {{name}}, {{email}}, {{subject}} and {{date}} "
@@ -3646,85 +3941,124 @@ msgstr ""
 "Markdown; {{first_name}}, {{name}}, {{email}}, {{subject}} và {{date}} được "
 "điền khi bạn dùng mẫu."
 
-#: app/src/gpui/shell.rs:25548
+#: app/src/gpui/shell.rs:26764
 msgid "Edit {template}"
 msgstr "Sửa {template}"
 
-#: app/src/gpui/shell.rs:25565
+#: app/src/gpui/shell.rs:26781
 msgid "Delete {template}"
 msgstr "Xóa {template}"
 
-#: app/src/gpui/shell.rs:25590
-msgid "Addresses You Send From"
-msgstr "Địa chỉ gửi thư"
-
-#: app/src/gpui/shell.rs:25688
+#: app/src/gpui/shell.rs:26904
 msgid "Add Address"
 msgstr "Thêm địa chỉ"
 
-#: app/src/gpui/shell.rs:25703
-#, fuzzy
-#| msgid "Add Address"
-msgid "Add Address…"
-msgstr "Thêm địa chỉ"
-
-#: app/src/gpui/shell.rs:25715
+#: app/src/gpui/shell.rs:26931
 #, fuzzy
 #| msgid "Add Address"
 msgid "Address"
 msgstr "Thêm địa chỉ"
 
-#: app/src/gpui/shell.rs:25720
+#: app/src/gpui/shell.rs:26936
 #, fuzzy
 #| msgid "API Key (Optional)"
 msgid "Name (optional)"
 msgstr "Khóa API (không bắt buộc)"
 
-#: app/src/gpui/shell.rs:25736
+#: app/src/gpui/shell.rs:27142
+msgid ""
+"Penguin Mail shows each account's meetings and reminds you before they start."
+msgstr ""
+"Penguin Mail hiển thị cuộc họp của từng tài khoản và nhắc bạn trước khi bắt "
+"đầu."
+
+#: app/src/gpui/shell.rs:27322 app/src/gpui/shell.rs:31598
+#: app/src/gpui/shell.rs:31673
+msgid "Starts"
+msgstr "Bắt đầu"
+
+#: app/src/gpui/shell.rs:27326
+msgid "–"
+msgstr "–"
+
+#: app/src/gpui/shell.rs:27329 app/src/gpui/shell.rs:31674
+msgid "Ends"
+msgstr "Kết thúc"
+
+#: app/src/gpui/shell.rs:27337
+msgid "%a"
+msgstr "%a"
+
+#: app/src/gpui/shell.rs:27512
+msgid ""
+"Add an account to GNOME Online Accounts to see its meetings in GNOME "
+"Calendar and the clock too."
+msgstr ""
+"Thêm tài khoản vào Tài khoản trực tuyến GNOME để xem cuộc họp trong GNOME "
+"Calendar và đồng hồ."
+
+#: app/src/gpui/shell.rs:27552
+msgid "Add {account} to GNOME Online Accounts"
+msgstr "Thêm {account} vào Tài khoản trực tuyến GNOME"
+
+#: app/src/gpui/shell.rs:27558
+msgid "Add to Online Accounts…"
+msgstr "Thêm vào Tài khoản trực tuyến…"
+
+#: app/src/gpui/shell.rs:27721 app/src/gpui/shell.rs:27726
+#: app/src/gpui/shell.rs:27729
+msgid "Follow System"
+msgstr "Theo hệ thống"
+
+#: app/src/gpui/shell.rs:27754
+msgid "Checking"
+msgstr "Kiểm tra"
+
+#: app/src/gpui/shell.rs:27820
+msgid "Storage"
+msgstr "Lưu trữ"
+
+#: app/src/gpui/shell.rs:27877
+msgid "Off"
+msgstr "Tắt"
+
+#: app/src/gpui/shell.rs:27878
+msgid "100 messages"
+msgstr "100 thư"
+
+#: app/src/gpui/shell.rs:27879
+msgid "300 messages"
+msgstr "300 thư"
+
+#: app/src/gpui/shell.rs:27880
+msgid "1,000 messages"
+msgstr "1.000 thư"
+
+#: app/src/gpui/shell.rs:27914
 msgid "Edit Template"
 msgstr "Sửa mẫu thư"
 
-#: app/src/gpui/shell.rs:25737
+#: app/src/gpui/shell.rs:27915
 msgid "New Template"
 msgstr "Mẫu thư mới"
 
-#: app/src/gpui/shell.rs:25742
+#: app/src/gpui/shell.rs:27920
 msgid "Add your Google Calendar and contacts?"
 msgstr "Thêm Google Lịch và danh bạ của bạn?"
 
-#: app/src/gpui/shell.rs:25744
+#: app/src/gpui/shell.rs:27922
 msgid "Delete {name}?"
 msgstr "Xóa {name}?"
 
-#: app/src/gpui/shell.rs:25748
+#: app/src/gpui/shell.rs:27926
 msgid "Add Account"
 msgstr "Thêm tài khoản"
 
-#: app/src/gpui/shell.rs:25752
+#: app/src/gpui/shell.rs:27932
 msgid "Preferences"
 msgstr "Tùy chọn"
 
-#: app/src/gpui/shell.rs:25771 app/src/gpui/shell.rs:31095
-msgid "Reading"
-msgstr "Đọc thư"
-
-#: app/src/gpui/shell.rs:25798
-msgid "Servers"
-msgstr "Máy chủ"
-
-#: app/src/gpui/shell.rs:25807
-#, fuzzy
-#| msgid "Sender Addresses"
-msgid "Addresses"
-msgstr "Địa chỉ người gửi"
-
-#: app/src/gpui/shell.rs:25827
-#, fuzzy
-#| msgid "Encrypt"
-msgid "Encryption"
-msgstr "Mã hóa"
-
-#: app/src/gpui/shell.rs:25857
+#: app/src/gpui/shell.rs:27961
 msgid ""
 "Enter the shared mailbox address. Sign in as {account} to allow access. Your "
 "administrator must have granted you Full Access to the mailbox."
@@ -3732,7 +4066,7 @@ msgstr ""
 "Nhập địa chỉ hộp thư dùng chung. Đăng nhập với tư cách {account} để cho phép "
 "truy cập. Quản trị viên phải cấp cho bạn quyền Truy cập đầy đủ vào hộp thư."
 
-#: app/src/gpui/shell.rs:25902
+#: app/src/gpui/shell.rs:28006
 msgid ""
 "Penguin Mail asks Google for your calendar, your contacts and the files it "
 "adds to Drive. Google will show its own screen. Your mail is already set up."
@@ -3740,7 +4074,7 @@ msgstr ""
 "Penguin Mail yêu cầu Google cung cấp lịch, danh bạ của bạn và các tệp nó "
 "thêm vào Drive. Google sẽ hiện màn hình riêng. Thư của bạn đã được thiết lập."
 
-#: app/src/gpui/shell.rs:25910
+#: app/src/gpui/shell.rs:28014
 msgid ""
 "Google may say \"Google hasn't verified this app\". Click Advanced, then Go "
 "to Penguin Mail (unsafe)."
@@ -3748,43 +4082,43 @@ msgstr ""
 "Google có thể hiện \"Google chưa xác minh ứng dụng này\". Hãy nhấp vào Nâng "
 "cao, rồi Chuyển đến Penguin Mail (không an toàn)."
 
-#: app/src/gpui/shell.rs:25938
+#: app/src/gpui/shell.rs:28042
 msgid ""
 "The subject is optional. A template with one gives it to a message that has "
 "none."
 msgstr "Tiêu đề không bắt buộc. Mẫu có tiêu đề sẽ đặt tiêu đề cho thư chưa có."
 
-#: app/src/gpui/shell.rs:25976 app/src/gpui/shell.rs:25981
+#: app/src/gpui/shell.rs:28080 app/src/gpui/shell.rs:28085
 msgid "Body"
 msgstr "Nội dung"
 
-#: app/src/gpui/shell.rs:25997
+#: app/src/gpui/shell.rs:28101
 msgid "This computer keeps the only copy."
 msgstr "Máy tính này giữ bản sao duy nhất."
 
-#: app/src/gpui/shell.rs:26216
+#: app/src/gpui/shell.rs:28320
 msgid "Add an account"
 msgstr "Thêm tài khoản"
 
-#: app/src/gpui/shell.rs:26225
+#: app/src/gpui/shell.rs:28329
 msgid "Choose where your mail lives."
 msgstr "Chọn nơi lưu thư của bạn."
 
-#: app/src/gpui/shell.rs:26301
+#: app/src/gpui/shell.rs:28405
 msgid "Recommended"
 msgstr "Khuyên dùng"
 
-#: app/src/gpui/shell.rs:26335 app/src/gpui/shell.rs:27271
+#: app/src/gpui/shell.rs:28439 app/src/gpui/shell.rs:29686
 #, fuzzy
 #| msgid "Looking Up…"
 msgid "Looking…"
 msgstr "Đang tra cứu…"
 
-#: app/src/gpui/shell.rs:26360
+#: app/src/gpui/shell.rs:28464
 msgid "Sign in with an app password"
 msgstr "Đăng nhập bằng mật khẩu ứng dụng"
 
-#: app/src/gpui/shell.rs:26370
+#: app/src/gpui/shell.rs:28474
 msgid ""
 "Google gives each app its own password. You make one in your Google account "
 "and paste it here. Your Google password stays with Google."
@@ -3793,15 +4127,15 @@ msgstr ""
 "tài khoản Google rồi dán vào đây. Mật khẩu Google của bạn vẫn ở lại với "
 "Google."
 
-#: app/src/gpui/shell.rs:26381
+#: app/src/gpui/shell.rs:28485
 msgid "Turn on 2-Step Verification, if it isn't on yet."
 msgstr "Bật Xác minh 2 bước, nếu chưa bật."
 
-#: app/src/gpui/shell.rs:26386
+#: app/src/gpui/shell.rs:28490
 msgid "Make an app password. Name it Penguin Mail."
 msgstr "Tạo một mật khẩu ứng dụng. Đặt tên là Penguin Mail."
 
-#: app/src/gpui/shell.rs:26390
+#: app/src/gpui/shell.rs:28494
 msgid ""
 "Copy the 16 letters Google shows and paste them below. Google shows them "
 "only once."
@@ -3809,124 +4143,136 @@ msgstr ""
 "Sao chép 16 chữ cái Google hiển thị và dán vào bên dưới. Google chỉ hiển thị "
 "một lần."
 
-#: app/src/gpui/shell.rs:26413
+#: app/src/gpui/shell.rs:28517
 msgid "Open 2-Step Verification"
 msgstr "Mở Xác minh 2 bước"
 
-#: app/src/gpui/shell.rs:26428 app/src/gpui/shell.rs:26469
+#: app/src/gpui/shell.rs:28532 app/src/gpui/shell.rs:28573
 msgid "Your email address"
 msgstr "Địa chỉ email của bạn"
 
-#: app/src/gpui/shell.rs:26442
+#: app/src/gpui/shell.rs:28546
 msgid "App password"
 msgstr "Mật khẩu ứng dụng"
 
-#: app/src/gpui/shell.rs:26582
+#: app/src/gpui/shell.rs:28686
 msgid "Use This Address"
 msgstr "Dùng địa chỉ này"
 
-#: app/src/gpui/shell.rs:26643
+#: app/src/gpui/shell.rs:28747
 #, fuzzy
 #| msgid "Incoming User Name"
 msgid "Incoming server"
 msgstr "Tên người dùng nhận thư"
 
-#: app/src/gpui/shell.rs:26674
+#: app/src/gpui/shell.rs:28778
 #, fuzzy
 #| msgid "Outgoing User Name"
 msgid "Outgoing server"
 msgstr "Tên người dùng gửi thư"
 
-#: app/src/gpui/shell.rs:26798
+#: app/src/gpui/shell.rs:28902
 msgid "Sign In With Browser"
 msgstr "Đăng nhập bằng trình duyệt"
 
-#: app/src/gpui/shell.rs:26818
+#: app/src/gpui/shell.rs:28922
 msgid "Sign In With a Token"
 msgstr "Đăng nhập bằng mã thông báo"
 
-#: app/src/gpui/shell.rs:26917
+#: app/src/gpui/shell.rs:29021
 msgid "Use IMAP Instead"
 msgstr "Dùng IMAP"
 
-#: app/src/gpui/shell.rs:27060
+#: app/src/gpui/shell.rs:29190 app/src/gpui/shell.rs:29191
+msgid "Search"
+msgstr "Tìm kiếm"
+
+#: app/src/gpui/shell.rs:29263
+msgid "No Results Found"
+msgstr "Không tìm thấy kết quả"
+
+#: app/src/gpui/shell.rs:29270
+msgid "Try a different search"
+msgstr "Thử tìm kiếm khác"
+
+#: app/src/gpui/shell.rs:29468
 msgid ""
 "Both windows read this file, so a change here shows in the GTK window too."
 msgstr ""
 
-#: app/src/gpui/shell.rs:27136
+#: app/src/gpui/shell.rs:29551
 msgid "Continue to Google"
 msgstr "Tiếp tục đến Google"
 
-#: app/src/gpui/shell.rs:27270
+#: app/src/gpui/shell.rs:29685
 msgid "Sign In"
 msgstr "Đăng nhập"
 
-#: app/src/gpui/shell.rs:27272
+#: app/src/gpui/shell.rs:29687
 msgid "Continue"
 msgstr "Tiếp tục"
 
-#: app/src/gpui/shell.rs:27301
+#: app/src/gpui/shell.rs:29716
 #, fuzzy
 #| msgid "Server Settings"
 msgid "Server Settings…"
 msgstr "Cài đặt máy chủ"
 
-#: app/src/gpui/shell.rs:27495
+#: app/src/gpui/shell.rs:29851
 msgid "Has an Attachment"
 msgstr "Có tệp đính kèm"
 
-#: app/src/gpui/shell.rs:27496
+#: app/src/gpui/shell.rs:29852
 msgid "Skip the Inbox"
 msgstr "Bỏ qua Hộp thư đến"
 
-#: app/src/gpui/shell.rs:27498
+#: app/src/gpui/shell.rs:29854
 msgid "Star It"
 msgstr "Gắn dấu sao"
 
-#: app/src/gpui/shell.rs:27503
+#: app/src/gpui/shell.rs:29859
 msgid "Never Send to Spam"
 msgstr "Không bao giờ chuyển vào Thư rác"
 
-#: app/src/gpui/shell.rs:27509
+#: app/src/gpui/shell.rs:29865
 msgid "Delete It"
 msgstr "Xóa thư"
 
-#: app/src/gpui/shell.rs:27555
+#: app/src/gpui/shell.rs:29911
 msgid "Apply Label"
 msgstr "Gắn nhãn"
 
-#: app/src/gpui/shell.rs:27556
+#: app/src/gpui/shell.rs:29912
 msgid "Don't Apply a Label"
 msgstr "Không gắn nhãn"
 
-#: app/src/gpui/shell.rs:27559
+#: app/src/gpui/shell.rs:29915
 msgid "Move to Folder"
 msgstr "Chuyển vào thư mục"
 
-#: app/src/gpui/shell.rs:27560
+#: app/src/gpui/shell.rs:29916
 msgid "Don't Move"
 msgstr "Không chuyển"
 
-#: app/src/gpui/shell.rs:27612
+#: app/src/gpui/shell.rs:29968
 msgid "This rule also does things this form can't show. Saving keeps them."
 msgstr ""
 "Quy tắc này còn thực hiện các thao tác biểu mẫu không thể hiển thị. Lưu sẽ "
 "giữ nguyên chúng."
 
-#: app/src/gpui/shell.rs:27618
+#: app/src/gpui/shell.rs:29974
 msgid "Edit Rule"
 msgstr "Sửa quy tắc"
 
-#: app/src/gpui/shell.rs:27619 app/src/gpui/shell.rs:27784
+#: app/src/gpui/shell.rs:29975 app/src/gpui/shell.rs:30140
 msgid "New Rule"
 msgstr "Quy tắc mới"
 
-#: app/src/gpui/shell.rs:27693 app/src/gpui/shell.rs:27744
+#: app/src/gpui/shell.rs:30049 app/src/gpui/shell.rs:30100
 msgid "Replace “{script}”?"
 msgstr "Thay thế “{script}”?"
 
-#: app/src/gpui/shell.rs:27701 app/src/gpui/shell.rs:27752
+#: app/src/gpui/shell.rs:30057 app/src/gpui/shell.rs:30108
 msgid ""
 "{provider} runs one set of rules at a time, and it runs “{script}” now. "
 "Penguin Mail's rules would take its place; “{script}” stays on the server, "
@@ -3935,141 +4281,141 @@ msgstr ""
 "{provider} chạy một bộ quy tắc mỗi lần và hiện đang chạy “{script}”. Quy tắc "
 "của Penguin Mail sẽ thay thế; “{script}” được giữ trên máy chủ nhưng bị tắt."
 
-#: app/src/gpui/shell.rs:27707 app/src/gpui/shell.rs:27758
+#: app/src/gpui/shell.rs:30063 app/src/gpui/shell.rs:30114
 msgid "Replace"
 msgstr "Thay thế"
 
-#: app/src/gpui/shell.rs:27806
+#: app/src/gpui/shell.rs:30162
 msgid "Could Not Load the Rules"
 msgstr "Không thể tải quy tắc"
 
-#: app/src/gpui/shell.rs:27814
+#: app/src/gpui/shell.rs:30170
 #, fuzzy
 #| msgid "Reading the page…"
 msgid "Reading the rules…"
 msgstr "Đang đọc trang…"
 
-#: app/src/gpui/shell.rs:27825
+#: app/src/gpui/shell.rs:30181
 msgid "No Rules"
 msgstr "Không có quy tắc"
 
-#: app/src/gpui/shell.rs:27873
+#: app/src/gpui/shell.rs:30229
 msgid "Made elsewhere. Change it where you made it."
 msgstr "Được tạo ở nơi khác. Sửa tại nơi đã tạo."
 
-#: app/src/gpui/shell.rs:27884
+#: app/src/gpui/shell.rs:30240
 msgid "On this computer, while Penguin Mail is open"
 msgstr "Trên máy tính này, khi Penguin Mail mở"
 
-#: app/src/gpui/shell.rs:27892
+#: app/src/gpui/shell.rs:30248
 msgid "Off: its folder is not on this server"
 msgstr "Tắt: thư mục không có trên máy chủ này"
 
-#: app/src/gpui/shell.rs:27925
+#: app/src/gpui/shell.rs:30281
 msgid "Delete the rule for {mail}"
 msgstr "Xóa quy tắc cho {mail}"
 
-#: app/src/gpui/shell.rs:27943
+#: app/src/gpui/shell.rs:30299
 msgid "Rules Written Elsewhere"
 msgstr "Quy tắc được viết ở nơi khác"
 
-#: app/src/gpui/shell.rs:27948
+#: app/src/gpui/shell.rs:30304
 msgid ""
 "Penguin Mail keeps these as they are. Change them where they were written."
 msgstr "Penguin Mail giữ nguyên các quy tắc này. Sửa tại nơi đã viết."
 
-#: app/src/gpui/shell.rs:27980
+#: app/src/gpui/shell.rs:30336
 msgid "Rules for {account}"
 msgstr "Quy tắc cho {account}"
 
-#: app/src/gpui/shell.rs:27984
+#: app/src/gpui/shell.rs:30340
 msgid "Rules"
 msgstr "Quy tắc"
 
-#: app/src/gpui/shell.rs:28009
+#: app/src/gpui/shell.rs:30365
 #, fuzzy
 #| msgid "Rules for {account}"
 msgid "Folders of {account}"
 msgstr "Quy tắc cho {account}"
 
-#: app/src/gpui/shell.rs:28012
+#: app/src/gpui/shell.rs:30368
 #, fuzzy
 #| msgid "New Folder"
 msgid "Folders"
 msgstr "Thư mục mới"
 
-#: app/src/gpui/shell.rs:28019 app/src/gpui/shell.rs:28204
+#: app/src/gpui/shell.rs:30375 app/src/gpui/shell.rs:30560
 msgid "Loading…"
 msgstr "Đang tải…"
 
-#: app/src/gpui/shell.rs:28023
+#: app/src/gpui/shell.rs:30379
 #, fuzzy
 #| msgid "Could Not Load the Rules"
 msgid "Could Not List the Folders"
 msgstr "Không thể tải quy tắc"
 
-#: app/src/gpui/shell.rs:28029
+#: app/src/gpui/shell.rs:30385
 #, fuzzy
 #| msgid "No Matching Mail"
 msgid "No Matching Folders"
 msgstr "Không có thư phù hợp"
 
-#: app/src/gpui/shell.rs:28084
+#: app/src/gpui/shell.rs:30440
 msgid "{folder}, always shown"
 msgstr ""
 
-#: app/src/gpui/shell.rs:28133
+#: app/src/gpui/shell.rs:30489
 msgid ""
 "The sidebar shows the folders you subscribe to. Inbox and the folders mail "
 "is filed into always show."
 msgstr ""
 
-#: app/src/gpui/shell.rs:28200 app/src/gpui/shell.rs:28223
-#: app/src/gpui/shell.rs:28465
+#: app/src/gpui/shell.rs:30556 app/src/gpui/shell.rs:30579
+#: app/src/gpui/shell.rs:30821
 msgid "Automatic Reply"
 msgstr "Trả lời tự động"
 
-#: app/src/gpui/shell.rs:28265
+#: app/src/gpui/shell.rs:30621
 msgid "Could Not Load the Automatic Reply"
 msgstr "Không thể tải trả lời tự động"
 
-#: app/src/gpui/shell.rs:28297
+#: app/src/gpui/shell.rs:30653
 msgid "Allow Automatic Replies"
 msgstr "Cho phép trả lời tự động"
 
-#: app/src/gpui/shell.rs:28359
+#: app/src/gpui/shell.rs:30715
 msgid "Send Automatic Replies"
 msgstr "Gửi trả lời tự động"
 
-#: app/src/gpui/shell.rs:28383
+#: app/src/gpui/shell.rs:30739
 msgid "Only Between These Dates"
 msgstr "Chỉ trong khoảng ngày này"
 
-#: app/src/gpui/shell.rs:28400
+#: app/src/gpui/shell.rs:30756
 msgid "First Day"
 msgstr "Ngày đầu"
 
-#: app/src/gpui/shell.rs:28406
+#: app/src/gpui/shell.rs:30762
 msgid "Last Day"
 msgstr "Ngày cuối"
 
-#: app/src/gpui/shell.rs:28422
+#: app/src/gpui/shell.rs:30778
 msgid "The same reply goes to people inside and outside your organization."
 msgstr "Cùng một câu trả lời được gửi tới người trong và ngoài tổ chức."
 
-#: app/src/gpui/shell.rs:28430 app/src/gpui/shell.rs:32559
+#: app/src/gpui/shell.rs:30786 app/src/gpui/shell.rs:34965
 msgid "Message"
 msgstr "Thông điệp"
 
-#: app/src/gpui/shell.rs:28439
+#: app/src/gpui/shell.rs:30795
 msgid "Only Reply to My Contacts"
 msgstr "Chỉ trả lời người trong danh bạ"
 
-#: app/src/gpui/shell.rs:28497
+#: app/src/gpui/shell.rs:30853
 msgid "Block {sender}?"
 msgstr "Chặn {sender}?"
 
-#: app/src/gpui/shell.rs:28505
+#: app/src/gpui/shell.rs:30861
 msgid ""
 "New mail from {email} goes straight to the Trash. This conversation moves "
 "there now. Remove the rule under Rules to unblock."
@@ -4077,79 +4423,79 @@ msgstr ""
 "Thư mới từ {email} vào thẳng Thùng rác. Cuộc hội thoại này được chuyển vào "
 "đó ngay. Xóa quy tắc trong Quy tắc để bỏ chặn."
 
-#: app/src/gpui/shell.rs:28511
+#: app/src/gpui/shell.rs:30867
 msgid "Block"
 msgstr "Chặn"
 
-#: app/src/gpui/shell.rs:28551
+#: app/src/gpui/shell.rs:30907
 msgid "Save them now, or turn the offer down and never hear of them again."
 msgstr ""
 
-#: app/src/gpui/shell.rs:28633
+#: app/src/gpui/shell.rs:30989
 msgid "Email"
 msgstr "Email"
 
-#: app/src/gpui/shell.rs:28635
+#: app/src/gpui/shell.rs:30991
 msgid "Other email"
 msgstr "Email khác"
 
-#: app/src/gpui/shell.rs:28668
+#: app/src/gpui/shell.rs:31024
 msgid "Phone"
 msgstr "Điện thoại"
 
-#: app/src/gpui/shell.rs:28675
+#: app/src/gpui/shell.rs:31031
 msgid "Remove from VIPs"
 msgstr "Xóa khỏi người quan trọng"
 
-#: app/src/gpui/shell.rs:28676
+#: app/src/gpui/shell.rs:31032
 msgid "Add to VIPs"
 msgstr "Thêm vào người quan trọng"
 
-#: app/src/gpui/shell.rs:28711
+#: app/src/gpui/shell.rs:31067
 msgid "All Their Mail"
 msgstr "Mọi thư của họ"
 
-#: app/src/gpui/shell.rs:28728
+#: app/src/gpui/shell.rs:31084
 msgid "Contact"
 msgstr "Liên hệ"
 
-#: app/src/gpui/shell.rs:28749
+#: app/src/gpui/shell.rs:31105
 msgid "Tell the guests about this change?"
 msgstr ""
 
-#: app/src/gpui/shell.rs:28758 app/src/gpui/shell.rs:29356
+#: app/src/gpui/shell.rs:31114 app/src/gpui/shell.rs:31712
 msgid "Guests"
 msgstr "Khách"
 
-#: app/src/gpui/shell.rs:28762
+#: app/src/gpui/shell.rs:31118
 #, fuzzy
 #| msgid "Guests"
 msgid "Tell Guests"
 msgstr "Khách"
 
-#: app/src/gpui/shell.rs:28763
+#: app/src/gpui/shell.rs:31119
 #, fuzzy
 #| msgid "Keep Old Time"
 msgid "Keep Quiet"
 msgstr "Giữ thời gian cũ"
 
-#: app/src/gpui/shell.rs:28809
+#: app/src/gpui/shell.rs:31165
 #, fuzzy
 #| msgid "What changes"
 msgid "Which events change?"
 msgstr "Nội dung thay đổi"
 
-#: app/src/gpui/shell.rs:28824
+#: app/src/gpui/shell.rs:31180
 #, fuzzy
 #| msgid "This and following events"
 msgid "This and Following"
 msgstr "Sự kiện này và các sự kiện sau"
 
-#: app/src/gpui/shell.rs:28856 app/src/gpui/shell.rs:29165
+#: app/src/gpui/shell.rs:31212 app/src/gpui/shell.rs:31521
 msgid "Calendar File"
 msgstr "Tệp lịch"
 
-#: app/src/gpui/shell.rs:29106
+#: app/src/gpui/shell.rs:31462
 msgid ""
 "No account here has a calendar Penguin Mail can add to. Add an account with "
 "a calendar, or turn one on in Preferences, under Calendar, then open the "
@@ -4159,230 +4505,222 @@ msgstr ""
 "thêm tài khoản có lịch hoặc bật lịch trong mục Lịch của Tùy chọn, rồi mở lại "
 "tệp."
 
-#: app/src/gpui/shell.rs:29181
+#: app/src/gpui/shell.rs:31537
 msgid "Nobody"
 msgstr "Không ai"
 
-#: app/src/gpui/shell.rs:29183
+#: app/src/gpui/shell.rs:31539
 msgid "The organizer decides. {organizer} hears what you suggest."
 msgstr "Người tổ chức quyết định. {organizer} nhận đề xuất của bạn."
 
-#: app/src/gpui/shell.rs:29242 app/src/gpui/shell.rs:29317
-msgid "Starts"
-msgstr "Bắt đầu"
-
-#: app/src/gpui/shell.rs:29244
+#: app/src/gpui/shell.rs:31600
 msgid "Propose"
 msgstr "Đề xuất"
 
-#: app/src/gpui/shell.rs:29282
+#: app/src/gpui/shell.rs:31638
 msgid "All day"
 msgstr "Cả ngày"
 
-#: app/src/gpui/shell.rs:29305
+#: app/src/gpui/shell.rs:31661
 #, fuzzy
 #| msgid "First Day"
 msgid "First day"
 msgstr "Ngày đầu"
 
-#: app/src/gpui/shell.rs:29312
+#: app/src/gpui/shell.rs:31668
 #, fuzzy
 #| msgid "Last Day"
 msgid "Last day"
 msgstr "Ngày cuối"
 
-#: app/src/gpui/shell.rs:29318
-msgid "Ends"
-msgstr "Kết thúc"
-
-#: app/src/gpui/shell.rs:29359
+#: app/src/gpui/shell.rs:31715
 #, fuzzy
 #| msgid "{count} minute before"
 #| msgid_plural "{count} minutes before"
 msgid "Remind (minutes before)"
 msgstr "Trước {count} phút"
 
-#: app/src/gpui/shell.rs:29370
+#: app/src/gpui/shell.rs:31726
 msgid "Repeats"
 msgstr "Lặp lại"
 
-#: app/src/gpui/shell.rs:29489
+#: app/src/gpui/shell.rs:31845
 msgid "Send Without Encryption?"
 msgstr "Gửi không mã hóa?"
 
-#: app/src/gpui/shell.rs:29495
+#: app/src/gpui/shell.rs:31851
 msgid "This message was to go out encrypted, and it cannot be. {reason}"
 msgstr "Thư này được dự định gửi có mã hóa nhưng không thể mã hóa. {reason}"
 
-#: app/src/gpui/shell.rs:29520
+#: app/src/gpui/shell.rs:31876
 msgid "Send Readable"
 msgstr "Gửi dạng đọc được"
 
-#: app/src/gpui/shell.rs:29558
+#: app/src/gpui/shell.rs:31914
 msgid "Attachment Missing?"
 msgstr "Thiếu tệp đính kèm?"
 
-#: app/src/gpui/shell.rs:29564
+#: app/src/gpui/shell.rs:31920
 msgid "The message says “{sentence}” and carries no file."
 msgstr "Thư ghi “{sentence}” nhưng không kèm tệp."
 
-#: app/src/gpui/shell.rs:29570
+#: app/src/gpui/shell.rs:31926
 msgid "Send Anyway"
 msgstr "Vẫn gửi"
 
-#: app/src/gpui/shell.rs:29571
+#: app/src/gpui/shell.rs:31927
 msgid "Add Attachment"
 msgstr "Thêm tệp đính kèm"
 
-#: app/src/gpui/shell.rs:29631 app/src/gpui/shell.rs:29995
+#: app/src/gpui/shell.rs:31987 app/src/gpui/shell.rs:32351
 msgid "Cc"
 msgstr "Cc"
 
-#: app/src/gpui/shell.rs:29658 app/src/gpui/shell.rs:30014
+#: app/src/gpui/shell.rs:32014 app/src/gpui/shell.rs:32370
 msgid "Bcc"
 msgstr "Bcc"
 
-#: app/src/gpui/shell.rs:29744
+#: app/src/gpui/shell.rs:32100
 msgid "+suffix or .suffix"
 msgstr "+hậu_tố hoặc .hậu_tố"
 
-#: app/src/gpui/shell.rs:29959
+#: app/src/gpui/shell.rs:32315
 msgid "Address Suffix"
 msgstr "Hậu tố địa chỉ"
 
-#: app/src/gpui/shell.rs:29973
+#: app/src/gpui/shell.rs:32329
 msgid "New Masked Address"
 msgstr "Địa chỉ ẩn mới"
 
-#: app/src/gpui/shell.rs:30052
+#: app/src/gpui/shell.rs:32408
 msgid "Bold"
 msgstr ""
 
-#: app/src/gpui/shell.rs:30053
+#: app/src/gpui/shell.rs:32409
 #, fuzzy
 #| msgid "Italian"
 msgid "Italic"
 msgstr "Tiếng Ý"
 
-#: app/src/gpui/shell.rs:30054
+#: app/src/gpui/shell.rs:32410
 #, fuzzy
 #| msgid "Strikethrough (Ctrl+Shift+X)"
 msgid "Strikethrough"
 msgstr "Gạch ngang (Ctrl+Shift+X)"
 
-#: app/src/gpui/shell.rs:30055
+#: app/src/gpui/shell.rs:32411
 msgid "Code"
 msgstr ""
 
-#: app/src/gpui/shell.rs:30056
+#: app/src/gpui/shell.rs:32412
 #, fuzzy
 #| msgid "Delete it"
 msgid "Bulleted List"
 msgstr "Xóa thư"
 
-#: app/src/gpui/shell.rs:30057
+#: app/src/gpui/shell.rs:32413
 #, fuzzy
 #| msgid "Number of times"
 msgid "Numbered List"
 msgstr "Số lần"
 
-#: app/src/gpui/shell.rs:30058
+#: app/src/gpui/shell.rs:32414
 msgid "Quote"
 msgstr ""
 
-#: app/src/gpui/shell.rs:30080
+#: app/src/gpui/shell.rs:32436
 #, fuzzy
 #| msgid "Add Link"
 msgid "Link"
 msgstr "Thêm liên kết"
 
-#: app/src/gpui/shell.rs:30096
+#: app/src/gpui/shell.rs:32452
 msgid "More Formatting"
 msgstr "Thêm định dạng"
 
-#: app/src/gpui/shell.rs:30099
+#: app/src/gpui/shell.rs:32455
 msgid "Paragraph"
 msgstr "Đoạn văn"
 
-#: app/src/gpui/shell.rs:30100
+#: app/src/gpui/shell.rs:32456
 msgid "Heading 1"
 msgstr "Tiêu đề 1"
 
-#: app/src/gpui/shell.rs:30101
+#: app/src/gpui/shell.rs:32457
 msgid "Heading 2"
 msgstr "Tiêu đề 2"
 
-#: app/src/gpui/shell.rs:30102
+#: app/src/gpui/shell.rs:32458
 msgid "Heading 3"
 msgstr "Tiêu đề 3"
 
-#: app/src/gpui/shell.rs:30103
+#: app/src/gpui/shell.rs:32459
 msgid "Code Block"
 msgstr "Khối mã"
 
-#: app/src/gpui/shell.rs:30116
+#: app/src/gpui/shell.rs:32472
 msgid "Turn Markdown into Formatting"
 msgstr "Chuyển Markdown thành văn bản có định dạng"
 
-#: app/src/gpui/shell.rs:30126
+#: app/src/gpui/shell.rs:32482
 msgid "Clear Formatting"
 msgstr "Xóa định dạng"
 
-#: app/src/gpui/shell.rs:30136
+#: app/src/gpui/shell.rs:32492
 msgid "Write in Markdown"
 msgstr "Viết bằng Markdown"
 
-#: app/src/gpui/shell.rs:30175
+#: app/src/gpui/shell.rs:32531
 msgid "Attach Files…"
 msgstr "Đính kèm tệp…"
 
-#: app/src/gpui/shell.rs:30182
+#: app/src/gpui/shell.rs:32538
 #, fuzzy
 #| msgid "Describe Picture…"
 msgid "Insert Picture…"
 msgstr "Mô tả hình ảnh…"
 
-#: app/src/gpui/shell.rs:30196
+#: app/src/gpui/shell.rs:32552
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No saved replies yet"
 msgstr "Chưa có địa chỉ"
 
-#: app/src/gpui/shell.rs:30226
+#: app/src/gpui/shell.rs:32582
 msgid "More"
 msgstr "Thêm"
 
-#: app/src/gpui/shell.rs:30231
+#: app/src/gpui/shell.rs:32587
 msgid "Sign"
 msgstr "Ký"
 
-#: app/src/gpui/shell.rs:30245
+#: app/src/gpui/shell.rs:32601
 msgid "Encrypt"
 msgstr "Mã hóa"
 
-#: app/src/gpui/shell.rs:30264
+#: app/src/gpui/shell.rs:32620
 msgid "Request Read Receipt"
 msgstr "Yêu cầu xác nhận đã đọc"
 
-#: app/src/gpui/shell.rs:30284
+#: app/src/gpui/shell.rs:32640
 #, fuzzy
 #| msgid "Open {file}, {size}"
 msgid "Open {file}"
 msgstr "Mở {file}, {size}"
 
-#: app/src/gpui/shell.rs:30334
+#: app/src/gpui/shell.rs:32690
 msgid "Save Draft"
 msgstr "Lưu thư nháp"
 
-#: app/src/gpui/shell.rs:30449
+#: app/src/gpui/shell.rs:32805
 msgid "Send"
 msgstr "Gửi"
 
-#: app/src/gpui/shell.rs:30489
+#: app/src/gpui/shell.rs:32845
 msgid "Load Unsubscribe Pages?"
 msgstr "Tải trang hủy đăng ký?"
 
-#: app/src/gpui/shell.rs:30498
+#: app/src/gpui/shell.rs:32854
 msgid ""
 "Loading these pages contacts their servers and runs their scripts. The "
 "sender may learn that you opened the link, and opening it may unsubscribe "
@@ -4392,233 +4730,229 @@ msgstr ""
 "có thể biết bạn đã mở liên kết và việc mở liên kết có thể hủy đăng ký của "
 "bạn. Bạn sẽ được hỏi lại trước khi gửi biểu mẫu."
 
-#: app/src/gpui/shell.rs:30513
+#: app/src/gpui/shell.rs:32869
 msgid "Load Pages"
 msgstr "Tải trang"
 
-#: app/src/gpui/shell.rs:30533
+#: app/src/gpui/shell.rs:32889
 msgid "Reading the page…"
 msgstr "Đang đọc trang…"
 
-#: app/src/gpui/shell.rs:30540
+#: app/src/gpui/shell.rs:32896
 msgid "ask the sender to take you off the list"
 msgstr "yêu cầu người gửi xóa bạn khỏi danh sách"
 
-#: app/src/gpui/shell.rs:30549
+#: app/src/gpui/shell.rs:32905
 msgid "send this request from {address}"
 msgstr "gửi yêu cầu này từ {address}"
 
-#: app/src/gpui/shell.rs:30572
+#: app/src/gpui/shell.rs:32928
 msgid "Unsubscribe from {sender}?"
 msgstr "Hủy đăng ký từ {sender}?"
 
-#: app/src/gpui/shell.rs:30714
+#: app/src/gpui/shell.rs:33070
 #, fuzzy
 #| msgid "Moved {count} message to Trash"
 #| msgid_plural "Moved {count} messages to Trash"
 msgid "Also Move Sent Messages to Trash?"
 msgstr "Đã chuyển {count} thư vào Thùng rác"
 
-#: app/src/gpui/shell.rs:30720
+#: app/src/gpui/shell.rs:33076
 msgid ""
 "Sent messages keep these conversations in “{mailbox}”. Move the matching "
 "sent messages to Trash too? You can undo this action."
 msgstr ""
 
-#: app/src/gpui/shell.rs:30730
+#: app/src/gpui/shell.rs:33086
 msgid "Don't Ask Again for This Smart Mailbox"
 msgstr ""
 
-#: app/src/gpui/shell.rs:30891
+#: app/src/gpui/shell.rs:33247
 msgid "No Suggestions"
 msgstr "Không có gợi ý"
 
-#: app/src/gpui/shell.rs:30903
+#: app/src/gpui/shell.rs:33259
 msgid "Add to Dictionary"
 msgstr "Thêm vào từ điển"
 
-#: app/src/gpui/shell.rs:30904
+#: app/src/gpui/shell.rs:33260
 msgid "Ignore"
 msgstr "Bỏ qua"
 
-#: app/src/gpui/shell.rs:31117
+#: app/src/gpui/shell.rs:33473
 msgid "Organizing"
 msgstr "Sắp xếp"
 
-#: app/src/gpui/shell.rs:31132
-msgid "Writing"
-msgstr "Soạn thư"
-
-#: app/src/gpui/shell.rs:31169
+#: app/src/gpui/shell.rs:33525
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Google signs you in on its own page, which opens in your browser."
 msgstr "Hoàn tất đăng nhập trên trang của {provider} trong trình duyệt."
 
-#: app/src/gpui/shell.rs:31172
+#: app/src/gpui/shell.rs:33528
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Microsoft signs you in on its own page, which opens in your browser."
 msgstr "Hoàn tất đăng nhập trên trang của {provider} trong trình duyệt."
 
-#: app/src/gpui/shell.rs:31202 app/src/gpui/shell.rs:31286
+#: app/src/gpui/shell.rs:33558 app/src/gpui/shell.rs:33642
 msgid "Mark Read or Unread"
 msgstr "Đánh dấu đã đọc hoặc chưa đọc"
 
-#: app/src/gpui/shell.rs:31204
+#: app/src/gpui/shell.rs:33560
 msgid "Labels or Move to Folder"
 msgstr "Nhãn hoặc di chuyển vào thư mục"
 
-#: app/src/gpui/shell.rs:31207 app/src/gpui/shell.rs:31338
-#: app/src/gpui/shell.rs:33044
+#: app/src/gpui/shell.rs:33563 app/src/gpui/shell.rs:33694
+#: app/src/gpui/shell.rs:35450
 msgid "View Source"
 msgstr "Xem nguồn"
 
-#: app/src/gpui/shell.rs:31276
+#: app/src/gpui/shell.rs:33632
 msgid "Flag or Unflag"
 msgstr "Gắn hoặc bỏ cờ"
 
-#: app/src/gpui/shell.rs:31313
+#: app/src/gpui/shell.rs:33669
 msgid "Tags…"
 msgstr "Thẻ…"
 
-#: app/src/gpui/shell.rs:31510
+#: app/src/gpui/shell.rs:33866
 #, fuzzy
 #| msgid "No Suggestions"
 msgid "Recipient Suggestions"
 msgstr "Không có gợi ý"
 
-#: app/src/gpui/shell.rs:31550
+#: app/src/gpui/shell.rs:33906
 msgid "{name}, {address}"
 msgstr "{name}, {address}"
 
-#: app/src/gpui/shell.rs:31556
+#: app/src/gpui/shell.rs:33912
 msgid "{person}, {source}"
 msgstr "{person}, {source}"
 
-#: app/src/gpui/shell.rs:31703
+#: app/src/gpui/shell.rs:34059
 msgid "Select mail from one account to tag it."
 msgstr "Chọn thư từ một tài khoản để gắn thẻ."
 
-#: app/src/gpui/shell.rs:31708
+#: app/src/gpui/shell.rs:34064
 msgid "This account has no tags yet. Make one in Outlook."
 msgstr "Tài khoản này chưa có thẻ. Tạo thẻ trong Outlook."
 
-#: app/src/gpui/shell.rs:31775
+#: app/src/gpui/shell.rs:34131
 msgid "Open a message from the sender first"
 msgstr "Mở thư từ người gửi trước"
 
-#: app/src/gpui/shell.rs:31851
+#: app/src/gpui/shell.rs:34207
 #, fuzzy
 #| msgid "read contacts"
 msgid "Important Contacts"
 msgstr "đọc danh bạ"
 
-#: app/src/gpui/shell.rs:31852
+#: app/src/gpui/shell.rs:34208
 #, fuzzy
 #| msgid "Flag Color"
 msgid "Flag Colours"
 msgstr "Màu cờ"
 
-#: app/src/gpui/shell.rs:32032
+#: app/src/gpui/shell.rs:34388
 msgid "From {sender}"
 msgstr "Từ {sender}"
 
-#: app/src/gpui/shell.rs:32043
+#: app/src/gpui/shell.rs:34399
 msgid "From Anyone at {domain}"
 msgstr "Từ mọi người ở {domain}"
 
-#: app/src/gpui/shell.rs:32052
+#: app/src/gpui/shell.rs:34408
 msgid "Always Load Images?"
 msgstr "Luôn tải hình ảnh?"
 
-#: app/src/gpui/shell.rs:32055
+#: app/src/gpui/shell.rs:34411
 msgid "Loading a remote image tells the sender when you opened their mail."
 msgstr "Tải hình ảnh từ xa cho người gửi biết khi bạn mở thư."
 
-#: app/src/gpui/shell.rs:32148
+#: app/src/gpui/shell.rs:34554
 msgid "Import…"
 msgstr "Nhập…"
 
-#: app/src/gpui/shell.rs:32359
+#: app/src/gpui/shell.rs:34765
 msgid "Added to your calendar"
 msgstr "Đã thêm vào lịch của bạn"
 
-#: app/src/gpui/shell.rs:32361
+#: app/src/gpui/shell.rs:34767
 msgid "Added {count} events to your calendar"
 msgid_plural "Added {count} events to your calendar"
 msgstr[0] "Đã thêm {count} sự kiện vào lịch của bạn"
 
-#: app/src/gpui/shell.rs:32366
+#: app/src/gpui/shell.rs:34772
 msgid "Added to {calendar}"
 msgstr "Đã thêm vào {calendar}"
 
-#: app/src/gpui/shell.rs:32368
+#: app/src/gpui/shell.rs:34774
 msgid "Added {count} events to {calendar}"
 msgid_plural "Added {count} events to {calendar}"
 msgstr[0] "Đã thêm {count} sự kiện vào {calendar}"
 
-#: app/src/gpui/shell.rs:32396
+#: app/src/gpui/shell.rs:34802
 #, fuzzy
 #| msgid "Attachments"
 msgid "attachment"
 msgstr "Tệp đính kèm"
 
-#: app/src/gpui/shell.rs:32746
+#: app/src/gpui/shell.rs:35152
 msgid "Export Mail"
 msgstr "Xuất thư"
 
-#: app/src/gpui/shell.rs:32852
+#: app/src/gpui/shell.rs:35258
 msgid "This message has no sender to remember."
 msgstr "Thư này không có người gửi để ghi nhớ."
 
-#: app/src/gpui/shell.rs:32873
+#: app/src/gpui/shell.rs:35279
 msgid "Images from anyone at {domain} will load from now on"
 msgstr "Từ nay sẽ tải hình ảnh từ mọi người ở {domain}"
 
-#: app/src/gpui/shell.rs:32877
+#: app/src/gpui/shell.rs:35283
 msgid "Images from {sender} will load from now on"
 msgstr "Từ nay sẽ tải hình ảnh từ {sender}"
 
-#: app/src/gpui/shell.rs:32881
+#: app/src/gpui/shell.rs:35287
 msgid "Could not remember that sender: {reason}"
 msgstr "Không thể ghi nhớ người gửi đó: {reason}"
 
-#: app/src/gpui/shell.rs:32936
+#: app/src/gpui/shell.rs:35342
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "Ngày"
 
-#: app/src/gpui/shell.rs:33000 app/src/gpui/shell.rs:33006
+#: app/src/gpui/shell.rs:35406 app/src/gpui/shell.rs:35412
 msgid "Add an account to reply or forward"
 msgstr "Thêm tài khoản để trả lời hoặc chuyển tiếp"
 
-#: app/src/gpui/shell.rs:33026
+#: app/src/gpui/shell.rs:35432
 msgid "Find…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:33053
+#: app/src/gpui/shell.rs:35459
 msgid "Export…"
 msgstr "Xuất…"
 
-#: app/src/gpui/shell.rs:33062
+#: app/src/gpui/shell.rs:35468
 msgid "Always Load Images…"
 msgstr "Luôn tải hình ảnh…"
 
-#: app/src/gpui/shell.rs:33280
+#: app/src/gpui/shell.rs:35686
 msgid "Open in Another Program"
 msgstr "Mở bằng chương trình khác"
 
-#: app/src/gpui/shell.rs:33305
+#: app/src/gpui/shell.rs:35711
 msgid "{file}, preview"
 msgstr "{file}, xem trước"
 
-#: app/src/gpui/shell.rs:33455
+#: app/src/gpui/shell.rs:35861
 msgid "gpg holds no key for {addresses}."
 msgstr "gpg không có khóa cho {addresses}."
 
-#: app/src/gpui/shell.rs:33999 app/src/gpui/shell.rs:34013
+#: app/src/gpui/shell.rs:36405 app/src/gpui/shell.rs:36419
 msgid "The mail is already there"
 msgstr "Thư đã ở đó"
 
@@ -6512,10 +6846,6 @@ msgstr "Lớn"
 msgid "Larger"
 msgstr "Lớn hơn"
 
-#: app/src/settings/mod.rs:543 app/src/ui/preferences.rs:1133
-msgid "Off"
-msgstr "Tắt"
-
 #: app/src/settings/mod.rs:544
 msgid "5 seconds"
 msgstr "5 giây"
@@ -6931,11 +7261,6 @@ msgstr "Thư trên máy chủ"
 msgid "Penguin Mail keeps every message it downloads on this computer."
 msgstr "Penguin Mail giữ mọi thư tải xuống trên máy tính này."
 
-#: app/src/ui/add_account.rs:1590 app/src/ui/add_account.rs:1591
-#: app/src/ui/preferences.rs:1554
-msgid "Days"
-msgstr "Ngày"
-
 #: app/src/ui/add_account.rs:1665 app/src/ui/add_account.rs:1743
 msgid "Incoming User Name"
 msgstr "Tên người dùng nhận thư"
@@ -7184,8 +7509,8 @@ msgstr "Chưa trả lời"
 msgid "Declined"
 msgstr "Đã từ chối"
 
-#: app/src/ui/calendar/block.rs:613 app/src/ui/calendar/words.rs:190
-#: app/src/ui/preferences.rs:1360
+#: app/src/ui/calendar/block.rs:613 app/src/ui/calendar/words.rs:68
+#: app/src/ui/calendar/words.rs:244
 msgid "{start}–{end}"
 msgstr "{start}–{end}"
 
@@ -7197,7 +7522,7 @@ msgstr "{title}, {day}"
 msgid "{title}, all day, {calendar}"
 msgstr "{title}, cả ngày, {calendar}"
 
-#: app/src/ui/calendar/block.rs:671 app/src/ui/calendar/words.rs:169
+#: app/src/ui/calendar/block.rs:671 app/src/ui/calendar/words.rs:223
 msgid "{title}, {start} to {end}, {calendar}"
 msgstr "{title}, {start} đến {end}, {calendar}"
 
@@ -7300,7 +7625,7 @@ msgid "Stops"
 msgstr "Dừng"
 
 #: app/src/ui/calendar/editor.rs:1068 app/src/ui/calendar/editor.rs:1073
-#: app/src/ui/calendar/words.rs:510
+#: app/src/ui/calendar/words.rs:564
 msgid "Never"
 msgstr "Không bao giờ"
 
@@ -7897,12 +8222,6 @@ msgstr "Sự kiện cả ngày"
 msgid "All-day"
 msgstr "Cả ngày"
 
-#: app/src/ui/calendar/mod.rs:1796 app/src/ui/calendar/mod.rs:3048
-#: app/src/ui/calendar/sidebar.rs:357 app/src/ui/calendar/words.rs:412
-#: app/src/ui/preferences.rs:1374 app/src/ui/preferences.rs:1562
-msgid "%a"
-msgstr "%a"
-
 #: app/src/ui/calendar/mod.rs:2119
 msgid "Removed “{title}” from your calendar"
 msgstr "Đã xóa “{title}” khỏi lịch của bạn"
@@ -8028,7 +8347,7 @@ msgstr "Thêm chi tiết"
 msgid "Calendar: {name}"
 msgstr "Lịch: {name}"
 
-#: app/src/ui/calendar/range.rs:112 app/src/ui/calendar/words.rs:34
+#: app/src/ui/calendar/range.rs:112 app/src/ui/calendar/words.rs:35
 msgid "%A %-d"
 msgstr "%A, %-d"
 
@@ -8040,7 +8359,7 @@ msgstr "%B %Y"
 msgid "%B"
 msgstr "%B"
 
-#: app/src/ui/calendar/range.rs:127 app/src/ui/calendar/words.rs:224
+#: app/src/ui/calendar/range.rs:127 app/src/ui/calendar/words.rs:278
 msgid "{first} – {last}"
 msgstr "{first} – {last}"
 
@@ -8251,141 +8570,161 @@ msgstr ""
 msgid "{base} {hint}"
 msgstr "{base} {hint}"
 
-#: app/src/ui/calendar/words.rs:151
+#: app/src/ui/calendar/words.rs:75
+msgid "Monday to Friday"
+msgstr "Thứ Hai đến thứ Sáu"
+
+#: app/src/ui/calendar/words.rs:76
+msgid "Every day of the week"
+msgstr "Mọi ngày trong tuần"
+
+#: app/src/ui/calendar/words.rs:77
+msgid "No days"
+msgstr "Không có ngày"
+
+#: app/src/ui/calendar/words.rs:84
+msgid ", "
+msgstr ", "
+
+#: app/src/ui/calendar/words.rs:87
+msgid "{time}, {days}"
+msgstr "{time}, {days}"
+
+#: app/src/ui/calendar/words.rs:205
 msgid "{title}, {days}, all day, {calendar}"
 msgstr "{title}, {days}, cả ngày, {calendar}"
 
-#: app/src/ui/calendar/words.rs:205
+#: app/src/ui/calendar/words.rs:259
 msgid "{place} · {calendar}"
 msgstr "{place} · {calendar}"
 
-#: app/src/ui/calendar/words.rs:247
+#: app/src/ui/calendar/words.rs:301
 msgid "{yes} of {count} said yes"
 msgid_plural "{yes} of {count} said yes"
 msgstr[0] "{yes} trong {count} người đồng ý"
 
 #. The calendar's popover words its people line the same way.
-#: app/src/ui/calendar/words.rs:263 app/src/ui/calendar/words.rs:638
+#: app/src/ui/calendar/words.rs:317 app/src/ui/calendar/words.rs:692
 #: app/src/ui/invitation.rs:1157
 msgid "{name}, organizer"
 msgstr "{name}, người tổ chức"
 
-#: app/src/ui/calendar/words.rs:267
+#: app/src/ui/calendar/words.rs:321
 msgid "{organizer} · {answers}"
 msgstr "{organizer} · {answers}"
 
-#: app/src/ui/calendar/words.rs:279
+#: app/src/ui/calendar/words.rs:333
 msgid "Could not undo, so the change stays: {reason}"
 msgstr "Không thể hoàn tác nên thay đổi được giữ lại: {reason}"
 
-#: app/src/ui/calendar/words.rs:288
+#: app/src/ui/calendar/words.rs:342
 msgid "and {count} more"
 msgid_plural "and {count} more"
 msgstr[0] "và {count} khác"
 
-#: app/src/ui/calendar/words.rs:299
+#: app/src/ui/calendar/words.rs:353
 msgid "Join with Google Meet"
 msgstr "Tham gia bằng Google Meet"
 
-#: app/src/ui/calendar/words.rs:301
+#: app/src/ui/calendar/words.rs:355
 msgid "Join Call"
 msgstr "Tham gia cuộc gọi"
 
-#: app/src/ui/calendar/words.rs:317
+#: app/src/ui/calendar/words.rs:371
 msgid "Google Meet"
 msgstr "Google Meet"
 
-#: app/src/ui/calendar/words.rs:319
+#: app/src/ui/calendar/words.rs:373
 msgid "Microsoft Teams"
 msgstr "Microsoft Teams"
 
-#: app/src/ui/calendar/words.rs:321
+#: app/src/ui/calendar/words.rs:375
 msgid "Zoom"
 msgstr "Zoom"
 
-#: app/src/ui/calendar/words.rs:323
+#: app/src/ui/calendar/words.rs:377
 msgid "Video Call"
 msgstr "Cuộc gọi video"
 
-#: app/src/ui/calendar/words.rs:335
+#: app/src/ui/calendar/words.rs:389
 msgid "Open {place} in Maps"
 msgstr "Mở {place} trong Bản đồ"
 
-#: app/src/ui/calendar/words.rs:350
+#: app/src/ui/calendar/words.rs:404
 msgid "{count} more"
 msgid_plural "{count} more"
 msgstr[0] "{count} khác"
 
-#: app/src/ui/calendar/words.rs:361
+#: app/src/ui/calendar/words.rs:415
 msgid "{count} more event on {date}"
 msgid_plural "{count} more events on {date}"
 msgstr[0] "{count} sự kiện khác vào {date}"
 
-#: app/src/ui/calendar/words.rs:376
+#: app/src/ui/calendar/words.rs:430
 msgid "{date}, has events"
 msgstr "{date}, có sự kiện"
 
-#: app/src/ui/calendar/words.rs:395
+#: app/src/ui/calendar/words.rs:449
 msgid "Offline, last updated {time}"
 msgstr "Ngoại tuyến, cập nhật lần cuối {time}"
 
-#: app/src/ui/calendar/words.rs:396 app/src/ui/sidebar.rs:2624
+#: app/src/ui/calendar/words.rs:450 app/src/ui/sidebar.rs:2624
 msgid "Offline"
 msgstr "Ngoại tuyến"
 
-#: app/src/ui/calendar/words.rs:418
+#: app/src/ui/calendar/words.rs:472
 msgid "{weekday} {time}"
 msgstr "{weekday} {time}"
 
-#: app/src/ui/calendar/words.rs:439
+#: app/src/ui/calendar/words.rs:493
 msgid "{day}, {time}"
 msgstr "{day}, {time}"
 
-#: app/src/ui/calendar/words.rs:461
+#: app/src/ui/calendar/words.rs:515
 msgid "Open the invitation for “{title}” in Mail"
 msgstr "Mở lời mời cho “{title}” trong Thư"
 
-#: app/src/ui/calendar/words.rs:473
+#: app/src/ui/calendar/words.rs:527
 msgid "At the start"
 msgstr "Lúc bắt đầu"
 
-#: app/src/ui/calendar/words.rs:475
+#: app/src/ui/calendar/words.rs:529
 msgid "{count} week before"
 msgid_plural "{count} weeks before"
 msgstr[0] "Trước {count} tuần"
 
-#: app/src/ui/calendar/words.rs:481
+#: app/src/ui/calendar/words.rs:535
 msgid "{count} day before"
 msgid_plural "{count} days before"
 msgstr[0] "Trước {count} ngày"
 
-#: app/src/ui/calendar/words.rs:487
+#: app/src/ui/calendar/words.rs:541
 msgid "{count} hour before"
 msgid_plural "{count} hours before"
 msgstr[0] "Trước {count} giờ"
 
-#: app/src/ui/calendar/words.rs:493
+#: app/src/ui/calendar/words.rs:547
 msgid "{count} minute before"
 msgid_plural "{count} minutes before"
 msgstr[0] "Trước {count} phút"
 
-#: app/src/ui/calendar/words.rs:512
+#: app/src/ui/calendar/words.rs:566
 msgid "Every weekday"
 msgstr "Mỗi ngày làm việc"
 
-#: app/src/ui/calendar/words.rs:517
+#: app/src/ui/calendar/words.rs:571
 msgid "A rule set in another app"
 msgstr "Quy tắc được đặt trong ứng dụng khác"
 
-#: app/src/ui/calendar/words.rs:600
+#: app/src/ui/calendar/words.rs:654
 msgid "Organizer"
 msgstr "Người tổ chức"
 
-#: app/src/ui/calendar/words.rs:612
+#: app/src/ui/calendar/words.rs:666
 msgid "No answer yet"
 msgstr "Chưa có câu trả lời"
 
-#: app/src/ui/calendar/words.rs:745
+#: app/src/ui/calendar/words.rs:799
 msgid "{time} {city}"
 msgstr "{time} {city}"
 
@@ -8659,18 +8998,6 @@ msgstr "Nhấn Delete để xóa"
 msgid "Picture"
 msgstr "Hình ảnh"
 
-#: app/src/ui/contacts_prefs.rs:57
-msgid "Calendar, Contacts and Rules Servers"
-msgstr "Máy chủ lịch, danh bạ và quy tắc"
-
-#: app/src/ui/contacts_prefs.rs:58
-msgid ""
-"Penguin Mail looks for these when you add an account, and signs in with the "
-"account's password, or the app password you gave for its calendar."
-msgstr ""
-"Penguin Mail tìm các máy chủ này khi bạn thêm tài khoản và đăng nhập bằng "
-"mật khẩu tài khoản hoặc mật khẩu ứng dụng bạn cung cấp cho lịch."
-
 #: app/src/ui/contacts_prefs.rs:291
 msgid ""
 "Penguin Mail can read an account's contacts: names, email addresses, photos, "
@@ -8683,43 +9010,6 @@ msgstr ""
 "chức và số điện thoại. Ứng dụng dùng dữ liệu để gợi ý người nhận, hiển thị "
 "ảnh bên cạnh thư và điền thẻ liên hệ sau tên người gửi. Dữ liệu được giữ "
 "trên máy tính này; tắt tài khoản sẽ xóa danh bạ của nó."
-
-#: app/src/ui/contacts_prefs.rs:363
-msgid ""
-"Penguin Mail shows each account's meetings and reminds you before they start."
-msgstr ""
-"Penguin Mail hiển thị cuộc họp của từng tài khoản và nhắc bạn trước khi bắt "
-"đầu."
-
-#: app/src/ui/contacts_prefs.rs:367
-msgid "GNOME Online Accounts"
-msgstr "Tài khoản trực tuyến GNOME"
-
-#: app/src/ui/contacts_prefs.rs:369
-msgid ""
-"Add an account to GNOME Online Accounts to see its meetings in GNOME "
-"Calendar and the clock too."
-msgstr ""
-"Thêm tài khoản vào Tài khoản trực tuyến GNOME để xem cuộc họp trong GNOME "
-"Calendar và đồng hồ."
-
-#: app/src/ui/contacts_prefs.rs:440
-msgctxt "an account in Online Accounts"
-msgid "Added"
-msgstr "Đã thêm"
-
-#: app/src/ui/contacts_prefs.rs:442
-msgctxt "an account in Online Accounts"
-msgid "Not added"
-msgstr "Chưa thêm"
-
-#: app/src/ui/contacts_prefs.rs:444
-msgid "Add to Online Accounts…"
-msgstr "Thêm vào Tài khoản trực tuyến…"
-
-#: app/src/ui/contacts_prefs.rs:450
-msgid "Add {account} to GNOME Online Accounts"
-msgstr "Thêm {account} vào Tài khoản trực tuyến GNOME"
 
 #: app/src/ui/conversation.rs:265 app/src/ui/conversation.rs:609
 #: app/src/ui/window/message_menu.rs:159
@@ -9249,124 +9539,6 @@ msgstr "Sao chép và dán thay vào đó"
 msgid "Ready: Penguin Mail project"
 msgstr "Sẵn sàng: dự án Penguin Mail"
 
-#: app/src/ui/preferences.rs:221
-msgid "Appearance"
-msgstr "Giao diện"
-
-#: app/src/ui/preferences.rs:228
-msgid "Style"
-msgstr "Kiểu"
-
-#: app/src/ui/preferences.rs:242
-msgid "Message Preview"
-msgstr "Xem trước thư"
-
-#: app/src/ui/preferences.rs:243
-msgid "Lines of message text below the subject"
-msgstr "Số dòng nội dung thư dưới tiêu đề"
-
-#: app/src/ui/preferences.rs:249
-msgid "Bold Unread Messages"
-msgstr "In đậm thư chưa đọc"
-
-#: app/src/ui/preferences.rs:251
-msgid "Use heavier text for unread senders, subjects, and dates"
-msgstr "Dùng chữ đậm hơn cho người gửi, tiêu đề và ngày của thư chưa đọc"
-
-#: app/src/ui/preferences.rs:258
-msgid "Always Bold Senders"
-msgstr "Luôn in đậm người gửi"
-
-#: app/src/ui/preferences.rs:260
-msgid "Use heavier sender text for both read and unread messages"
-msgstr "Dùng chữ đậm hơn cho người gửi ở cả thư đã đọc và chưa đọc"
-
-#: app/src/ui/preferences.rs:267
-msgid "Show Avatars"
-msgstr "Hiện ảnh đại diện"
-
-#: app/src/ui/preferences.rs:269
-msgid "Show contact pictures or initials in the message list"
-msgstr "Hiện ảnh hoặc chữ viết tắt tên liên hệ trong danh sách thư"
-
-#: app/src/ui/preferences.rs:280
-msgid "Draw Messages Without the GPU"
-msgstr "Vẽ thư không dùng GPU"
-
-#: app/src/ui/preferences.rs:282
-msgid ""
-"Turn on when messages show blank or garbled. Takes effect after a restart"
-msgstr "Bật khi thư hiển thị trống hoặc lỗi. Có hiệu lực sau khi khởi động lại"
-
-#: app/src/ui/preferences.rs:294 app/src/ui/preferences.rs:299
-msgid "Notifications"
-msgstr "Thông báo"
-
-#: app/src/ui/preferences.rs:303
-msgid "Notify About New Mail"
-msgstr "Thông báo thư mới"
-
-#: app/src/ui/preferences.rs:310
-msgid "Show Sender and Subject"
-msgstr "Hiện người gửi và tiêu đề"
-
-#: app/src/ui/preferences.rs:311
-msgid "Turn off to see only how much mail arrived"
-msgstr "Tắt để chỉ thấy số lượng thư nhận được"
-
-#: app/src/ui/preferences.rs:321
-#, fuzzy
-#| msgid "Message Preview"
-msgid "Show Message Preview"
-msgstr "Xem trước thư"
-
-#: app/src/ui/preferences.rs:323
-#, fuzzy
-#| msgid "Lines of message text below the subject"
-msgid "Include a short extract of the message below the subject"
-msgstr "Số dòng nội dung thư dưới tiêu đề"
-
-#: app/src/ui/preferences.rs:344
-#, fuzzy
-#| msgid "Subject"
-msgid "Bold Subject"
-msgstr "Tiêu đề"
-
-#: app/src/ui/preferences.rs:361
-#, fuzzy
-#| msgid "Message Preview"
-msgid "Message Preview Length"
-msgstr "Xem trước thư"
-
-#: app/src/ui/preferences.rs:363
-msgid "The desktop may show fewer characters to fit the notification"
-msgstr ""
-
-#: app/src/ui/preferences.rs:381
-msgid "Only for VIPs"
-msgstr "Chỉ cho người quan trọng"
-
-#: app/src/ui/preferences.rs:382
-msgid "Stay quiet about mail from everyone else"
-msgstr "Không thông báo thư từ người khác"
-
-#: app/src/ui/preferences.rs:392
-msgid "Buttons"
-msgstr "Nút"
-
-#: app/src/ui/preferences.rs:394
-msgid "What a notification offers besides opening the conversation"
-msgstr "Thao tác thông báo cung cấp ngoài việc mở cuộc hội thoại"
-
-#: app/src/ui/preferences.rs:430
-msgid "Event Reminders"
-msgstr "Lời nhắc sự kiện"
-
-#: app/src/ui/preferences.rs:432
-msgid ""
-"A notification before each event, at the times the event or its calendar sets"
-msgstr "Thông báo trước mỗi sự kiện, theo thời gian do sự kiện hoặc lịch đặt"
-
 #: app/src/ui/preferences.rs:463
 msgid ""
 "Signature, addresses you send from, servers, contacts, and the space the "
@@ -9398,58 +9570,6 @@ msgstr ""
 msgid "Signature for {account}"
 msgstr "Chữ ký cho {account}"
 
-#: app/src/ui/preferences.rs:1070
-msgid "Sync"
-msgstr "Đồng bộ"
-
-#: app/src/ui/preferences.rs:1078
-msgid "Checking"
-msgstr "Kiểm tra"
-
-#: app/src/ui/preferences.rs:1084
-msgid "Check for New Mail"
-msgstr "Kiểm tra thư mới"
-
-#: app/src/ui/preferences.rs:1093
-msgid "Storage"
-msgstr "Lưu trữ"
-
-#: app/src/ui/preferences.rs:1101
-msgid "Keep Mail on This Computer For"
-msgstr "Giữ thư trên máy tính này trong"
-
-#: app/src/ui/preferences.rs:1122
-msgid "Message text kept for opening offline"
-msgstr "Nội dung thư được lưu để mở khi ngoại tuyến"
-
-#: app/src/ui/preferences.rs:1125
-msgid "Message Cache"
-msgstr "Bộ nhớ đệm thư"
-
-#: app/src/ui/preferences.rs:1134
-msgid "100 messages"
-msgstr "100 thư"
-
-#: app/src/ui/preferences.rs:1135
-msgid "300 messages"
-msgstr "300 thư"
-
-#: app/src/ui/preferences.rs:1136
-msgid "1,000 messages"
-msgstr "1.000 thư"
-
-#: app/src/ui/preferences.rs:1140
-msgid "Download Recent Inbox Messages"
-msgstr "Tải về thư gần đây trong Hộp thư đến"
-
-#: app/src/ui/preferences.rs:1141
-msgid ""
-"Download message text in each account for faster opening and offline "
-"reading. Attachments and remote images aren't downloaded."
-msgstr ""
-"Tải về nội dung thư của mỗi tài khoản để mở nhanh hơn và đọc khi ngoại "
-"tuyến. Tệp đính kèm và hình ảnh từ xa không được tải về."
-
 #: app/src/ui/preferences.rs:1235
 msgid "{used} of {limit}"
 msgstr "{used} trên {limit}"
@@ -9462,77 +9582,11 @@ msgstr "{amount} · Đầy"
 msgid "{amount} · Nearly full"
 msgstr "{amount} · Gần đầy"
 
-#: app/src/ui/preferences.rs:1367
-msgid "Monday to Friday"
-msgstr "Thứ Hai đến thứ Sáu"
-
-#: app/src/ui/preferences.rs:1368
-msgid "Every day of the week"
-msgstr "Mọi ngày trong tuần"
-
-#: app/src/ui/preferences.rs:1369
-msgid "No days"
-msgstr "Không có ngày"
-
-#: app/src/ui/preferences.rs:1376
-msgid ", "
-msgstr ", "
-
-#: app/src/ui/preferences.rs:1379
-msgid "{time}, {days}"
-msgstr "{time}, {days}"
-
-#: app/src/ui/preferences.rs:1442
-msgid "Time Format"
-msgstr "Định dạng giờ"
-
-#: app/src/ui/preferences.rs:1446
-msgid "Automatic follows the system clock format"
-msgstr "Tự động theo định dạng giờ hệ thống"
-
-#: app/src/ui/preferences.rs:1460
-msgid "Week Starts On"
-msgstr "Tuần bắt đầu vào"
-
-#: app/src/ui/preferences.rs:1465
-msgid "Automatic follows the locale's own first day of the week"
-msgstr "Tự động dùng ngày đầu tuần của thiết lập vùng"
-
-#: app/src/ui/preferences.rs:1479
-msgid "Working Hours"
-msgstr "Giờ làm việc"
-
-#: app/src/ui/preferences.rs:1498
-msgid "Hours"
-msgstr "Giờ"
-
-#: app/src/ui/preferences.rs:1549
-msgid "–"
-msgstr "–"
-
-#: app/src/ui/preferences.rs:1609
-msgid ""
-"Folders you do not subscribe to stay out of the sidebar. Choose them in "
-"Manage Folders, in the account's menu."
-msgstr ""
-
-#: app/src/ui/preferences.rs:1653
+#: app/src/ui/preferences.rs:1575
 #, fuzzy
 #| msgid "Could not change the color: {reason}"
 msgid "Could not change the folders: {reason}"
 msgstr "Không thể đổi màu: {reason}"
-
-#: app/src/ui/preferences.rs:1697
-msgid "Follow System"
-msgstr "Theo hệ thống"
-
-#: app/src/ui/preferences.rs:1701
-msgid "Language"
-msgstr "Ngôn ngữ"
-
-#: app/src/ui/preferences.rs:1702
-msgid "Penguin Mail shows a new language after a restart"
-msgstr "Penguin Mail hiển thị ngôn ngữ mới sau khi khởi động lại"
 
 #: app/src/ui/preferences/accounts.rs:30
 msgid "Defaults"
@@ -9541,14 +9595,6 @@ msgstr "Mặc định"
 #: app/src/ui/preferences/accounts.rs:42
 msgid "Defaults by Task"
 msgstr "Mặc định theo tác vụ"
-
-#: app/src/ui/preferences/accounts.rs:95
-msgid ""
-"Automatic follows this task's context. Use Default Account follows the "
-"choice above."
-msgstr ""
-"Tự động chọn theo ngữ cảnh của tác vụ. Dùng tài khoản mặc định sẽ áp dụng "
-"lựa chọn ở trên."
 
 #: app/src/ui/preferences/accounts.rs:154
 msgid "Use Default Account"
@@ -9593,23 +9639,6 @@ msgstr "Di chuyển {account} lên"
 #: app/src/ui/preferences/accounts.rs:256
 msgid "Move {account} Down"
 msgstr "Di chuyển {account} xuống"
-
-#: app/src/ui/preferences/dialog.rs:35 app/src/ui/preferences/dialog.rs:38
-msgid "Search preferences"
-msgstr "Tìm trong tùy chọn"
-
-#: app/src/ui/preferences/dialog.rs:48 app/src/ui/preferences/dialog.rs:50
-#: app/src/ui/window/on_screen.rs:226 app/src/ui/window/shortcuts.rs:322
-msgid "Search"
-msgstr "Tìm kiếm"
-
-#: app/src/ui/preferences/dialog.rs:93
-msgid "No Results Found"
-msgstr "Không tìm thấy kết quả"
-
-#: app/src/ui/preferences/dialog.rs:94
-msgid "Try a different search"
-msgstr "Thử tìm kiếm khác"
 
 #: app/src/ui/preferences/google_route.rs:49
 msgid ""
@@ -10375,14 +10404,6 @@ msgstr "Thêm tài khoản thư trước"
 #: app/src/ui/window.rs:4031
 msgid "Open a message from the person first"
 msgstr "Mở thư từ người đó trước"
-
-#: app/src/ui/window.rs:4122
-msgid "Penguin Mail shows the new language after a restart"
-msgstr "Penguin Mail hiển thị ngôn ngữ mới sau khi khởi động lại"
-
-#: app/src/ui/window.rs:4124 app/src/update/mod.rs:130
-msgid "Restart"
-msgstr "Khởi động lại"
 
 #: app/src/ui/window.rs:4188
 msgid "Show Rules"
