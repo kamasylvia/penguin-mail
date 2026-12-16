@@ -22,7 +22,8 @@ use gpui_kit::component::progress::Progress;
 use gpui_kit::{ScrollDelta, ScrollEvent};
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::label::Label as UiLabel;
-#[cfg(not(target_os = "macos"))]
+use gpui_kit::component::popover::Popover as AnchoredPopover;
+use gpui_kit::component::popover::PopoverState;
 use gpui_kit::component::text::TextView;
 use gpui_kit::*;
 use gpui_kit::component::ActiveTheme as _;
@@ -909,7 +910,7 @@ enum PendingWrite {
     },
 }
 
-/// What the series question covers: an edit, or a delete.
+/// What the series question covers: an edit, a delete, or an answer.
 enum ScopeAsk {
     Edit {
         occurrence: mailrs_domain::calendar::Occurrence,
@@ -918,6 +919,11 @@ enum ScopeAsk {
     },
     Delete {
         occurrence: mailrs_domain::calendar::Occurrence,
+    },
+    Answer {
+        occurrence: mailrs_domain::calendar::Occurrence,
+        answer: mailrs_domain::invitation::Answer,
+        note: Option<String>,
     },
 }
 
@@ -1268,17 +1274,70 @@ struct EventForm {
     all_day: bool,
 }
 
-/// An event opened from a grid, shown as GTK's details card until the
-/// editor arrives.
+/// Names one occurrence across reloads: its account, calendar, event and
+/// start.
+#[derive(Clone, PartialEq, Eq)]
+struct OpenedKey {
+    account_id: AccountId,
+    calendar: String,
+    event: String,
+    start: mailrs_domain::EpochMillis,
+}
+
+/// GTK's event popover: which rendered card it hangs from, the note
+/// field, the lists the person expanded, and the invitation mail behind
+/// "Open the invitation in Mail" once one is found.
 #[derive(Clone)]
 struct OpenedEvent {
-    /// The occurrence's place in the page's list, for the editor.
-    index: usize,
-    title: String,
-    when: String,
-    place: String,
-    description: String,
-    calendar: String,
+    key: OpenedKey,
+    /// The trigger the popover points at, `None` until a grid draws the
+    /// occurrence or a reminder asks for the first block.
+    instance: Option<String>,
+    /// Whether the card sat low enough that the popover opens above it.
+    above: bool,
+    note: Option<Entity<InputState>>,
+    notes_expanded: bool,
+    guests_all: bool,
+    mail_thread: Option<String>,
+}
+
+/// What the event popover draws, read from the shell when one is open so
+/// the popover's content closure needs no borrow of it.
+#[derive(Clone)]
+struct EventPopoverData {
+    occurrence: mailrs_domain::calendar::Occurrence,
+    calendar: mailrs_domain::calendar::Calendar,
+    editing: crate::ui::calendar::draft::Editing,
+    organizer_hears: bool,
+    can_propose: bool,
+    note: Option<Entity<InputState>>,
+    notes_expanded: bool,
+    guests_all: bool,
+    mail_thread: Option<String>,
+}
+
+/// A card that opens the popover anchored to it, carrying no open style
+/// of its own.
+struct EventTrigger {
+    child: gpui_kit::AnyElement,
+}
+
+impl gpui_kit::component::Selectable for EventTrigger {
+    fn selected(self, _: bool) -> Self {
+        self
+    }
+
+    fn is_selected(&self) -> bool {
+        false
+    }
+}
+
+impl gpui_kit::IntoElement for EventTrigger {
+    type Element = gpui_kit::AnyElement;
+
+    fn into_element(self) -> gpui_kit::AnyElement {
+        self.child
+    }
 }
 
 /// A chosen `.ics` file as its card shows it, and what the Add button
@@ -1325,10 +1384,18 @@ struct InvitationStrip {
     picked: Vec<bool>,
 }
 
+/// What the Propose New Time dialog proposes for: the invitation message
+/// in the reader, or an event occurrence opened from the calendar.
+#[derive(Clone)]
+enum ProposeTarget {
+    Message(String),
+    Event(mailrs_domain::calendar::Occurrence),
+}
+
 /// The Propose New Time dialog: the time the person typed for the
-/// invitation `message_id` names.
+/// invitation `target` names.
 struct ProposeForm {
-    message_id: String,
+    target: ProposeTarget,
     day: Entity<InputState>,
     start: Entity<InputState>,
 }
@@ -14213,10 +14280,10 @@ impl MailShell {
                     .placeholder(placeholder.to_string())
             })
         };
-        let day = field("%Y-%m-%d", "YYYY-MM-DD", cx);
+        let day = field(&local.format("%Y-%m-%d").to_string(), "YYYY-MM-DD", cx);
         let start = field(&local.format("%H:%M").to_string(), "HH:MM", cx);
         self.propose_form = Some(ProposeForm {
-            message_id: message_id.to_string(),
+            target: ProposeTarget::Message(message_id.to_string()),
             day,
             start,
         });
@@ -14246,18 +14313,25 @@ impl MailShell {
             cx.notify();
             return;
         };
-        let Some(opened) = self
-            .bodies
-            .iter()
-            .find(|body| body.id == form.message_id)
-            .and_then(|body| body.invitation.as_ref())
-        else {
-            return;
-        };
-        let Some(when) = moved(&opened.invitation, local.timestamp_millis()) else {
-            return;
-        };
-        self.send_proposal(&form.message_id, when, cx);
+        match form.target {
+            ProposeTarget::Message(message_id) => {
+                let Some(opened) = self
+                    .bodies
+                    .iter()
+                    .find(|body| body.id == message_id)
+                    .and_then(|body| body.invitation.as_ref())
+                else {
+                    return;
+                };
+                let Some(when) = moved(&opened.invitation, local.timestamp_millis()) else {
+                    return;
+                };
+                self.send_proposal(&message_id, when, cx);
+            }
+            ProposeTarget::Event(occurrence) => {
+                self.send_event_proposal(occurrence, local.timestamp_millis(), cx);
+            }
+        }
     }
 
     /// Asks the organizer for another time, and says on the strip and in a
@@ -14331,6 +14405,46 @@ impl MailShell {
             });
         })
         .detach();
+    }
+
+    /// Sends the proposal for an event occurrence from the calendar view,
+    /// as GTK's event popover does: the organizer decides, and the toast
+    /// says so.
+    fn send_event_proposal(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        starts_at: mailrs_domain::EpochMillis,
+        cx: &mut Context<Self>,
+    ) {
+        let account_id = occurrence.account_id;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let sent = bridge
+                .propose_event(account_id, occurrence, starts_at)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match sent {
+                    Ok(mailrs_sync::Told::Nobody) => {
+                        this.toast = Some(gettext(
+                            "This invitation names no organizer, so there is nobody to ask",
+                        ));
+                    }
+                    Ok(_) => {
+                        this.toast =
+                            Some(gettext("New time proposed. The organizer decides."));
+                    }
+                    Err(err) => {
+                        this.toast = Some(fill(
+                            &gettext("Could not send your proposal: {reason}"),
+                            &[("reason", &err.to_string())],
+                        ));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
     }
 
     /// Asks for the nearby time the menu offered, for the invitation the
@@ -15771,6 +15885,7 @@ impl MailShell {
         // float a conversation over the calendar.
         #[cfg(target_os = "macos")]
         self.views.clear();
+        self.open_event = None;
         if self.calendar_open {
             self.calendar_open = false;
             self.remember_space(crate::settings::Space::Mail);
@@ -15805,6 +15920,7 @@ impl MailShell {
     /// Shows one day of the calendar, which the month's crowded cells
     /// open.
     fn open_calendar_day(&mut self, day: chrono::NaiveDate, cx: &mut Context<Self>) {
+        self.open_event = None;
         let Some(page) = self.calendar.as_mut() else {
             return;
         };
@@ -15820,6 +15936,7 @@ impl MailShell {
     /// Switches the page between the month grid and the agenda, reading
     /// the days it now shows.
     fn set_calendar_kind(&mut self, kind: CalendarKind, cx: &mut Context<Self>) {
+        self.open_event = None;
         let Some(page) = self.calendar.as_mut() else {
             return;
         };
@@ -15842,6 +15959,7 @@ impl MailShell {
     /// Steps the calendar a month either way, or back to today, and reads
     /// the range it lands on.
     fn step_calendar(&mut self, step: CalendarStep, cx: &mut Context<Self>) {
+        self.open_event = None;
         let Some(page) = self.calendar.as_mut() else {
             return;
         };
@@ -16276,11 +16394,17 @@ impl MailShell {
                 },
                 cx,
             ),
+            ScopeAsk::Answer {
+                occurrence,
+                answer,
+                note,
+            } => self.send_calendar_answer(occurrence, answer, scope, note, cx),
         }
     }
 
-    /// Opens one occurrence's details, named with its calendar, the way
-    /// GTK's card shows them.
+    /// Opens the popover of the occurrence at `index`, the entry a reminder
+    /// or a keyboard door asked for; the grid anchors it on the first block
+    /// it draws for the occurrence.
     fn open_calendar_event(&mut self, index: usize, cx: &mut Context<Self>) {
         let Some(page) = self.calendar.as_ref() else {
             return;
@@ -16288,25 +16412,345 @@ impl MailShell {
         let Some(occurrence) = page.occurrences.get(index) else {
             return;
         };
-        let zone = chrono::Local;
-        let when = crate::ui::calendar::words::when_words(occurrence, &zone);
-        let calendar = self
-            .calendar_list
-            .iter()
-            .find(|(account, entry)| {
-                *account == occurrence.account_id && entry.id == occurrence.event.calendar
-            })
-            .map(|(_, entry)| entry.name.clone())
-            .unwrap_or_else(|| occurrence.event.calendar.clone());
+        let key = event_key(occurrence);
+        let account_id = occurrence.account_id;
+        let uid = occurrence.event.uid.clone();
+        self.show_calendar_event_popover(key, None, false, account_id, uid, cx);
+    }
+
+    /// Puts the event popover up for `key`. Notes and guests start folded,
+    /// the note starts empty, and the mail behind "Open the invitation in
+    /// Mail" is looked up once.
+    fn show_calendar_event_popover(
+        &mut self,
+        key: OpenedKey,
+        instance: Option<String>,
+        above: bool,
+        account_id: AccountId,
+        uid: String,
+        cx: &mut Context<Self>,
+    ) {
         self.open_event = Some(OpenedEvent {
-            index,
-            title: occurrence.event.title.clone(),
-            when,
-            place: occurrence.event.place.clone(),
-            description: mailrs_mime::notes::text(&occurrence.event.description),
-            calendar,
+            key: key.clone(),
+            instance,
+            above,
+            note: None,
+            notes_expanded: false,
+            guests_all: false,
+            mail_thread: None,
+        });
+        if !uid.is_empty() {
+            let bridge = Arc::clone(&self.bridge);
+            cx.spawn(async move |this, cx| {
+                let thread = bridge.invitation_mail_thread(account_id, &uid).await;
+                let Ok(Some(thread)) = thread else {
+                    return;
+                };
+                let _ = this.update(cx, |this, cx| {
+                    if let Some(opened) = this.open_event.as_mut()
+                        && opened.key == key
+                    {
+                        opened.mail_thread = Some(thread);
+                        cx.notify();
+                    }
+                });
+            })
+            .detach();
+        }
+        cx.notify();
+    }
+
+    /// Makes sure the open popover has its note field, which takes the
+    /// window a render frame holds.
+    fn ensure_event_note(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(opened) = self.open_event.as_mut() else {
+            return;
+        };
+        if opened.note.is_none() {
+            let note = cx.new(|cx| {
+                InputState::new(window, cx).placeholder(gettext("Add a note"))
+            });
+            opened.note = Some(note);
+        }
+    }
+
+    /// Opens the mail thread an event's invitation came in, as GTK's
+    /// "Open the invitation in Mail" does.
+    fn open_invitation_mail(
+        &mut self,
+        account_id: AccountId,
+        thread_id: String,
+        cx: &mut Context<Self>,
+    ) {
+        #[cfg(target_os = "macos")]
+        self.views.clear();
+        self.calendar_open = false;
+        self.remember_space(crate::settings::Space::Mail);
+        if let Some(index) = self
+            .rows
+            .iter()
+            .position(|row| row.account_id == account_id && row.id == thread_id)
+        {
+            self.select_thread(index, true, cx);
+        } else {
+            self.selected.clear();
+            self.refresh_list(cx);
+            self.open_thread((account_id, thread_id), cx);
+        }
+        cx.notify();
+    }
+
+    /// Sends a guest's answer to the invitation an occurrence stands for.
+    /// A series first asks whether the answer covers this occurrence or
+    /// every one, as Google Calendar does.
+    fn answer_calendar_event(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        answer: mailrs_domain::invitation::Answer,
+        note: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let offered = mailrs_domain::calendar::series::answer_scopes(&occurrence.event);
+        if offered.is_empty() {
+            self.send_calendar_answer(
+                occurrence,
+                answer,
+                mailrs_domain::calendar::series::RepeatScope::All,
+                note,
+                cx,
+            );
+            return;
+        }
+        self.scope_question = Some(ScopeAsk::Answer {
+            occurrence,
+            answer,
+            note,
         });
         cx.notify();
+    }
+
+    /// Queues the answer through the calendar's copy, pushes the queue and
+    /// reads the grids again; a withheld calendar asks for its permission,
+    /// in GTK's words.
+    fn send_calendar_answer(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        answer: mailrs_domain::invitation::Answer,
+        scope: mailrs_domain::calendar::series::RepeatScope,
+        note: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let account_id = occurrence.account_id;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let sent = bridge
+                .answer_event(account_id, occurrence, answer, scope, note)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match sent {
+                    Ok(mailrs_sync::Permitted::Done(())) => {
+                        bridge.push_calendar(account_id);
+                        this.load_calendar(cx);
+                    }
+                    Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                        this.ask_permission(
+                            account_id,
+                            crate::permission::Permission::Calendar,
+                            crate::permission::Occasion::Needed,
+                            cx,
+                        );
+                    }
+                    Err(err) => {
+                        this.toast = Some(with_reason(
+                            &gettext("Could not send your answer: {reason}"),
+                            &err,
+                            &[],
+                        ));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Opens GTK's Propose New Time dialog for an occurrence from the
+    /// event popover, its day and hour filled from the occurrence's start.
+    fn open_event_propose_form(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(local) = chrono::Local.timestamp_millis_opt(occurrence.start).single() else {
+            return;
+        };
+        let mut field = |value: &str, placeholder: &str, cx: &mut Context<Self>| {
+            cx.new(|cx| {
+                InputState::new(window, cx)
+                    .default_value(value.to_string())
+                    .placeholder(placeholder.to_string())
+            })
+        };
+        let day = field(&local.format("%Y-%m-%d").to_string(), "YYYY-MM-DD", cx);
+        let start = field(&local.format("%H:%M").to_string(), "HH:MM", cx);
+        self.propose_form = Some(ProposeForm {
+            target: ProposeTarget::Event(occurrence),
+            day,
+            start,
+        });
+        cx.notify();
+    }
+
+    /// The open event's popover data for `occurrence`, if that is the one
+    /// the popover shows.
+    fn event_popover_data(
+        &self,
+        occurrence: &mailrs_domain::calendar::Occurrence,
+    ) -> Option<EventPopoverData> {
+        let opened = self.open_event.as_ref()?;
+        if opened.key != event_key(occurrence) {
+            return None;
+        }
+        let event = &occurrence.event;
+        let found = self.calendar_list.iter().find(|(account, entry)| {
+            *account == occurrence.account_id && entry.id == event.calendar
+        });
+        let calendar = found.map(|(_, entry)| entry.clone()).unwrap_or_default();
+        let access = found.map_or(mailrs_domain::calendar::Access::Reader, |(_, entry)| {
+            entry.access
+        });
+        let account = self
+            .accounts
+            .iter()
+            .find(|account| account.id == occurrence.account_id);
+        let (offers_calendar, withheld_calendar) = match account {
+            Some(_) => (
+                self.bridge.offers(occurrence.account_id).calendar,
+                self.bridge.withheld(occurrence.account_id).calendar,
+            ),
+            None => (false, true),
+        };
+        let provider = account.map(|account| account.provider);
+        let editing = crate::ui::calendar::draft::editing(
+            event,
+            access,
+            offers_calendar,
+            withheld_calendar,
+        );
+        Some(EventPopoverData {
+            occurrence: occurrence.clone(),
+            calendar,
+            editing,
+            organizer_hears: self.bridge.organizer_hears(occurrence.account_id, provider),
+            can_propose: self.bridge.can_propose(occurrence.account_id, provider),
+            note: opened.note.clone(),
+            notes_expanded: opened.notes_expanded,
+            guests_all: opened.guests_all,
+            mail_thread: opened.mail_thread.clone(),
+        })
+    }
+
+    /// The popover hanging off one rendered event card, keyed by the
+    /// trigger's own `instance` so a span drawn in several cells opens
+    /// once.
+    fn event_popover(
+        &self,
+        card: gpui_kit::AnyElement,
+        occurrence: &mailrs_domain::calendar::Occurrence,
+        instance: &str,
+        is_open: bool,
+        cx: &mut Context<Self>,
+    ) -> AnchoredPopover {
+        let anchor = match is_open
+            && self.open_event.as_ref().is_some_and(|opened| {
+                opened.key == event_key(occurrence) && opened.above
+            }) {
+            true => gpui_kit::Anchor::BottomLeft,
+            false => gpui_kit::Anchor::TopLeft,
+        };
+        let key = event_key(occurrence);
+        let weak = cx.entity().downgrade();
+        let weak_content = cx.entity().downgrade();
+        let key_open = key.clone();
+        let key_close = key.clone();
+        let account_id = occurrence.account_id;
+        let uid = occurrence.event.uid.clone();
+        let instance_owned = instance.to_string();
+        let mut popup = AnchoredPopover::new(format!("event-popover-{instance}"))
+            .anchor(anchor)
+            .offset(px(6.))
+            .arrow(true)
+            .open(is_open)
+            .trigger(EventTrigger { child: card })
+            .trigger_style(StyleRefinement::default().w_full())
+            .on_open_change(move |open, window, cx| {
+                let above = window.mouse_position().y + px(560.)
+                    > window.viewport_size().height - px(32.);
+                let _ = weak.update(cx, |this, cx| {
+                    if *open {
+                        this.show_calendar_event_popover(
+                            key_open.clone(),
+                            Some(instance_owned.clone()),
+                            above,
+                            account_id,
+                            uid.clone(),
+                            cx,
+                        );
+                    } else if this
+                        .open_event
+                        .as_ref()
+                        .is_some_and(|opened| opened.key == key_close)
+                    {
+                        this.open_event = None;
+                        cx.notify();
+                    }
+                });
+            });
+        if is_open && let Some(data) = self.event_popover_data(occurrence) {
+            let bridge = Arc::clone(&self.bridge);
+            popup = popup
+                .w(px(336.))
+                .px(px(18.))
+                .pt(px(20.))
+                .pb(px(18.))
+                .content(move |_state, _window, cx| {
+                    render_event_popover(
+                        data.clone(),
+                        weak_content.clone(),
+                        Arc::clone(&bridge),
+                        cx,
+                    )
+                });
+        }
+        popup
+    }
+
+    /// Whether the trigger at `instance` is the one the open popover hangs
+    /// from. An open event with no instance yet claims the first rendered
+    /// block of that occurrence, which is how a reminder's Open Event lands
+    /// on an anchored popover too.
+    fn popover_open_here(
+        &self,
+        key: &OpenedKey,
+        instance: &str,
+        claimed_focus: &mut bool,
+    ) -> bool {
+        let Some(opened) = self.open_event.as_ref() else {
+            return false;
+        };
+        if &opened.key != key {
+            return false;
+        }
+        match opened.instance.as_deref() {
+            Some(open) => open == instance,
+            None if *claimed_focus => false,
+            None => {
+                *claimed_focus = true;
+                true
+            }
+        }
     }
 
     /// Opens the automatic reply editor on the account the reader is
@@ -18333,6 +18777,7 @@ impl MailShell {
             // All-day entries ride above the hours, as GTK draws them.
             let mut all_day = div().h_flex().w_full().min_w_0();
             all_day = all_day.child(div().w(px(52.)));
+            let mut claimed_focus = false;
             for (day, &(day_start, day_end)) in day_spans.iter().enumerate() {
                 let mut column = div().v_flex().flex_1().min_w_0().gap_0p5();
                 for (at, occurrence) in page.occurrences.iter().enumerate() {
@@ -18340,21 +18785,31 @@ impl MailShell {
                         continue;
                     }
                     if occurrence.start < day_end && occurrence.end > day_start {
-                        column = column.child(
-                            div()
-                                .min_w_0()
-                                .whitespace_nowrap()
-                                .overflow_hidden()
-                                .p_0p5()
-                                .rounded(gpui_kit::px(3.))
-                                .border_1()
-                                .child(
-                                    div().min_w_0().truncate().child(
-                                        UiLabel::new(occurrence.event.title.clone())
-                                            .id(format!("time-allday-{day}-{at}")),
-                                    ),
+                        let key = event_key(occurrence);
+                        let instance = format!("all-day-{day}-{at}");
+                        let is_open =
+                            self.popover_open_here(&key, &instance, &mut claimed_focus);
+                        let card = div()
+                            .min_w_0()
+                            .whitespace_nowrap()
+                            .overflow_hidden()
+                            .p_0p5()
+                            .rounded(gpui_kit::px(3.))
+                            .border_1()
+                            .child(
+                                div().min_w_0().truncate().child(
+                                    UiLabel::new(occurrence.event.title.clone())
+                                        .id(format!("time-allday-{day}-{at}")),
                                 ),
-                        );
+                            )
+                            .into_any_element();
+                        column = column.child(self.event_popover(
+                            card,
+                            occurrence,
+                            &instance,
+                            is_open,
+                            cx,
+                        ));
                     }
                 }
                 all_day = all_day.child(column);
@@ -18405,16 +18860,13 @@ impl MailShell {
                     let Some(occurrence) = page.occurrences.get(at) else {
                         continue;
                     };
+                    let instance = format!("time-{day}-{at}");
+                    let key = event_key(occurrence);
+                    let is_open =
+                        self.popover_open_here(&key, &instance, &mut claimed_focus);
                     let card = div()
-                        .absolute()
-                        .left(px(1.))
-                        .top(px(top))
-                        .id(format!("time-hit-{day}-{at}"))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.open_calendar_event(at, cx);
-                        }))
                         .w_full()
-                        .h(px(height))
+                        .h_full()
                         .min_w_0()
                         .overflow_hidden()
                         .p_0p5()
@@ -18438,9 +18890,19 @@ impl MailShell {
                                             .id(format!("time-event-{day}-{at}")),
                                     ),
                                 ),
-                        );
+                        )
+                        .into_any_element();
+                    let trigger_style = StyleRefinement::default()
+                        .absolute()
+                        .left(px(1.))
+                        .top(px(top))
+                        .w_full()
+                        .h(px(height));
+                    let popup = self
+                        .event_popover(card, occurrence, &instance, is_open, cx)
+                        .trigger_style(trigger_style);
                     if let Some(column) = lane_columns.get_mut(position.lane) {
-                        *column = std::mem::replace(column, div()).child(card);
+                        *column = std::mem::replace(column, div()).child(popup);
                     }
                 }
                 let mut day_column = div().h_flex().flex_1().min_w_0();
@@ -18482,6 +18944,7 @@ impl MailShell {
         if page.kind == CalendarKind::Agenda {
             let mut list = div().v_flex().gap_1().w_full().min_w_0();
             let mut day: Option<chrono::NaiveDate> = None;
+            let mut claimed_focus = false;
             for (at, occurrence) in page.occurrences.iter().enumerate() {
                 let Some(start) = this_zone
                     .timestamp_millis_opt(occurrence.start)
@@ -18501,6 +18964,10 @@ impl MailShell {
                     );
                 }
                 let span = crate::ui::calendar::words::agenda_span_words(occurrence, &this_zone);
+                let instance = format!("agenda-{at}");
+                let key = event_key(occurrence);
+                let is_open =
+                    self.popover_open_here(&key, &instance, &mut claimed_focus);
                 let mut row = div()
                     .v_flex()
                     .min_w_0()
@@ -18508,9 +18975,6 @@ impl MailShell {
                     .border_1()
                     .rounded(gpui_kit::px(4.))
                     .id(format!("agenda-hit-{at}"))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.open_calendar_event(at, cx);
-                    }))
                     .child(
                         div()
                             .h_flex()
@@ -18535,7 +18999,14 @@ impl MailShell {
                             .id(format!("agenda-place-{at}")),
                     );
                 }
-                list = list.child(row);
+                let popup = self.event_popover(
+                    row.into_any_element(),
+                    occurrence,
+                    &instance,
+                    is_open,
+                    cx,
+                );
+                list = list.child(popup);
             }
             if page.occurrences.is_empty() {
                 list = list.child(UiLabel::new(gettext("Nothing on the calendar")).id("agenda-empty"));
@@ -18620,6 +19091,7 @@ impl MailShell {
             .w_full()
             .min_w_0()
             .id("calendar-grid");
+        let mut claimed_focus = false;
         let weeks = rows.len().div_ceil(7);
         for week in 0..weeks {
             for weekday in 0..7 {
@@ -18673,34 +19145,43 @@ impl MailShell {
                         },
                     )));
                 for (slot, index) in rows[at].iter().take(3).enumerate() {
-                    let opened = *index;
+                    let Some(occurrence) = page.occurrences.get(*index) else {
+                        continue;
+                    };
                     // The calendar's colour, as GTK's month shows it.
                     let colour = colour_of(*index);
-                    column = column.child(
-                        div()
-                            .h_flex()
-                            .items_center()
-                            .gap_1()
-                            .min_w_0()
-                            .whitespace_nowrap()
-                            .overflow_hidden()
-                            .id(format!("cal-hit-{at}-{slot}"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.open_calendar_event(opened, cx);
-                            }))
-                            .child(
-                                div()
-                                    .size(px(6.))
-                                    .rounded_full()
-                                    .bg(gpui_kit::rgb(colour)),
-                            )
-                            .child(
-                                div().flex_1().min_w_0().truncate().child(
-                                    UiLabel::new(label(*index))
-                                        .id(format!("cal-day-{at}-{slot}")),
-                                ),
+                    let instance = format!("cal-{at}-{slot}");
+                    let key = event_key(occurrence);
+                    let is_open =
+                        self.popover_open_here(&key, &instance, &mut claimed_focus);
+                    let card = div()
+                        .h_flex()
+                        .items_center()
+                        .gap_1()
+                        .min_w_0()
+                        .whitespace_nowrap()
+                        .overflow_hidden()
+                        .id(format!("cal-hit-{at}-{slot}"))
+                        .child(
+                            div()
+                                .size(px(6.))
+                                .rounded_full()
+                                .bg(gpui_kit::rgb(colour)),
+                        )
+                        .child(
+                            div().flex_1().min_w_0().truncate().child(
+                                UiLabel::new(label(*index))
+                                    .id(format!("cal-day-{at}-{slot}")),
                             ),
-                    );
+                        )
+                        .into_any_element();
+                    column = column.child(self.event_popover(
+                        card,
+                        occurrence,
+                        &instance,
+                        is_open,
+                        cx,
+                    ));
                 }
                 if rows[at].len() > 3 {
                     column = column.child(
@@ -18782,9 +19263,18 @@ impl MailShell {
                 if page.range != wanted {
                     return;
                 }
-                page.occurrences = found.unwrap_or_default();
+                let found = found.unwrap_or_default();
+                let keep_open = this.open_event.as_ref().is_some_and(|opened| {
+                    found
+                        .iter()
+                        .any(|occurrence| event_key(occurrence) == opened.key)
+                });
+                page.occurrences = found;
                 if let Ok(listed) = listed {
                     this.calendar_list = listed;
+                }
+                if !keep_open {
+                    this.open_event = None;
                 }
                 let focus = page.focus.take();
                 if let Some(key) = focus {
@@ -23291,6 +23781,7 @@ impl Render for MailShell {
             match (self.detached, self.contacts_view.is_some(), self.calendar_open) {
                 (false, true, _) => Some(self.contacts_pane(cx).into_any_element()),
                 (false, false, true) => {
+                    self.ensure_event_note(window, cx);
                     Some(self.calendar_view(window, cx).into_any_element())
                 }
                 _ => None,
@@ -31145,15 +31636,62 @@ impl Render for MailShell {
             );
         }
         if self.scope_question.is_some() {
+            let answering = matches!(
+                self.scope_question.as_ref(),
+                Some(ScopeAsk::Answer { .. })
+            );
+            let heading = match answering {
+                true => gettext("Answer a repeating event"),
+                false => gettext("Which events change?"),
+            };
+            let options: Vec<(
+                String,
+                &'static str,
+                mailrs_domain::calendar::series::RepeatScope,
+            )> = match answering {
+                true => vec![
+                    (
+                        gettext("This event only"),
+                        "scope-this",
+                        mailrs_domain::calendar::series::RepeatScope::This,
+                    ),
+                    (
+                        gettext("All events"),
+                        "scope-all",
+                        mailrs_domain::calendar::series::RepeatScope::All,
+                    ),
+                ],
+                false => vec![
+                    (
+                        gettext("This Event"),
+                        "scope-this",
+                        mailrs_domain::calendar::series::RepeatScope::This,
+                    ),
+                    (
+                        gettext("This and Following"),
+                        "scope-following",
+                        mailrs_domain::calendar::series::RepeatScope::Following,
+                    ),
+                    (
+                        gettext("All Events"),
+                        "scope-all",
+                        mailrs_domain::calendar::series::RepeatScope::All,
+                    ),
+                ],
+            };
             let cancel = cx.entity().downgrade();
-            let this_scope = cx.entity().downgrade();
-            let following = cx.entity().downgrade();
-            let all = cx.entity().downgrade();
-            let choice = |label: String, id: &'static str, entity: gpui::WeakEntity<Self>, scope: mailrs_domain::calendar::series::RepeatScope| {
+            let choice = |label: String,
+                          id: &'static str,
+                          entity: gpui::WeakEntity<Self>,
+                          scope: mailrs_domain::calendar::series::RepeatScope| {
                 Button::new(id).compact().label(label).on_click(move |_, _, cx| {
                     let _ = entity.update(cx, |this, cx| this.save_edited_scope(scope, cx));
                 })
             };
+            let mut buttons = div().h_flex().flex_wrap().gap_2();
+            for (label, id, scope) in options {
+                buttons = buttons.child(choice(label, id, cx.entity().downgrade(), scope));
+            }
             return panes.child(
                 dialog_layer()
                     .child(
@@ -31161,34 +31699,8 @@ impl Render for MailShell {
                             .confirm()
                             .show_cancel(false)
                             .width(px(520.))
-                            .title(
-                                UiLabel::new(gettext("Which events change?"))
-                                    .id("scope-heading"),
-                            )
-                            .description(
-                                div()
-                                    .h_flex()
-                                    .flex_wrap()
-                                    .gap_2()
-                                    .child(choice(
-                                        gettext("This Event"),
-                                        "scope-this",
-                                        this_scope,
-                                        mailrs_domain::calendar::series::RepeatScope::This,
-                                    ))
-                                    .child(choice(
-                                        gettext("This and Following"),
-                                        "scope-following",
-                                        following,
-                                        mailrs_domain::calendar::series::RepeatScope::Following,
-                                    ))
-                                    .child(choice(
-                                        gettext("All Events"),
-                                        "scope-all",
-                                        all,
-                                        mailrs_domain::calendar::series::RepeatScope::All,
-                                    )),
-                            )
+                            .title(UiLabel::new(heading).id("scope-heading"))
+                            .description(buttons)
                             .ok_text(gettext("Cancel"))
                             .on_ok(move |_, _, cx| {
                                 let _ = cancel.update(cx, |this, cx| {
@@ -31527,43 +32039,84 @@ impl Render for MailShell {
         if let Some(form) = self.propose_form.as_ref() {
             let propose = cx.entity().downgrade();
             let cancel = cx.entity().downgrade();
-            let organizer = self
-                .bodies
-                .iter()
-                .find(|body| body.id == form.message_id)
-                .and_then(|body| body.invitation.as_ref())
-                .and_then(|opened| opened.invitation.organizer.as_ref())
-                .map(|who| who.display().to_string())
-                .unwrap_or_else(|| gettext("Nobody"));
+            let (organizer, nearby_times): (
+                String,
+                Vec<(String, mailrs_domain::EpochMillis)>,
+            ) = match &form.target {
+                ProposeTarget::Message(message_id) => {
+                    let organizer = self
+                        .bodies
+                        .iter()
+                        .find(|body| body.id == *message_id)
+                        .and_then(|body| body.invitation.as_ref())
+                        .and_then(|opened| opened.invitation.organizer.as_ref())
+                        .map(|who| who.display().to_string())
+                        .unwrap_or_else(|| gettext("Nobody"));
+                    let nearby_times = self
+                        .bodies
+                        .iter()
+                        .find(|body| body.id == *message_id)
+                        .and_then(|body| body.invitation.as_ref())
+                        .and_then(|opened| match opened.invitation.when {
+                            Some(InvitationWhen::At { starts_at, .. }) => {
+                                Some(nearby(starts_at))
+                            }
+                            _ => None,
+                        })
+                        .unwrap_or_default();
+                    (organizer, nearby_times)
+                }
+                ProposeTarget::Event(occurrence) => {
+                    let organizer = occurrence
+                        .event
+                        .guests
+                        .iter()
+                        .find(|guest| guest.organizer)
+                        .map(|guest| {
+                            mailrs_domain::Address {
+                                name: guest.name.clone(),
+                                email: guest.email.clone(),
+                            }
+                            .display()
+                            .to_string()
+                        })
+                        .or_else(|| {
+                            occurrence.event.organizer.clone().map(|email| {
+                                mailrs_domain::Address { name: None, email }
+                                    .display()
+                                    .to_string()
+                            })
+                        })
+                        .unwrap_or_else(|| gettext("Nobody"));
+                    (organizer, nearby(occurrence.start))
+                }
+            };
             let description = fill(
                 &gettext("The organizer decides. {organizer} hears what you suggest."),
                 &[("organizer", &organizer)],
             );
             // GTK offers the nearby times in the card's menu; here they
             // sit over the two fields, and either road sends at once.
-            let nearby_times = self
-                .bodies
-                .iter()
-                .find(|body| body.id == form.message_id)
-                .and_then(|body| body.invitation.as_ref())
-                .and_then(|opened| match opened.invitation.when {
-                    Some(InvitationWhen::At { starts_at, .. }) => Some(nearby(starts_at)),
-                    _ => None,
-                })
-                .unwrap_or_default();
             let mut choices = div().h_flex().flex_wrap().gap_1();
             for (slot, (label, at)) in nearby_times.into_iter().enumerate() {
                 let pick = cancel.clone();
-                let id = form.message_id.clone();
+                let target = form.target.clone();
                 choices = choices.child(
                     Button::new(format!("propose-near-{slot}"))
                         .ghost()
                         .compact()
                         .label(label)
                         .on_click(move |_, _, cx| {
-                            let id = id.clone();
+                            let target = target.clone();
                             let _ = pick.update(cx, |this, cx| {
-                                this.propose_at(&id, at, cx);
+                                match &target {
+                                    ProposeTarget::Message(id) => {
+                                        this.propose_at(id, at, cx);
+                                    }
+                                    ProposeTarget::Event(occurrence) => {
+                                        this.send_event_proposal(occurrence.clone(), at, cx);
+                                    }
+                                }
                                 this.propose_form = None;
                                 cx.notify();
                             });
@@ -31754,70 +32307,6 @@ impl Render for MailShell {
                             .on_cancel(move |_, _, cx| {
                                 let _ = cancel.update(cx, |this, cx| {
                                     this.event_form = None;
-                                    cx.notify();
-                                });
-                                true
-                            }),
-                    ),
-            );
-        }
-        if let Some(opened) = self.open_event.clone() {
-            // The card GTK shows for an event: the details, with Edit in
-            // place of Save, and Close where Cancel sits.
-            let close = cx.entity().downgrade();
-            let edit = cx.entity().downgrade();
-            let eraser = cx.entity().downgrade();
-            let editing = opened.index;
-            let mut lines = div().v_flex().gap_1().child(
-                UiLabel::new(opened.when.clone()).id("event-details-when"),
-            );
-            let where_line = match opened.place.trim().is_empty() {
-                true => opened.calendar.clone(),
-                false => format!("{} · {}", opened.calendar, opened.place),
-            };
-            lines = lines.child(UiLabel::new(where_line).id("event-details-where"));
-            if !opened.description.trim().is_empty() {
-                lines = lines
-                    .child(UiLabel::new(opened.description.clone()).id("event-details-notes"));
-            }
-            lines = lines.child(
-                Button::new("event-details-delete")
-                    .ghost()
-                    .compact()
-                    .label(gettext("Delete"))
-                    .on_click(move |_, _, cx| {
-                        let _ = eraser.update(cx, |this, cx| {
-                            let Some(page) = this.calendar.as_ref() else {
-                                return;
-                            };
-                            let Some(occurrence) = page.occurrences.get(editing).cloned() else {
-                                return;
-                            };
-                            this.open_event = None;
-                            this.start_delete(occurrence, cx);
-                        });
-                    }),
-            );
-            return panes.child(
-                dialog_layer()
-                    .child(
-                        AlertDialog::new(cx)
-                            .confirm()
-                            .width(px(460.))
-                            .title(UiLabel::new(opened.title.clone()).id("event-details-title"))
-                            .description(lines)
-                            .ok_text(gettext("Edit…"))
-                            .cancel_text(gettext("Close"))
-                            .on_ok(move |_, window, cx| {
-                                let _ = edit.update(cx, |this, cx| {
-                                    this.open_event = None;
-                                    this.open_event_form(Some(editing), None, window, cx);
-                                });
-                                true
-                            })
-                            .on_cancel(move |_, _, cx| {
-                                let _ = close.update(cx, |this, cx| {
-                                    this.open_event = None;
                                     cx.notify();
                                 });
                                 true
@@ -34782,6 +35271,606 @@ fn added_to_calendar_line(calendar: &str, count: usize) -> String {
 fn parse_hex_color(color: &str) -> u32 {
     let hex = color.trim().trim_start_matches('#');
     u32::from_str_radix(hex, 16).unwrap_or(0x808080)
+}
+
+/// The key an occurrence keeps across reloads, for the event popover.
+fn event_key(occurrence: &mailrs_domain::calendar::Occurrence) -> OpenedKey {
+    OpenedKey {
+        account_id: occurrence.account_id,
+        calendar: occurrence.event.calendar.clone(),
+        event: occurrence.event.id.clone(),
+        start: occurrence.start,
+    }
+}
+
+/// Who organized the event, by name where a guest row gives one, otherwise
+/// the bare organizer address, as GTK's event popover words it.
+fn event_organizer_name(event: &mailrs_domain::calendar::Event) -> Option<String> {
+    if let Some(guest) = event.guests.iter().find(|guest| guest.organizer) {
+        return Some(guest.name.clone().unwrap_or_else(|| guest.email.clone()));
+    }
+    event.organizer.clone()
+}
+
+/// The desktop's own zone, for the popover's comparison against an event's
+/// zone.
+fn calendar_popover_zone() -> chrono_tz::Tz {
+    iana_time_zone::get_timezone()
+        .ok()
+        .and_then(|zone| zone.parse().ok())
+        .unwrap_or(chrono_tz::Tz::UTC)
+}
+
+/// The icon for a file attached to an event, chosen by its MIME type.
+fn popover_attachment_icon(mime: &str) -> AssetIconName {
+    let mime = mime
+        .split(';')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    let (top, sub) = mime.split_once('/').unwrap_or((mime.as_str(), ""));
+    let has = |words: &[&str]| words.iter().any(|word| sub.contains(word));
+    if has(&["spreadsheet", "ms-excel"]) || mime == "text/csv" {
+        AssetIconName::FileSpreadsheet
+    } else if top == "application"
+        && (has(&[
+            "wordprocessing",
+            "opendocument.text",
+            "msword",
+            "google-apps.document",
+        ]) || sub == "pdf")
+    {
+        AssetIconName::FileText
+    } else if top == "image" {
+        AssetIconName::FileImage
+    } else if top == "video" {
+        AssetIconName::Video
+    } else if top == "audio" {
+        AssetIconName::Music
+    } else if top == "text" {
+        AssetIconName::FileText
+    } else {
+        AssetIconName::Paperclip
+    }
+}
+
+fn popover_icon_row(
+    icon: AssetIconName,
+    label: gpui_kit::AnyElement,
+    colour: Hsla,
+) -> gpui_kit::AnyElement {
+    div()
+        .h_flex()
+        .items_center()
+        .gap(px(8.))
+        .min_w_0()
+        .child(
+            gpui_kit::component::Icon::new(icon)
+                .size(px(16.))
+                .text_color(colour),
+        )
+        .child(div().flex_1().min_w_0().child(label))
+        .into_any_element()
+}
+
+/// GTK's anchored event popover, drawn from the shell's data and anchored
+/// by the kit's popover to the card that opened it.
+fn render_event_popover(
+    data: EventPopoverData,
+    shell: gpui_kit::WeakEntity<MailShell>,
+    bridge: Arc<Bridge>,
+    cx: &mut Context<PopoverState>,
+) -> gpui_kit::AnyElement {
+    use crate::ui::calendar::attachments;
+    use crate::ui::calendar::draft::{self, Removal};
+    use crate::ui::calendar::kinds;
+    use crate::ui::calendar::words;
+    use mailrs_domain::invitation::Answer;
+    use gpui_kit::component::scroll::ScrollableElement as _;
+    let colors = cx.theme().colors;
+    let accent: Hsla = match cx.theme().mode
+        == gpui_kit::component::theme::ThemeMode::Dark
+    {
+        true => gpui_kit::rgb(0x78aeed).into(),
+        false => gpui_kit::rgb(0x1c71d8).into(),
+    };
+    let occurrence = data.occurrence.clone();
+    let event = Arc::clone(&occurrence.event);
+    let desktop_zone = calendar_popover_zone();
+    let event_zone = event.zone.parse::<chrono_tz::Tz>().unwrap_or(desktop_zone);
+    let mut when = words::when_words(&occurrence, &chrono::Local);
+    if !event.all_day
+        && let Some(own) = words::own_zone_words(occurrence.start, event_zone, desktop_zone)
+    {
+        when = fill(
+            &gettext("{when}, {zone}"),
+            &[("when", &when), ("zone", &own)],
+        );
+    }
+    let repeats = words::series_words(&event.rules, occurrence.start, event_zone);
+    let colour = parse_hex_color(
+        event
+            .color
+            .as_deref()
+            .unwrap_or(data.calendar.color.as_str()),
+    );
+    let kind = kinds::popover_words(&event.kind);
+    let notes = mailrs_mime::notes::text(&event.description);
+    let organizer = event_organizer_name(&event);
+    let people = words::people_words(organizer.as_deref(), &event.guests);
+    let files = event.attachments.as_deref().unwrap_or_default();
+    let guest = draft::limited(&event);
+    let buttons = data.editing.popover();
+    let conference = event
+        .conference
+        .as_deref()
+        .filter(|link| link.starts_with("https://"));
+    let proposable = guest
+        && !event.all_day
+        && (event.organizer.is_some()
+            || event.guests.iter().any(|guest| guest.organizer && !guest.me))
+        && data.can_propose;
+
+    let mut heading = div()
+        .v_flex()
+        .gap(px(4.))
+        .flex_1()
+        .min_w_0()
+        .child(
+            UiLabel::new(event.title.clone())
+                .id("event-popover-title")
+                .text_size(rems(1.16))
+                .font_weight(gpui_kit::FontWeight::EXTRA_BOLD),
+        )
+        .child(
+            UiLabel::new(when)
+                .id("event-popover-when")
+                .text_size(rems(0.85))
+                .font_weight(gpui_kit::FontWeight::MEDIUM)
+                .text_color(colors.muted_foreground),
+        );
+    if let Some(repeats) = repeats {
+        heading = heading.child(
+            UiLabel::new(repeats)
+                .id("event-popover-repeat")
+                .text_size(rems(0.85))
+                .font_weight(gpui_kit::FontWeight::MEDIUM)
+                .text_color(colors.muted_foreground),
+        );
+    }
+    let mut head = div()
+        .h_flex()
+        .items_stretch()
+        .gap(px(10.))
+        .child(
+            div()
+                .w(px(4.))
+                .flex_shrink_0()
+                .rounded_full()
+                .bg(gpui_kit::rgb(colour)),
+        )
+        .child(heading);
+    if let Some(buttons) = buttons {
+        let mut actions = div().h_flex().items_start().gap(px(2.));
+        if buttons.edit {
+            let key = event_key(&data.occurrence);
+            let weak = shell.clone();
+            actions = actions.child(
+                Button::new("event-popover-edit")
+                    .ghost()
+                    .compact()
+                    .icon(gpui_kit::component::Icon::new(AssetIconName::Pencil))
+                    .tooltip(gettext("Edit"))
+                    .accessibility_label(gettext("Edit"))
+                    .on_click(move |_, window, cx| {
+                        let key = key.clone();
+                        let _ = weak.update(cx, |this, cx| {
+                            this.open_event = None;
+                            let index = this.calendar.as_ref().and_then(|page| {
+                                page.occurrences
+                                    .iter()
+                                    .position(|occurrence| event_key(occurrence) == key)
+                            });
+                            if let Some(index) = index {
+                                this.open_event_form(Some(index), None, window, cx);
+                            } else {
+                                cx.notify();
+                            }
+                        });
+                    }),
+            );
+        }
+        let label = match buttons.removal {
+            Removal::Event => gettext("Delete"),
+            Removal::OwnCopy => gettext("Remove from My Calendar"),
+        };
+        let weak = shell.clone();
+        let erase = data.occurrence.clone();
+        actions = actions.child(
+            Button::new("event-popover-delete")
+                .ghost()
+                .compact()
+                .icon(gpui_kit::component::Icon::new(AssetIconName::Trash))
+                .tooltip(label.clone())
+                .accessibility_label(label)
+                .on_click(move |_, _, cx| {
+                    let occurrence = erase.clone();
+                    let _ = weak.update(cx, |this, cx| {
+                        this.open_event = None;
+                        this.start_delete(occurrence, cx);
+                    });
+                }),
+        );
+        head = head.child(actions);
+    }
+
+    let mut rows = div().v_flex().gap(px(9.)).min_w_0();
+    rows = rows.child(popover_icon_row(
+        AssetIconName::Calendar,
+        UiLabel::new(data.calendar.name.clone())
+            .id("event-popover-calendar")
+            .text_size(rems(0.89))
+            .into_any_element(),
+        colors.muted_foreground,
+    ));
+    if let Some(kind) = kind {
+        rows = rows.child(
+            div().pl(px(24.)).child(
+                UiLabel::new(kind)
+                    .id("event-popover-kind")
+                    .text_size(rems(0.89))
+                    .text_color(colors.muted_foreground),
+            ),
+        );
+    }
+    if !event.place.is_empty() {
+        let place = event.place.clone();
+        let url = words::maps_url(&place);
+        let bridge_place = Arc::clone(&bridge);
+        let open_words = words::open_place_words(&place);
+        rows = rows.child(
+            Button::new("event-popover-place")
+                .ghost()
+                .compact()
+                .w_full()
+                .tooltip(open_words.clone())
+                .accessibility_label(open_words)
+                .on_click(move |_, _, _| {
+                    bridge_place.open_url(&url);
+                })
+                .child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .w_full()
+                        .min_w_0()
+                        .child(
+                            gpui_kit::component::Icon::new(AssetIconName::MapPin)
+                                .size(px(16.))
+                                .text_color(colors.muted_foreground),
+                        )
+                        .child(
+                            div().flex_1().min_w_0().truncate().child(
+                                UiLabel::new(place)
+                                    .id("event-popover-place-label")
+                                    .text_size(rems(0.89)),
+                            ),
+                        ),
+                ),
+        );
+    }
+    if !notes.is_empty() {
+        let shown = match data.notes_expanded {
+            true => notes.clone(),
+            false => words::notes_collapsed(&notes),
+        };
+        let html = words::notes_markup(&shown).replace('\n', "<br>");
+        let bridge_notes = Arc::clone(&bridge);
+        rows = rows.child(
+            div()
+                .id("event-popover-notes-scroll")
+                .pl(px(24.))
+                .min_w_0()
+                .max_h(px(480.))
+                .overflow_y_scrollbar()
+                .child(
+                    TextView::html("event-popover-notes", html)
+                        .selectable(false)
+                        .on_link_click(move |link: &gpui_kit::SharedString, _, _, _| {
+                            if link.starts_with("https://") {
+                                bridge_notes.open_url(link);
+                            }
+                        }),
+                ),
+        );
+        if !data.notes_expanded && words::notes_need_more(&notes) {
+            let weak = shell.clone();
+            rows = rows.child(
+                div().pl(px(24.)).child(
+                    Button::new("event-popover-notes-more")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Show more"))
+                        .accessibility_label(gettext("Show more of the notes"))
+                        .font_weight(gpui_kit::FontWeight::BOLD)
+                        .text_color(accent)
+                        .on_click(move |_, _, cx| {
+                            let _ = weak.update(cx, |this, cx| {
+                                if let Some(opened) = this.open_event.as_mut() {
+                                    opened.notes_expanded = true;
+                                }
+                                cx.notify();
+                            });
+                        }),
+                ),
+            );
+        }
+    }
+    for (slot, file) in files.iter().enumerate() {
+        let title = attachments::title(file);
+        let mut file_words = div().v_flex().gap(px(1.)).min_w_0().child(
+            UiLabel::new(title)
+                .id(format!("event-popover-file-{slot}"))
+                .text_size(rems(0.89)),
+        );
+        if let Some(note) = attachments::note(file) {
+            file_words = file_words.child(
+                UiLabel::new(note)
+                    .id(format!("event-popover-file-note-{slot}"))
+                    .text_size(rems(0.8))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        let row = div()
+            .h_flex()
+            .items_center()
+            .gap(px(8.))
+            .w_full()
+            .min_w_0()
+            .child(
+                gpui_kit::component::Icon::new(popover_attachment_icon(&file.mime_type))
+                    .size(px(16.))
+                    .text_color(colors.muted_foreground),
+            )
+            .child(div().flex_1().min_w_0().child(file_words));
+        if let Some(link) = file.link() {
+            let link = link.to_string();
+            let bridge_file = Arc::clone(&bridge);
+            rows = rows.child(
+                Button::new(format!("event-popover-file-open-{slot}"))
+                    .ghost()
+                    .compact()
+                    .w_full()
+                    .tooltip(gettext("Open in Browser"))
+                    .accessibility_label(attachments::open_words(file))
+                    .on_click(move |_, _, _| bridge_file.open_url(&link))
+                    .child(row),
+            );
+        } else {
+            rows = rows.child(row);
+        }
+    }
+    if !people.is_empty() {
+        rows = rows.child(popover_icon_row(
+            AssetIconName::Users,
+            UiLabel::new(people)
+                .id("event-popover-people")
+                .text_size(rems(0.89))
+                .into_any_element(),
+            colors.muted_foreground,
+        ));
+    }
+    let (shown_guests, more_guests) = match event.guests.len() > 5 && !data.guests_all {
+        true => (&event.guests[..5], event.guests.len() - 5),
+        false => (event.guests.as_slice(), 0),
+    };
+    for (slot, guest) in shown_guests.iter().enumerate() {
+        let icon = match guest.answer {
+            Some(Answer::Yes) => AssetIconName::CircleCheck,
+            Some(Answer::Maybe) => AssetIconName::CircleQuestionMark,
+            Some(Answer::No) => AssetIconName::CircleX,
+            None => AssetIconName::Clock,
+        };
+        let name = words::guest_name_words(guest);
+        let described = format!("{name}, {}", words::guest_answer_words(guest));
+        rows = rows.child(
+            div()
+                .id(format!("event-popover-guest-{slot}"))
+                .aria_label(described)
+                .child(popover_icon_row(
+                    icon,
+                    UiLabel::new(name)
+                        .id(format!("event-popover-guest-name-{slot}"))
+                        .text_size(rems(0.89))
+                        .into_any_element(),
+                    colors.muted_foreground,
+                )),
+        );
+    }
+    if more_guests > 0 {
+        let weak = shell.clone();
+        rows = rows.child(
+            div().pl(px(24.)).child(
+                Button::new("event-popover-guests-more")
+                    .ghost()
+                    .compact()
+                    .label(gettext("Show all"))
+                    .accessibility_label(gettext("Show all guests"))
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .text_color(accent)
+                    .on_click(move |_, _, cx| {
+                        let _ = weak.update(cx, |this, cx| {
+                            if let Some(opened) = this.open_event.as_mut() {
+                                opened.guests_all = true;
+                            }
+                            cx.notify();
+                        });
+                    }),
+            ),
+        );
+    }
+
+    let mut content = div()
+        .v_flex()
+        .gap(px(12.))
+        .w_full()
+        .min_w_0()
+        .child(head)
+        .child(rows);
+    if let Some(link) = conference {
+        let link = link.to_string();
+        let bridge_join = Arc::clone(&bridge);
+        let label = words::join_words(&link);
+        content = content.child(
+            Button::new("event-popover-join")
+                .compact()
+                .w_full()
+                .label(label)
+                .on_click(move |_, _, _| bridge_join.open_url(&link)),
+        );
+    }
+    if guest {
+        let missing = match event.my_answer {
+            Some(_) => String::new(),
+            None => gettext("Not answered yet"),
+        };
+        let mut answers = div()
+            .id("event-popover-answers")
+            .h_flex()
+            .gap(px(8.))
+            .w_full()
+            .role(Role::Group)
+            .aria_label(gettext("Answer"))
+            .aria_description(missing);
+        for answer in [Answer::Yes, Answer::Maybe, Answer::No] {
+            let mut button = Button::new(format!("event-popover-answer-{answer:?}"))
+                .compact()
+                .flex_1()
+                .label(answer.label());
+            if words::answer_filled(answer, event.my_answer) {
+                button = button.primary();
+            }
+            let answer_occurrence = data.occurrence.clone();
+            let note = data.note.clone();
+            let organizer_hears = data.organizer_hears;
+            let weak = shell.clone();
+            button = button.on_click(move |_, _, cx| {
+                let note = match organizer_hears {
+                    true => note
+                        .as_ref()
+                        .map(|state| state.read(cx).value().trim().to_string())
+                        .filter(|note| !note.is_empty())
+                        .map(|note| note.chars().take(500).collect::<String>()),
+                    false => None,
+                };
+                let occurrence = answer_occurrence.clone();
+                let _ = weak.update(cx, |this, cx| {
+                    this.open_event = None;
+                    this.answer_calendar_event(occurrence, answer, note, cx);
+                });
+            });
+            answers = answers.child(button);
+        }
+        content = content.child(answers);
+    }
+    if guest && !data.organizer_hears {
+        content = content.child(
+            UiLabel::new(gettext(
+                "This calendar's server sends no replies, so the organizer will not hear your answer.",
+            ))
+            .id("event-popover-unheard")
+            .text_size(rems(0.8))
+            .text_color(colors.muted_foreground),
+        );
+    }
+    if guest
+        && data.organizer_hears
+        && let Some(note) = data.note.as_ref()
+    {
+        content = content.child(
+            Input::new(note)
+                .id("event-popover-note")
+                .aria_label(gettext("Note with your answer")),
+        );
+    }
+    if proposable {
+        let weak = shell.clone();
+        let propose_occurrence = data.occurrence.clone();
+        content = content.child(
+            Button::new("event-popover-propose")
+                .ghost()
+                .compact()
+                .w_full()
+                .accessibility_label(gettext("Propose New Time"))
+                .on_click(move |_, window, cx| {
+                    let occurrence = propose_occurrence.clone();
+                    let _ = weak.update(cx, |this, cx| {
+                        this.open_event = None;
+                        this.open_event_propose_form(occurrence.clone(), window, cx);
+                    });
+                })
+                .child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .w_full()
+                        .child(
+                            gpui_kit::component::Icon::new(AssetIconName::Calendar)
+                                .size(px(16.))
+                                .text_color(accent),
+                        )
+                        .child(
+                            UiLabel::new(gettext("Propose New Time"))
+                                .id("event-popover-propose-label")
+                                .text_size(rems(0.89))
+                                .font_weight(gpui_kit::FontWeight::BOLD)
+                                .text_color(accent),
+                        ),
+                ),
+        );
+    }
+    if let Some(thread_id) = data.mail_thread.clone() {
+        let weak = shell.clone();
+        let account_id = data.occurrence.account_id;
+        content = content.child(
+            Button::new("event-popover-open-mail")
+                .ghost()
+                .compact()
+                .w_full()
+                .tooltip(gettext("Open the invitation in Mail"))
+                .accessibility_label(gettext("Open the invitation in Mail"))
+                .on_click(move |_, _, cx| {
+                    let thread_id = thread_id.clone();
+                    let _ = weak.update(cx, |this, cx| {
+                        this.open_event = None;
+                        this.open_invitation_mail(account_id, thread_id.clone(), cx);
+                    });
+                })
+                .child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .w_full()
+                        .child(
+                            gpui_kit::component::Icon::new(AssetIconName::Mail)
+                                .size(px(16.))
+                                .text_color(accent),
+                        )
+                        .child(
+                            UiLabel::new(gettext("Open the invitation in Mail"))
+                                .id("event-popover-open-mail-label")
+                                .text_size(rems(0.89))
+                                .font_weight(gpui_kit::FontWeight::BOLD)
+                                .text_color(accent),
+                        ),
+                ),
+        );
+    }
+    content.into_any_element()
 }
 
 /// One file as the picker answers: the name the strip shows, its bytes,

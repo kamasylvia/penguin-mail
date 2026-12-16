@@ -1,0 +1,64 @@
+# Event popover: open the invitation mail first so Open the invitation in
+# Mail finds the thread, then open GTK's anchored event popover on the
+# demo's Offline editor design review event, its Yes/Maybe/No answer and
+# scope question, Propose New Time, Edit and Delete, and Escape closing
+# it. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-event-popover.txt <shots>.
+#
+# Points count from the content view's top left, so a point read off a
+# shot is 32 above here (the shot carries the titlebar). At 1200x800 the
+# mail search box sits at 430, 116; searching Invitation: Offline leaves
+# the one Offline editor design review mail result at 360, 259, and the
+# Calendar header button sits at 415, 55. The
+# Offline editor design review event sits at 360, 533 in the month grid;
+# its popover opens above it at the top margin, with Edit at 625, 42,
+# Delete at 660, 42, Yes at 420, 443 and Propose New Time at 450, 530.
+# The answer scope dialog's and Delete dialog's Cancel sit at 811, 184,
+# Propose New Time's at 680, 393 and Edit's at 695, 605.
+wait 12000
+move 40 60
+resize 1200 800
+wait 3000
+click 430 116
+wait 500
+type Invitation: Offline
+wait 2000
+click 360 259
+wait 4000
+click 415 55
+wait 2500
+click 360 533
+wait 2500
+shot popover-rich
+click 420 443
+wait 1800
+shot answer-scope
+click 811 184
+wait 1500
+click 360 533
+wait 2000
+click 450 530
+wait 1800
+shot propose-dialog
+click 680 393
+wait 1500
+click 360 533
+wait 2000
+click 625 42
+wait 1800
+shot edit-dialog
+click 695 605
+wait 1500
+click 360 533
+wait 2000
+click 660 42
+wait 1800
+shot delete-question
+click 811 184
+wait 1500
+click 360 533
+wait 2000
+key Escape
+wait 1200
+shot popover-closed
+quit

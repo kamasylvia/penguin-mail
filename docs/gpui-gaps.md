@@ -108,23 +108,6 @@ stops here, and what the shell does today.
 
 ### Calendar views
 
-- **Symptom.** Clicking an event opens a centered dialog where GTK opens
-  an anchored event popover that also carries Accept/Decline/Tentative,
-  Propose New Time, Open the invitation in Mail, Edit gated to the
-  calendar access and a guest's own parts, and Remove.
-- **Code.** GPUI `open_calendar_event` and the details dialog
-  (`app/src/gpui/shell.rs:16284`, `:31764`), `answer_invitation` in
-  `app/src/gpui/bridge.rs:1342`; GTK `show_event` and `find_invitation_mail`
-  (`app/src/ui/calendar/mod.rs:1939`, `:2012`), `popover.rs`.
-- **Blocker.** `gpui-kit` exposes dropdowns and dialogs but no anchored
-  rich-content popover; the bridge has no `invitations.mail_thread`
-  lookup for Open the invitation in Mail and no `draft::editing` gate, so
-  a read-only event or a guest's limited copy would need permission rules
-  mirrored before Edit and Delete are shown.
-- **Fallback.** The modal card shows title, when, calendar, place and
-  description, with Edit… and Delete; invitation answers happen from the
-  mail card's invitation strip.
-
 - **Symptom.** GTK moves or resizes events by dragging in Month, the all-day
   row and the timed grid, creates an event by dragging across empty time or
   pressing N, opens the editor on double-click or Enter, and nudges a
@@ -221,18 +204,19 @@ stops here, and what the shell does today.
 - **Fallback.** Guests type as comma or semicolon addresses with
   removable chips; use GTK to inspect or change answers.
 
-- **Symptom.** GTK gates Edit and Delete by calendar access and
-  organizer/guest role, lets a guest edit only limited reminders, color
-  and busy, and asks calendar permission when it was withheld. The shell
-  shows Edit… and Delete on every event card and opens the full form.
-- **Code.** GPUI `open_calendar_event` and `open_event_form` above; GTK
+- **Symptom.** GTK lets a guest edit only limited reminders, colour
+  and busy, disables the fields the organizer controls, and asks
+  calendar permission when it was withheld. The popover now gates Edit
+  and Remove through `draft::editing`, but Edit still opens the full
+  form, whose fields are not disabled for a guest.
+- **Code.** GPUI `event_popover` and `open_event_form` above; GTK
   `editing` (`app/src/ui/calendar/mod.rs:2044`) and `draft::editing`.
-- **Blocker.** The shell has no `draft::editing` twin or permission
-  question wired into the event card; the bridge also returns the
-  calendar permission failure only after a write.
-- **Fallback.** Events open with Edit and Delete; a read-only or limited
-  event may fail on save instead of offering GTK's limited editor or
-  permission prompt.
+- **Blocker.** The shell's compact form has none of GTK's organizer
+  read-only state or guest-part gating; the sync write already keeps a
+  limited guest to their own fields, but the form still offers the rest.
+- **Fallback.** Popover Edit and Remove follow the calendar access and
+  role; a guest's save writes only the fields sync's limited-event path
+  keeps.
 
 ## The reader's web view on Linux
 
@@ -270,10 +254,10 @@ route page and the Gmail app-password step (drive: `scripts/check-gpui-add-route
    accounts, the Account Added page with its first-sync progress, the
    sign-in-again entries (no expired-credential banner opens Add
    Account in the shell), and the Gmail calendar and contacts consent.
-2. Calendar views' and the event editor's remaining surfaces: the
-   anchored event popover, drag/resize/quick create and nudges, event
-   search, the mini month and calendar/account options, and the editor's
-   type/place/notes/attachments/custom repeat/reminder and guest states.
+2. Calendar views' and the event editor's remaining surfaces:
+   drag/resize/quick create and nudges, event search, the mini month and
+   calendar/account options, and the editor's type/place/notes/
+   attachments/custom repeat/reminder and guest states.
 3. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
    arrange and colour pages.
 4. Link safety's text-mode cards for links the checker does not

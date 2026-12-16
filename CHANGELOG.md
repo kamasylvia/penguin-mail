@@ -8,6 +8,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 ### Fixed
 
 - In the experimental window, a rule that waited for a server that was away goes out when it answers again, and a rule that would replace the person's own script asks once a run.
+- In the experimental window, Propose New Time fills its Day field with the event's date instead of the date pattern.
 - In the experimental window, Remove Account asks the main window's questions, calls back Send Later messages before removing and asks Remove Anyway when any stay held; Add Account and the first-run page draw the envelope band instead of a placeholder field.
 - In the experimental window, the automatic reply dialog uses the main window's words and rows, points a Gmail IMAP account to gmail.com, and toasts Automatic reply is on or off when saved.
 - In the experimental window, Block Sender asks about the newest sender who is not the account itself, moves the thread with the action toast's Undo, and says Blocked or GTK's failure line; Categorize Sender names the sender as the message shows them.
@@ -38,6 +39,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 ### New
 
 - In the experimental window, Preferences carries the main window's pages, rows and words for Notifications, Calendar, Appearance and Sync, with its searchable sidebar, Cmd+F search and phone layout, and its shortcuts keep working after switching pages or closing the dialog.
+- In the experimental window, clicking a calendar event opens the main window's anchored popover with its details, guests and answers, a note, Propose New Time, Open the invitation in Mail and Edit and Delete or Remove gated by calendar access and guest role, instead of a details dialog.
 - In the experimental window, Preferences' Accounts pages carry the main window's Gmail rows and Connect consent, Add Shared Mailbox and its readout, Use It and Edit… for discovered servers, Not Available reasons, Import from Gmail, a signature per sending address and the account order's drag handle; the window remembers whether Mail or Calendar was open.
 - In the experimental window, Hide My Email lists, creates, turns off and deletes hidden addresses with the main window's pages and words.
 - In the experimental window, an invitation card lists a file's events with a tick each, picks the calendar they go on, shows the moved, changed or canceled line above the card, and reads the calendar copy again while the message stays open.

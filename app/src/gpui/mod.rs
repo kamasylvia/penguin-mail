@@ -22,7 +22,11 @@ mod shell;
 // leaves out, so none of them logs a missing asset on every frame.
 gpui_kit::assets::icon_assets!(
     OwnIcons,
-    [Link, Archive, Lock, Mail, Pencil, Tag, Trash, Users, X]
+    [
+        Link, Archive, Lock, Mail, Pencil, Tag, Trash, Users, X,
+        CircleQuestionMark, Clock, MapPin, Paperclip, FileSpreadsheet,
+        FileImage, Video, Music,
+    ]
 );
 
 /// What the shell's icons come from.

@@ -1333,6 +1333,20 @@ impl Bridge {
             .await
     }
 
+    /// The thread of the mail an event's invitation arrived in, found by
+    /// the event's uid, for "Open the invitation in Mail". `None` when no
+    /// mail brought it, or the mail has left the store.
+    pub async fn invitation_mail_thread(
+        &self,
+        account_id: AccountId,
+        uid: &str,
+    ) -> Result<Option<String>> {
+        let core = Arc::clone(&self.core);
+        let invitations = core.invitations();
+        let uid = uid.to_string();
+        core.call(async move { invitations.mail_thread(account_id, &uid).await }).await
+    }
+
 
     /// Sends the answer to the invitation's organizer and says where it
     /// went: the calendar's queue where the copy holds the event, mail to
@@ -2325,6 +2339,101 @@ impl Bridge {
                 .map_err(|err| anyhow::anyhow!(err))
         })
         .await
+    }
+
+    /// Answers the invitation an event stands for from the calendar view:
+    /// `This` answers that occurrence alone, any other scope the whole
+    /// series. The answer goes into the calendar's queue; the caller
+    /// pushes it, as GTK's window does.
+    pub async fn answer_event(
+        &self,
+        account_id: AccountId,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        answer: mailrs_domain::invitation::Answer,
+        scope: mailrs_domain::calendar::series::RepeatScope,
+        note: Option<String>,
+    ) -> Result<mailrs_sync::Permitted<()>> {
+        let core = Arc::clone(&self.core);
+        let invitations = core.invitations();
+        core.call(async move {
+            invitations
+                .answer_event(account_id, &occurrence, answer, scope, note)
+                .await
+        })
+        .await
+    }
+
+    /// Proposes another time for the invitation an event stands for, the
+    /// way GTK's event popover does: the invitation is built from the
+    /// occurrence, its length kept from the event, and the organizer
+    /// decides.
+    pub async fn propose_event(
+        &self,
+        account_id: AccountId,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        starts_at: mailrs_domain::EpochMillis,
+    ) -> Result<mailrs_sync::Told> {
+        use mailrs_domain::invitation::When;
+        let core = Arc::clone(&self.core);
+        let invitations = core.invitations();
+        core.call(async move {
+            let (invitation, me, scope) = invitations.for_event(account_id, &occurrence).await?;
+            let Some(When::At { starts_at: was, ends_at }) = invitation.when else {
+                anyhow::bail!("the event has no clock time to propose");
+            };
+            let length = ends_at.unwrap_or(was + 3_600_000) - was;
+            let when = When::At {
+                starts_at,
+                ends_at: Some(starts_at + length),
+            };
+            Ok(invitations
+                .propose(
+                    account_id,
+                    &invitation,
+                    &me,
+                    &when,
+                    scope,
+                    mailrs_sync::now_millis(),
+                )
+                .await?)
+        })
+        .await
+    }
+
+    /// Sends the account's queued calendar changes now, for an answer the
+    /// calendar view queued, the way GTK's `push_calendar` does.
+    pub fn push_calendar(&self, account_id: AccountId) {
+        if self.core.network() {
+            self.core.calendar_copy().send_soon(account_id);
+        }
+    }
+
+    /// Whether an answer to an invitation on this account reaches its
+    /// organizer, as GTK's event popover asks when it opens.
+    pub fn organizer_hears(
+        &self,
+        account_id: AccountId,
+        provider: Option<mailrs_domain::Provider>,
+    ) -> bool {
+        match self.core.account(account_id) {
+            Some(sync) => {
+                crate::offered::organizer_hears(provider, Some(sync.services()))
+            }
+            None => crate::offered::organizer_hears(provider, None),
+        }
+    }
+
+    /// Whether this account can mail the organizer a new time for an event,
+    /// as GTK's event popover asks before offering Propose New Time.
+    pub fn can_propose(
+        &self,
+        account_id: AccountId,
+        provider: Option<mailrs_domain::Provider>,
+    ) -> bool {
+        match self.core.account(account_id) {
+            Some(sync) => crate::offered::can_propose(provider, Some(sync.services())),
+            None => crate::offered::can_propose(provider, None),
+        }
     }
 
     /// The saved replies, in the order GTK's templates menu lists them,
