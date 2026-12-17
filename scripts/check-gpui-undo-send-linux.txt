@@ -1,0 +1,43 @@
+# Undo Send holds several waiting messages: send two messages, watch the
+# countdown move while both wait, and Undo Send brings back the newest
+# draft while the older one still has its time left.
+# Run on Linux with scripts/check-gpui-gaps-linux.sh, which sets Undo
+# Send's delay to thirty seconds so the countdown stays on screen.
+wait 13000
+resize 1400 900
+wait 2000
+click 310 55
+wait 2500
+shot undo-compose
+click 650 212
+wait 400
+type dana@fernwood.example
+wait 500
+click 650 290
+wait 300
+type First send
+wait 500
+key Return cmd
+wait 1600
+shot undo-first
+click 310 55
+wait 2200
+shot second-compose
+click 650 212
+wait 400
+type dana@fernwood.example
+wait 500
+click 650 290
+wait 300
+type Second send
+wait 500
+shot second-filled
+key Return cmd
+wait 1600
+shot undo-second
+wait 3000
+shot undo-ticking
+click 110 870
+wait 1800
+shot undo-newest
+quit

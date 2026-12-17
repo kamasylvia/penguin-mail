@@ -1,12 +1,12 @@
-# GPUI gaps after the 2026-12-14 sweep
+# GPUI gaps after the 2026-12-18 pass
 
-What the GTK window still does that the GPUI shell does not. Made by reading
-GTK's own tables — `app/src/ui/window/shortcuts.rs` (`MAIN_ACTIONS`,
-`VIEW_ACTIONS`, `MESSAGE_ACTIONS`, `SHORTCUTS`) and the `app/src/ui/` modules —
-and checking each against `app/src/gpui/`. `docs/gpui-parity.md` stays the
-per-screen table; this file is the to-do list that falls out of it.
+What the GTK window still does that the GPUI shell cannot do, or does
+more narrowly. `docs/gpui-parity.md` stays the per-screen table. This
+file records what stays blocked after the non-parity sweep; the drives
+for the closed pieces are `scripts/check-gpui-gaps-linux.sh` and the
+`scripts/check-gpui-*.txt` scripts it runs.
 
-## 1. Actions GTK has that GPUI has no way to reach
+## 1. Actions from GTK's tables
 
 | Action | GTK source | GPUI today |
 | --- | --- | --- |
@@ -17,8 +17,8 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Add Account~~ | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Done: the pick page's tiles, by-hand row and Add a calendar without mail row; address discovery; found servers and JMAP sessions; Google/Microsoft browser and Gmail app-password sign-in; the Google route page with Online Accounts and the own-project walkthrough (six steps, key file picker, pasted key and failure pages); the full Server Settings form with protocol choice, user names, outgoing password, POP3 removal rows and Use These Settings; the calendar account page; the Account Added page with first-sync progress and Grant Access, Open Inbox and Add Another Account; sign-in-again pages prefilled for IMAP, Gmail app password and CalDAV; the consent page after Gmail sign-in; and the dialog crossfade. Drive: `scripts/check-gpui-add-account-*-linux.txt` and `scripts/check-gpui-add-account-linux.sh`. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots in the header's order, with the tick, the drag handle, the arrows and Restore Defaults; the header draws the shared default of ten or the saved order, and the buttons GTK's list has no name for follow it. |
-| ~~Customize Mailboxes~~ | `app/src/ui/window/customize_mailboxes.rs` | Done for the rows under Mailboxes: More… opens a dialog over them with the tick, the arrows and Restore Defaults, and the sidebar draws the saved order. Favorites and per-account folders follow. |
-| Smart mailboxes | `app/src/ui/window/arrange.rs` | Partial: Smart Mailboxes… in More… lists the saved ones with Edit, ↑, ↓ and Delete, and a form writes a new or changed one (name, From contains, Subject contains, match every/any). GTK's account, label and count rows, its colour and its drag handle follow. |
+| ~~Customize Mailboxes~~ | `app/src/ui/window/customize_mailboxes.rs` | Done: More… opens GTK's dialog with Mailboxes, Favorites and Accounts pages behind a row of tabs; ticks, arrows, drag places, names, Restore Defaults and Save write the same layout the sidebar reads. |
+| ~~Smart mailboxes~~ | `app/src/ui/smart_editor.rs`, `app/src/ui/sidebar.rs` | Done: Smart Mailboxes… in More… lists the saved ones with Edit, ↑, ↓ and Delete (asking first), and the form writes name, account scope, match every/any, unread count with GTK's explanations, Delete Sent Messages Without Asking and conditions with field, value and In Mailbox choices grouped by account; the sidebar row's menu offers Edit…, Move Up, Move Down and Delete…. |
 | ~~Save the sent message's new recipients to Contacts~~ | `app/src/ui/window/save_contacts.rs` | Done: the shell asks after sending to someone new (bridge's `new_recipients`/`save_recipients`). |
 | ~~Smart Trash consent (trash a Sent match from a smart mailbox)~~ | `app/src/ui/window/smart_trash.rs` | Done: trashing from a smart mailbox reads the sent matches first and asks GTK's question, with Don't Ask Again remembered on the mailbox. |
 | ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
@@ -41,61 +41,55 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 
 ## 3. Present but divergent
 
-- A right click on a message body is the page's own menu, as GTK's WebKit
-  view gives one: macOS builds a web view for every message and Linux draws
-  the shell's own view, and neither opens the message's ⋯ menu, which GTK
-  opens only from its button. The rows do take a right click: a thread row
-  and a sidebar row each open their menu at the row pressed, as GTK's lists
-  do.
-- Tags and Labels list and tick over the account's own labels, both from the
-  toolbar and from each message's submenu, and every tag wears the colour
-  dot GTK's Tags popover gives it. The demo's Outlook account carries
-  Family and Travel, which the toolbar's Tags button lists and ticks, while
-  both of its empty-state sentences stay unreachable there.
-- Undo Send holds one pending message; GTK holds several and waits for the
-  longest.
-- A loose message's body is drawn as text rather than a page, so its
-  Find bar marks matches in that text (GTK's yellow, the current match in
-  GTK's orange) rather than in a web view's page. Its Print… prints on
-  both platforms, on Linux through the reader helper.
-- The composer's From row folds GTK's sender preview line and Masked
-  chip into the button, which names the address the message goes from;
-  the `+suffix or .suffix` entry sits beside it.
-- An invitation's Add to Calendar goes on the account's own writable
-  calendar, which is where GTK's picker starts, but GTK lists every
-  calendar the file's events could go on and a tick on each of its events
-  to leave one out. The card's calendar pill sits in the answer row, which
-  wraps it under the answers in a narrow pane, where GTK spreads the
-  answers and the doors to the row's two ends. The card also leaves out
-  GTK's line above it saying a meeting moved, changed or was canceled, and
-  reads the calendar's copy once when the message opens where GTK reads it
-  again when the copy lands. Its guest list opens under the meta line
-  rather than in a popover.
-- The composer shows a rich body now, as GTK's Formatting mode does: its
-  words carry their styles and the Markdown is read back out of them, as
-  GTK reads its own tags, and Turn Markdown into Formatting, Write in
-  Markdown and Clear Formatting sit in the bar's paragraph menu in GTK's
-  order and words. Two of GTK's looks cannot be drawn, because the kit's
-  input element shapes a run of text with a color, a weight, a style, an
-  underline, a strikethrough and a background and nothing else
-  (`HighlightStyle`, `gpui-base` 0.12 `src/input/base/element.rs`;
-  `FontSpan::font` takes the weight and the style alone): a heading is
-  heavy rather than large, and code and a code block are tinted runs rather
-  than monospace. The left margin GTK gives lists, quotes and code is a
-  line's layout, which an input state cannot set per line, so those lines
-  start at the margin and the bullet or number carries the list. A picture
-  shows its alt words where GTK draws the picture, and a clipboard HTML
-  flavour is still unread, since GPUI hands over the text.
+The rest of the sweep is closed; `scripts/check-gpui-gaps-linux.sh`
+drives the Smart Mailboxes editor, the invitation card's guest popover
+and actions, the From sender preview and suffix, several waiting Undo
+Send drafts and the loose-message page. What stays is where the kit or
+platform surface lacks what GTK's widget or WebKit view provides.
+
+- **Composer rich text.** Headings are heavier rather than larger, code
+  and code blocks are tinted runs rather than monospace, list, quote and
+  code lines start at the left edge without GTK's hanging indent, and a
+  pasted HTML flavour arrives as its plain words. Pictures are drawn:
+  each is an inline token over the attachment bytes
+  (`Body::inline_tokens`, `Compose::pictures`), with its alt words as
+  the fallback while decoding or when the attachment is gone. Code:
+  `Body::decorations` and `inline_tokens` (`app/src/gpui/body.rs`), the
+  `Textarea::new` token renderer and `compose_tokens`
+  (`app/src/gpui/shell.rs`). Blocked by kit 1.0: `HighlightStyle` carries
+  color, weight, style, underline, strikethrough, background and fade
+  only, with no size or family (`gpui-0.3.0/src/style.rs`, consumed by
+  `gpui-base-1.0.0` input shaping); a textarea input lays every line with
+  one margin and cannot set a hanging indent; GPUI's `ClipboardItem`
+  (`gpui-0.3.0/src/platform.rs`) carries plain strings and the app's own
+  metadata, with no HTML flavour. Fallback: heavy headings, tinted code,
+  typed bullet and number markers, plain text paste.
 
 ## 4. Platform pieces with no GPUI surface
 
 No partial row remains: Calendar views reached parity on 2026-12-17.
 Permission prompts have a twin now, as the Permissions row says.
-Notifications now have a surface on
-both platforms, and the Linux tray has one in GPUI. One limit belongs to
-the desktop: a Linux notification service that sends no `ActionInvoked`
-leaves the notice a plain banner, and its body click opens the conversation
-only where the service delivers the `default` action.
+Notifications now have a surface on both platforms, and the Linux tray
+has one in GPUI. One limit belongs to the desktop: a Linux notification
+service that sends no `ActionInvoked` leaves the notice a plain banner,
+and its body click opens the conversation only where the service
+delivers the `default` action. The Linux notification worker
+(`app/src/app/notifications/linux.rs`) can only act on the signals the
+desktop service sends; the notification itself is posted through
+`org.freedesktop.Notifications`.
+
+### Linux reader selected words
+
+A right click over words selected in a message body does nothing on
+Linux, where GTK's WebKit view keeps its own Copy menu; on macOS the
+WebKit view does. Code: the right-button handler in `linux_reader_body`
+(`app/src/gpui/shell.rs`) returns while the shell's selection has
+length, because that selection is the shell's overlay over the helper's
+picture rather than a selection in a web view. Why blocked: the Linux
+reader is the helper process's PNG and word boxes (`reader-helper/`),
+so there is no in-process WebKit view to raise its menu, and a
+self-drawn item would only cover Copy, not WebKit's link, image and
+accessibility items. Fallback: Ctrl+C copies the selected words.
 
 ## The reader's web view on Linux
 
@@ -180,7 +174,11 @@ printing are closed since that sweep:
   `WebKitPrintOperation` dialog over its own window (proven by
   drive: the GTK print dialog opens from Ctrl+P in the demo; and
   headlessly by the probe's print to a PDF file). A loose message
-  prints through the helper as well.
+  renders and prints through the helper as well: `LooseView` sends its
+  page and `cid:` map through `Session::render_cid`/`print_cid`
+  (`app/src/gpui/helper.rs`), so a file opened from disk shows its page
+  and Find marks it; `scripts/check-gpui-loose-find-linux.txt` runs
+  under `scripts/check-gpui-gaps-linux.sh`.
 - Find-bar typing: the cause was the shell, not XTest. The
   window's key handler stopped the event for letters it binds
   (`e` archived) before the focused entry inserted them, so bound
@@ -238,16 +236,17 @@ printing are closed since that sweep:
 
 ## Suggested order
 
-The first three are done: the key table, Mute and Remind Me. This knife
-also closed the did-you-mean row, the address advice card, the Google
-route page, the Gmail app-password step and Add Account's remaining pages
-(drive: `scripts/check-gpui-add-account-*-linux.txt` and
-`scripts/check-gpui-add-account-linux.sh`). What is left, largest first:
+The action table is empty and the non-parity sweep is closed. The
+remaining items are the blocked limits above:
 
-1. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
-   arrange and colour pages.
-2. An in-process web view would retire the Linux reader's helper,
-   but needs the GTK 4 split the abort above describes. The
-   helper's picture limits are closed; the packaging limits that
-   stay are listed above (Flatpak's SDK Rust version and snap
-   strict-confinement's WebKit sandbox check).
+1. Composer rich text: heading size and code family need a kit input
+   style beyond `HighlightStyle`; hanging indent needs per-line layout
+   in the textarea; pasted HTML needs a clipboard flavour beyond
+   `ClipboardItem`'s strings.
+2. Linux reader selected words: a WebKit context menu needs an
+   in-process view; the helper can only copy the selection.
+3. An in-process Linux web view would retire the helper, but needs the
+   GTK 4 split the abort above describes. The helper's picture limits
+   are closed; the packaging limits that stay are listed above
+   (Flatpak's SDK Rust version and snap strict-confinement's WebKit
+   sandbox check).

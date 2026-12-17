@@ -25,6 +25,7 @@ use gpui_kit::component::label::Label as UiLabel;
 use gpui_kit::component::popover::Popover as AnchoredPopover;
 use gpui_kit::component::popover::PopoverState;
 use gpui_kit::component::text::TextView;
+use gpui_kit::base::input::InputContent;
 use gpui_kit::*;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::ClipboardItem;
@@ -423,6 +424,13 @@ struct LinuxSelection {
 #[cfg(target_os = "linux")]
 type LinuxOrigins = Rc<RefCell<HashMap<usize, (f32, f32, f32)>>>;
 
+/// One message waiting out the Undo Send delay: its draft, the composer's
+/// title, and when the delay ends.
+struct PendingSend {
+    draft: crate::compose::Draft,
+    title: String,
+    at: i64,
+}
 /// Mail, message list, and reader over one [`Bridge`].
 pub struct MailShell {
     bridge: Arc<Bridge>,
@@ -588,12 +596,19 @@ pub struct MailShell {
     /// Set when Open Inbox asked for an account's inbox once the reload
     /// that follows lists it.
     pending_select_inbox: Option<AccountId>,
+    /// Set when a smart mailbox's save or delete picks the mailbox the
+    /// reload should show.
+    pending_select: Option<Mailbox>,
     /// Whether the mailbox sidebar is put away, as Cmd+B does in GTK.
     sidebar_hidden: bool,
     /// The Customize Toolbar dialog's order, while it is up.
     customize_toolbar: Option<Vec<crate::settings::ToolbarSlot>>,
     /// The Smart Mailboxes editor, while it is up.
     smart_edit: Option<SmartForm>,
+    /// The smart mailbox a Delete question is asking about.
+    smart_delete: Option<String>,
+    /// The Name This Account dialog, while it is up.
+    account_rename: Option<AccountRename>,
     /// The Customize Mailboxes dialog's rows, while it is up: each place
     /// and whether the sidebar shows it.
     customize_mailboxes: Option<Vec<(crate::ui::sidebar::sections::Place, bool)>>,
@@ -763,6 +778,12 @@ pub struct MailShell {
     /// or from the keyboard on the row, with the menu itself holding the
     /// focus until it is dismissed.
     sidebar_menu: Option<RowMenu>,
+    /// The message menu from a right click in the body, drawn at the
+    /// pointer the click landed on.
+    message_popup: Option<RowMenu>,
+    /// A context-menu request from the macOS page, opened on the next
+    /// frame where the window is at hand.
+    pending_message_menu: Option<usize>,
     /// Each sidebar account's labels and sibling order, from the build
     /// that drew the rows: what a label's menu reads to move it.
     sidebar_labels: std::collections::BTreeMap<
@@ -1002,11 +1023,11 @@ pub struct MailShell {
     /// waiting on GTK's Send Readable question: the draft and the
     /// sentence saying what stands in the way.
     pending_readable: Option<(crate::compose::Draft, String)>,
-    /// A message waiting out the Undo Send delay: its draft, the
-    /// composer's title, and when it goes. Bumped away by a newer send or
-    /// an undo.
-    pending_send: Option<(crate::compose::Draft, String, i64)>,
-    send_serial: u64,
+    /// Messages waiting out the Undo Send delay, oldest first. GTK holds
+    /// several and shows the longest wait; a click calls back the newest.
+    pending_sends: Vec<PendingSend>,
+    /// Whether the countdown loop is running.
+    send_ticking: bool,
     /// The dragged widths of the mailbox and message columns, as the
     /// settings hold them, in points.
     sidebar_width: f32,
@@ -1870,6 +1891,30 @@ impl gpui_kit::IntoElement for EventTrigger {
     }
 }
 
+/// The guest count that opens GTK's guest-list popover, with no open
+/// style of its own.
+struct InvitationGuestTrigger {
+    child: gpui_kit::AnyElement,
+}
+
+impl gpui_kit::component::Selectable for InvitationGuestTrigger {
+    fn selected(self, _: bool) -> Self {
+        self
+    }
+
+    fn is_selected(&self) -> bool {
+        false
+    }
+}
+
+impl gpui_kit::IntoElement for InvitationGuestTrigger {
+    type Element = gpui_kit::AnyElement;
+
+    fn into_element(self) -> gpui_kit::AnyElement {
+        self.child
+    }
+}
+
 
 /// A chosen `.ics` file as its card shows it, and what the Add button
 /// has done with it so far.
@@ -2011,6 +2056,9 @@ struct Compose {
     /// while `format` is Rich. The textarea shows this body's words and
     /// the Markdown is read back out of it.
     markup: Option<Body>,
+    /// Inline pictures the draft carries, by the `cid:` source the body
+    /// names, decoded once so the body's inline tokens draw them.
+    pictures: HashMap<String, Arc<Image>>,
     /// A change to the body that needs the window, made at the next
     /// frame: an Enter that starts or leaves a list, or words the styles
     /// have already changed the body to.
@@ -2158,6 +2206,15 @@ impl ProtectionChoices {
     }
 }
 
+/// The body's text as textarea content, each picture an inline token.
+/// `words` is the textarea's current text, so a body with no picture
+/// still clears tokens left from a picture that has gone.
+fn compose_tokens(markup: Option<&Body>, words: &str) -> InputContent {
+    markup
+        .and_then(Body::inline_tokens)
+        .unwrap_or_else(|| InputContent::new(words.to_string()))
+}
+
 impl Compose {
     /// A composer on `draft` with its fields still to be built. `secret`
     /// outlives the Encrypt check, as GTK's does, so a draft that arrived
@@ -2174,6 +2231,20 @@ impl Compose {
         // its styles, and what goes out follows the edits on screen.
         let mut draft = draft;
         draft.write_as_markdown();
+        let pictures = draft
+            .attachments
+            .iter()
+            .filter_map(|file| {
+                let cid = file.content_id.as_deref()?;
+                if !file.mime_type.starts_with("image/") {
+                    return None;
+                }
+                Some((
+                    format!("cid:{cid}"),
+                    Arc::new(picture_from(file.data.to_vec(), &file.mime_type)?),
+                ))
+            })
+            .collect();
         let (show_cc, show_bcc) = (!draft.cc.is_empty(), !draft.bcc.is_empty());
         let signature_email = draft.from.email.clone();
         Compose {
@@ -2206,6 +2277,7 @@ impl Compose {
             pending_signature: None,
             error: None,
             format: settings.compose_format,
+            pictures,
             markup: None,
             spelling_prose: Rc::new(RefCell::new(Vec::new())),
             body_change: None,
@@ -2465,17 +2537,37 @@ enum UnsubscribeAsk {
     },
 }
 
+/// One condition row of GTK's smart-mailbox editor: its field, the value
+/// entry, and the mailbox choices an "In mailbox" row has ticked.
+#[derive(Clone)]
+struct SmartCondition {
+    field: mailrs_domain::smart::Field,
+    value: Entity<InputState>,
+    choices: Vec<mailrs_domain::smart::MailboxChoice>,
+}
+
 /// GTK's smart-mailbox editor, while it is up: the saved mailboxes and
-/// the one being written under them. The account, label and count rows
-/// GTK offers are left for their own slice.
+/// the one being written under them.
 #[derive(Clone)]
 struct SmartForm {
     /// The mailbox being changed; a new one has no id yet.
     id: Option<String>,
     name: Entity<InputState>,
-    from: Entity<InputState>,
-    subject: Entity<InputState>,
+    /// The account the query is narrowed to; `None` means all accounts.
+    account: Option<String>,
     match_all: bool,
+    unread_count: mailrs_domain::smart::UnreadCount,
+    trash_sent: bool,
+    conditions: Vec<SmartCondition>,
+    /// Why Save stayed open, in GTK's words.
+    line: Option<String>,
+}
+
+/// GTK's Name This Account dialog, while it is up.
+#[derive(Clone)]
+struct AccountRename {
+    account: Account,
+    name: Entity<InputState>,
 }
 
 /// The Customize Mailboxes dialog's Favorites page, while the dialog is
@@ -3867,6 +3959,7 @@ impl MailShell {
             demo_add_stage,
             pending_calendar_added: false,
             pending_select_inbox: None,
+            pending_select: None,
             sidebar_hidden: false,
             customize_toolbar: None,
             customize_mailboxes: None,
@@ -3874,6 +3967,8 @@ impl MailShell {
             customize_favorites: None,
             customize_accounts: None,
             smart_edit: None,
+            smart_delete: None,
+            account_rename: None,
             pref_servers: std::collections::HashMap::new(),
             pref_all_folders: std::collections::HashMap::new(),
             pref_shared: std::collections::HashMap::new(),
@@ -3936,6 +4031,8 @@ impl MailShell {
             list: None,
             row_menu: None,
             sidebar_menu: None,
+            message_popup: None,
+            pending_message_menu: None,
             sidebar_labels: std::collections::BTreeMap::new(),
             sidebar_bounds: Rc::new(RefCell::new(std::collections::HashMap::new())),
             sidebar_handles: std::collections::HashMap::new(),
@@ -4032,8 +4129,8 @@ impl MailShell {
             smart_trash_remember: false,
             pending_missing_file: None,
             pending_readable: None,
-            pending_send: None,
-            send_serial: 0,
+            pending_sends: Vec::new(),
+            send_ticking: false,
             sidebar_width: sidebar_width.unwrap_or(220.),
             // GTK asks for 360 points before anything is dragged.
             list_width: list_width.unwrap_or(360.),
@@ -5297,6 +5394,7 @@ impl MailShell {
             let mailbox = build_sidebar(&bridge, &accounts, shown.as_ref(), &view).await;
             let _ = this.update(cx, |this, cx| {
                 if let Ok(mailbox) = mailbox {
+                    this.sync_account_colors();
                     this.sidebar = mailbox.entries;
                     this.counts = mailbox.counts;
                     this.sidebar_labels = mailbox.labels;
@@ -6644,7 +6742,7 @@ impl MailShell {
         }
         let blockers = Blockers {
             syncing: self.bridge.core().busy(),
-            sending: self.pending_send.is_some(),
+            sending: !self.pending_sends.is_empty(),
             composing: self.compose.is_some(),
         };
         match restart_decision(blockers, asked) {
@@ -9969,6 +10067,30 @@ impl MailShell {
         page.list.swap(shown[at], to);
     }
 
+    /// Puts a dragged favorite where `target` sits, the way GTK's
+    /// favorite drop does.
+    fn place_customize_favorite(&mut self, key: &str, target: &str) {
+        if key == target {
+            return;
+        }
+        let Some(page) = self.customize_favorites.as_mut() else {
+            return;
+        };
+        let Some(from) = page.list.iter().position(|favorite| favorite.key == key) else {
+            return;
+        };
+        if !page.names.contains_key(target) {
+            return;
+        }
+        let moved = page.list.remove(from);
+        let at = page
+            .list
+            .iter()
+            .position(|favorite| favorite.key == target)
+            .unwrap_or(page.list.len());
+        page.list.insert(at, moved);
+    }
+
     /// Puts the Favorites page back to the layout's defaults, where
     /// Restore Defaults puts both pages at once.
     fn reset_customize_favorites(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -10766,11 +10888,26 @@ impl MailShell {
                 &gettext("Name for {mailbox} in Favorites"),
                 &[("mailbox", &title)],
             );
+            let (drop_key, drag_key) = (favorite.key.clone(), favorite.key.clone());
             let row = div()
                 .id(SharedString::from(format!("favorite-row-{at}")))
                 .h_flex()
                 .items_center()
                 .gap_2()
+                .on_drop(cx.listener(move |this, drag: &FavoriteDrag, _, cx| {
+                    this.place_customize_favorite(&drag.0, &drop_key);
+                    cx.notify();
+                }))
+                .child(
+                    div()
+                        .id(SharedString::from(format!("favorite-handle-{at}")))
+                        .cursor_pointer()
+                        .child(UiLabel::new("⠿"))
+                        .on_drag(FavoriteDrag(drag_key), |drag, _, _, cx| {
+                            cx.stop_propagation();
+                            cx.new(|_| drag.clone())
+                        }),
+                )
                 .child(
                     Button::new(SharedString::from(format!("favorite-remove-{at}")))
                         .ghost()
@@ -10884,27 +11021,76 @@ impl MailShell {
         cx: &mut Context<Self>,
         existing: Option<&mailrs_domain::SmartMailbox>,
     ) -> SmartForm {
+        let accounts: Vec<String> = self
+            .accounts
+            .iter()
+            .filter(|account| account.provider.serves_mail())
+            .map(|account| account.email.clone())
+            .collect();
         let value = |window: &mut Window, cx: &mut Context<Self>, text: String| {
             cx.new(move |cx: &mut Context<InputState>| {
                 InputState::new(window, cx).default_value(text.clone())
             })
         };
-        let (id, name, from, subject, match_all) = match existing {
-            Some(mailbox) => (
-                Some(mailbox.id.clone()),
-                mailbox.name.clone(),
-                condition_value(mailbox, mailrs_domain::smart::Field::From),
-                condition_value(mailbox, mailrs_domain::smart::Field::Subject),
-                mailbox.match_all,
-            ),
-            None => (None, String::new(), String::new(), String::new(), true),
-        };
+        let (id, name, account, match_all, unread_count, trash_sent, conditions) =
+            match existing {
+                Some(mailbox) => {
+                    let account = mailbox.account.as_ref().and_then(|saved| {
+                        accounts
+                            .iter()
+                            .find(|email| email.eq_ignore_ascii_case(saved))
+                            .cloned()
+                    });
+                    let conditions = mailbox
+                        .conditions
+                        .iter()
+                        .map(|condition| {
+                            let choices =
+                                if condition.field == mailrs_domain::smart::Field::InMailbox {
+                                    mailrs_domain::smart::MailboxChoice::parse(&condition.value)
+                                } else {
+                                    Vec::new()
+                                };
+                            SmartCondition {
+                                field: condition.field,
+                                value: value(window, cx, condition.value.clone()),
+                                choices,
+                            }
+                        })
+                        .collect();
+                    (
+                        Some(mailbox.id.clone()),
+                        mailbox.name.clone(),
+                        account,
+                        mailbox.match_all,
+                        mailbox.unread_count,
+                        mailbox.trash_sent_without_asking,
+                        conditions,
+                    )
+                }
+                None => (
+                    None,
+                    String::new(),
+                    None,
+                    true,
+                    mailrs_domain::smart::UnreadCount::Hidden,
+                    false,
+                    vec![SmartCondition {
+                        field: mailrs_domain::smart::Field::From,
+                        value: value(window, cx, String::new()),
+                        choices: Vec::new(),
+                    }],
+                ),
+            };
         SmartForm {
             id,
             name: value(window, cx, name),
-            from: value(window, cx, from),
-            subject: value(window, cx, subject),
+            account,
             match_all,
+            unread_count,
+            trash_sent,
+            conditions,
+            line: None,
         }
     }
 
@@ -10923,53 +11109,128 @@ impl MailShell {
     }
 
     /// Writes the form's mailbox, keeping its id when it was already one.
+    /// Refuses in GTK's words when the mailbox has no name or no usable
+    /// condition.
     fn save_smart(&mut self, cx: &mut Context<Self>) {
         let Some(form) = self.smart_edit.as_ref() else {
             return;
         };
         let name = form.name.read(cx).value().trim().to_string();
         if name.is_empty() {
+            if let Some(form) = self.smart_edit.as_mut() {
+                form.line = Some(gettext("Give the mailbox a name"));
+            }
+            cx.notify();
             return;
         }
-        let conditions: Vec<mailrs_domain::smart::Condition> = [
-            (mailrs_domain::smart::Field::From, form.from.read(cx).value().trim().to_string()),
-            (
-                mailrs_domain::smart::Field::Subject,
-                form.subject.read(cx).value().trim().to_string(),
-            ),
-        ]
-        .into_iter()
-        .filter(|(_, value)| !value.is_empty())
-        .map(|(field, value)| mailrs_domain::smart::Condition { field, value })
-        .collect();
+        let conditions: Vec<mailrs_domain::smart::Condition> = form
+            .conditions
+            .iter()
+            .map(|condition| {
+                let value = match condition.field {
+                    mailrs_domain::smart::Field::InMailbox => {
+                        serde_json::to_string(&condition.choices)
+                            .unwrap_or_else(|_| "[]".to_string())
+                    }
+                    _ if condition.field.takes_value() => condition
+                        .value
+                        .read(cx)
+                        .value()
+                        .trim()
+                        .to_string(),
+                    _ => String::new(),
+                };
+                mailrs_domain::smart::Condition {
+                    field: condition.field,
+                    value,
+                }
+            })
+            .collect();
         let id = form.id.clone().unwrap_or_else(|| {
-            format!(
-                "smart-{}",
-                chrono::Local::now().timestamp_millis()
-            )
+            format!("smart-{}", chrono::Local::now().timestamp_millis())
         });
         let mailbox = mailrs_domain::SmartMailbox {
             id,
             name,
-            account: None,
+            account: form.account.clone(),
             match_all: form.match_all,
             conditions,
-            unread_count: Default::default(),
-            trash_sent_without_asking: false,
+            unread_count: form.unread_count,
+            trash_sent_without_asking: form.trash_sent,
         };
+        if mailbox.query().is_none() {
+            if let Some(form) = self.smart_edit.as_mut() {
+                form.line = Some(gettext("Add a condition with a value"));
+            }
+            cx.notify();
+            return;
+        }
+        let shown = Mailbox::Smart(mailbox.clone());
         let _ = self.bridge.change_settings(
             crate::settings::Change::SaveSmartMailbox(Box::new(mailbox)),
         );
+        self.pending_select = Some(shown);
         self.smart_edit = None;
         self.reload_all(cx);
         cx.notify();
     }
 
-    /// Forgets a smart mailbox.
+    /// Asks GTK's question before forgetting a smart mailbox.
     fn delete_smart(&mut self, id: String, cx: &mut Context<Self>) {
+        self.smart_delete = Some(id);
+        cx.notify();
+    }
+
+    /// Forgets the smart mailbox the Delete question names.
+    fn confirm_delete_smart(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self.smart_delete.take() else {
+            return;
+        };
         let _ = self
             .bridge
             .change_settings(crate::settings::Change::DeleteSmartMailbox(id));
+        self.pending_select = Some(Mailbox::Unified(Standard::Inbox));
+        self.reload_all(cx);
+        cx.notify();
+    }
+    /// Opens GTK's Name This Account dialog, its entry holding the
+    /// name the sidebar shows now.
+    fn start_account_rename(
+        &mut self,
+        account: Account,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let current = self
+            .bridge
+            .settings()
+            .account_names
+            .get(&account.email)
+            .cloned()
+            .unwrap_or_default();
+        let name = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(account.email.clone())
+                .default_value(current)
+        });
+        name.update(cx, |name, cx| name.focus(window, cx));
+        self.account_rename = Some(AccountRename { account, name });
+        cx.notify();
+    }
+
+    /// Saves the account's new sidebar name; an empty name restores the
+    /// address, as GTK's dialog does.
+    fn save_account_rename(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.account_rename.take() else {
+            return;
+        };
+        let name = form.name.read(cx).value().trim().to_string();
+        let _ = self
+            .bridge
+            .change_settings(crate::settings::Change::AccountName {
+                email: form.account.email,
+                name,
+            });
         self.reload_all(cx);
         cx.notify();
     }
@@ -11370,6 +11631,24 @@ impl MailShell {
         .detach();
     }
 
+
+    /// Applies the account colours chosen in the settings, which the
+    /// sidebar's dots and rows read, as GTK's `arrange` does.
+    fn sync_account_colors(&self) {
+        let settings = self.bridge.settings();
+        let colors: HashMap<AccountId, usize> = self
+            .accounts
+            .iter()
+            .filter_map(|account| {
+                settings
+                    .account_colors
+                    .iter()
+                    .find(|(email, _)| email.eq_ignore_ascii_case(&account.email))
+                    .map(|(_, index)| (account.id, *index))
+            })
+            .collect();
+        crate::format::set_account_colors(colors);
+    }
     fn reload_all(&mut self, cx: &mut Context<Self>) {
         self.error = None;
         let bridge = Arc::clone(&self.bridge);
@@ -11420,6 +11699,7 @@ impl MailShell {
                 this.scope = Scope::of_mail_accounts(&accounts);
                 this.accounts = accounts;
                 this.accounts_read = true;
+                this.sync_account_colors();
                 if this.ics_preview.as_ref().is_some_and(|preview| {
                     preview.targets.is_empty()
                         && preview.added.is_none()
@@ -11449,6 +11729,13 @@ impl MailShell {
                         this.calendar_open = false;
                         this.remember_space(crate::settings::Space::Mail);
                     }
+                }
+                if let Some(wanted) = this.pending_select.take()
+                    && let Some(index) = this.mailboxes.iter().position(|m| *m == wanted)
+                {
+                    this.selected_mailbox = index;
+                    this.calendar_open = false;
+                    this.remember_space(crate::settings::Space::Mail);
                 }
                 if this.pending_calendar_added {
                     this.pending_calendar_added = false;
@@ -12964,6 +13251,42 @@ impl MailShell {
             .map(|(position, _)| *position)
     }
 
+    /// Opens the message's ⋯ menu from a right click in its body, at
+    /// the pointer, as GTK's `MENU_SCRIPT` asks. Nothing opens for a
+    /// message whose thread has no menu to show.
+    fn open_message_menu_at(
+        &mut self,
+        index: usize,
+        at: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.message_popup.is_some() {
+            return;
+        }
+        let Some((heading, entries)) = self.message_menu(index) else {
+            return;
+        };
+        let weak = cx.entity().downgrade();
+        let focus = self.focus.clone();
+        let builder = message_menu_builder(weak, heading, entries);
+        let menu = PopupMenu::build(window, cx, move |menu, window, cx| {
+            builder(menu, window, cx).action_context(focus)
+        });
+        menu.focus_handle(cx).focus(window, cx);
+        let dismissed =
+            cx.subscribe(&menu, |this: &mut MailShell, _, _: &DismissEvent, cx| {
+                this.message_popup = None;
+                cx.notify();
+            });
+        self.message_popup = Some(RowMenu {
+            menu,
+            at,
+            _dismissed: dismissed,
+        });
+        cx.notify();
+    }
+
     /// Opens the menu of `position` in the sidebar at the row it belongs
     /// to. A row that carries no menu opens nothing.
     fn open_sidebar_row_menu(
@@ -12988,41 +13311,42 @@ impl MailShell {
         else {
             return false;
         };
-        // A label's menu, or the account's own row: GTK gives both a menu
-        // at the row's end and on the keys.
-        let menu = match label_of(&mailbox) {
-            Some((account_id, label_id)) => {
-                let Some(label) = self
-                    .sidebar_labels
-                    .get(&account_id)
-                    .and_then(|(labels, _)| labels.iter().find(|l| l.id == label_id))
-                    .cloned()
-                else {
-                    return false;
-                };
-                let spoken = crate::offered::Filing::of([self.bridge.offers(account_id)])
-                    .options_name(&label.name.replace('/', " \u{203a} "));
-                self.label_menu(account_id, label, spoken, window, cx)
-            }
-            None if depth == 0
-                && matches!(
-                    mailbox,
-                    Mailbox::Standard {
-                        which: Standard::Inbox,
-                        ..
-                    }
-                ) =>
-            {
-                let Some(account_id) = mailbox.account() else {
-                    return false;
-                };
-                let spoken = fill(
-                    &gettext("Options for {account}"),
-                    &[("account", &name)],
-                );
-                self.account_menu(account_id, spoken, window, cx)
-            }
-            None => return false,
+        // A label's menu, the smart mailbox's menu, or the account's own
+        // row: GTK gives each a menu at the row's end and on the keys.
+        let menu = if let Some((account_id, label_id)) = label_of(&mailbox) {
+            let Some(label) = self
+                .sidebar_labels
+                .get(&account_id)
+                .and_then(|(labels, _)| labels.iter().find(|l| l.id == label_id))
+                .cloned()
+            else {
+                return false;
+            };
+            let spoken = crate::offered::Filing::of([self.bridge.offers(account_id)])
+                .options_name(&label.name.replace('/', " \u{203a} "));
+            self.label_menu(account_id, label, spoken, window, cx)
+        } else if let Mailbox::Smart(smart) = &mailbox {
+            let spoken = fill(&gettext("Options for {account}"), &[("account", &smart.name)]);
+            self.smart_row_menu(smart, spoken, window, cx)
+        } else if depth == 0
+            && matches!(
+                mailbox,
+                Mailbox::Standard {
+                    which: Standard::Inbox,
+                    ..
+                }
+            )
+        {
+            let Some(account_id) = mailbox.account() else {
+                return false;
+            };
+            let spoken = fill(
+                &gettext("Options for {account}"),
+                &[("account", &name)],
+            );
+            self.account_menu(account_id, spoken, window, cx)
+        } else {
+            return false;
         };
         menu.focus_handle(cx).focus(window, cx);
         let dismissed = cx.subscribe(&menu, |this: &mut MailShell, _, _: &DismissEvent, cx| {
@@ -13036,6 +13360,81 @@ impl MailShell {
         });
         cx.notify();
         true
+    }
+
+    /// A smart mailbox row's menu, worded and ordered as GTK's: Edit…,
+    /// Move Up, Move Down and Delete…, which asks first.
+    fn smart_row_menu(
+        &self,
+        smart: &mailrs_domain::SmartMailbox,
+        spoken: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<PopupMenu> {
+        let weak = cx.entity().downgrade();
+        let focus = self.focus.clone();
+        let id = smart.id.clone();
+        PopupMenu::build(window, cx, move |mut menu, _, _| {
+            menu = menu.accessibility_label(spoken.clone());
+            let edit_id = id.clone();
+            let edit = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(gettext("Edit…")).on_click(move |_, window, cx| {
+                    let id = edit_id.clone();
+                    let _ = edit.update(cx, |this, cx| {
+                        this.edit_smart(id, window, cx);
+                    });
+                }),
+            );
+            let up_id = id.clone();
+            let up = weak.clone();
+            menu = menu.separator().item(
+                PopupMenuItem::new(gettext("Move Up")).on_click(move |_, _, cx| {
+                    let id = up_id.clone();
+                    let _ = up.update(cx, |this, cx| {
+                        let _ = this.bridge.change_settings(
+                            crate::settings::Change::MoveSmartMailbox {
+                                id,
+                                step: -1,
+                            },
+                        );
+                        this.reload_all(cx);
+                        cx.notify();
+                    });
+                }),
+            );
+            let down_id = id.clone();
+            let down = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(gettext("Move Down")).on_click(move |_, _, cx| {
+                    let id = down_id.clone();
+                    let _ = down.update(cx, |this, cx| {
+                        let _ = this.bridge.change_settings(
+                            crate::settings::Change::MoveSmartMailbox {
+                                id,
+                                step: 1,
+                            },
+                        );
+                        this.reload_all(cx);
+                        cx.notify();
+                    });
+                }),
+            );
+            let gone = weak.clone();
+            let gone_id = id.clone();
+            menu.separator()
+                .item(
+                    PopupMenuItem::new(gettext("Delete…"))
+                        .danger()
+                        .on_click(move |_, _, cx| {
+                            let id = gone_id.clone();
+                            let _ = gone.update(cx, |this, cx| {
+                                this.delete_smart(id, cx);
+                            });
+                        }),
+                )
+                .action_context(focus)
+        })
     }
 
     /// Opens the menu of the sidebar row that has the keyboard, or says
@@ -13199,8 +13598,25 @@ impl MailShell {
             .iter()
             .find(|account| account.id == account_id)
             .cloned();
-        PopupMenu::build(window, cx, move |mut menu, _, _| {
+        let emails: Vec<String> = self
+            .accounts
+            .iter()
+            .filter(|account| account.provider.serves_mail())
+            .map(|account| account.email.clone())
+            .collect();
+        let filing = crate::offered::Filing::of([self.bridge.offers(account_id)]);
+        PopupMenu::build(window, cx, move |mut menu, window, cx| {
             menu = menu.accessibility_label(spoken.clone());
+            let check = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(gettext("Check for Mail")).on_click(
+                    move |_, _, cx| {
+                        let _ = check.update(cx, |this, _cx| {
+                            this.bridge.core().poke(account_id);
+                        });
+                    },
+                ),
+            );
             if shows("vacation") {
                 let vacation = weak.clone();
                 menu = menu.item(
@@ -13235,17 +13651,103 @@ impl MailShell {
                     ),
                 );
             }
+            let new_label = weak.clone();
+            menu = menu.item(
+                PopupMenuItem::new(filing.new_item()).on_click(move |_, _, cx| {
+                    let _ = new_label.update(cx, |this, cx| {
+                        this.ask_new_label(account_id, cx);
+                    });
+                }),
+            );
             if let Some(account) = account.clone() {
+                menu = menu.separator();
+                let rename = weak.clone();
+                let rename_account = account.clone();
+                menu = menu.item(
+                    PopupMenuItem::new(gettext("Rename…")).on_click(
+                        move |_, window, cx| {
+                            let account = rename_account.clone();
+                            let _ = rename.update(cx, |this, cx| {
+                                this.start_account_rename(account, window, cx);
+                            });
+                        },
+                    ),
+                );
+                let color_weak = weak.clone();
+                let color_account = account.clone();
+                let submenu = PopupMenu::build(window, cx, move |mut menu, _, _| {
+                    for index in 0..crate::format::PALETTE.len() {
+                        let colors = color_weak.clone();
+                        let email = color_account.email.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(crate::format::palette_name(index)).on_click(
+                                move |_, _, cx| {
+                                    let (colors, email) = (colors.clone(), email.clone());
+                                    let _ = colors.update(cx, |this, cx| {
+                                        let _ = this.bridge.change_settings(
+                                            crate::settings::Change::AccountColor {
+                                                email,
+                                                index,
+                                            },
+                                        );
+                                        this.reload_all(cx);
+                                        cx.notify();
+                                    });
+                                },
+                            ),
+                        );
+                    }
+                    menu
+                });
+                menu = menu.item(PopupMenuItem::submenu(gettext("Color"), submenu));
+                for (step, label) in [
+                    (-1isize, gettext("Move Up")),
+                    (1isize, gettext("Move Down")),
+                ] {
+                    let moving = weak.clone();
+                    let email = account.email.clone();
+                    let emails = emails.clone();
+                    menu = menu.item(PopupMenuItem::new(label).on_click(
+                        move |_, _, cx| {
+                            let (email, emails) = (email.clone(), emails.clone());
+                            let _ = moving.update(cx, |this, cx| {
+                                let _ = this.bridge.change_settings(
+                                    crate::settings::Change::MoveAccount {
+                                        emails,
+                                        email,
+                                        step,
+                                    },
+                                );
+                                this.reload_all(cx);
+                                cx.notify();
+                            });
+                        },
+                    ));
+                }
+                menu = menu.separator();
                 let again = weak.clone();
+                let again_account = account.clone();
                 menu = menu.item(
                     PopupMenuItem::new(gettext("Sign In Again…")).on_click(
                         move |_, window, cx| {
-                            let account = account.clone();
+                            let account = again_account.clone();
                             let _ = again.update(cx, |this, cx| {
                                 this.sign_in_again_account(account, window, cx);
                             });
                         },
                     ),
+                );
+                let remove = weak.clone();
+                let remove_account = account.clone();
+                menu = menu.item(
+                    PopupMenuItem::new(gettext("Remove Account…"))
+                        .danger()
+                        .on_click(move |_, _, cx| {
+                            let account = remove_account.clone();
+                            let _ = remove.update(cx, |this, cx| {
+                                this.start_remove_account(account, cx);
+                            });
+                        }),
                 );
             }
             menu.action_context(focus)
@@ -14449,6 +14951,13 @@ impl MailShell {
     /// the desktop answers goes to it, and a scheme with no one behind it
     /// goes nowhere.
     fn link_clicked(&mut self, url: String, text: &str, cx: &mut Context<Self>) {
+        if let Some(index) = url.strip_prefix("gpui-message-menu:") {
+            if let Ok(index) = index.parse::<usize>() {
+                self.pending_message_menu = Some(index);
+                cx.notify();
+            }
+            return;
+        }
         if let Some(door) = reader_door(&url) {
             self.open_door(door, cx);
             return;
@@ -14602,6 +15111,17 @@ impl MailShell {
             if self.find.as_ref().is_some_and(|find| typed_in(&find.entry))
                 || self.search.as_ref().is_some_and(typed_in)
                 || self.new_label_entry.as_ref().is_some_and(typed_in)
+                || self
+                    .account_rename
+                    .as_ref()
+                    .is_some_and(|rename| typed_in(&rename.name))
+                || self.smart_edit.as_ref().is_some_and(|form| {
+                    typed_in(&form.name)
+                        || form
+                            .conditions
+                            .iter()
+                            .any(|condition| typed_in(&condition.value))
+                })
             {
                 return false;
             }
@@ -16293,6 +16813,27 @@ impl MailShell {
                         this.linux_select_end(index, event.position, cx);
                     }),
                 )
+                .on_mouse_down(
+                    gpui_kit::MouseButton::Right,
+                    cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                        // A press that left a selection over the page
+                        // keeps the page's own menu, where selected words
+                        // can be copied; a press that only closed a
+                        // popover leaves no selection to keep.
+                        if this.linux_selection.as_ref().is_some_and(|selection| {
+                            selection.key.index == index
+                                && ((selection.from.0 - selection.to.0).abs() >= 0.5
+                                    || (selection.from.1 - selection.to.1).abs() >= 0.5)
+                        }) {
+                            return;
+                        }
+                        let at = gpui_kit::bounds(
+                            event.position,
+                            gpui_kit::size(px(1.), px(1.)),
+                        );
+                        this.open_message_menu_at(index, at, window, cx);
+                    }),
+                )
                 .child(
                     img(ImageSource::Image(Arc::clone(&page.image)))
                         .w(px(shown_w))
@@ -17346,11 +17887,13 @@ impl MailShell {
                             }
                         }
                         // An answer the calendar took is already in its
-                        // copy, so the page reads it again.
-                        if sent.told == mailrs_sync::Told::Calendar
-                            && this.calendar.is_some()
-                        {
-                            this.load_calendar(cx);
+                        // copy, so the page reads it again and the card
+                        // picks up the copy's new door.
+                        if sent.told == mailrs_sync::Told::Calendar {
+                            if this.calendar.is_some() {
+                                this.load_calendar(cx);
+                            }
+                            this.look_up_invitations(cx);
                         }
                         // The answer went out as mail either way; the
                         // permission is what puts the event on the
@@ -17464,16 +18007,6 @@ impl MailShell {
             InvitationScope::Occurrence => InvitationScope::Series,
             InvitationScope::Series => InvitationScope::Occurrence,
         });
-        cx.notify();
-    }
-
-    /// Opens or folds the guest list under the meta line.
-    fn toggle_invitation_guests(&mut self, message_id: &str, cx: &mut Context<Self>) {
-        let strip = self
-            .invitation_strips
-            .entry(message_id.to_string())
-            .or_default();
-        strip.guests_open = !strip.guests_open;
         cx.notify();
     }
 
@@ -18070,46 +18603,69 @@ impl MailShell {
                 );
             }
             if !said.is_empty() {
+                let open = state.is_some_and(|state| state.guests_open);
                 let id = message_id.to_string();
-                row = row.child(
-                    Button::new(format!("invitation-guests-{index}"))
+                let weak = cx.entity().downgrade();
+                let guest_list = attending.clone();
+                let trigger = InvitationGuestTrigger {
+                    child: Button::new(format!("invitation-guests-{index}"))
                         .ghost()
                         .compact()
                         .label(said)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.toggle_invitation_guests(&id, cx);
-                        })),
-                );
+                        .into_any_element(),
+                };
+                let popover = AnchoredPopover::new(format!(
+                    "invitation-guests-popover-{index}"
+                ))
+                .anchor(gpui_kit::Anchor::BottomLeft)
+                .offset(px(4.))
+                .arrow(true)
+                .open(open)
+                .trigger(trigger)
+                .on_open_change(move |is_open, _, cx| {
+                    let (weak, id) = (weak.clone(), id.clone());
+                    let _ = weak.update(cx, |this, cx| {
+                        this.invitation_strips
+                            .entry(id)
+                            .or_default()
+                            .guests_open = *is_open;
+                        cx.notify();
+                    });
+                })
+                .content(move |_, _, _| {
+                    let mut list = div().v_flex().gap_1().min_w(px(220.));
+                    for (slot, (name, answer)) in guest_list.iter().enumerate() {
+                        let said = match answer {
+                            Some(answer) => answer.said(),
+                            None => gettext("No reply yet"),
+                        };
+                        list = list.child(
+                            div()
+                                .h_flex()
+                                .items_center()
+                                .gap_2()
+                                .child(
+                                    div().flex_1().min_w_0().truncate().child(
+                                        UiLabel::new(name.clone()).id(format!(
+                                            "invitation-guest-{index}-{slot}"
+                                        )),
+                                    ),
+                                )
+                                .child(
+                                    UiLabel::new(said)
+                                        .id(format!(
+                                            "invitation-guest-answer-{index}-{slot}"
+                                        ))
+                                        .text_size(rems(0.8))
+                                        .text_color(colors.muted_foreground),
+                                ),
+                        );
+                    }
+                    list
+                });
+                row = row.child(popover);
             }
             column = column.child(row);
-        }
-        if state.is_some_and(|state| state.guests_open) && !attending.is_empty() {
-            let mut list = div().v_flex().gap_1();
-            for (slot, (name, answer)) in attending.iter().enumerate() {
-                let said = match answer {
-                    Some(answer) => answer.said(),
-                    None => gettext("No reply yet"),
-                };
-                list = list.child(
-                    div()
-                        .h_flex()
-                        .items_center()
-                        .gap_2()
-                        .child(
-                            div().flex_1().min_w_0().truncate().child(
-                                UiLabel::new(name.clone())
-                                    .id(format!("invitation-guest-{index}-{slot}")),
-                            ),
-                        )
-                        .child(
-                            UiLabel::new(said)
-                                .id(format!("invitation-guest-answer-{index}-{slot}"))
-                                .text_size(rems(0.8))
-                                .text_color(colors.muted_foreground),
-                        ),
-                );
-            }
-            column = column.child(list);
         }
         if let Some(strip) = look.and_then(|look| look.strip.as_ref()) {
             column = column.child(invitation_hours(index, strip, opened.answer, colors));
@@ -18217,6 +18773,7 @@ impl MailShell {
                     .aria_label(gettext("Note with your answer")),
             );
         }
+        let mut doors = div().h_flex().items_center().gap_1().flex_wrap();
         let mut answers = div().h_flex().items_center().gap_1().flex_wrap();
         if answerable {
             // Yes, Maybe, No: the card's order, not ALL's.
@@ -18318,7 +18875,7 @@ impl MailShell {
                         }
                         menu
                     });
-                answers = answers.child(picker);
+                doors = doors.child(picker);
             }
             let mut button = Button::new(format!("invitation-door-{index}"))
                 .label(door.label());
@@ -18331,7 +18888,7 @@ impl MailShell {
             if under_the_row {
                 grant = Some(button.ghost().compact());
             } else {
-                answers = answers.child(button.compact());
+                doors = doors.child(button.compact());
             }
         }
         // GTK keeps Propose New Time in the card's More Answers menu;
@@ -18354,7 +18911,16 @@ impl MailShell {
                     })),
             );
         }
-        column = column.child(answers);
+        column = column.child(
+            div()
+                .h_flex()
+                .items_center()
+                .justify_between()
+                .gap_2()
+                .flex_wrap()
+                .child(answers)
+                .child(doors),
+        );
         if let Some(line) = state.and_then(|state| state.went.clone()) {
             column = column.child(
                 UiLabel::new(line)
@@ -19026,6 +19592,10 @@ impl MailShell {
         let prose = Rc::clone(&compose.spelling_prose);
         let Some(markup) = compose.markup.as_mut() else {
             *prose.borrow_mut() = composer_prose_ranges(None, &words);
+            let plain = InputContent::new(words.clone());
+            body.update(cx, |state, cx| {
+                let _ = state.set_tokens(plain, cx);
+            });
             return;
         };
         let caret = body.read(cx).selected_range().start;
@@ -19040,8 +19610,12 @@ impl MailShell {
             });
         }
         let decorations = markup.decorations(&ink);
+        let tokens = compose_tokens(Some(markup), &words);
         *prose.borrow_mut() = composer_prose_ranges(Some(markup), &words);
-        body.update(cx, |state, cx| state.set_decorations(decorations, cx));
+        body.update(cx, |state, cx| {
+            state.set_decorations(decorations, cx);
+            let _ = state.set_tokens(tokens, cx);
+        });
         cx.notify();
     }
 
@@ -26687,12 +27261,17 @@ impl MailShell {
             let _ = this.update(cx, |this, cx| {
                 if let Some(compose) = this.compose.as_mut() {
                     for (filename, data, mime_type, cid, alt) in found {
+                        let picture = picture_from(data.to_vec(), &mime_type);
+                        let key = format!("cid:{cid}");
                         compose.draft.attachments.push(crate::compose::OutgoingAttachment {
                             filename,
                             mime_type,
                             data: data.into(),
                             content_id: Some(cid.clone()),
                         });
+                        if let Some(image) = picture {
+                            compose.pictures.insert(key, Arc::new(image));
+                        }
                         compose.pending_insert.push((alt, cid));
                     }
                 }
@@ -27138,36 +27717,51 @@ impl MailShell {
             self.send_now(draft, title, cx);
             return;
         }
-        self.send_serial += 1;
-        let serial = self.send_serial;
         let at = mailrs_sync::now_millis() + (delay as i64) * 1_000;
-        self.pending_send = Some((draft, title, at));
+        self.pending_sends.push(PendingSend {
+            draft,
+            title,
+            at,
+        });
         cx.notify();
-        self.tick_pending_send(serial, cx);
+        self.tick_pending_sends(cx);
     }
 
-    /// Redraws the countdown once a second until the delay is up, then
-    /// sends; a newer send or an undo ends the loop.
-    fn tick_pending_send(&self, serial: u64, cx: &mut Context<Self>) {
+    /// Redraws the countdown until nothing waits, sending each draft whose
+    /// delay is up. One loop serves every send, so a newer one never
+    /// cancels an older one's timer.
+    fn tick_pending_sends(&mut self, cx: &mut Context<Self>) {
+        if self.send_ticking {
+            return;
+        }
+        self.send_ticking = true;
         cx.spawn(async move |this, cx| loop {
             cx.background_executor()
-                .timer(std::time::Duration::from_secs(1))
+                .timer(std::time::Duration::from_millis(250))
                 .await;
             let keep = this
                 .update(cx, |this, cx| {
-                    if this.send_serial != serial {
-                        return false;
+                    let now = mailrs_sync::now_millis();
+                    let mut due = Vec::new();
+                    let mut at = 0;
+                    while at < this.pending_sends.len() {
+                        if this.pending_sends[at].at <= now {
+                            due.push(this.pending_sends.remove(at));
+                        } else {
+                            at += 1;
+                        }
                     }
-                    let Some((draft, title, at)) = this.pending_send.take() else {
-                        return false;
-                    };
-                    if at <= mailrs_sync::now_millis() {
-                        this.send_now(draft, title, cx);
-                        return false;
+                    for send in due {
+                        this.send_now(send.draft, send.title, cx);
                     }
-                    this.pending_send = Some((draft, title, at));
+                    let more = !this.pending_sends.is_empty();
+                    if !more {
+                        this.send_ticking = false;
+                    }
+                    // Redraw the countdown while anything waits, not
+                    // only when a send leaves.
                     cx.notify();
-                    true
+                    more
                 })
                 .unwrap_or(false);
             if !keep {
@@ -27177,12 +27771,11 @@ impl MailShell {
         .detach();
     }
 
-    /// Calls a waiting send back: the composer opens again with the draft
-    /// as written, as GTK's Undo Send does.
+    /// Calls the newest waiting send back: the composer opens again with
+    /// the draft as written, as GTK's Undo Send does.
     fn undo_send(&mut self, cx: &mut Context<Self>) {
-        self.send_serial += 1;
-        if let Some((draft, title, _)) = self.pending_send.take() {
-            self.open_draft(draft, title, cx);
+        if let Some(send) = self.pending_sends.pop() {
+            self.open_draft(send.draft, send.title, cx);
         }
         cx.notify();
     }
@@ -27202,8 +27795,12 @@ impl MailShell {
     /// GTK's Undo Send pill: the time left, rounded up to the second, and
     /// the way to call the message back.
     fn undo_send_pill(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
-        let (_, _, at) = self.pending_send.as_ref()?;
-        let left = (*at - mailrs_sync::now_millis()).max(0);
+        let now = mailrs_sync::now_millis();
+        let left = self
+            .pending_sends
+            .iter()
+            .map(|send| (send.at - now).max(0))
+            .max()?;
         let undo = cx.entity().downgrade();
         Some(
             div()
@@ -27492,6 +28089,7 @@ impl MailShell {
                                 target: target.clone(),
                                 rows,
                                 applied,
+                                kind: item,
                             }));
                         }
                         if matches!(item, Item::Reply | Item::ReplyAll | Item::Forward) {
@@ -28651,10 +29249,26 @@ const HOVER_SCRIPT: &str = r#"
 #[cfg(any(target_os = "macos", test))]
 fn page_scripts() -> String {
     format!(
-        "{MEASURE_PAGE}{}{DOOR_SCRIPT}{HOVER_SCRIPT}",
+        "{MEASURE_PAGE}{}{DOOR_SCRIPT}{HOVER_SCRIPT}{CONTEXT_MENU_SCRIPT}",
         fold_script()
     )
 }
+
+/// GTK's `MENU_SCRIPT`: a right click in the message body asks for the
+/// message menu, unless words are selected, where the web view keeps its
+/// own menu so Copy still works.
+#[cfg(any(target_os = "macos", test))]
+const CONTEXT_MENU_SCRIPT: &str = r#"
+(function(){
+  if (window.pmMessageMenu) return;
+  window.pmMessageMenu = true;
+  document.addEventListener('contextmenu', function(event){
+    if (String(window.getSelection())) return;
+    event.preventDefault();
+    try { window.ipc.postMessage('menu'); } catch (e) {}
+  }, true);
+})();
+"#;
 
 /// The quote-folding script with GTK's button words in it, for a page
 /// that runs it as its own script rather than an initialization one:
@@ -28822,6 +29436,7 @@ enum MessageOp {
         target: mailrs_domain::Target,
         rows: Vec<Label>,
         applied: std::collections::HashSet<String>,
+        kind: Item,
     },
     Compose {
         target: mailrs_domain::Target,
@@ -29616,6 +30231,7 @@ impl MailShell {
                         this.calendar_sync_failed = false;
                         this.calendar_last_synced = Some(chrono::Local::now().time());
                         this.load_calendar(cx);
+                        this.look_up_invitations(cx);
                     }
                     Err(_) => {
                         this.calendar_sync_failed = true;
@@ -33310,6 +33926,13 @@ impl Render for MailShell {
             self.storage_started = true;
             self.start_storage_checks(cx);
         }
+        if let Some(index) = self.pending_message_menu.take() {
+            cx.defer_in(window, move |this, window, cx| {
+                let at =
+                    gpui_kit::bounds(window.mouse_position(), gpui_kit::size(px(1.), px(1.)));
+                this.open_message_menu_at(index, at, window, cx);
+            });
+        }
         // macOS builds each message's web view once, here, where both the
         // window and the app context are at hand. A view built while the
         // find bar is open highlights at once; later keystrokes go
@@ -33350,6 +33973,11 @@ impl Render for MailShell {
                         if let Ok(open) = serde_json::from_str::<LinkOpen>(open) {
                             let _ = doors.try_send((open.href, open.text));
                         }
+                    } else if body == "menu" {
+                        let _ = doors.try_send((
+                            format!("gpui-message-menu:{index}"),
+                            String::new(),
+                        ));
                     } else if let Some(hover) = body.strip_prefix("link ") {
                         let _ = hovers.try_send((index, hover.to_string()));
                     } else if let Ok(height) = body.parse::<f32>() {
@@ -33509,10 +34137,11 @@ impl Render for MailShell {
                     let droppable = !heading && takes_dropped_mail(&mailbox);
                     let label = label_of(&mailbox)
                         .map(|(account_id, label_id)| (account_id, label_id.to_owned()));
-                    // GTK gives a label row and the account's own row a
-                    // menu, from a button at the row's end and from the
-                    // keys while the row has the focus.
-                    let menu_row = label.is_some() || door;
+                    // GTK gives a label row, a smart mailbox and the
+                    // account's own row a menu, from a button at the row's
+                    // end and from the keys while the row has the focus.
+                    let menu_row =
+                        label.is_some() || matches!(mailbox, Mailbox::Smart(_)) || door;
                     let handle = match menu_row {
                         true => {
                             let handle = match self.sidebar_handles.get(&position) {
@@ -33535,7 +34164,19 @@ impl Render for MailShell {
                         .ghost()
                         .compact()
                         .label(name.clone());
-                    // GTK puts the flag's own dot before its name.
+                    // GTK puts the account's colour dot before its
+                    // name, and the flag's own dot before a flag's.
+                    if door && let Some(account_id) = account {
+                        let index = crate::format::account_color_index(account_id);
+                        let color = crate::format::PALETTE
+                            [index.min(crate::format::PALETTE.len() - 1)];
+                        button = button.child(
+                            div()
+                                .size(px(9.))
+                                .rounded_full()
+                                .bg(gpui_kit::rgb(parse_hex_color(color))),
+                        );
+                    }
                     if let Mailbox::Flag(color) = &mailbox {
                         button = button.child(
                             div()
@@ -34997,6 +35638,7 @@ impl Render for MailShell {
                 }
                 if let Some((heading, entries)) = self.message_menu(index) {
                     let weak = weak.clone();
+                    let builder = message_menu_builder(weak, heading, entries);
                     header = header.child(
                         Button::new(format!("message-more-{index}"))
                             .ghost()
@@ -35004,263 +35646,7 @@ impl Render for MailShell {
                             .icon(IconName::Ellipsis)
                             .label("⋯")
                             .accessibility_label(gettext("More Actions"))
-                            .dropdown_menu(move |mut menu, window, cx| {
-                                menu = menu.label(heading.clone());
-                                let mut first = true;
-                                for group in &entries {
-                                    if !first {
-                                        menu = menu.separator();
-                                    }
-                                    first = false;
-                                    for (item, op) in group {
-                                        if let MessageOp::FlagColor { target } = op.clone() {
-                                            let menu_weak = weak.clone();
-                                            let mut colors = menu;
-                                            colors = colors.submenu(
-                                                item.label(),
-                                                window,
-                                                cx,
-                                                move |submenu, _, _| {
-                                                    let mut submenu = submenu;
-                                                    for color in FlagColor::ALL {
-                                                        let (menu_weak, target) =
-                                                            (menu_weak.clone(), target.clone());
-                                                        submenu = submenu.item(
-                                                            PopupMenuItem::new(color.name())
-                                                                .on_click(move |_, _, cx| {
-                                                                    let (target, color) =
-                                                                        (target.clone(), color);
-                                                                    let _ = menu_weak.update(
-                                                                        cx,
-                                                                        move |this, cx| {
-                                                                            this.run_targets(
-                                                                                vec![target],
-                                                                                MailAction::Flag(
-                                                                                    Some(color),
-                                                                                ),
-                                                                                cx,
-                                                                            );
-                                                                        },
-                                                                    );
-                                                                }),
-                                                        );
-                                                    }
-                                                    let (menu_weak, target) =
-                                                        (menu_weak.clone(), target.clone());
-                                                    submenu.separator().item(
-                                                        PopupMenuItem::new(gettext("Clear Flag"))
-                                                            .on_click(move |_, _, cx| {
-                                                                let target = target.clone();
-                                                                let _ = menu_weak.update(
-                                                                    cx,
-                                                                    move |this, cx| {
-                                                                        this.run_targets(
-                                                                            vec![target],
-                                                                            MailAction::Flag(None),
-                                                                            cx,
-                                                                        );
-                                                                    },
-                                                                );
-                                                            }),
-                                                    )
-                                                },
-                                            );
-                                            menu = colors;
-                                            continue;
-                                        }
-                                        if let MessageOp::File {
-                                            target,
-                                            rows,
-                                            applied,
-                                        } = op.clone()
-                                        {
-                                            let menu_weak = weak.clone();
-                                            let mut filing = menu;
-                                            filing = filing.submenu(
-                                                item.label(),
-                                                window,
-                                                cx,
-                                                move |submenu, _, _| {
-                                                    let mut submenu = submenu;
-                                                    if rows.is_empty() {
-                                                        return submenu.item(PopupMenuItem::new(
-                                                            crate::offered::Filing::Labels
-                                                                .none_yet(),
-                                                        ));
-                                                    }
-                                                    for row in &rows {
-                                                        let ticked =
-                                                            applied.contains(&row.id);
-                                                        let tick = match ticked {
-                                                            true => "\u{2713} ",
-                                                            false => "",
-                                                        };
-                                                        let name = format!(
-                                                            "{tick}{}",
-                                                            shown_label_name(&row.name)
-                                                        );
-                                                        // GTK's dot in the label's own
-                                                        // colour: Kit's plain item has
-                                                        // nowhere to put it.
-                                                        let dot = row.color.clone();
-                                                        let label = name.clone();
-                                                        let (menu_weak, target, id) = (
-                                                            menu_weak.clone(),
-                                                            target.clone(),
-                                                            row.id.clone(),
-                                                        );
-                                                        submenu = submenu.item(
-                                                            PopupMenuItem::element(
-                                                                move |_, _| {
-                                                                    div()
-                                                                        .h_flex()
-                                                                        .gap_1p5()
-                                                                        .items_center()
-                                                                        .child(label_dot(
-                                                                            dot.as_deref(),
-                                                                        ))
-                                                                        .child(UiLabel::new(
-                                                                            label.clone(),
-                                                                        ))
-                                                                },
-                                                            )
-                                                            .accessibility_label(name)
-                                                            .on_click(
-                                                                move |_, _, cx| {
-                                                                    let triage = match ticked {
-                                                                        true => TriageAction::RemoveLabel(
-                                                                            id.clone(),
-                                                                        ),
-                                                                        false => TriageAction::AddLabel(
-                                                                            id.clone(),
-                                                                        ),
-                                                                    };
-                                                                    let target =
-                                                                        target.clone();
-                                                                    let _ = menu_weak.update(
-                                                                        cx,
-                                                                        move |this, cx| {
-                                                                            this.run_targets(
-                                                                                vec![target],
-                                                                                MailAction::Triage(
-                                                                                    triage,
-                                                                                ),
-                                                                                cx,
-                                                                            );
-                                                                        },
-                                                                    );
-                                                                },
-                                                            ),
-                                                        );
-                                                    }
-                                                    submenu
-                                                },
-                                            );
-                                            menu = filing;
-                                            continue;
-                                        }
-                                        let entry = match op.clone() {
-                                            MessageOp::Erase { target } => {
-                                                let weak = weak.clone();
-                                                PopupMenuItem::new(item.label()).on_click(
-                                                    move |_, _, cx| {
-                                                        let target = target.clone();
-                                                        let _ = weak.update(cx, move |this, cx| {
-                                                            this.ask_erase(target, cx);
-                                                        });
-                                                    },
-                                                )
-                                            }
-                                            MessageOp::FlagColor { .. } => continue,
-                                            MessageOp::File { .. } => continue,
-                                            MessageOp::Compose { target, kind } => {
-                                                let (weak, target, title) = (
-                                                    weak.clone(),
-                                                    target.clone(),
-                                                    item.label().to_string(),
-                                                );
-                                                PopupMenuItem::new(item.label()).on_click(
-                                                    move |_, _, cx| {
-                                                        let (target, title) =
-                                                            (target.clone(), title.clone());
-                                                        let _ = weak.update(
-                                                            cx,
-                                                            move |this, cx| {
-                                                                this.open_compose(
-                                                                    target, kind, title, cx,
-                                                                );
-                                                            },
-                                                        );
-                                                    },
-                                                )
-                                            }
-                                            MessageOp::Act { target, action } => {
-                                                let (weak, target, action) = (
-                                                    weak.clone(),
-                                                    target.clone(),
-                                                    action.clone(),
-                                                );
-                                                PopupMenuItem::new(item.label()).on_click(
-                                                    move |_, _, cx| {
-                                                        let (target, action) =
-                                                            (target.clone(), action.clone());
-                                                        let _ = weak.update(
-                                                            cx,
-                                                            move |this, cx| {
-                                                                this.run_targets(
-                                                                    vec![target],
-                                                                    action,
-                                                                    cx,
-                                                                );
-                                                            },
-                                                        );
-                                                    },
-                                                )
-                                            }
-                                            MessageOp::Export { target, name } => {
-                                                let (weak, target, name) = (
-                                                    weak.clone(),
-                                                    target.clone(),
-                                                    name.clone(),
-                                                );
-                                                PopupMenuItem::new(item.label()).on_click(
-                                                    move |_, _, cx| {
-                                                        let (target, name) =
-                                                            (target.clone(), name.clone());
-                                                        let _ = weak.update(cx, move |this, cx| {
-                                                            this.export_message(target, name, cx);
-                                                        });
-                                                    },
-                                                )
-                                            }
-                                            MessageOp::Copy { text, toast } => {
-                                                let copied = {
-                                                    let (weak, text, toast) = (
-                                                        weak.clone(),
-                                                        text.clone(),
-                                                        toast.clone(),
-                                                    );
-                                                    move |_: &gpui_kit::ClickEvent,
-                                                          _: &mut gpui_kit::Window,
-                                                          cx: &mut gpui_kit::App| {
-                                                        cx.write_to_clipboard(
-                                                            ClipboardItem::new_string(text.clone()),
-                                                        );
-                                                        let toast = toast.clone();
-                                                        let _ = weak.update(cx, move |this, cx| {
-                                                            this.toast = Some(toast);
-                                                            cx.notify();
-                                                        });
-                                                    }
-                                                };
-                                                PopupMenuItem::new(item.label()).on_click(copied)
-                                            }
-                                        };
-                                        menu = menu.item(entry);
-                                    }
-                                }
-                                menu
-                            }),
+                            .dropdown_menu(builder),
                     );
                 }
                 // Details opens the header's own table, the way the
@@ -36059,6 +36445,11 @@ impl Render for MailShell {
         // the row.
         let panes = match &self.sidebar_menu {
             Some(sidebar_menu) => panes.child(sidebar_menu.layer(window)),
+            None => panes,
+        };
+        // A message's menu from a right click in its body.
+        let panes = match &self.message_popup {
+            Some(menu) => panes.child(menu.layer(window)),
             None => panes,
         };
         let panes = match &self.calendar_menu {
@@ -37129,11 +37520,165 @@ impl Render for MailShell {
             window.focus(&handle, cx);
             form.focus_password = false;
         }
+        if let Some(form) = self.account_rename.clone() {
+            let colors = cx.theme().colors;
+            let save = cx.entity().downgrade();
+            let close = cx.entity().downgrade();
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .width(px(440.))
+                        .title(
+                            UiLabel::new(gettext("Name This Account"))
+                                .id("account-rename-heading"),
+                        )
+                        .description(
+                            div()
+                                .v_flex()
+                                .gap_2()
+                                .child(
+                                    UiLabel::new(gettext(
+                                        "The sidebar shows the name instead of the address. Leave it empty for the address.",
+                                    ))
+                                    .id("account-rename-body")
+                                    .text_size(rems(0.85))
+                                    .text_color(colors.muted_foreground),
+                                )
+                                .child(Input::new(&form.name).id("account-rename-name")),
+                        )
+                        .ok_text(gettext("Save"))
+                        .on_ok(move |_, _, cx| {
+                            let _ = save.update(cx, |this, cx| {
+                                this.save_account_rename(cx);
+                            });
+                            true
+                        })
+                        .on_cancel(move |_, _, cx| {
+                            let _ = close.update(cx, |this, cx| {
+                                this.account_rename = None;
+                                cx.notify();
+                            });
+                            true
+                        }),
+                ),
+            );
+        }
+        if let Some(id) = self.smart_delete.clone() {
+            let name = self
+                .bridge
+                .settings()
+                .smart_mailboxes
+                .into_iter()
+                .find(|mailbox| mailbox.id == id)
+                .map(|mailbox| mailbox.name)
+                .unwrap_or_default();
+            let weak = cx.entity().downgrade();
+            let close = cx.entity().downgrade();
+            let heading = fill(&gettext("Delete “{name}”?"), &[("name", &name)]);
+            return panes.child(
+                dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .width(px(440.))
+                        .title(UiLabel::new(heading).id("smart-delete-heading"))
+                        .description(
+                            UiLabel::new(gettext(
+                                "Only the smart mailbox goes. The mail it shows stays where it is.",
+                            ))
+                            .id("smart-delete-body"),
+                        )
+                        .ok_text(gettext("Delete"))
+                        .ok_variant(ButtonVariant::Danger)
+                        .on_ok(move |_, _, cx| {
+                            let _ = weak.update(cx, |this, cx| {
+                                this.confirm_delete_smart(cx);
+                            });
+                            true
+                        })
+                        .on_cancel(move |_, _, cx| {
+                            let _ = close.update(cx, |this, cx| {
+                                this.smart_delete = None;
+                                cx.notify();
+                            });
+                            true
+                        }),
+                ),
+            );
+        }
         if let Some(form) = self.smart_edit.clone() {
             let colors = cx.theme().colors;
             let cancel = cx.entity().downgrade();
             let save = cx.entity().downgrade();
+            let weak = cx.entity().downgrade();
             let rows = self.bridge.settings().smart_mailboxes;
+            let accounts: Vec<String> = self
+                .accounts
+                .iter()
+                .filter(|account| account.provider.serves_mail())
+                .map(|account| account.email.clone())
+                .collect();
+            let mut candidates: Vec<(
+                mailrs_domain::smart::MailboxChoice,
+                String,
+                String,
+            )> = Vec::new();
+            for account in self
+                .accounts
+                .iter()
+                .filter(|account| account.provider.serves_mail())
+            {
+                for (key, title) in [
+                    ("role:inbox", gettext("Inbox")),
+                    ("role:sent", gettext("Sent")),
+                    ("role:drafts", gettext("Drafts")),
+                    ("role:archive", gettext("Archive")),
+                    ("role:junk", gettext("Junk")),
+                    ("role:trash", gettext("Trash")),
+                    ("role:all", gettext("All Mail")),
+                ] {
+                    candidates.push((
+                        mailrs_domain::smart::MailboxChoice::InAccount {
+                            account: account.email.clone(),
+                            mailbox: key.to_string(),
+                        },
+                        title,
+                        account.email.clone(),
+                    ));
+                }
+                if let Some((labels, _)) = self.sidebar_labels.get(&account.id) {
+                    for label in labels
+                        .iter()
+                        .filter(|label| label.kind == mailrs_domain::LabelKind::User)
+                    {
+                        let choice = mailrs_domain::smart::MailboxChoice::InAccount {
+                            account: account.email.clone(),
+                            mailbox: format!("label:{}", label.name),
+                        };
+                        if !candidates.iter().any(|(known, _, _)| known == &choice) {
+                            candidates.push((
+                                choice,
+                                label.name.clone(),
+                                account.email.clone(),
+                            ));
+                        }
+                    }
+                }
+            }
+            for condition in &form.conditions {
+                for chosen in &condition.choices {
+                    if !candidates.iter().any(|(known, _, _)| known == chosen) {
+                        candidates.push((
+                            chosen.clone(),
+                            mailbox_choice_title(chosen),
+                            chosen
+                                .account()
+                                .map(str::to_string)
+                                .unwrap_or_else(|| gettext("All Accounts")),
+                        ));
+                    }
+                }
+            }
             let mut list = div().v_flex().gap_1();
             if rows.is_empty() {
                 list = list.child(
@@ -37223,13 +37768,452 @@ impl Render for MailShell {
                         ),
                 );
             }
-            let match_all = form.match_all;
-            let toggle = cx.entity().downgrade();
+            let account_label = form
+                .account
+                .clone()
+                .unwrap_or_else(|| gettext("All Accounts"));
+            let account_weak = weak.clone();
+            let account_now = form.account.clone();
+            let account_list = accounts.clone();
+            let account_button = Button::new("smart-account")
+                .compact()
+                .label(account_label)
+                .dropdown_menu(move |mut menu, _, _| {
+                    let pick = account_weak.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(gettext("All Accounts"))
+                            .checked(account_now.is_none())
+                            .on_click(move |_, _, cx| {
+                                let pick = pick.clone();
+                                let _ = pick.update(cx, |this, cx| {
+                                    if let Some(form) = this.smart_edit.as_mut() {
+                                        form.account = None;
+                                    }
+                                    cx.notify();
+                                });
+                            }),
+                    );
+                    for email in &account_list {
+                        let pick = account_weak.clone();
+                        let email = email.clone();
+                        let chosen = account_now
+                            .as_deref()
+                            .is_some_and(|now| now.eq_ignore_ascii_case(&email));
+                        menu = menu.item(
+                            PopupMenuItem::new(email.clone())
+                                .checked(chosen)
+                                .on_click(move |_, _, cx| {
+                                    let (pick, email) = (pick.clone(), email.clone());
+                                    let _ = pick.update(cx, |this, cx| {
+                                        if let Some(form) = this.smart_edit.as_mut() {
+                                            form.account = Some(email);
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            let match_label = match form.match_all {
+                true => gettext("All of the conditions"),
+                false => gettext("Any of the conditions"),
+            };
+            let match_all_now = form.match_all;
+            let match_weak = weak.clone();
+            let match_button = Button::new("smart-match")
+                .compact()
+                .label(match_label)
+                .dropdown_menu(move |mut menu, _, _| {
+                    for (all, label) in [
+                        (true, gettext("All of the conditions")),
+                        (false, gettext("Any of the conditions")),
+                    ] {
+                        let pick = match_weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(label)
+                                .checked(match_all_now == all)
+                                .on_click(move |_, _, cx| {
+                                    let pick = pick.clone();
+                                    let _ = pick.update(cx, |this, cx| {
+                                        if let Some(form) = this.smart_edit.as_mut() {
+                                            form.match_all = all;
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            let (unread_label, unread_note) = match form.unread_count {
+                mailrs_domain::smart::UnreadCount::Hidden => (
+                    gettext("Do not show"),
+                    gettext("No unread count beside this smart mailbox."),
+                ),
+                mailrs_domain::smart::UnreadCount::Local => (
+                    gettext("Fast, approximate"),
+                    gettext("Counts downloaded unread messages. Older mail may be missing."),
+                ),
+                mailrs_domain::smart::UnreadCount::Server => (
+                    gettext("Slow, exact"),
+                    gettext(
+                        "Counts unread messages on the server in the background. Some servers or conditions are unsupported.",
+                    ),
+                ),
+            };
+            let unread_now = form.unread_count;
+            let unread_weak = weak.clone();
+            let unread_button = Button::new("smart-unread")
+                .compact()
+                .label(unread_label)
+                .dropdown_menu(move |mut menu, _, _| {
+                    for (choice, label) in [
+                        (
+                            mailrs_domain::smart::UnreadCount::Hidden,
+                            gettext("Do not show"),
+                        ),
+                        (
+                            mailrs_domain::smart::UnreadCount::Local,
+                            gettext("Fast, approximate"),
+                        ),
+                        (
+                            mailrs_domain::smart::UnreadCount::Server,
+                            gettext("Slow, exact"),
+                        ),
+                    ] {
+                        let pick = unread_weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(label)
+                                .checked(unread_now == choice)
+                                .on_click(move |_, _, cx| {
+                                    let pick = pick.clone();
+                                    let _ = pick.update(cx, |this, cx| {
+                                        if let Some(form) = this.smart_edit.as_mut() {
+                                            form.unread_count = choice;
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            let trash_weak = weak.clone();
+            let trash_switch = Switch::new("smart-trash-sent")
+                .checked(form.trash_sent)
+                .accessibility_label(gettext("Delete Sent Messages Without Asking"))
+                .on_click(move |checked: &bool, _, cx| {
+                    let checked = *checked;
+                    let _ = trash_weak.update(cx, |this, cx| {
+                        if let Some(form) = this.smart_edit.as_mut() {
+                            form.trash_sent = checked;
+                        }
+                        cx.notify();
+                    });
+                });
+            let add_weak = weak.clone();
+            let add_button = Button::new("smart-add-condition")
+                .ghost()
+                .compact()
+                .label(gettext("Add Condition"))
+                .on_click(move |_, window, cx| {
+                    let add_weak = add_weak.clone();
+                    let _ = add_weak.update(cx, |this, cx| {
+                        let value = cx.new(|cx| InputState::new(window, cx));
+                        if let Some(form) = this.smart_edit.as_mut() {
+                            form.conditions.push(SmartCondition {
+                                field: mailrs_domain::smart::Field::Subject,
+                                value,
+                                choices: Vec::new(),
+                            });
+                            form.line = None;
+                        }
+                        cx.notify();
+                    });
+                });
+            let mut condition_rows = div().v_flex().gap_2().id("smart-conditions");
+            for (at, condition) in form.conditions.iter().enumerate() {
+                let field = condition.field;
+                let field_weak = weak.clone();
+                let value_input = condition.value.clone();
+                let field_button = Button::new(SharedString::from(format!(
+                    "smart-condition-field-{at}"
+                )))
+                .compact()
+                .label(field.label())
+                .dropdown_menu(move |mut menu, _, _| {
+                    for choice in mailrs_domain::smart::Field::ALL {
+                        let pick = field_weak.clone();
+                        let value = value_input.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(choice.label())
+                                .checked(choice == field)
+                                .on_click(move |_, window, cx| {
+                                    let (pick, value) = (pick.clone(), value.clone());
+                                    let _ = pick.update(cx, |this, cx| {
+                                        if let Some(form) = this.smart_edit.as_mut()
+                                            && let Some(condition) =
+                                                form.conditions.get_mut(at)
+                                            && condition.field != choice
+                                        {
+                                            condition.field = choice;
+                                            if choice
+                                                == mailrs_domain::smart::Field::InMailbox
+                                            {
+                                                condition.choices.clear();
+                                                value.update(cx, |state, cx| {
+                                                    state.set_value("[]", window, cx);
+                                                });
+                                            } else if field
+                                                == mailrs_domain::smart::Field::InMailbox
+                                            {
+                                                value.update(cx, |state, cx| {
+                                                    state.set_value("", window, cx);
+                                                });
+                                            }
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+                let remove_weak = weak.clone();
+                let remove_button = Button::new(SharedString::from(format!(
+                    "smart-condition-remove-{at}"
+                )))
+                .ghost()
+                .compact()
+                .label("✕")
+                .accessibility_label(gettext("Remove Condition"))
+                .on_click(move |_, _, cx| {
+                    let remove_weak = remove_weak.clone();
+                    let _ = remove_weak.update(cx, |this, cx| {
+                        if let Some(form) = this.smart_edit.as_mut()
+                            && at < form.conditions.len()
+                        {
+                            form.conditions.remove(at);
+                            form.line = None;
+                        }
+                        cx.notify();
+                    });
+                });
+                let mut control_row = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .child(field_button);
+                if field.takes_value()
+                    && field != mailrs_domain::smart::Field::InMailbox
+                {
+                    control_row = control_row.child(
+                        Input::new(&condition.value)
+                            .id(SharedString::from(format!(
+                                "smart-condition-value-{at}"
+                            )))
+                            .aria_label(gettext("Matches")),
+                    );
+                }
+                control_row = control_row.child(remove_button);
+                let mut row = div()
+                    .v_flex()
+                    .gap_1()
+                    .id(SharedString::from(format!("smart-condition-{at}")))
+                    .child(control_row);
+                if field == mailrs_domain::smart::Field::InMailbox {
+                    let mut picker = div()
+                        .v_flex()
+                        .gap_1()
+                        .id(SharedString::from(format!("smart-mailboxes-{at}")));
+                    let mut heading = String::new();
+                    for (slot, (choice, title, account)) in
+                        candidates.iter().enumerate()
+                    {
+                        if *account != heading {
+                            heading = account.clone();
+                            picker = picker.child(
+                                UiLabel::new(heading.clone())
+                                    .id(SharedString::from(format!(
+                                        "smart-mailboxes-heading-{at}-{slot}"
+                                    )))
+                                    .text_size(rems(0.8))
+                                    .text_color(colors.muted_foreground),
+                            );
+                        }
+                        let checked = condition.choices.contains(choice);
+                        let choice_for_click = choice.clone();
+                        let value = condition.value.clone();
+                        let check_weak = weak.clone();
+                        let spoken = fill(
+                            &gettext("{title} ({account})"),
+                            &[("title", title), ("account", account)],
+                        );
+                        picker = picker.child(
+                            Checkbox::new(SharedString::from(format!(
+                                "smart-mailbox-{at}-{slot}"
+                            )))
+                            .label(title.clone())
+                            .checked(checked)
+                            .accessibility_label(spoken)
+                            .on_click(move |checked: &bool, window, cx| {
+                                let checked = *checked;
+                                let (choice, value, check_weak) = (
+                                    choice_for_click.clone(),
+                                    value.clone(),
+                                    check_weak.clone(),
+                                );
+                                let _ = check_weak.update(cx, |this, cx| {
+                                    if let Some(form) = this.smart_edit.as_mut()
+                                        && let Some(condition) =
+                                            form.conditions.get_mut(at)
+                                    {
+                                        condition.choices.retain(|known| known != &choice);
+                                        if checked {
+                                            condition.choices.push(choice);
+                                        }
+                                        let json = serde_json::to_string(
+                                            &condition.choices,
+                                        )
+                                        .unwrap_or_else(|_| "[]".to_string());
+                                        value.update(cx, |state, cx| {
+                                            state.set_value(&json, window, cx);
+                                        });
+                                    }
+                                    cx.notify();
+                                });
+                            }),
+                        );
+                    }
+                    row = row.child(picker);
+                }
+                condition_rows = condition_rows.child(row);
+            }
+            let mut form_column = div()
+                .v_flex()
+                .gap_2()
+                .child(list)
+                .child(
+                    UiLabel::new(gettext("Name and conditions"))
+                        .id("smart-form-heading")
+                        .text_size(rems(0.85))
+                        .text_color(colors.muted_foreground),
+                )
+                .child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(
+                            UiLabel::new(gettext("Name"))
+                                .id("smart-name-label")
+                                .text_size(rems(0.85)),
+                        )
+                        .child(Input::new(&form.name).id("smart-name")),
+                )
+                .child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(
+                            UiLabel::new(gettext("Accounts"))
+                                .id("smart-account-label")
+                                .text_size(rems(0.85)),
+                        )
+                        .child(account_button),
+                )
+                .child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(
+                            UiLabel::new(gettext("Match"))
+                                .id("smart-match-label")
+                                .text_size(rems(0.85)),
+                        )
+                        .child(match_button),
+                )
+                .child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(
+                            UiLabel::new(gettext("Unread count"))
+                                .id("smart-unread-label")
+                                .text_size(rems(0.85)),
+                        )
+                        .child(unread_button)
+                        .child(
+                            UiLabel::new(unread_note)
+                                .id("smart-unread-note")
+                                .text_size(rems(0.8))
+                                .text_color(colors.muted_foreground),
+                        ),
+                )
+                .child(
+                    div()
+                        .h_flex()
+                        .items_start()
+                        .gap_2()
+                        .child(trash_switch)
+                        .child(
+                            div()
+                                .v_flex()
+                                .gap_0p5()
+                                .child(
+                                    UiLabel::new(gettext(
+                                        "Delete Sent Messages Without Asking",
+                                    ))
+                                    .id("smart-trash-label"),
+                                )
+                                .child(
+                                    UiLabel::new(gettext(
+                                        "When deleting a conversation here, also move matching sent messages to Trash",
+                                    ))
+                                    .id("smart-trash-note")
+                                    .text_size(rems(0.8))
+                                    .text_color(colors.muted_foreground),
+                                ),
+                        ),
+                )
+                .child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            UiLabel::new(gettext("Conditions"))
+                                .id("smart-conditions-heading")
+                                .text_size(rems(0.9)),
+                        )
+                        .child(add_button),
+                )
+                .child(
+                    div()
+                        .max_h(px(360.))
+                        .overflow_y_scrollbar()
+                        .child(condition_rows),
+                );
+            if let Some(line) = &form.line {
+                form_column = form_column.child(
+                    UiLabel::new(line.clone())
+                        .id("smart-error")
+                        .text_color(colors.danger),
+                );
+            }
+            let title = match form.id.is_some() {
+                true => gettext("Edit Smart Mailbox"),
+                false => gettext("New Smart Mailbox"),
+            };
+            let save_label = match form.id.is_some() {
+                true => gettext("Save"),
+                false => gettext("Create"),
+            };
             return panes.child(
                 dialog_layer().child(
                     AlertDialog::new(cx)
                         .confirm()
-                        .width(px(520.))
+                        .width(px(640.))
                         .title(
                             UiLabel::new(gettext("Smart Mailboxes"))
                                 .id("smart-editor-heading"),
@@ -37238,74 +38222,12 @@ impl Render for MailShell {
                             div()
                                 .v_flex()
                                 .gap_2()
-                                .child(list)
                                 .child(
-                                    UiLabel::new(gettext("Name and conditions"))
-                                        .id("smart-form-heading")
-                                        .text_size(rems(0.85))
-                                        .text_color(colors.muted_foreground),
+                                    UiLabel::new(title)
+                                        .id("smart-form-title")
+                                        .text_size(rems(0.9)),
                                 )
-                                .child(
-                                    div()
-                                        .v_flex()
-                                        .gap_1()
-                                        .child(
-                                            UiLabel::new(gettext("Name"))
-                                                .id("smart-name-label")
-                                                .text_size(rems(0.85)),
-                                        )
-                                        .child(Input::new(&form.name).id("smart-name")),
-                                )
-                                .child(
-                                    div()
-                                        .v_flex()
-                                        .gap_1()
-                                        .child(
-                                            UiLabel::new(mailrs_domain::smart::Field::From.label())
-                                                .id("smart-from-label")
-                                                .text_size(rems(0.85)),
-                                        )
-                                        .child(Input::new(&form.from).id("smart-from")),
-                                )
-                                .child(
-                                    div()
-                                        .v_flex()
-                                        .gap_1()
-                                        .child(
-                                            UiLabel::new(
-                                                mailrs_domain::smart::Field::Subject.label(),
-                                            )
-                                            .id("smart-subject-label")
-                                            .text_size(rems(0.85)),
-                                        )
-                                        .child(Input::new(&form.subject).id("smart-subject")),
-                                )
-                                .child(
-                                    div()
-                                        .h_flex()
-                                        .items_center()
-                                        .gap_2()
-                                        .child(
-                                            Checkbox::new("smart-match-all")
-                                                .checked(match_all)
-                                        .on_click(move |checked: &bool, _, cx| {
-                                            let checked = *checked;
-                                            let _ = toggle.update(cx, |this, cx| {
-                                                if let Some(form) = this.smart_edit.as_mut() {
-                                                    form.match_all = checked;
-                                                }
-                                                cx.notify();
-                                            });
-                                        }),
-                                        )
-                                        .child(
-                                            UiLabel::new(gettext(
-                                                "Match every condition, not any one",
-                                            ))
-                                            .id("smart-match-all-label")
-                                            .text_size(rems(0.85)),
-                                        ),
-                                ),
+                                .child(form_column),
                         )
                         .footer(
                             DialogFooter::new()
@@ -37325,7 +38247,7 @@ impl Render for MailShell {
                                     Button::new("smart-save")
                                         .compact()
                                         .primary()
-                                        .label(gettext("Save"))
+                                        .label(save_label)
                                         .on_click(move |_, _, cx| {
                                             let _ = save.update(cx, |this, cx| {
                                                 this.save_smart(cx);
@@ -46116,12 +47038,16 @@ impl Render for MailShell {
                         .as_ref()
                         .map(|markup| markup.decorations(&ink))
                         .unwrap_or_default();
+                    let tokens = compose_tokens(markup.as_ref(), &words);
                     let input = cx.new(|cx| {
                         TextareaState::new(window, cx)
                             .default_value(words)
                             .spell_checker(spelling)
                     });
-                    input.update(cx, |state, cx| state.set_decorations(decorations, cx));
+                    input.update(cx, |state, cx| {
+                        state.set_decorations(decorations, cx);
+                        let _ = state.set_tokens(tokens, cx);
+                    });
                     // The styles and the line kinds follow the words as
                     // they change, and an Enter that starts or leaves a
                     // list waits for the next frame, where the window is.
@@ -46172,6 +47098,10 @@ impl Render for MailShell {
                                 let words = body.read(cx).value().to_string();
                                 let caret = body.read(cx).selected_range().start;
                                 markup.resync(&words, caret);
+                                let tokens = compose_tokens(Some(markup), &words);
+                                body.update(cx, |state, cx| {
+                                    let _ = state.set_tokens(tokens, cx);
+                                });
                             }
                         }
                         BodyChange::Leave(line) => {
@@ -46184,10 +47114,12 @@ impl Render for MailShell {
                             {
                                 let text = markup.text().to_string();
                                 let decorations = markup.decorations(&ink);
+                                let tokens = compose_tokens(Some(markup), &text);
                                 body.update(cx, |state, cx| {
                                     state.replace_all(text, window, cx);
                                     state.set_selected_range(selection, cx);
                                     state.set_decorations(decorations, cx);
+                                    let _ = state.set_tokens(tokens, cx);
                                 });
                             }
                         }
@@ -46200,19 +47132,28 @@ impl Render for MailShell {
                             // A body written as rich text goes in as its
                             // model reads now, so words typed between the
                             // change and this frame are not lost.
-                            let (text, decorations) = match styled {
+                            let (text, decorations, tokens) = match styled {
                                 true => match compose.markup.as_ref() {
                                     Some(markup) => {
-                                        (markup.text().to_string(), markup.decorations(&ink))
+                                        let text = markup.text().to_string();
+                                        let tokens = compose_tokens(Some(markup), &text);
+                                        (text, markup.decorations(&ink), tokens)
                                     }
-                                    None => (text, Vec::new()),
+                                    None => {
+                                        let tokens = InputContent::new(text.clone());
+                                        (text, Vec::new(), tokens)
+                                    }
                                 },
-                                false => (text, Vec::new()),
+                                false => {
+                                    let tokens = InputContent::new(text.clone());
+                                    (text, Vec::new(), tokens)
+                                }
                             };
                             body.update(cx, |state, cx| {
                                 state.replace_all(text, window, cx);
                                 state.set_selected_range(selection, cx);
                                 state.set_decorations(decorations, cx);
+                                let _ = state.set_tokens(tokens, cx);
                             });
                         }
                     }
@@ -46232,20 +47173,19 @@ impl Render for MailShell {
                             let start = body.read(cx).selected_range().start;
                             let mut end = start;
                             for (alt, src) in &pictures {
-                                end = markup.picture(end, alt, src).end;
+                                let source = format!("cid:{src}");
+                                end = markup.picture(end, alt, &source).end;
                             }
                             let text = markup.text().to_string();
+                            let ink = ink_of(cx);
+                            let decorations = markup.decorations(&ink);
+                            let tokens = compose_tokens(Some(markup), &text);
                             body.update(cx, |state, cx| {
                                 state.replace_all(text, window, cx);
                                 state.set_selected_range(end..end, cx);
+                                state.set_decorations(decorations, cx);
+                                let _ = state.set_tokens(tokens, cx);
                             });
-                            let ink = ink_of(cx);
-                            if let Some(markup) = compose.markup.as_ref() {
-                                let decorations = markup.decorations(&ink);
-                                body.update(cx, |state, cx| {
-                                    state.set_decorations(decorations, cx)
-                                });
-                            }
                         }
                         None => {
                             let words: String = pictures
@@ -46279,19 +47219,25 @@ impl Render for MailShell {
                     };
                     let next = crate::compose::restyle_signature(&markdown, &old, &new);
                     let ink = ink_of(cx);
-                    let (text, at, decorations) = match compose.markup.as_mut() {
+                    let (text, at, decorations, tokens) = match compose.markup.as_mut() {
                         Some(markup) => {
                             let (restyled, at) =
                                 Body::from_markdown_at(&next, caret.min(next.len()));
                             *markup = restyled;
-                            (markup.text().to_string(), at, markup.decorations(&ink))
+                            let text = markup.text().to_string();
+                            let tokens = compose_tokens(Some(markup), &text);
+                            (text, at, markup.decorations(&ink), tokens)
                         }
-                        None => (next, caret, Vec::new()),
+                        None => {
+                            let tokens = InputContent::new(next.clone());
+                            (next, caret, Vec::new(), tokens)
+                        }
                     };
                     body.update(cx, |state, cx| {
                         state.replace_all(text, window, cx);
                         state.set_selected_range(at..at, cx);
                         state.set_decorations(decorations, cx);
+                        let _ = state.set_tokens(tokens, cx);
                     });
                 }
                 if let Some(body) = compose.body.clone() {
@@ -46328,6 +47274,11 @@ impl Render for MailShell {
                 let chosen = identities.get(showing);
                 let maskable = chosen.is_some_and(|identity| identity.masks);
                 let suffix_enabled = chosen.is_some_and(|identity| identity.suffixes.enabled());
+                let masked = compose.masked.is_some();
+                let sender = compose
+                    .identity()
+                    .map(|identity| identity.address.email)
+                    .unwrap_or_default();
                 let picker = cx.entity().downgrade();
                 let from_button = Button::new("compose-from")
                     .ghost()
@@ -46359,6 +47310,7 @@ impl Render for MailShell {
                         }
                         menu
                     });
+                let mut from_fields = div().v_flex().gap_1();
                 let mut row = div()
                     .h_flex()
                     .items_center()
@@ -46390,7 +47342,39 @@ impl Render for MailShell {
                             }),
                     );
                 }
-                fields = fields.child(row);
+                from_fields = from_fields.child(row);
+                if suffix_enabled || masked {
+                    let colors = cx.theme().colors;
+                    let mut sender_line = div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .id("compose-from-sender")
+                        .child(
+                            UiLabel::new(sender)
+                                .id("compose-from-preview")
+                                .truncate()
+                                .text_size(rems(0.85))
+                                .text_color(colors.muted_foreground),
+                        );
+                    if masked {
+                        sender_line = sender_line.child(
+                            div()
+                                .px_2()
+                                .py_0p5()
+                                .rounded_full()
+                                .bg(colors.muted)
+                                .child(
+                                    UiLabel::new(gettext("Masked"))
+                                        .id("compose-from-masked")
+                                        .text_size(rems(0.72))
+                                        .text_color(colors.muted_foreground),
+                                ),
+                        );
+                    }
+                    from_fields = from_fields.child(sender_line);
+                }
+                fields = fields.child(from_fields);
             }
             let to_frame = recipient_field_frame(
                 "compose-to-frame",
@@ -46558,6 +47542,7 @@ impl Render for MailShell {
                         menu
                     }),
             );
+            let pictures = compose.pictures.clone();
             fields = fields
                 .child(Input::new(&subject).id("compose-subject"))
                 .child(styles)
@@ -46569,14 +47554,39 @@ impl Render for MailShell {
                         .on_action(cx.listener(|this, _: &IgnoreSpelling, _, cx| {
                             this.ignore_spelling(cx);
                         }))
-                        .child(Textarea::new(&body).h(px(240.)).context_menu({
-                            let menu_body = body.clone();
-                            move |menu, _window, cx| {
-                                let misspelling = menu_body.read(cx).context_menu_misspelling(cx);
-                                let capabilities = menu_body.read(cx).context_menu_capabilities();
-                                spelling_menu(menu, misspelling.as_ref(), capabilities)
-                            }
-                        })),
+                        .child(
+                            Textarea::new(&body)
+                                .h(px(240.))
+                                .token(move |ctx, _, _| {
+                                    let id = ctx.token().id();
+                                    match pictures.get(id.as_ref()) {
+                                        Some(image) => div()
+                                            .h(px(40.))
+                                            .max_w(px(180.))
+                                            .rounded(px(4.))
+                                            .overflow_hidden()
+                                            .child(
+                                                img(ImageSource::Image(Arc::clone(image)))
+                                                    .h(px(40.))
+                                                    .max_w(px(180.))
+                                                    .object_fit(gpui_kit::ObjectFit::Contain),
+                                            )
+                                            .into_any_element(),
+                                        None => UiLabel::new(ctx.token().label().clone())
+                                            .into_any_element(),
+                                    }
+                                })
+                                .context_menu({
+                                    let menu_body = body.clone();
+                                    move |menu, _window, cx| {
+                                        let misspelling =
+                                            menu_body.read(cx).context_menu_misspelling(cx);
+                                        let capabilities =
+                                            menu_body.read(cx).context_menu_capabilities();
+                                        spelling_menu(menu, misspelling.as_ref(), capabilities)
+                                    }
+                                }),
+                        ),
                 );
             // The files that go with the message, and the way to add
             // more: GTK's attachment strip above its buttons.
@@ -46729,7 +47739,10 @@ impl Render for MailShell {
                                 .on_click(move |_, _, cx| {
                                     let _ = remove.update(cx, |this, cx| {
                                         if let Some(compose) = this.compose.as_mut() {
-                                            compose.draft.attachments.remove(index);
+                                            let removed = compose.draft.attachments.remove(index);
+                                            if let Some(cid) = removed.content_id {
+                                                compose.pictures.remove(&format!("cid:{cid}"));
+                                            }
                                         }
                                         cx.notify();
                                     });
@@ -48491,6 +49504,217 @@ fn picked_recipient(text: &str, contact: &mailrs_store::contacts::Suggestion) ->
     crate::ui::autocomplete::picked_text(text, &chosen)
 }
 
+/// The ⋯ menu of one message, shared by its button and by a right click
+/// in the message body: GTK's groups, worded and ordered as its menu is.
+fn message_menu_builder(
+    weak: WeakEntity<MailShell>,
+    heading: String,
+    entries: MessageEntries,
+) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
+    move |mut menu, window, cx| {
+        menu = menu.label(heading.clone());
+        let mut first = true;
+        for group in &entries {
+            if !first {
+                menu = menu.separator();
+            }
+            first = false;
+            for (item, op) in group {
+                if let MessageOp::FlagColor { target } = op.clone() {
+                    let menu_weak = weak.clone();
+                    let mut colors = menu;
+                    colors = colors.submenu(
+                        item.label(),
+                        window,
+                        cx,
+                        move |submenu, _, _| {
+                            let mut submenu = submenu;
+                            for color in FlagColor::ALL {
+                                let (menu_weak, target) =
+                                    (menu_weak.clone(), target.clone());
+                                submenu = submenu.item(
+                                    PopupMenuItem::new(color.name()).on_click(move |_, _, cx| {
+                                        let (target, color) = (target.clone(), color);
+                                        let _ = menu_weak.update(cx, move |this, cx| {
+                                            this.run_targets(
+                                                vec![target],
+                                                MailAction::Flag(Some(color)),
+                                                cx,
+                                            );
+                                        });
+                                    }),
+                                );
+                            }
+                            let (menu_weak, target) = (menu_weak.clone(), target.clone());
+                            submenu.separator().item(
+                                PopupMenuItem::new(gettext("Clear Flag")).on_click(
+                                    move |_, _, cx| {
+                                        let target = target.clone();
+                                        let _ = menu_weak.update(cx, move |this, cx| {
+                                            this.run_targets(
+                                                vec![target],
+                                                MailAction::Flag(None),
+                                                cx,
+                                            );
+                                        });
+                                    },
+                                ),
+                            )
+                        },
+                    );
+                    menu = colors;
+                    continue;
+                }
+                if let MessageOp::File {
+                    target,
+                    rows,
+                    applied,
+                    kind,
+                } = op.clone()
+                {
+                    let menu_weak = weak.clone();
+                    let mut filing = menu;
+                    filing = filing.submenu(
+                        item.label(),
+                        window,
+                        cx,
+                        move |submenu, _, _| {
+                            let mut submenu = submenu;
+                            if rows.is_empty() {
+                                let empty = match kind {
+                                    Item::MoveToFolder => {
+                                        crate::offered::Filing::Folders.none_yet()
+                                    }
+                                    Item::Tags => gettext(
+                                        "This account has no tags yet. Make one in Outlook.",
+                                    ),
+                                    _ => crate::offered::Filing::Labels.none_yet(),
+                                };
+                                return submenu.item(PopupMenuItem::new(empty));
+                            }
+                            for row in &rows {
+                                let ticked = applied.contains(&row.id);
+                                let tick = match ticked {
+                                    true => "\u{2713} ",
+                                    false => "",
+                                };
+                                let name = format!("{tick}{}", shown_label_name(&row.name));
+                                // GTK's dot in the label's own colour: Kit's plain
+                                // item has nowhere to put it.
+                                let dot = row.color.clone();
+                                let label = name.clone();
+                                let (menu_weak, target, id) = (
+                                    menu_weak.clone(),
+                                    target.clone(),
+                                    row.id.clone(),
+                                );
+                                submenu = submenu.item(
+                                    PopupMenuItem::element(move |_, _| {
+                                        let mut row = div()
+                                            .h_flex()
+                                            .gap_1p5()
+                                            .items_center();
+                                        if kind == Item::Tags {
+                                            row = row.child(label_dot(dot.as_deref()));
+                                        }
+                                        row.child(UiLabel::new(label.clone()))
+                                    })
+                                    .accessibility_label(name)
+                                    .on_click(move |_, _, cx| {
+                                        let triage = match ticked {
+                                            true => TriageAction::RemoveLabel(id.clone()),
+                                            false => TriageAction::AddLabel(id.clone()),
+                                        };
+                                        let target = target.clone();
+                                        let _ = menu_weak.update(cx, move |this, cx| {
+                                            this.run_targets(
+                                                vec![target],
+                                                MailAction::Triage(triage),
+                                                cx,
+                                            );
+                                        });
+                                    }),
+                                );
+                            }
+                            submenu
+                        },
+                    );
+                    menu = filing;
+                    continue;
+                }
+                let entry = match op.clone() {
+                    MessageOp::Erase { target } => {
+                        let weak = weak.clone();
+                        PopupMenuItem::new(item.label()).on_click(move |_, _, cx| {
+                            let target = target.clone();
+                            let _ = weak.update(cx, move |this, cx| {
+                                this.ask_erase(target, cx);
+                            });
+                        })
+                    }
+                    MessageOp::FlagColor { .. } => continue,
+                    MessageOp::File { .. } => continue,
+                    MessageOp::Compose { target, kind } => {
+                        let (weak, target, title) = (
+                            weak.clone(),
+                            target.clone(),
+                            item.label().to_string(),
+                        );
+                        PopupMenuItem::new(item.label()).on_click(move |_, _, cx| {
+                            let (target, title) = (target.clone(), title.clone());
+                            let _ = weak.update(cx, move |this, cx| {
+                                this.open_compose(target, kind, title, cx);
+                            });
+                        })
+                    }
+                    MessageOp::Act { target, action } => {
+                        let (weak, target, action) = (
+                            weak.clone(),
+                            target.clone(),
+                            action.clone(),
+                        );
+                        PopupMenuItem::new(item.label()).on_click(move |_, _, cx| {
+                            let (target, action) = (target.clone(), action.clone());
+                            let _ = weak.update(cx, move |this, cx| {
+                                this.run_targets(vec![target], action, cx);
+                            });
+                        })
+                    }
+                    MessageOp::Export { target, name } => {
+                        let (weak, target, name) =
+                            (weak.clone(), target.clone(), name.clone());
+                        PopupMenuItem::new(item.label()).on_click(move |_, _, cx| {
+                            let (target, name) = (target.clone(), name.clone());
+                            let _ = weak.update(cx, move |this, cx| {
+                                this.export_message(target, name, cx);
+                            });
+                        })
+                    }
+                    MessageOp::Copy { text, toast } => {
+                        let copied = {
+                            let (weak, text, toast) =
+                                (weak.clone(), text.clone(), toast.clone());
+                            move |_: &gpui_kit::ClickEvent,
+                                  _: &mut gpui_kit::Window,
+                                  cx: &mut gpui_kit::App| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                                let toast = toast.clone();
+                                let _ = weak.update(cx, move |this, cx| {
+                                    this.toast = Some(toast);
+                                    cx.notify();
+                                });
+                            }
+                        };
+                        PopupMenuItem::new(item.label()).on_click(copied)
+                    }
+                };
+                menu = menu.item(entry);
+            }
+        }
+        menu
+    }
+}
+
 /// The Labels picker's rows, the account's labels ticked where the mail
 /// carries them, with its New item. The toolbar's Labels button opens
 /// them, and so does the More menu of a window too narrow for it.
@@ -48667,6 +49891,23 @@ impl Render for MailboxDrag {
     }
 }
 
+/// A favorite being dragged on the Favorites page, carrying its mailbox
+/// key so a drop can put it where it landed.
+#[derive(Clone)]
+struct FavoriteDrag(String);
+
+impl Render for FavoriteDrag {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px_2()
+            .py_1()
+            .rounded_md()
+            .bg(cx.theme().colors.accent)
+            .text_color(cx.theme().colors.accent_foreground)
+            .child(UiLabel::new(self.0.clone()))
+    }
+}
+
 /// A row being dragged in Customize Toolbar, drawn under the pointer
 /// while the drag runs, as GTK's own drag icon follows it.
 #[derive(Clone)]
@@ -48701,14 +49942,18 @@ impl Render for AccountDrag {
     }
 }
 
-/// The text a smart mailbox's condition of `field` carries, or empty.
-fn condition_value(mailbox: &mailrs_domain::SmartMailbox, field: mailrs_domain::smart::Field) -> String {
-    mailbox
-        .conditions
-        .iter()
-        .find(|condition| condition.field == field)
-        .map(|condition| condition.value.clone())
-        .unwrap_or_default()
+/// What one mailbox choice is called in the smart-mailbox picker.
+fn mailbox_choice_title(choice: &mailrs_domain::smart::MailboxChoice) -> String {
+    match choice.mailbox() {
+        "role:inbox" => gettext("Inbox"),
+        "role:sent" => gettext("Sent"),
+        "role:drafts" => gettext("Drafts"),
+        "role:archive" => gettext("Archive"),
+        "role:junk" => gettext("Junk"),
+        "role:trash" => gettext("Trash"),
+        "role:all" => gettext("All Mail"),
+        name => name.strip_prefix("label:").unwrap_or(name).to_string(),
+    }
 }
 
 /// GTK's words for a sidebar place, as Customize Mailboxes lists it.
@@ -50152,6 +51397,8 @@ pub fn open_loose_window(
                 )
                 .detach();
             }
+            #[cfg(target_os = "linux")]
+            let (linux_tx, linux_rx) = async_channel::unbounded();
             LooseView {
                 summary: parsed.summary.clone(),
                 body: parsed.body.clone(),
@@ -50165,6 +51412,29 @@ pub fn open_loose_window(
                 text_size,
                 find: None,
                 image_offer: None,
+                image_senders: Vec::new(),
+                image_senders_loaded: false,
+                pending_link: None,
+                #[cfg(target_os = "macos")]
+                view: None,
+                #[cfg(target_os = "macos")]
+                view_height: None,
+                #[cfg(target_os = "macos")]
+                view_zoom: 1.0,
+                #[cfg(target_os = "macos")]
+                view_load: 0,
+                #[cfg(target_os = "linux")]
+                linux_page: None,
+                #[cfg(target_os = "linux")]
+                linux_wanted: String::new(),
+                #[cfg(target_os = "linux")]
+                linux_in_flight: false,
+                #[cfg(target_os = "linux")]
+                linux_failed: None,
+                #[cfg(target_os = "linux")]
+                linux_tx,
+                #[cfg(target_os = "linux")]
+                linux_rx: Some(linux_rx),
                 focus: cx.focus_handle(),
                 focused_once: false,
                 #[cfg(target_os = "macos")]
@@ -50214,6 +51484,35 @@ struct LooseView {
     /// The question about a sender's pictures while it is up: their
     /// address, and the domain the answer may cover instead.
     image_offer: Option<(String, Option<String>)>,
+    /// Senders whose remote pictures may load, read from the store as
+    /// the shell reads them.
+    image_senders: Vec<mailrs_store::image_senders::ImageSender>,
+    image_senders_loaded: bool,
+    /// The link whose address could pass itself off, while its question
+    /// is up.
+    pending_link: Option<PendingLink>,
+    /// The web view drawing the message's page on macOS.
+    #[cfg(target_os = "macos")]
+    view: Option<Entity<WebView>>,
+    #[cfg(target_os = "macos")]
+    view_height: Option<f32>,
+    #[cfg(target_os = "macos")]
+    view_zoom: f64,
+    #[cfg(target_os = "macos")]
+    view_load: u32,
+    /// The helper's picture of the loose message on Linux, by its key.
+    #[cfg(target_os = "linux")]
+    linux_page: Option<LooseLinuxPage>,
+    #[cfg(target_os = "linux")]
+    linux_wanted: String,
+    #[cfg(target_os = "linux")]
+    linux_in_flight: bool,
+    #[cfg(target_os = "linux")]
+    linux_failed: Option<String>,
+    #[cfg(target_os = "linux")]
+    linux_tx: async_channel::Sender<(String, Result<super::helper::Rendered, String>)>,
+    #[cfg(target_os = "linux")]
+    linux_rx: Option<async_channel::Receiver<(String, Result<super::helper::Rendered, String>)>>,
     /// Where the window's own keys reach: Cmd+F, Cmd+P and Cmd+Alt+U.
     focus: FocusHandle,
     /// Whether the first frame has taken the keyboard, as the shell's
@@ -50226,6 +51525,73 @@ struct LooseView {
     /// has the print operation.
     #[cfg(target_os = "macos")]
     print_view: Option<Entity<WebView>>,
+}
+
+#[cfg(target_os = "linux")]
+struct LooseLinuxPage {
+    key: String,
+    image: Arc<Image>,
+    width_px: u32,
+    height_px: u32,
+    css_width: f32,
+    links: Vec<mailrs_reader_helper::LinkRect>,
+}
+
+/// The scripts a loose message's macOS web view runs: height and links
+/// and hover, over GTK's quote folding, and no message menu.
+#[cfg(target_os = "macos")]
+fn loose_page_scripts() -> String {
+    format!(
+        "{MEASURE_PAGE}{}{DOOR_SCRIPT}{HOVER_SCRIPT}",
+        fold_script()
+    )
+}
+
+/// Reads a percent-encoded content id out of a picture request path.
+#[cfg(target_os = "macos")]
+fn percent_decode_cid(segment: &str) -> String {
+    let bytes = segment.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'%'
+            && at + 2 < bytes.len()
+            && let (Some(hi), Some(lo)) = (
+                (bytes[at + 1] as char).to_digit(16),
+                (bytes[at + 2] as char).to_digit(16),
+            )
+        {
+            out.push((hi * 16 + lo) as u8);
+            at += 3;
+            continue;
+        }
+        out.push(bytes[at]);
+        at += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Answers a loose message's `mailrs-cid:` picture request from the
+/// bytes the `.eml` carried.
+#[cfg(target_os = "macos")]
+fn loose_cid_response(
+    cid: &HashMap<String, (String, Vec<u8>)>,
+    uri: &str,
+) -> wry::http::Response<Vec<u8>> {
+    let segment = uri.rsplit('/').next().unwrap_or_default();
+    let decoded = percent_decode_cid(segment);
+    let held = cid.get(segment).or_else(|| cid.get(&decoded));
+    match held {
+        Some((mime, bytes)) => wry::http::Response::builder()
+            .status(200)
+            .header("Content-Type", mime.as_str())
+            .body(bytes.clone())
+            .expect("a loose picture response"),
+        None => wry::http::Response::builder()
+            .status(404)
+            .body(Vec::new())
+            .expect("a missing loose picture response"),
+    }
 }
 
 impl LooseView {
@@ -50250,6 +51616,159 @@ impl LooseView {
             .clone()
             .or_else(|| self.body.html.as_deref().map(crate::compose::html_to_text))
             .unwrap_or_default()
+    }
+
+    /// The words the find bar counts over: the HTML's words when the
+    /// page draws HTML, else the plain part, as GTK's find does.
+    fn find_body_text(&self) -> String {
+        match self.body.html.as_deref() {
+            Some(html) => crate::compose::html_to_text(html),
+            None => self.body.text.clone().unwrap_or_default(),
+        }
+    }
+
+    /// The inline pictures the body names by `cid:`, by content id.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    fn loose_cids(&self) -> HashMap<String, (String, Vec<u8>)> {
+        let mut map = HashMap::new();
+        for (attachment, data) in self.body.attachments.iter().zip(self.files.iter()) {
+            if let Some(cid) = &attachment.content_id
+                && attachment.mime_type.starts_with("image/")
+            {
+                let entry = (attachment.mime_type.clone(), data.clone());
+                map.insert(cid.clone(), entry.clone());
+                map.insert(
+                    cid.trim_matches(['<', '>']).to_string(),
+                    entry,
+                );
+            }
+        }
+        map
+    }
+
+    /// The page a loose message draws, GTK's reader layout over its body
+    /// with the pictures by `cid:` served by the platform's view.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    fn page_html(&self, load: u32) -> String {
+        let (page, suspicious) = match &self.body.html {
+            Some(html) => {
+                let page = crate::sanitize::sanitize_html(
+                    html,
+                    Some("mailrs-cid:loose/0/"),
+                )
+                .replace("mailrs-cid:", "mailrs-cid://");
+                let suspicious = crate::link_safety::suspicious_html(&page);
+                (page, suspicious)
+            }
+            None => {
+                let rendered =
+                    crate::render::render_text(self.body.text.as_deref().unwrap_or(""));
+                let suspicious = crate::link_safety::suspicious_html(&rendered);
+                (format!("<div class=\"text\">{rendered}</div>"), suspicious)
+            }
+        };
+        let warning = match suspicious {
+            true => format!(
+                "<aside class=\"link-warning\" role=\"note\"><strong>{}</strong><p>{}</p></aside>",
+                crate::render::escape(&gettext("Possible phishing links")),
+                crate::render::escape(&gettext(
+                    "This message contains potentially deceptive links. Check the destination before opening them.",
+                )),
+            ),
+            false => String::new(),
+        };
+        let page = format!(
+            "<style>{READER_CSS}{LINK_PREVIEW_CSS}</style>\
+             <div class=\"reader-page\" data-load=\"{load}\">{warning}{page}\
+             <div id=\"mailrs-link-preview\" role=\"status\" aria-live=\"polite\" \
+             aria-atomic=\"true\" hidden></div></div>"
+        );
+        let sender = self.summary.from.as_ref().map(|address| address.email.as_str());
+        let allow = match self.bridge.settings().remote_images {
+            crate::settings::RemoteImages::Always => true,
+            crate::settings::RemoteImages::Ask => {
+                crate::images::allowed(&self.image_senders, sender)
+            }
+        };
+        if allow {
+            page
+        } else {
+            gate_remote_images(&page)
+        }
+    }
+
+    /// Reads the senders whose pictures may load, once the window is up,
+    /// and draws the page again when the answer lands.
+    fn load_image_senders(&mut self, cx: &mut Context<Self>) {
+        if self.image_senders_loaded {
+            return;
+        }
+        self.image_senders_loaded = true;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let list = bridge.image_senders().await.unwrap_or_default();
+            let _ = this.update(cx, |this, cx| {
+                this.image_senders = list;
+                #[cfg(target_os = "macos")]
+                {
+                    this.view = None;
+                    this.view_height = None;
+                }
+                #[cfg(target_os = "linux")]
+                {
+                    this.linux_page = None;
+                    this.linux_in_flight = false;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// A page asked for `url`: a link whose address can pass itself off
+    /// asks first, and every other one the desktop answers goes to it.
+    fn link_clicked(&mut self, url: String, text: &str, cx: &mut Context<Self>) {
+        let Some(target) = external_target(&url) else {
+            return;
+        };
+        match link_warning(target, text) {
+            Some(pending) => {
+                self.pending_link = Some(pending);
+                cx.notify();
+            }
+            None => open_external(target),
+        }
+    }
+
+    /// Marks the find query in the loose page on macOS.
+    #[cfg(target_os = "macos")]
+    fn apply_loose_find(&self, cx: &Context<Self>) {
+        let Some(view) = self.view.as_ref() else {
+            return;
+        };
+        let Some(find) = self.find.as_ref().filter(|find| {
+            !find.place.query.is_empty() && find.place.matches > 0
+        }) else {
+            view.read_with(cx, |view, _| {
+                let _ = view.raw().evaluate_script(super::find::FIND_CLEAR);
+            });
+            return;
+        };
+        let header = format!(
+            "From: {}\nSubject: {}\n",
+            self.sender_line(),
+            self.summary.subject
+        );
+        let before = count_matches(&header, &find.place.query);
+        let local = if find.place.at > before {
+            find.place.at - before
+        } else {
+            0
+        };
+        let script = super::find::find_script(&find.place.query, local);
+        view.read_with(cx, |view, _| {
+            let _ = view.raw().evaluate_script(&script);
+        });
     }
 
     /// Opens the find bar over the message, focusing its entry. A second
@@ -50290,7 +51809,7 @@ impl LooseView {
             "From: {}\nSubject: {}\n{}",
             self.sender_line(),
             self.summary.subject,
-            self.body_text()
+            self.find_body_text()
         );
         let Some(find) = self.find.as_mut() else {
             return;
@@ -50299,6 +51818,8 @@ impl LooseView {
         if !query.is_empty() {
             find.place.counted(count_matches(&text, &query));
         }
+        #[cfg(target_os = "macos")]
+        self.apply_loose_find(cx);
         cx.notify();
     }
 
@@ -50348,7 +51869,7 @@ impl LooseView {
             let page = print_page(&[(
                 self.sender_line(),
                 self.title.clone(),
-                crate::render::render_text(&self.body_text()),
+                self.page_html(0),
             )]);
             self.print_page = Some(page);
             cx.notify();
@@ -50361,11 +51882,23 @@ impl LooseView {
             let page = print_page(&[(
                 self.sender_line(),
                 self.title.clone(),
-                crate::render::render_text(&self.body_text()),
+                self.page_html(0),
             )]);
-            let bridge = Arc::clone(&self.bridge);
+            let cid: HashMap<String, mailrs_reader_helper::CidPicture> = self
+                .loose_cids()
+                .into_iter()
+                .map(|(cid, (mime, data))| {
+                    (
+                        cid,
+                        mailrs_reader_helper::CidPicture {
+                            mime,
+                            data: mailrs_reader_helper::encode(&data),
+                        },
+                    )
+                })
+                .collect();
             std::thread::spawn(move || {
-                if let Err(err) = session.print(&bridge, None, &[], page) {
+                if let Err(err) = session.print_cid(cid, page) {
                     tracing::warn!(error = %err, "could not print the message");
                 }
             });
@@ -50384,10 +51917,20 @@ impl LooseView {
         let view = match self.print_view.clone() {
             Some(view) => view,
             None => {
+                let cid_map = Arc::new(self.loose_cids());
                 let builder = wry::WebViewBuilder::new()
                     .with_transparent(true)
                     .with_background_color((0, 0, 0, 0))
-                    .with_html(page);
+                    .with_html(page)
+                    .with_asynchronous_custom_protocol(
+                        crate::open_thread::inline::SCHEME.to_string(),
+                        move |_, request, responder| {
+                            responder.respond(loose_cid_response(
+                                &cid_map,
+                                &request.uri().to_string(),
+                            ));
+                        },
+                    );
                 let built = cx.new(|cx| {
                     gpui_webview::WebView::build(builder, window, cx)
                         .expect("the print web view builds")
@@ -50452,20 +51995,39 @@ impl LooseView {
             let saved = sender.clone();
             let done = bridge.allow_images_from(saved, whole_domain).await;
             let _ = this.update(cx, |this, cx| {
-                this.toast = Some(match done {
-                    Ok(()) if whole_domain => fill(
-                        &gettext("Images from anyone at {domain} will load from now on"),
-                        &[("domain", &sender)],
-                    ),
-                    Ok(()) => fill(
-                        &gettext("Images from {sender} will load from now on"),
-                        &[("sender", &sender)],
-                    ),
-                    Err(err) => fill(
-                        &gettext("Could not remember that sender: {reason}"),
-                        &[("reason", &err.to_string())],
-                    ),
-                });
+                match done {
+                    Ok(()) => {
+                        #[cfg(target_os = "macos")]
+                        {
+                            this.view = None;
+                            this.view_height = None;
+                        }
+                        #[cfg(target_os = "linux")]
+                        {
+                            this.linux_page = None;
+                            this.linux_in_flight = false;
+                            this.linux_failed = None;
+                        }
+                        this.image_senders_loaded = false;
+                        this.load_image_senders(cx);
+                        this.toast = Some(match whole_domain {
+                            true => fill(
+                                &gettext("Images from anyone at {domain} will load from now on"),
+                                &[("domain", &sender)],
+                            ),
+                            false => fill(
+                                &gettext("Images from {sender} will load from now on"),
+                                &[("sender", &sender)],
+                            ),
+                        });
+                    }
+                    Err(err) => {
+                        this.toast = Some(fill(
+                            &gettext("Could not remember that sender: {reason}"),
+                            &[("reason", &err.to_string())],
+                        ));
+                    }
+                }
                 cx.notify();
             });
         })
@@ -50475,18 +52037,26 @@ impl LooseView {
 
 impl FindHost for LooseView {
     fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
-        // The loose window draws the find marks over its plain body,
-        // so stepping moves the orange mark to the next match.
         if let Some(find) = self.find.as_mut()
             && find.place.matches > 0
         {
             find.place.step(forward);
         }
+        #[cfg(target_os = "macos")]
+        self.apply_loose_find(cx);
         cx.notify();
     }
 
     fn close_find(&mut self, cx: &mut Context<Self>) {
         self.find = None;
+        #[cfg(target_os = "macos")]
+        self.apply_loose_find(cx);
+        #[cfg(target_os = "linux")]
+        {
+            self.linux_page = None;
+            self.linux_in_flight = false;
+            self.linux_failed = None;
+        }
         cx.notify();
     }
 }
@@ -50497,7 +52067,161 @@ impl Render for LooseView {
         if self.print_page.is_some() || self.print_view.is_some() {
             return self.print_layer(window, cx).into_any_element();
         }
+        self.load_image_senders(cx);
         let colors = cx.theme().colors;
+        if let Some(pending) = self.pending_link.clone() {
+            let close = cx.entity().downgrade();
+            let weak = cx.entity().downgrade();
+            let url = pending.url.clone();
+            return div()
+                .size_full()
+                .bg(colors.background)
+                .child(dialog_layer().child(
+                    AlertDialog::new(cx)
+                        .confirm()
+                        .title(UiLabel::new(pending.site.clone()).id("link-site"))
+                        .description(
+                            div()
+                                .v_flex()
+                                .gap_1()
+                                .child(UiLabel::new(pending.address.clone()).id("link-address"))
+                                .child(UiLabel::new(pending.reason.clone()).id("link-reason")),
+                        )
+                        .ok_text(gettext("Open"))
+                        .on_ok(move |_, _, cx| {
+                            let url = url.clone();
+                            let _ = weak.update(cx, |this, cx| {
+                                this.pending_link = None;
+                                open_external(&url);
+                                cx.notify();
+                            });
+                            true
+                        })
+                        .on_cancel(move |_, _, cx| {
+                            let _ = close.update(cx, |this, cx| {
+                                this.pending_link = None;
+                                cx.notify();
+                            });
+                            true
+                        }),
+                ))
+                .into_any_element();
+        }
+        #[cfg(not(target_os = "macos"))]
+        let mut page_drawn = false;
+        #[cfg(target_os = "macos")]
+        let page_drawn: bool;
+        #[cfg(target_os = "macos")]
+        let mac_view: Option<Entity<WebView>>;
+        #[cfg(target_os = "macos")]
+        {
+            let zoom = self.text_size.zoom();
+            if self.view.is_none() {
+                let load = self.view_load.wrapping_add(1);
+                self.view_load = load;
+                let page = self.page_html(load);
+                let cid = Arc::new(self.loose_cids());
+                let (link_tx, link_rx) = async_channel::unbounded::<(String, String)>();
+                let (hover_tx, hover_rx) = async_channel::unbounded::<String>();
+                let (height_tx, height_rx) = async_channel::unbounded::<f32>();
+                let builder = wry::WebViewBuilder::new()
+                    .with_transparent(true)
+                    .with_background_color((0, 0, 0, 0))
+                    .with_html(page)
+                    .with_initialization_script(loose_page_scripts())
+                    .with_ipc_handler(move |request: wry::http::Request<String>| {
+                        let body = request.body().trim().to_string();
+                        if let Some(url) = body.strip_prefix("door ") {
+                            let _ = link_tx.try_send((url.to_string(), String::new()));
+                        } else if let Some(open) = body.strip_prefix("open ") {
+                            if let Ok(open) = serde_json::from_str::<LinkOpen>(open) {
+                                let _ = link_tx.try_send((open.href, open.text));
+                            }
+                        } else if let Some(hover) = body.strip_prefix("link ") {
+                            let _ = hover_tx.try_send(hover.to_string());
+                        } else if let Ok(height) = body.parse::<f32>() {
+                            let _ = height_tx.try_send(height);
+                        }
+                    })
+                    .with_asynchronous_custom_protocol(
+                        crate::open_thread::inline::SCHEME.to_string(),
+                        move |_, request, responder| {
+                            responder.respond(loose_cid_response(
+                                &cid,
+                                &request.uri().to_string(),
+                            ));
+                        },
+                    );
+                let built = cx.new(|cx| {
+                    gpui_webview::WebView::build(builder, window, cx)
+                        .expect("the loose web view builds")
+                });
+                built.read_with(cx, |view, _| {
+                    let _ = view.set_zoom(zoom);
+                });
+                self.view = Some(built);
+                self.view_zoom = zoom;
+                self.view_height = None;
+                cx.spawn(async move |this, cx| {
+                    while let Ok((url, text)) = link_rx.recv().await {
+                        let _ = this.update(cx, |this, cx| {
+                            this.link_clicked(url, &text, cx);
+                        });
+                    }
+                })
+                .detach();
+                cx.spawn(async move |this, cx| {
+                    while let Ok(hover) = hover_rx.recv().await {
+                        let _ = this.update(cx, |this, cx| {
+                            let Ok(hover) = serde_json::from_str::<LinkHover>(&hover) else {
+                                return;
+                            };
+                            let answer = MailShell::link_answer(&hover.href, &hover.text)
+                                .map(|(site, address, reason)| {
+                                    serde_json::json!({
+                                        "site": site,
+                                        "address": address,
+                                        "reason": reason,
+                                    })
+                                });
+                            let reply = serde_json::json!({
+                                "load": hover.load,
+                                "serial": hover.serial,
+                                "link": answer,
+                            });
+                            if let Some(view) = this.view.as_ref() {
+                                view.read_with(cx, |view, _| {
+                                    let _ = view.raw().evaluate_script(&format!(
+                                        "window.mailrsShowLinkPreview?.({reply})"
+                                    ));
+                                });
+                            }
+                        });
+                    }
+                })
+                .detach();
+                cx.spawn(async move |this, cx| {
+                    while let Ok(height) = height_rx.recv().await {
+                        let _ = this.update(cx, |this, cx| {
+                            this.view_height = Some(height.max(80.0));
+                            cx.notify();
+                        });
+                    }
+                })
+                .detach();
+                self.apply_loose_find(cx);
+            } else if (self.view_zoom - zoom).abs() > f64::EPSILON {
+                self.view_zoom = zoom;
+                if let Some(view) = self.view.as_ref() {
+                    view.read_with(cx, |view, _| {
+                        let _ = view.set_zoom(zoom);
+                        let _ = view.raw().evaluate_script(&loose_page_scripts());
+                    });
+                }
+            }
+            mac_view = self.view.clone();
+            page_drawn = mac_view.is_some();
+        }
         let from = self.sender_line();
         let to: Vec<String> = self
             .summary
@@ -50676,28 +52400,27 @@ impl Render for LooseView {
         if let Some(find) = find {
             page = page.child(find);
         }
-        if suspicious {
-            page = page.child(
-                div()
-                    .v_flex()
-                    .gap_1()
-                    .id("loose-link-warning")
-                    .p_2()
-                    .rounded_md()
-                    .border_1()
-                    .border_color(colors.border)
-                    .child(
-                        UiLabel::new(gettext("Possible phishing links"))
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD),
-                    )
-                    .child(UiLabel::new(gettext(
-                        "This message contains potentially deceptive links. Check the destination before opening them.",
-                    ))),
-            );
-        }
+        let warning_card = suspicious.then(|| {
+            div()
+                .v_flex()
+                .gap_1()
+                .id("loose-link-warning")
+                .p_2()
+                .rounded_md()
+                .border_1()
+                .border_color(colors.border)
+                .child(
+                    UiLabel::new(gettext("Possible phishing links"))
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+                )
+                .child(UiLabel::new(gettext(
+                    "This message contains potentially deceptive links. Check the destination before opening them.",
+                )))
+                .into_any_element()
+        });
         // The reading size scales the body, as it scales the reader's
         // plain bodies, and the find marks over it when the bar is open.
-        let body = match find_mark.as_ref() {
+        let mut body = match find_mark.as_ref() {
             Some((query, current)) => {
                 let highlights = find_highlights(&text, query, *current);
                 if highlights.is_empty() {
@@ -50722,6 +52445,159 @@ impl Render for LooseView {
                 .text_size(rems(1.02 * self.text_size.zoom() as f32))
                 .into_any_element(),
         };
+        #[cfg(target_os = "linux")]
+        if let Some(session) = super::helper::Session::shared() {
+            if let Some(rx) = self.linux_rx.take() {
+                cx.spawn(async move |this, cx| {
+                    while let Ok((key, result)) = rx.recv().await {
+                        let _ = this.update(cx, |this, cx| {
+                            this.linux_in_flight = false;
+                            if this.linux_wanted == key {
+                                match result {
+                                    Ok(page) => {
+                                        if let Some(image) =
+                                            picture_from(page.png, "image/png")
+                                        {
+                                            this.linux_page = Some(LooseLinuxPage {
+                                                key,
+                                                image: Arc::new(image),
+                                                width_px: page.width_px,
+                                                height_px: page.height_px,
+                                                css_width: page.css_width,
+                                                links: page.links,
+                                            });
+                                        }
+                                    }
+                                    Err(err) => {
+                                        tracing::warn!(
+                                            error = %err,
+                                            "could not render the loose message"
+                                        );
+                                        this.linux_failed = Some(key);
+                                    }
+                                }
+                            }
+                            cx.notify();
+                        });
+                    }
+                })
+                .detach();
+            }
+            let shown_w = (f32::from(window.viewport_size().width) - 32.0).max(200.0);
+            let width = (shown_w / 4.0).round() * 4.0;
+            let zoom = self.text_size.zoom() as f32;
+            let page_html = self.page_html(0);
+            let header = format!(
+                "From: {}\nSubject: {}\n",
+                self.sender_line(),
+                self.summary.subject
+            );
+            let (query, local) = match self.find.as_ref() {
+                Some(find)
+                    if !find.place.query.is_empty() && find.place.matches > 0 =>
+                {
+                    let before = count_matches(&header, &find.place.query);
+                    let local = find.place.at.saturating_sub(before);
+                    (find.place.query.clone(), local)
+                }
+                _ => (String::new(), 0),
+            };
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            use std::hash::{Hash, Hasher};
+            page_html.hash(&mut hasher);
+            let key = format!(
+                "{:x}-{}-{:x}-{:x}|{}|{}",
+                hasher.finish(),
+                page_html.len(),
+                width.to_bits(),
+                zoom.to_bits(),
+                query,
+                local
+            );
+            self.linux_wanted = key.clone();
+            if let Some(cached) = self
+                .linux_page
+                .as_ref()
+                .filter(|cached| cached.key == key)
+            {
+                let scale = if cached.css_width > 0.0 {
+                    shown_w / cached.css_width
+                } else {
+                    1.0
+                };
+                let shown_h =
+                    cached.height_px as f32 * shown_w / cached.width_px.max(1) as f32;
+                let mut picture = div()
+                    .id("loose-body")
+                    .relative()
+                    .w(px(shown_w))
+                    .h(px(shown_h))
+                    .child(
+                        img(ImageSource::Image(Arc::clone(&cached.image)))
+                            .w(px(shown_w))
+                            .h(px(shown_h)),
+                    );
+                for (n, link) in cached.links.iter().enumerate() {
+                    let href = link.href.clone();
+                    let label = link.text.clone();
+                    picture = picture.child(
+                        div()
+                            .id(format!("loose-link-{n}"))
+                            .absolute()
+                            .left(px(link.x * scale))
+                            .top(px(link.y * scale))
+                            .w(px((link.w * scale).max(1.0)))
+                            .h(px((link.h * scale).max(1.0)))
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.link_clicked(href.clone(), &label, cx);
+                            })),
+                    );
+                }
+                body = picture.into_any_element();
+                page_drawn = true;
+            } else if !self.linux_in_flight
+                && self.linux_failed.as_deref() != Some(key.as_str())
+            {
+                self.linux_in_flight = true;
+                let key_for_thread = key.clone();
+                let cid: HashMap<String, mailrs_reader_helper::CidPicture> = self
+                    .loose_cids()
+                    .into_iter()
+                    .map(|(cid, (mime, data))| {
+                        (
+                            cid,
+                            mailrs_reader_helper::CidPicture {
+                                mime,
+                                data: mailrs_reader_helper::encode(&data),
+                            },
+                        )
+                    })
+                    .collect();
+                let find_arg = if query.is_empty() {
+                    None
+                } else {
+                    Some((query.clone(), local))
+                };
+                let tx = self.linux_tx.clone();
+                std::thread::spawn(move || {
+                    let result = session.render_cid(cid, page_html, width, zoom, find_arg);
+                    let _ = tx.try_send((key_for_thread, result));
+                });
+            }
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(view) = mac_view {
+            let height = self.view_height.unwrap_or(600.0) * self.text_size.zoom() as f32;
+            body = div()
+                .id("loose-body")
+                .h(px(height))
+                .child(view)
+                .into_any_element();
+        }
+        if !page_drawn && let Some(card) = warning_card {
+            page = page.child(card);
+        }
         page = page.child(lines).child(body);
         let weak = cx.entity().downgrade();
         for (at, file) in self.body.attachments.iter().enumerate() {

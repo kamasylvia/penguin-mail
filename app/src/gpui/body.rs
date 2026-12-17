@@ -14,18 +14,20 @@
 //! What a textarea can draw was measured against the kit's own limits: a
 //! [`HighlightStyle`] carries a color, a weight, a style, an underline, a
 //! strikethrough and a background, and the input element shapes a run of
-//! text with those and nothing else (`gpui-base` 0.12,
+//! text with those and nothing else (`gpui-base` 1.0,
 //! `src/input/base/element.rs`; `FontSpan::font` in
 //! `src/input/editor/display_map/text_wrapper.rs` overrides the weight
 //! and the style only). It carries no family and no size, so a heading is
 //! drawn heavy rather than large, and code reads as a tinted run rather
 //! than as monospace. Those, and the indent GTK gives lists, quotes and
 //! code, are the places the GPUI composer cannot look like GTK's;
-//! `docs/gpui-gaps.md` records them.
+//! pictures are inline tokens (`inline_tokens`), so the composer draws
+//! the picture itself rather than only its alt words. `docs/gpui-gaps.md`
+//! records what stays.
 
 use std::ops::Range;
 
-use gpui_kit::base::input::TextDecoration;
+use gpui_kit::base::input::{InlineToken, InputContent, TextDecoration};
 use gpui_kit::{
     FontStyle, FontWeight, HighlightStyle, Hsla, StrikethroughStyle, UnderlineStyle, px,
 };
@@ -378,6 +380,33 @@ impl Body {
             out.push(TextDecoration::new(run.range.clone(), style));
         }
         out
+    }
+
+    /// The body as input content with each picture an atomic inline
+    /// token, so the textarea can draw the picture itself. `None` when
+    /// the body holds no picture, which leaves the textarea's own text
+    /// alone.
+    pub(super) fn inline_tokens(&self) -> Option<InputContent> {
+        if !self.runs.iter().any(|run| run.image.is_some()) {
+            return None;
+        }
+        let mut content = InputContent::new(self.text.clone());
+        for run in &self.runs {
+            let Some(source) = run.image.as_deref() else {
+                continue;
+            };
+            let Some(words) = self.text.get(run.range.clone()) else {
+                continue;
+            };
+            if words.is_empty() {
+                continue;
+            }
+            let token = InlineToken::new(source.to_string(), words.to_string());
+            if let Ok(next) = content.clone().with_token(run.range.clone(), token) {
+                content = next;
+            }
+        }
+        Some(content)
     }
 
     /// The style the writer's words take at `at`, and the link they sit
@@ -1517,6 +1546,19 @@ mod tests {
         assert_eq!(body.text(), "words a photo");
         assert_eq!(range, 6..13);
         assert_eq!(body.to_markdown(), "words ![a photo](cid:pic@penguin)");
+    }
+
+    #[test]
+    fn a_picture_becomes_an_atomic_inline_token() {
+        let pictured = body("before ![alt words](cid:pic@penguin) after");
+        let content = pictured.inline_tokens().expect("a picture makes content");
+        assert_eq!(content.text(), pictured.text());
+        assert_eq!(content.tokens().len(), 1);
+        let span = &content.tokens()[0];
+        assert_eq!(span.token().id(), "cid:pic@penguin");
+        assert_eq!(span.token().text(), "alt words");
+        assert_eq!(&pictured.text()[span.range()], "alt words");
+        assert!(body("plain words").inline_tokens().is_none());
     }
 
     #[test]

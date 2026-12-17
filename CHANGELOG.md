@@ -7,6 +7,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### Fixed
 
+- In the experimental window, typing in Smart Mailboxes… or Rename Account fields no longer acts on the message list when a letter is also a shortcut.
+- In the experimental window on Linux, a message opened from a file draws as a page through the reader helper, so its pictures, links, Find marks and Print… follow the main window instead of plain text.
 - In the experimental window, Unsubscribe asks before contacting a sender's page, shows the page read's spinner, the request mail it will send and the outcome, offers Open Page from its toast when the page did not say it worked, and remembers a left list by sender address.
 - In the experimental window, a link's click check reads the words beside it, deceptive links show the Possible phishing links card in messages and loose mail files, and the link bubble judges text-mode links by their anchor words.
 - In the experimental window, the composer's spell check skips quoted lines, code blocks, list markers, inline code and pictures as the main window does.
@@ -45,6 +47,11 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
+- In the experimental window, More… Smart Mailboxes… edits saved mailboxes with GTK's account, match, unread count, trash consent and condition rows, and the sidebar's account and smart mailbox menus rename, recolor, move, edit and delete with GTK's questions.
+- In the experimental window, Undo Send holds several waiting messages, counts down the longest wait, and brings back the newest draft when you press Undo Send.
+- In the experimental window, the composer's From row shows the address it will send as under the button, wears the Masked chip for a masked address, and draws pictures inserted into a rich body in place while still writing their Markdown.
+- In the experimental window, an invitation's guest count opens its guest list in a popover, and the answer row keeps the answers on the left and the calendar controls on the right, wrapping cleanly in a narrow pane.
+- In the experimental window, a right click in a message body opens that message's menu; selected words keep WebKit's own menu on macOS and Ctrl+C on Linux.
 - In the experimental window, Add Account reaches parity with the main window: the pick page adds a calendar without mail, Server Settings carries the protocol choice, both user names, the outgoing password, POP3 removal rows and Use These Settings, Online Accounts and the own Google project walkthrough work on their own pages, calendar accounts and Account Added's first-sync progress follow sign-in, Sign In Again prefills the account's page, Gmail sign-in offers its calendar and contacts consent, and pages crossfade as they change.
 - In the experimental window, Preferences carries the main window's pages, rows and words for Notifications, Calendar, Appearance and Sync, with its searchable sidebar, Cmd+F search and phone layout, and its shortcuts keep working after switching pages or closing the dialog.
 - In the experimental window, the event editor edits the main window's event fields: Type with its primary-calendar rule, Meetings Decline and message, place, notes, calendar picker, attachments with Share and Grant Access, every reminder method and the calendar's default, custom repeats on their own page, date and time pickers, a searchable Time zone row, Contacts suggestions for guests, Show as busy, Private, color, Google Meet, the organizer's read-only note and the limited fields a guest's copy keeps. Existing guests keep their names and answers, and typed addresses are checked before Save.

@@ -1,0 +1,19 @@
+# The invitation card above a message: its moved line, hours strip,
+# guest count and answers. The guest count opens the guest list popover,
+# and a right click in the message body opens that message's menu.
+# Run on Linux with scripts/check-gpui-gaps-linux.sh.
+wait 12000
+resize 1400 900
+wait 2500
+click 480 855
+wait 3500
+shot invitation-card
+click 1020 210
+wait 1200
+shot invitation-guests
+click 700 160
+wait 800
+rclick 900 430
+wait 1000
+shot invitation-menu
+quit

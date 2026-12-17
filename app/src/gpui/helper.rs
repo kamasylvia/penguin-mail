@@ -129,6 +129,16 @@ impl Session {
             .map(|(message_id, drawn)| (message_id.as_str(), drawn.as_slice()))
             .collect();
         let cid = Self::collect(bridge, account, &groups);
+        self.print_cid(cid, page)
+    }
+
+    /// Prints one page whose inline pictures are already collected,
+    /// which is how a loose message without an account prints.
+    pub(super) fn print_cid(
+        &self,
+        cid: HashMap<String, CidPicture>,
+        page: String,
+    ) -> Result<(), String> {
         let mut request = Request {
             id: 0,
             op: "print".to_string(),
@@ -167,6 +177,19 @@ impl Session {
         find: Option<(String, usize)>,
     ) -> Result<Rendered, String> {
         let cid = Self::collect(bridge, account, &[(message_id, drawn)]);
+        self.render_cid(cid, page, width, zoom, find)
+    }
+
+    /// Renders one page whose inline pictures are already collected,
+    /// which is how a loose message without an account renders.
+    pub(super) fn render_cid(
+        &self,
+        cid: HashMap<String, CidPicture>,
+        page: String,
+        width: f32,
+        zoom: f32,
+        find: Option<(String, usize)>,
+    ) -> Result<Rendered, String> {
         let request = Request {
             id: 0,
             op: "render".to_string(),
@@ -177,9 +200,6 @@ impl Session {
             find: find.map(|(query, index)| Find { query, index }),
         };
         let mut slot = self.client.lock().expect("helper client");
-        // One retry on a fresh process: a helper that died answering
-        // (or before it was asked) costs one render, not the reader's
-        // web view for the rest of the window's life.
         let mut last_err = String::new();
         for _ in 0..2 {
             let client = self.client(&mut slot)?;

@@ -1,0 +1,17 @@
+# The composer's From row: an address that permits suffixes shows the
+# sender preview under the button, and typing a suffix moves the preview
+# with the address that will go out.
+# Run on Linux with scripts/check-gpui-gaps-linux.sh, which writes the
+# permitted send-as settings this needs.
+wait 13000
+resize 1400 900
+wait 2000
+click 310 55
+wait 2500
+shot from-preview
+click 770 145
+wait 500
+type +shop
+wait 1200
+shot from-suffix
+quit

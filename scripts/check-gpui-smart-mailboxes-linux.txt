@@ -1,0 +1,26 @@
+# GTK's Smart Mailboxes editor: More… Smart Mailboxes… opens the saved
+# list and a form with account, match, unread count and conditions.
+# Filling its name and From condition and pressing Create saves it, and
+# the list opens on the new smart mailbox's matches.
+# Run on Linux with scripts/check-gpui-gaps-linux.sh.
+wait 12000
+resize 1400 900
+wait 2500
+click 545 55
+wait 800
+click 619 123
+wait 1500
+shot smart-editor
+click 700 252
+wait 400
+type From Dana
+wait 400
+click 700 590
+wait 400
+type dana
+wait 600
+shot smart-filled
+click 974 635
+wait 2200
+shot smart-created
+quit
