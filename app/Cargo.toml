@@ -73,8 +73,9 @@ url.workspace = true
 
 
 # GPUI shell behind the `gpui` feature; see docs/gpui-bridge.md. Optional so a plain build carries no GPUI.
-# 0.12 needs gpui-fast 0.1.20: 0.1.19 draws the first frames and never another on macOS 27.
-gpui-kit = { version = "0.12", optional = true, features = ["gpui-fast"] }
+# The gpui-fast backend stays: 1.0's default is official GPUI 0.3.0, and
+# switching backends is a separate step from the version bump.
+gpui-kit = { version = "1.0", optional = true, features = ["gpui-fast"] }
 # The GPUI shell's save and open dialogs, on both platforms; the GTK
 # window has its own.
 rfd = { version = "0.18", optional = true }
@@ -87,7 +88,7 @@ webkit.workspace = true
 # The GPUI reader's web view, macOS only: WKWebView. Linux stays on
 # TextView until the reader decision lands there; wry would pull
 # WebKitGTK and defeat the migration.
-gpui-webview = { version = "0.12", optional = true, features = ["gpui-fast"] }
+gpui-webview = { version = "1.0", optional = true, features = ["gpui-fast"] }
 # Builds the reader's web views; same version gpui-webview names.
 wry = { version = "0.57", optional = true }
 block2.workspace = true
@@ -129,3 +130,6 @@ packaging-flatpak = ["mailrs-gmail/packaging-flatpak", "mailrs-sync/packaging-fl
 packaging-snap = []
 # GPUI shell; see docs/gpui-bridge.md. Off by default until parity removes GTK.
 gpui = ["dep:gpui-kit", "dep:gpui-webview", "dep:wry", "dep:rfd"]
+# Forwards to gpui-kit's in-process driver (docs/gpui-bridge.md). A debug
+# build starts it only with GPUI_KIT_DRIVER set; pair with `gpui`.
+driver = ["gpui-kit/driver"]

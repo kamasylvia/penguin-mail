@@ -118,6 +118,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 - In the experimental window, the Undo Send countdown sits at the foot of the sidebar as in the main window, instead of over the reader.
 - Paste clipboard images into a draft with Paste or Cmd/Ctrl+V, and open attached files from their rows before sending.
+- The experimental window builds on GPUI Kit 1.0 instead of 0.12, with the kit's in-process driver available in debug builds; the window looks and acts as before.
 
 - Deleting a conversation from a smart mailbox asks before also moving matching sent messages to Trash, with a separate remember choice for each smart mailbox.
 

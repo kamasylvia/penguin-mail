@@ -125,40 +125,47 @@ pub fn run(
                     move |_, cx| cx.new(move |cx| shell::MailShell::new(bridge, cx))
                 },
             );
-            let shell_window = match &opened {
-                Ok((_, window)) => Some(window.clone()),
-                Err(err) => {
-                    tracing::error!("could not open the GPUI window: {err}");
-                    None
+            // The window opens as a task now, so what follows it waits
+            // for that task: a calendar file handed over by the desktop
+            // opens its preview card, and a mail file the window beside
+            // it.
+            let bridge = Arc::clone(&bridge);
+            cx.spawn(async move |cx| {
+                let (_window, shell_entity) = match opened.await {
+                    Ok(opened) => opened,
+                    Err(err) => {
+                        tracing::error!("could not open the GPUI window: {err}");
+                        return;
+                    }
+                };
+                if let Some(path) = &calendar_file {
+                    let path = path.clone();
+                    shell_entity.update(cx, |shell, cx| {
+                        shell.open_calendar_path(path, cx);
+                    });
                 }
-            };
-            // A calendar file handed over by the desktop opens the preview
-            // card, the way GTK's calendar-file window does.
-            if let (Some(path), Ok((_, shell_entity))) = (&calendar_file, &opened) {
-                let path = path.clone();
-                shell_entity.update(cx, |shell, cx| {
-                    shell.open_calendar_path(path, cx);
-                });
-            }
-            // A mail file handed over by the desktop opens beside the
-            // window, the way GTK's reading window does.
-            if let (Some(path), Some(window)) = (&mail_file, &shell_window)
-                && let Ok(bytes) = crate::ui::eml_file::read_message(path)
-            {
-                let fallback = path
-                    .file_name()
-                    .map(|name| name.to_string_lossy().into_owned());
-                if let Err(err) = shell::open_loose_window(
-                    &bytes,
-                    fallback,
-                    Arc::clone(&bridge),
-                    Some(window.downgrade()),
-                    path.clone(),
-                    cx,
-                ) {
-                    tracing::error!(error = %err, "could not open the mail file");
+                if let Some(path) = &mail_file
+                    && let Ok(bytes) = crate::ui::eml_file::read_message(path)
+                {
+                    let fallback = path
+                        .file_name()
+                        .map(|name| name.to_string_lossy().into_owned());
+                    let path = path.clone();
+                    if let Err(err) = cx.update(|cx| {
+                        shell::open_loose_window(
+                            &bytes,
+                            fallback,
+                            Arc::clone(&bridge),
+                            Some(shell_entity.downgrade()),
+                            path,
+                            cx,
+                        )
+                    }) {
+                        tracing::error!(error = %err, "could not open the mail file");
+                    }
                 }
-            }
+            })
+            .detach();
             #[cfg(all(
                 any(target_os = "macos", target_os = "linux"),
                 debug_assertions

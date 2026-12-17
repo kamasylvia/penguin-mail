@@ -113,3 +113,23 @@ Measured in the pm-linux container on 2026-12-17:
 - The reader is unchanged: on Linux the kit TextView stands in for the web view (see "The reader's web view on Linux" in `docs/gpui-gaps.md`), so a check that asserts web-view behaviour, find highlighting or inline pictures, proves only that styled text drew.
 
 A run is one build plus the script's own waits; the calendar check took about 45 seconds uncontended, most of it the script's waits. The macOS drive stays as it was.
+
+## The kit driver
+
+GPUI Kit 1.0 adds `gpui_kit::driver`: an in-process driver for a running app's real windows. Our `driver` cargo feature forwards to it (`driver = ["gpui-kit/driver"]`); pair it with `gpui`. No app code changes were needed: every window already opens through `gpui_kit::open_window`, which is what the driver registers. The driver starts only in a debug build with `GPUI_KIT_DRIVER` set (`stdin` or `socket:<path>`), reads one command per line, and replies one JSON line per command after the frame the command caused has drawn.
+
+Measured in the pm-linux container under Xvfb on 2026-12-17, against the demo with `--features gpui,driver`:
+
+- `windows`, `find`, `click` by label, `type` and `key` all answer ok. `click label:"New Message"` opened the composer; clicking `label:"To"` focused the field and `type driver@example.com` left that value in it, which a following `find label:"To"` reported back. Typing right after the composer opens, before anything is focused, types into nothing: the driver sends the keys and no field holds them.
+- `screenshot` fails on Linux on both backends: `render_to_image not implemented for this platform`. Neither `gpui_platform_linux` 0.3.0 nor `gpui-fast-linux` 0.1.23 overrides the platform window's default, which bails. Recording captures the same way, so it is out on Linux too. The kit docs put the working capture on macOS (Metal); this run did not test it there, because a Mac window is exactly what the container runs keep off the person's screen. Until capture works on Linux, shots still come from ImageMagick's `import` over the Xvfb surface, as `scripts/drive-gpui-linux.sh` does today.
+- The `windows` reply's title came back empty on Linux although the window carries its titlebar title, so scripts should target the first window or its id, not its title.
+
+On macOS, starting the driver sets the activation policy to Prohibited (the kit's `driver/activation.rs`), so the shell's `cx.activate(true)` at startup neither raises the window nor takes keyboard focus while a script runs; `GPUI_KIT_DRIVER_FOREGROUND=1` restores it. That is the kit's documented behavior, not something this Linux run could show: the background mode is macOS-only, and no window was opened on the Mac for this check.
+
+Against the coordinate scripts in `scripts/check-gpui-*.txt` and `app/src/drive.rs`, the driver changes how a step names its target:
+- A step names a selector (`label:`, `role:`, `id:`, `within=`, `nth=`) and the driver clicks its center; coordinates remain a fallback target. Replies carry bounds, labels and values, so a script can read state back instead of inferring it from a shot.
+- Each input command replies only after its frame has drawn, so the long `wait` steps that let a click land mostly go away. Demo seeding still needs its time before the first window answers usefully.
+- What the driver cannot reach stays with the old scripts: WebView content (the macOS reader is outside it), native menus (`check-menu`), input method composition, and the Dock badge check (`check-dock`). System event translation is also outside it, since events enter GPUI already translated.
+- The driver needs a debug build with the feature on; the shipped build never starts it. Screenshots, where capture works, render at the window's scale factor.
+
+Keep both: coordinate scripts for shots and the platform steps, the driver for label-driven input and state readback where it works.

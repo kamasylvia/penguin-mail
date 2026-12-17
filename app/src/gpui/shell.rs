@@ -9834,9 +9834,12 @@ impl MailShell {
                         }),
                     })
                 });
-                if let Err(err) = opened {
-                    tracing::error!(error = %err, "could not open the picture window");
-                }
+                cx.spawn(async move |_, _| {
+                    if let Err(err) = opened.await {
+                        tracing::error!(error = %err, "could not open the picture window");
+                    }
+                })
+                .detach();
             });
         })
         .detach();
@@ -9876,9 +9879,12 @@ impl MailShell {
                     saved: None,
                 })
             });
-            if let Err(err) = opened {
-                tracing::error!(error = %err, "could not open the draft picture window");
-            }
+            cx.spawn(async move |_, _| {
+                if let Err(err) = opened.await {
+                    tracing::error!(error = %err, "could not open the draft picture window");
+                }
+            })
+            .detach();
             return;
         }
         let (folder, shown) = (
@@ -9964,9 +9970,12 @@ impl MailShell {
         let opened = gpui_kit::open_window(options, cx, move |_, cx| {
             cx.new(move |cx| MailShell::detached(Arc::clone(&bridge), key.clone(), cx))
         });
-        if let Err(err) = opened {
-            tracing::error!(error = %err, "could not open the conversation window");
-        }
+        cx.spawn(async move |_, _| {
+            if let Err(err) = opened.await {
+                tracing::error!(error = %err, "could not open the conversation window");
+            }
+        })
+        .detach();
     }
 
     /// Shows one message of the open thread as it arrived, in a window of
@@ -38902,7 +38911,7 @@ pub fn open_loose_window(
     let text_size = owner
         .as_ref()
         .map_or_else(|| bridge.text_size(), |shell| shell.read(cx).text_size);
-    gpui_kit::open_window(options, cx, move |_, cx| {
+    let opened = gpui_kit::open_window(options, cx, move |_, cx| {
         cx.new(|cx| {
             // A change the shell makes to the reading size redraws this
             // window too, as GTK's loose windows follow the setting.
@@ -38940,8 +38949,14 @@ pub fn open_loose_window(
                 print_view: None,
             }
         })
+    });
+    cx.spawn(async move |_| {
+        if let Err(err) = opened.await {
+            tracing::error!(error = %err, "could not open the mail file");
+        }
     })
-    .map(|_| ())
+    .detach();
+    Ok(())
 }
 
 /// A message read from an `.eml` file: its headers and body, with the
@@ -39661,9 +39676,12 @@ fn show_source(subject: &str, raw: &[u8], cx: &mut gpui_kit::App) {
     let opened = gpui_kit::open_window(options, cx, move |_, cx| {
         cx.new(|_| SourceView { text: text.into() })
     });
-    if let Err(err) = opened {
-        tracing::error!(error = %err, "could not open the source window");
-    }
+    cx.spawn(async move |_| {
+        if let Err(err) = opened.await {
+            tracing::error!(error = %err, "could not open the source window");
+        }
+    })
+    .detach();
 }
 
 
