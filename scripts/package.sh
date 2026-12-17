@@ -79,8 +79,11 @@ COPYRIGHT
 mkdir -p "$work/shlibs/debian"
 printf 'Source: penguin-mail\n\nPackage: penguin-mail\nArchitecture: amd64\n' \
     > "$work/shlibs/debian/control"
-depends=$(cd "$work/shlibs" && dpkg-shlibdeps -O \
-    "$root/usr/bin/penguin-mail" "$root/usr/bin/penguin-mail-cli" \
+bins=("$root/usr/bin/penguin-mail" "$root/usr/bin/penguin-mail-cli")
+if [ -f "$root/usr/bin/penguin-mail-reader-helper" ]; then
+    bins+=("$root/usr/bin/penguin-mail-reader-helper")
+fi
+depends=$(cd "$work/shlibs" && dpkg-shlibdeps -O "${bins[@]}" \
     | sed -n 's/^shlibs:Depends=//p')
 size=$(du -sk --exclude=DEBIAN "$root" | cut -f1)
 cat > "$root/DEBIAN/control" <<CONTROL
@@ -147,8 +150,9 @@ Penguin Mail $version
 Install for your user under ~/.local:
     ./install-files.sh .
 
-It needs GTK 4, libadwaita 1.8 and WebKitGTK 6.0, as on Ubuntu 26.04:
-    sudo apt install libgtk-4-1 libadwaita-1-0 libwebkitgtk-6.0-4
+It needs GTK 4, libadwaita 1.8 and WebKitGTK 6.0, as on Ubuntu 26.04,
+and GTK 3 with WebKitGTK 4.1 for the reader helper:
+    sudo apt install libgtk-4-1 libadwaita-1-0 libwebkitgtk-6.0-4 libgtk-3-0t64 libwebkit2gtk-4.1-0
 README
 tar -C "$work" -czf "$out/$name.tar.gz" "$name"
 (cd "$work" && zip -qr "$out/$name.zip" "$name")

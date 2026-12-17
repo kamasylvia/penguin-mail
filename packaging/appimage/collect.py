@@ -36,6 +36,7 @@ def copy(path):
 # Libraries loaded at runtime do not appear in the app's ELF dependencies.
 for pattern in [
     '/usr/lib/x86_64-linux-gnu/webkitgtk-6.0',
+    '/usr/lib/x86_64-linux-gnu/webkitgtk-4.1',
     '/usr/lib/x86_64-linux-gnu/gio/modules/libgiognutls.so',
     '/usr/lib/x86_64-linux-gnu/gio/modules/libdconfsettings.so',
     '/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0',
@@ -54,6 +55,7 @@ for pattern in [
     for path in glob.glob(pattern):
         copy(path)
 for path in [root / 'usr/bin/penguin-mail', root / 'usr/bin/penguin-mail-cli',
+             root / 'usr/bin/penguin-mail-reader-helper',
              root / 'usr/lib/penguin-mail/probe', root / 'usr/lib/penguin-mail/appimage-runtime.so']:
     result = subprocess.run(['ldd', str(path)], capture_output=True, text=True, check=True)
     if 'not found' in result.stdout:

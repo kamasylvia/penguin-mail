@@ -89,6 +89,10 @@ pub struct Response {
     /// How many matches the find marked in this page.
     #[serde(default)]
     pub marks: usize,
+    /// The page's words with their places in CSS pixels, so the shell
+    /// can select text over its picture of the page and copy it.
+    #[serde(default)]
+    pub words: Vec<WordRect>,
 }
 
 /// One link's address and place in the page.
@@ -97,6 +101,18 @@ pub struct LinkRect {
     pub href: String,
     /// The words the link shows, so its click place can be named.
     #[serde(default)]
+    pub text: String,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+/// One word of the page and its place in CSS pixels from the page's
+/// top left. A word the layout splits across lines carries one entry
+/// per piece.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WordRect {
     pub text: String,
     pub x: f32,
     pub y: f32,

@@ -74,7 +74,7 @@ modules:
         PENGUIN_MAIL_MICROSOFT_CLIENT_ID: ""
     build-commands:
       - cargo --offline build --release --locked -p mailrs -p mailrs-cli
-        --features mailrs/packaging-flatpak,mailrs-cli/packaging-flatpak
+        -p mailrs-reader-helper --features mailrs/packaging-flatpak,mailrs-cli/packaging-flatpak
       - scripts/stage.sh /app io.github.c9dev.penguin-mail
     sources:
       - cargo-sources.json

@@ -6,8 +6,10 @@
   wrapGAppsHook4,
   glib,
   gtk4,
+  gtk3,
   libadwaita,
   webkitgtk_6_0,
+  webkitgtk_4_1,
   gettext,
   appstream,
   glib-networking,
@@ -58,6 +60,8 @@ rustPlatform.buildRustPackage {
     gtk4
     libadwaita
     webkitgtk_6_0
+    gtk3
+    webkitgtk_4_1
     gettext
     glib-networking
     gsettings-desktop-schemas
@@ -79,6 +83,8 @@ rustPlatform.buildRustPackage {
     "mailrs"
     "-p"
     "mailrs-cli"
+    "-p"
+    "mailrs-reader-helper"
   ];
   buildFeatures = [ "mailrs/packaging-nix" ];
   # The workspace suite needs a display, a session bus, and external test servers.

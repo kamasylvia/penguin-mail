@@ -60,7 +60,7 @@ jobs:
           PENGUIN_MAIL_GOOGLE_CLIENT_ID: ${{ secrets.PENGUIN_MAIL_GOOGLE_CLIENT_ID }}
           PENGUIN_MAIL_GOOGLE_CLIENT_SECRET: ${{ secrets.PENGUIN_MAIL_GOOGLE_CLIENT_SECRET }}
           PENGUIN_MAIL_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
-        run: cargo build --locked --release -p mailrs -p mailrs-cli --features mailrs/packaging-appimage
+        run: cargo build --locked --release -p mailrs -p mailrs-cli -p mailrs-reader-helper --features mailrs/packaging-appimage
       - name: Pack
         env:
           VERSION: ${{ steps.version.outputs.version }}

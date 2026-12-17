@@ -22,7 +22,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Save the sent message's new recipients to Contacts~~ | `app/src/ui/window/save_contacts.rs` | Done: the shell asks after sending to someone new (bridge's `new_recipients`/`save_recipients`). |
 | ~~Smart Trash consent (trash a Sent match from a smart mailbox)~~ | `app/src/ui/window/smart_trash.rs` | Done: trashing from a smart mailbox reads the sent matches first and asks GTK's question, with Don't Ask Again remembered on the mailbox. |
 | ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
-| Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | Partial: on macOS the page watches its own pointer and keyboard focus and draws GTK's site, address and warning bubble; on Linux the helper's picture carries the page's click places (the same inspection runs on a click) but no hover bubble. Keyboard focus already reports the link on both sides (macOS `focusin` in the hover script, same in GTK's `link_preview.js`); long-press exists in neither, so it is not a gap. Still missing: text-mode cards for links the checker does not inspect. |
+| Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | Partial: on macOS the page watches its own pointer and keyboard focus and draws GTK's site, address and warning bubble; on Linux the shell draws the same bubble over the helper's picture for the link its click places report on hover or focus, under that link rather than in the page corner. Keyboard focus reports the link on both sides (macOS `focusin` in the hover script, same in GTK's `link_preview.js`; on Linux a press on a link focuses its click place and reports it, proven by drive, while a synthetic Tab drive did not reach a reader link in 90 tabs); long-press exists in neither, so it is not a gap. Still missing: text-mode cards for links the checker does not inspect. |
 | ~~Dragging a thread onto a sidebar mailbox~~ | `app/src/ui/thread_list.rs` (`DragSource`), `sidebar.rs` (`DropTarget`, `Holds`) | Done: a drag carries the picked threads and drops them on a standard mailbox, folder or label row, tinted under the pointer, holding on a folded account's name to open it. A label dragged from the sidebar onto another of its account's rows moves and nests there, with the zone the drop would land in marked on the row and GTK's words when it is refused. |
 | ~~In-flight rows and aftermath~~ | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Done: rows an action takes out leave at once and stay out of refreshes until it ends, and an action that changed nothing leaves the list alone. A toast shows at the action's start with an Undo button of its own, which takes back the actions the toast speaks for, newest first, waiting when one is still on its way; it counts what changed when the action lands, and a remote folder prunes the changed rows instead of listing again. |
 
@@ -56,7 +56,7 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   longest.
 - A loose message's find bar counts over its plain text and marks no
   match, since the window draws text rather than a page. Its Print…
-  prints on macOS only, as the reader's Print… does.
+  prints on both platforms, on Linux through the reader helper.
 - The composer's From row folds GTK's sender preview line and Masked
   chip into the button, which names the address the message goes from;
   the `+suffix or .suffix` entry sits beside it.
@@ -144,31 +144,72 @@ width is the column width divided by the zoom, the snapshot stands
 as many device pixels tall as the layout holds times the zoom) were
 measured, not assumed.
 
-What a picture cannot do stays missing on Linux, honestly:
+Since then the same probe also renders the receipt card's links
+and prints a page to a PDF file, and manual Xvfb sessions proved
+the card on screen, the full find query typing, hover and focus
+bubbles, drag-copy off the clipboard, and the print dialog; each
+is recorded below with the limit that stays.
 
-- The read receipt card. The macOS page carries it; the helper's
-  page does not yet (`message_page`'s receipt half is macOS-only).
-- The link hover card and keyboard-focus link reports. A click
-  place knows its address; nothing reports hover or focus, so
-  GTK's bubble never draws on Linux.
-- Selecting text, and with it copy and the screen reader's text
-  for the body. The picture's words are pixels; the text view
-  under it is what a reader in the interim frame reads.
-- Print on Linux still comes from the text path, not a helper
-  page. The print view is macOS-only for the same linking reason.
-- Find-bar typing under synthetic XTest events: in this
-  container's harness, typed letters reached the window's
-  shortcuts (`e` archived, `c` composed) instead of the find
-  entry on some runs, while real clicks opened the bar and the
-  marks rendered. Whether a physical keyboard focuses the entry
-  needs a human check; the marks themselves are proven above.
-- Packaging: `stage.sh` and `install-files.sh` carry the helper
-  when the build included it. The package builds (deb, rpm, arch,
-  AppImage, Flatpak, Nix) do not build it yet, because none of
-  them ships the GPUI shell; their build lines gain
-  `-p mailrs-reader-helper` when one does. Flatpak also needs
-  WebKitGTK 4.1 in its runtime and a regenerated
-  `cargo-sources.json`, which is its own piece of work.
+The receipt card, the link bubble, selectable text and helper
+printing are closed since that sweep:
+
+- The read receipt card rides in the helper's page (`message_page`'s
+  receipt half runs on Linux too, and the render key carries the
+  card state). Proven headlessly by the probe's card-links render
+  and by drive on the demo's Seed order thread, card and both
+  answers visible over its picture.
+- The link bubble and focus reports: the click places report
+  hover, a press focuses a place, and the shell draws GTK's bubble
+  (site, real address, warning) under the reported link. Proven by
+  drive (hover over the Harbour City footer link, and the bubble
+  still standing after the pointer left, which is the focus
+  report). Open: a synthetic Tab drive never reached a reader
+  link in 90 tabs, so keyboard-only reachability still wants a
+  human check; and the bubble follows its link instead of GTK's
+  page corner, because the picture has no viewport of its own.
+- Selecting text: the helper reports the page's words with their
+  places, a drag over the picture highlights the words it touches
+  and Ctrl+C copies them (proven by drive: drag-copy under Xvfb
+  read the words back off the clipboard). Two honest limits stay:
+  the copy joins words with single spaces where GTK keeps the
+  body's own spacing, and the body's words are still not in the
+  accessibility tree for a screen reader, which reads the headers
+  and link places only.
+- Print: the helper loads the same print page and runs a
+  `WebKitPrintOperation` dialog over its own window (proven by
+  drive: the GTK print dialog opens from Ctrl+P in the demo; and
+  headlessly by the probe's print to a PDF file). A loose message
+  prints through the helper as well.
+- Find-bar typing: the cause was the shell, not XTest. The
+  window's key handler stopped the event for letters it binds
+  (`e` archived) before the focused entry inserted them, so bound
+  letters acted on the thread while unbound ones typed through
+  (measured: "poster" kept "pot" and archived on `e`, in the entry
+  and in the list search alike, real or synthetic keys). The entry
+  now keeps its keys first; the same drive then types the whole
+  word and archives nothing. A physical keyboard still wants a
+  human pass over the bar, as with any Xvfb-only proof.
+- Drive clicks on toolbar ghost buttons do land (proven by drive
+  at the button's measured centre, which opened Find). The misses
+  before were coordinates: estimates read off another platform's
+  shot sit a button or two off, and the toolbar resizes per thread
+  (Categorize Sender appears where the account offers it). Linux
+  drive scripts that click must take their points from a Linux
+  shot of the same thread, by OCR or accessibility bounds.
+- Packaging: every build line now builds the helper
+  (`-p mailrs-reader-helper` in the deb, rpm, Arch, AppImage,
+  Flatpak, Nix and snap recipes, with `scripts/ci-deps.sh`
+  carrying the GTK 3 and WebKitGTK 4.1 development packages on
+  apt, dnf and pacman), `stage.sh` stages it, the .deb's
+  `dpkg-shlibdeps` reads it, the rpm and Arch lists require its
+  libraries, and the AppImage collector gathers them. Flatpak
+  needed no new module: GNOME 51's runtime ships
+  `libwebkit2gtk-4.1` and its SDK the 4.1 pkg-config and headers
+  (verified by installing both in the gate container), and
+  `cargo-sources.json` is regenerated. Left unverified: whether
+  WebKitGTK 4.1's sandbox process runs under snap strict
+  confinement (no snapd here; the snap builds the plain GTK app
+  today, so nothing spawns the helper there yet).
 
 ## Suggested order
 
@@ -194,8 +235,8 @@ route page and the Gmail app-password step (drive: `scripts/check-gpui-add-route
 3. Link safety's text-mode cards for links the checker does not
    inspect. (Keyboard focus already reports the link on both sides;
    long-press exists in neither.)
-4. The Linux reader's remaining picture limits above: the receipt
-   card in the helper's page, hover and focus reports, selectable
-   text, and a helper page for Print. An in-process web view would
-   retire the helper, but needs the GTK 4 split the abort above
-   describes.
+4. The Linux reader's remaining picture limits above: the body's
+   words in the accessibility tree, character-faithful copy
+   spacing, and a keyboard-only reachability proof for the link
+   bubble. An in-process web view would retire the helper, but
+   needs the GTK 4 split the abort above describes.

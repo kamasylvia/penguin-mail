@@ -10,12 +10,13 @@ use std::time::{Duration, Instant};
 
 use gtk::prelude::*;
 use gtk3 as gtk;
-use mailrs_reader_helper::{LinkRect, Request, Response, decode, encode};
+use mailrs_reader_helper::{LinkRect, Request, Response, WordRect, decode, encode};
 use webkit2gtk::gio;
 use webkit2gtk::glib;
 use webkit2gtk::{
-    LoadEvent, SnapshotOptions, SnapshotRegion, URISchemeRequestExt, URISchemeResponse,
-    URISchemeResponseExt, WebContextExt, WebView, WebViewExt,
+    LoadEvent, PrintOperation, PrintOperationExt, PrintOperationResponse, SnapshotOptions,
+    SnapshotRegion, URISchemeRequestExt, URISchemeResponse, URISchemeResponseExt, WebContextExt,
+    WebView, WebViewExt,
 };
 
 /// The scheme the shell's pages point their inline pictures at.
@@ -92,7 +93,7 @@ mark.pm-find-current{background:#ff922b;color:inherit;outline:1px solid #e67700;
 pub fn main() {
     gtk::init().expect("GTK 3 initializes");
     let pictures: Pictures = Arc::new(std::sync::Mutex::new(HashMap::new()));
-    let view = build_view(&pictures);
+    let (window, view) = build_view(&pictures);
     let stdin = std::io::stdin();
     let mut lines = stdin.lock().lines();
     let stdout = std::io::stdout();
@@ -120,7 +121,10 @@ pub fn main() {
                 links: Vec::new(),
                 css_width: 0.0,
                 marks: 0,
+                words: Vec::new(),
             }
+        } else if request.op == "print" {
+            print_page(&window, &view, &pictures, &request)
         } else {
             render(&view, &pictures, &request)
         };
@@ -136,7 +140,7 @@ pub fn main() {
 
 /// Builds the window and view the renders run in, and registers the
 /// inline-picture scheme on the view's context.
-fn build_view(pictures: &Pictures) -> WebView {
+fn build_view(pictures: &Pictures) -> (gtk::Window, WebView) {
     let window = gtk::Window::new(gtk::WindowType::Toplevel);
     window.set_title("reader");
     window.set_decorated(false);
@@ -145,7 +149,7 @@ fn build_view(pictures: &Pictures) -> WebView {
     let view = WebView::new();
     let pictures = Arc::clone(pictures);
     let Some(context) = view.context() else {
-        return view;
+        return (window, view);
     };
     context.register_uri_scheme(SCHEME, move |request: &webkit2gtk::URISchemeRequest| {
         let uri = request.uri().map(|uri| uri.to_string()).unwrap_or_default();
@@ -167,7 +171,7 @@ fn build_view(pictures: &Pictures) -> WebView {
     });
     window.add(&view);
     window.show_all();
-    view
+    (window, view)
 }
 
 /// Reads a percent-encoded path segment back to the content id it
@@ -192,12 +196,9 @@ fn percent_decode(segment: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// Renders one request: load, mark the find, measure, resize, snapshot,
-/// and read the links back. Every wait pumps the GTK loop with a
-/// deadline, so a page that never finishes is an error answer rather
-/// than a helper that never answers again.
-fn render(view: &WebView, pictures: &Pictures, request: &Request) -> Response {
-    let fail = |error: String| Response {
+/// The answer a request that could not be served gets.
+fn failed(request: &Request, error: String) -> Response {
+    Response {
         id: request.id,
         ok: false,
         error: Some(error),
@@ -207,15 +208,22 @@ fn render(view: &WebView, pictures: &Pictures, request: &Request) -> Response {
         links: Vec::new(),
         css_width: 0.0,
         marks: 0,
-    };
-    let width_pt = if request.width > 0.0 {
-        request.width
-    } else {
-        640.0
-    };
-    let zoom = request.zoom.clamp(0.5, 4.0) as f64;
-    let scale = view.scale_factor().max(1) as f64;
+        words: Vec::new(),
+    }
+}
 
+/// Loads one request's page into the view at the width, zoom and scale
+/// it was asked for, and waits for the load to finish. The render and
+/// the print run share it: both lay the page out the same way, and
+/// only what happens after the load differs.
+fn load_page(
+    view: &WebView,
+    pictures: &Pictures,
+    request: &Request,
+    alloc_w: i32,
+    zoom: f64,
+    scale: f64,
+) -> Result<(), String> {
     {
         let mut held = pictures.lock().expect("picture slot");
         held.clear();
@@ -226,18 +234,13 @@ fn render(view: &WebView, pictures: &Pictures, request: &Request) -> Response {
             held.insert(cid.clone(), (picture.mime.clone(), bytes));
         }
     }
-
     view.set_zoom_level(zoom);
     // The picture is shot over a transparent ground, the way the
     // shell's own web views paint transparent pages over the reader
     // column: the column's own surface shows around the page, in
     // either theme, with no seam to match.
     view.set_background_color(&gtk::gdk::RGBA::new(0.0, 0.0, 0.0, 0.0));
-    // The column the shell drew: at this zoom the page lays out narrower
-    // by the zoom, and the allocation is the column in device pixels.
-    let alloc_w = (width_pt as f64 * scale).round().max(1.0) as i32;
     force_size(view, alloc_w, (600.0 * scale) as i32);
-
     let finished = Rc::new(Cell::new(false));
     let handler = {
         let finished = Rc::clone(&finished);
@@ -261,8 +264,31 @@ fn render(view: &WebView, pictures: &Pictures, request: &Request) -> Response {
     view.load_html(&request.html, Some("https://reader.invalid/"));
     let loaded = pump_until(|| finished.get(), PHASE_LIMIT);
     view.disconnect(handler);
-    if !loaded {
-        return fail("the page did not finish loading".to_string());
+    if loaded {
+        Ok(())
+    } else {
+        Err("the page did not finish loading".to_string())
+    }
+}
+
+/// Renders one request: load, mark the find, measure, resize, snapshot,
+/// and read the links back. Every wait pumps the GTK loop with a
+/// deadline, so a page that never finishes is an error answer rather
+/// than a helper that never answers again.
+fn render(view: &WebView, pictures: &Pictures, request: &Request) -> Response {
+    let fail = |error: String| failed(request, error);
+    let width_pt = if request.width > 0.0 {
+        request.width
+    } else {
+        640.0
+    };
+    let zoom = request.zoom.clamp(0.5, 4.0) as f64;
+    let scale = view.scale_factor().max(1) as f64;
+    // The column the shell drew: at this zoom the page lays out narrower
+    // by the zoom, and the allocation is the column in device pixels.
+    let alloc_w = (width_pt as f64 * scale).round().max(1.0) as i32;
+    if let Err(error) = load_page(view, pictures, request, alloc_w, zoom, scale) {
+        return fail(error);
     }
 
     // The find marks go in before the measurement, so the height and
@@ -350,6 +376,7 @@ fn render(view: &WebView, pictures: &Pictures, request: &Request) -> Response {
     };
     let (width_px, height_px) = png_size(&png);
     let links = links(view);
+    let words = words(view);
     if std::env::var_os("PENGUIN_MAIL_READER_HELPER_DEBUG").is_some() {
         eprintln!(
             "reader helper: snapshot {width_px}x{height_px} css {css_w}x{css_h} links {}",
@@ -366,6 +393,7 @@ fn render(view: &WebView, pictures: &Pictures, request: &Request) -> Response {
         links,
         css_width: css_w as f32,
         marks,
+        words,
     }
 }
 
@@ -425,6 +453,122 @@ fn links(view: &WebView) -> Vec<LinkRect> {
     );
     let Some(text) = text else { return Vec::new() };
     serde_json::from_str(&text).unwrap_or_default()
+}
+
+/// The page's words with their places, CSS pixels from the page's top
+/// left. Taken with the links, at the final size scrolled home. Words
+/// are the runs a selection over the picture can honestly copy: the
+/// shell intersects its drag with these places and joins the words it
+/// touched.
+fn words(view: &WebView) -> Vec<WordRect> {
+    let text = evaluate(
+        view,
+        "window.scrollTo(0, 0); JSON.stringify((function() {\
+         var out = [];\
+         var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {\
+           acceptNode: function(node) {\
+             var tag = node.parentElement ? node.parentElement.tagName : '';\
+             return (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA')\
+               ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;\
+           }\
+         });\
+         var nodes = [];\
+         while (walker.nextNode()) nodes.push(walker.currentNode);\
+         nodes.forEach(function(node) {\
+           var re = /\\S+/g; var m;\
+           while ((m = re.exec(node.nodeValue)) !== null) {\
+             var range = document.createRange();\
+             range.setStart(node, m.index);\
+             range.setEnd(node, m.index + m[0].length);\
+             var rects = range.getClientRects();\
+             for (var i = 0; i < rects.length; i++) {\
+               var b = rects[i];\
+               if (b.width > 0 && b.height > 0) {\
+                 out.push({text: m[0], x: b.left + window.scrollX,\
+                   y: b.top + window.scrollY, w: b.width, h: b.height});\
+               }\
+             }\
+           }\
+         });\
+         return out;\
+       })())",
+    );
+    let Some(text) = text else { return Vec::new() };
+    serde_json::from_str(&text).unwrap_or_default()
+}
+
+/// Prints one request's page the way GTK's reader prints from its web
+/// view: a print operation over the loaded page, with the desktop's
+/// print dialog parented on the helper's own window. The dialog runs
+/// its nested loop while the shell waits on the pipe, so the answer
+/// comes back when the person closes it. A file the environment names
+/// takes the dialog's place for the probe: the same operation, set to
+/// print to that file without a person in the loop.
+fn print_page(
+    window: &gtk::Window,
+    view: &WebView,
+    pictures: &Pictures,
+    request: &Request,
+) -> Response {
+    let zoom = request.zoom.clamp(0.5, 4.0) as f64;
+    let scale = view.scale_factor().max(1) as f64;
+    let width_pt = if request.width > 0.0 {
+        request.width
+    } else {
+        800.0
+    };
+    let alloc_w = (width_pt as f64 * scale).round().max(1.0) as i32;
+    if let Err(error) = load_page(view, pictures, request, alloc_w, zoom, scale) {
+        return failed(request, error);
+    }
+    // One turn of the loop so the layout the print operation reads is
+    // the settled one.
+    pump(Duration::from_millis(400));
+    let done = || Response {
+        id: request.id,
+        ok: true,
+        error: None,
+        width_px: 0,
+        height_px: 0,
+        png: String::new(),
+        links: Vec::new(),
+        css_width: 0.0,
+        marks: 0,
+        words: Vec::new(),
+    };
+    if let Ok(path) = std::env::var("PENGUIN_MAIL_READER_HELPER_PRINT_TO_FILE") {
+        let settings = gtk::PrintSettings::new();
+        settings.set_printer("Print to File");
+        settings.set("output-uri", Some(&format!("file://{path}")));
+        let operation = PrintOperation::new(view);
+        operation.set_print_settings(&settings);
+        let finished = Rc::new(Cell::new(false));
+        let broke = Rc::new(Cell::new(false));
+        {
+            let finished = Rc::clone(&finished);
+            operation.connect_finished(move |_| finished.set(true));
+        }
+        {
+            let broke = Rc::clone(&broke);
+            operation.connect_failed(move |_, _| broke.set(true));
+        }
+        operation.print();
+        if !pump_until(
+            || finished.get() || broke.get(),
+            Duration::from_secs(30),
+        ) {
+            return failed(request, "printing did not finish".to_string());
+        }
+        if broke.get() {
+            return failed(request, "printing failed".to_string());
+        }
+        return done();
+    }
+    let operation = PrintOperation::new(view);
+    match operation.run_dialog(Some(window)) {
+        PrintOperationResponse::Print => done(),
+        _ => failed(request, "print cancelled".to_string()),
+    }
 }
 
 /// The width and height a PNG declares in its first chunk.

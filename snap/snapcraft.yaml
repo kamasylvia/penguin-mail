@@ -71,6 +71,8 @@ layout:
   # Ubuntu built them. These put the snap's copies there.
   /usr/lib/x86_64-linux-gnu/webkitgtk-6.0:
     bind: $SNAP/usr/lib/x86_64-linux-gnu/webkitgtk-6.0
+  /usr/lib/x86_64-linux-gnu/webkitgtk-4.1:
+    bind: $SNAP/usr/lib/x86_64-linux-gnu/webkitgtk-4.1
   /usr/libexec/glycin-loaders:
     bind: $SNAP/usr/libexec/glycin-loaders
   /usr/share/glycin-loaders:
@@ -110,6 +112,8 @@ parts:
       - libgtk-4-dev
       - libadwaita-1-dev
       - libwebkitgtk-6.0-dev
+      - libgtk-3-dev
+      - libwebkit2gtk-4.1-dev
       - libglib2.0-dev-bin
       - gettext
       - appstream
@@ -119,6 +123,9 @@ parts:
       - libadwaita-1-0
       - libwebkitgtk-6.0-4
       - libjavascriptcoregtk-6.0-1
+      - libgtk-3-0t64
+      - libwebkit2gtk-4.1-0
+      - libjavascriptcoregtk-4.1-0
       - glib-networking
       - gsettings-desktop-schemas
       - adwaita-icon-theme
@@ -136,7 +143,7 @@ parts:
       rust=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
       curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain "$rust"
       "$HOME/.cargo/bin/cargo" build --release --locked -p mailrs -p mailrs-cli \
-          --features mailrs/packaging-snap
+          -p mailrs-reader-helper --features mailrs/packaging-snap
       scripts/stage.sh "$CRAFT_PART_INSTALL/usr"
       rm "$CRAFT_PART_INSTALL/usr/bin/penguin-mail-cli"
       version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)

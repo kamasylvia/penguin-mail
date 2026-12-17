@@ -9,7 +9,8 @@
 # `adwaita-1-8` features off; the code keeps a path for each. The .deb's
 # dependencies come from the libraries the build linked, so it has to be
 # built on Debian 13 itself, with the packages CONTRIBUTING.md lists plus
-# libjavascriptcoregtk-6.0-dev and libsoup-3.0-dev. The package carries no
+# libjavascriptcoregtk-6.0-dev, libsoup-3.0-dev, libgtk-3-dev and
+# libwebkit2gtk-4.1-dev for the reader helper. The package carries no
 # apt repository entry: the repository serves Ubuntu builds.
 #
 # Then: sudo apt install ./dist-debian/penguin-mail_<version>~deb13_amd64.deb
@@ -33,7 +34,7 @@ if ! grep -qs '^VERSION_ID="13"' /etc/os-release || ! grep -qs '^ID=debian' /etc
 fi
 
 cargo build --release --locked --no-default-features -p mailrs -p mailrs-cli \
-    --features mailrs/packaging-debian
+    -p mailrs-reader-helper --features mailrs/packaging-debian
 
 version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
 tree=$(mktemp -d)

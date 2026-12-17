@@ -375,11 +375,13 @@ struct LinuxPage {
     height_px: u32,
     css_width: f32,
     links: Vec<mailrs_reader_helper::LinkRect>,
+    words: Vec<mailrs_reader_helper::WordRect>,
 }
 
 /// Which render of which message a [`LinuxPage`] is: the message, the
-/// column width it was laid out at, the text size, and the find place
-/// it was marked for. A page is only ever drawn under its own key.
+/// column width it was laid out at, the text size, the find place it was
+/// marked for, and the read-receipt card state it was drawn with. A page
+/// is only ever drawn under its own key.
 #[cfg(target_os = "linux")]
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct LinuxKey {
@@ -389,7 +391,35 @@ struct LinuxKey {
     zoom: u32,
     query: String,
     at: usize,
+    receipt: u8,
 }
+
+/// The link the pointer rests on in one Linux reader picture, by
+/// message and by the link's place among the page's links. The bubble
+/// GTK draws in its page is drawn over the picture instead.
+#[cfg(target_os = "linux")]
+#[derive(Clone, PartialEq)]
+struct LinuxLinkTip {
+    index: usize,
+    link: usize,
+}
+
+/// One drag selection over a Linux reader picture: the page it belongs
+/// to and the drag's two ends in CSS pixels from the page's top left.
+/// The words the rectangle touches are what a copy takes.
+#[cfg(target_os = "linux")]
+#[derive(Clone)]
+struct LinuxSelection {
+    key: LinuxKey,
+    index: usize,
+    from: (f32, f32),
+    to: (f32, f32),
+}
+
+/// Where each reader picture stood on the last frame, by message:
+/// its window origin and shown width.
+#[cfg(target_os = "linux")]
+type LinuxOrigins = Rc<RefCell<HashMap<usize, (f32, f32, f32)>>>;
 
 /// Mail, message list, and reader over one [`Bridge`].
 pub struct MailShell {
@@ -847,6 +877,23 @@ pub struct MailShell {
     /// Whether a frame has been asked for to learn the column width.
     #[cfg(target_os = "linux")]
     linux_width_woke: Cell<bool>,
+    /// The link the pointer rests on in a reader picture, so its
+    /// bubble can draw what GTK's page draws.
+    #[cfg(target_os = "linux")]
+    linux_tip: Option<LinuxLinkTip>,
+    /// Focus handles for the pictures' click places, by message and
+    /// link, so the keyboard can rest on a link the way it rests in
+    /// GTK's page. A focused link draws the same bubble.
+    #[cfg(target_os = "linux")]
+    linux_link_focus: Rc<RefCell<HashMap<(usize, usize), FocusHandle>>>,
+    /// The drag selection over a reader picture, while it stands.
+    #[cfg(target_os = "linux")]
+    linux_selection: Option<LinuxSelection>,
+    /// Where each reader picture stood on the last frame: its window
+    /// origin and its shown width, so a drag point becomes a CSS
+    /// point on the page.
+    #[cfg(target_os = "linux")]
+    linux_origins: LinuxOrigins,
     /// The find bar over the reader, or nothing when closed. The web
     /// engine does the finding; what is kept here is the query, the
     /// place among the matches, and the bar's own entry.
@@ -892,9 +939,8 @@ pub struct MailShell {
     pending_link: Option<PendingLink>,
     /// The read receipt the open thread asks about, while the person has
     /// not answered it: the message and whether its answer is on its way.
-    /// The card sits in the page of the message it answers, and only the
-    /// macOS reader draws a page.
-    #[cfg(target_os = "macos")]
+    /// The card sits in the page of the message it answers.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     receipt: Option<ReceiptAsk>,
     /// The last action's toast line, in GTK's words, or nothing when the
     /// change speaks for itself.
@@ -3728,6 +3774,14 @@ impl MailShell {
             reader_width: Rc::new(Cell::new(0.0)),
             #[cfg(target_os = "linux")]
             linux_width_woke: Cell::new(false),
+            #[cfg(target_os = "linux")]
+            linux_tip: None,
+            #[cfg(target_os = "linux")]
+            linux_link_focus: Rc::new(RefCell::new(HashMap::new())),
+            #[cfg(target_os = "linux")]
+            linux_selection: None,
+            #[cfg(target_os = "linux")]
+            linux_origins: Rc::new(RefCell::new(HashMap::new())),
             find: None,
             details: std::collections::BTreeSet::new(),
             folded: std::collections::BTreeSet::new(),
@@ -3744,7 +3798,7 @@ impl MailShell {
             #[cfg(target_os = "macos")]
             links: links.clone(),
             pending_link: None,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             receipt: None,
             toast: None,
             action_toast: None,
@@ -3835,6 +3889,7 @@ impl MailShell {
                                 height_px: rendered.height_px,
                                 css_width: rendered.css_width,
                                 links: rendered.links,
+                                words: rendered.words,
                             },
                         );
                         cx.notify();
@@ -10474,9 +10529,9 @@ impl MailShell {
             Door::Source(message_id) => self.open_source_window(Some(message_id), cx),
             Door::Contact(address) => self.open_contact(address, cx),
             Door::Receipt { message_id, send } => {
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", target_os = "linux"))]
                 self.answer_receipt(message_id, send, cx);
-                #[cfg(not(target_os = "macos"))]
+                #[cfg(not(any(target_os = "macos", target_os = "linux")))]
                 let _ = (message_id, send);
             }
         }
@@ -10500,6 +10555,13 @@ impl MailShell {
                     Ok(bodies) => {
                         #[cfg(target_os = "macos")]
                         this.views.clear();
+                        #[cfg(target_os = "linux")]
+                        {
+                            this.linux_tip = None;
+                            this.linux_selection = None;
+                            this.linux_link_focus.borrow_mut().clear();
+                            this.linux_origins.borrow_mut().clear();
+                        }
                         #[cfg(target_os = "macos")]
                         for body in &bodies {
                             this.inline
@@ -10524,7 +10586,7 @@ impl MailShell {
                             this.find_typed(query, cx);
                         }
                         this.ask_protection(cx);
-                        #[cfg(target_os = "macos")]
+                        #[cfg(any(target_os = "macos", target_os = "linux"))]
                         this.ask_receipt(wanted.clone(), cx);
                     }
                     Err(err) => {
@@ -12305,22 +12367,10 @@ impl MailShell {
         let Ok(hover) = serde_json::from_str::<LinkHover>(hover) else {
             return;
         };
-        let answer = crate::link_safety::inspect(&hover.href, &hover.text).map(|link| {
-            let reason = match link.concern {
-                Some(crate::link_safety::Concern::DifferentSite) => {
-                    gettext("The displayed address points to a different site.")
-                }
-                Some(crate::link_safety::Concern::Credentials) => {
-                    gettext("This address contains a username that can disguise the destination.")
-                }
-                Some(crate::link_safety::Concern::HiddenCharacters) => {
-                    gettext("This link contains hidden or direction-changing characters.")
-                }
-                None => String::new(),
-            };
+        let answer = Self::link_answer(&hover.href, &hover.text).map(|(site, address, reason)| {
             serde_json::json!({
-                "site": link.site,
-                "address": link.address,
+                "site": site,
+                "address": address,
                 "reason": reason,
             })
         });
@@ -12359,6 +12409,8 @@ impl MailShell {
             let _ = cx;
             self.linux_pages.borrow_mut().clear();
             self.linux_in_flight.borrow_mut().clear();
+            self.linux_tip = None;
+            self.linux_selection = None;
         }
         #[cfg(target_os = "macos")]
         {
@@ -12426,6 +12478,34 @@ impl MailShell {
             || self.preferences
         {
             return false;
+        }
+        // A field that holds the keyboard takes the keys it types. The
+        // window's answer otherwise stops the event before the field
+        // inserts the character, so a letter the window binds (the `e`
+        // that archives) lands as a shortcut on Linux while letters it
+        // does not bind type through. Measured under Xvfb: typing
+        // "poster" into the find entry kept "pot" and archived on `e`.
+        if !secondary {
+            let typed_in = |entry: &Entity<InputState>| {
+                entry.read(cx).focus_handle(cx).is_focused(window)
+            };
+            if self.find.as_ref().is_some_and(|find| typed_in(&find.entry))
+                || self.search.as_ref().is_some_and(typed_in)
+                || self.new_label_entry.as_ref().is_some_and(typed_in)
+            {
+                return false;
+            }
+        }
+        // Copy takes the selection over a reader picture, as it takes
+        // the selected text in GTK's page. A field that holds the
+        // keyboard kept the keys above only when no secondary key is
+        // down, so its own copy still runs there.
+        #[cfg(target_os = "linux")]
+        if secondary && !shift && !alt && key == "c"
+            && let Some(text) = self.linux_selection_text()
+        {
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
+            return true;
         }
         if secondary && alt {
             return match key {
@@ -13903,9 +13983,9 @@ impl MailShell {
             },
             None => crate::render::render_text(&body.text),
         };
-        // The receipt card is drawn by a web view the shell owns; the
-        // Linux helper's page carries none yet.
-        #[cfg(target_os = "macos")]
+        // The receipt note and card ride in the page on both platforms:
+        // macOS loads it into its web view, Linux sends it to the helper.
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         let (receipt_css, above) = match body.receipt.is_some() {
             true => (
                 crate::render::receipt::css(dark),
@@ -13913,9 +13993,9 @@ impl MailShell {
             ),
             false => (String::new(), String::new()),
         };
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         let (receipt_css, above) = (String::new(), String::new());
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         let _ = dark;
         // The note tucks under GTK's in-page header with a negative top
         // margin. The shell draws that header itself, so the wrapper
@@ -13962,6 +14042,7 @@ impl MailShell {
         body: &ReaderBody,
         zoom: f32,
         weak: gpui_kit::WeakEntity<MailShell>,
+        window: &gpui_kit::Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         // While the picture is on its way the body reads in the text
@@ -14023,6 +14104,12 @@ impl MailShell {
             ),
             _ => (String::new(), 0),
         };
+        let receipt = match self.receipt.as_ref() {
+            Some(ask) if ask.message_id == body.id => {
+                if ask.working { 2 } else { 1 }
+            }
+            _ => 0,
+        };
         let key = LinuxKey {
             index,
             message: body.id.clone(),
@@ -14030,6 +14117,7 @@ impl MailShell {
             zoom: zoom.to_bits(),
             query: query.clone(),
             at,
+            receipt,
         };
         let cached = self.linux_pages.borrow();
         if let Some(page) = cached.get(&index).filter(|page| page.key == key) {
@@ -14041,15 +14129,73 @@ impl MailShell {
             } else {
                 1.0
             };
+            let colors = cx.theme().colors;
+            let select_key = key.clone();
             let mut picture = div()
+                .id(format!("reader-picture-{index}"))
                 .relative()
                 .w(px(shown_w))
                 .h(px(shown_h))
+                .on_mouse_down(
+                    gpui_kit::MouseButton::Left,
+                    cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                        this.linux_select_begin(index, select_key.clone(), event.position, cx);
+                    }),
+                )
+                .on_mouse_move(cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
+                    this.linux_select_move(index, event.position, cx);
+                }))
+                .on_mouse_up(
+                    gpui_kit::MouseButton::Left,
+                    cx.listener(move |this, event: &MouseUpEvent, _, cx| {
+                        this.linux_select_end(index, event.position, cx);
+                    }),
+                )
                 .child(
                     img(ImageSource::Image(Arc::clone(&page.image)))
                         .w(px(shown_w))
                         .h(px(shown_h)),
                 );
+            if let Some(selection) = self
+                .linux_selection
+                .as_ref()
+                .filter(|selection| selection.key == key)
+            {
+                let left = selection.from.0.min(selection.to.0);
+                let top = selection.from.1.min(selection.to.1);
+                let right = selection.from.0.max(selection.to.0);
+                let bottom = selection.from.1.max(selection.to.1);
+                for word in &page.words {
+                    if word.x + word.w > left
+                        && word.x < right
+                        && word.y + word.h > top
+                        && word.y < bottom
+                    {
+                        picture = picture.child(
+                            div()
+                                .absolute()
+                                .left(px(word.x * scale))
+                                .top(px(word.y * scale))
+                                .w(px(word.w * scale))
+                                .h(px(word.h * scale))
+                                .bg(gpui_kit::hsla(0.59, 0.5, 0.55, 0.35)),
+                        );
+                    }
+                }
+            }
+            let focused = page.links.iter().enumerate().find(|(n, _)| {
+                self.linux_link_focus
+                    .borrow()
+                    .get(&(index, *n))
+                    .is_some_and(|handle| handle.is_focused(window))
+            });
+            let reported = focused.or_else(|| {
+                self.linux_tip.as_ref().and_then(|tip| {
+                    (tip.index == index)
+                        .then(|| page.links.get(tip.link).map(|link| (tip.link, link)))
+                        .flatten()
+                })
+            });
             for (n, link) in page.links.iter().enumerate() {
                 let href = link.href.clone();
                 let spoken = if link.text.is_empty() {
@@ -14057,6 +14203,14 @@ impl MailShell {
                 } else {
                     link.text.clone()
                 };
+                let handle = {
+                    let mut handles = self.linux_link_focus.borrow_mut();
+                    handles
+                        .entry((index, n))
+                        .or_insert_with(|| cx.focus_handle().tab_stop(true))
+                        .clone()
+                };
+                let hover_weak = weak.clone();
                 picture = picture.child(
                     div()
                         .id(format!("reader-link-{index}-{n}"))
@@ -14068,11 +14222,42 @@ impl MailShell {
                         .cursor_pointer()
                         .role(Role::Link)
                         .aria_label(spoken)
+                        .track_focus(&handle)
+                        .on_hover(move |hovered: &bool, _, cx| {
+                            let _ = hover_weak.update(cx, |this, cx| {
+                                this.linux_hover_link(index, n, *hovered, cx);
+                            });
+                        })
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.link_clicked(href.clone(), cx);
                         })),
                 );
             }
+            if let Some((_, link)) = reported
+                && let Some(bubble) = self.linux_link_bubble(link, scale, shown_w, colors)
+            {
+                picture = picture.child(bubble);
+            }
+            let origins = Rc::clone(&self.linux_origins);
+            picture = picture.child(
+                canvas(
+                    move |bounds, _, _| {
+                        origins.borrow_mut().insert(
+                            index,
+                            (
+                                f32::from(bounds.origin.x),
+                                f32::from(bounds.origin.y),
+                                f32::from(bounds.size.width),
+                            ),
+                        );
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .top(px(0.))
+                .left(px(0.))
+                .size_full(),
+            );
             return self.linux_with_width(picture.into_any_element());
         }
         if !self.linux_in_flight.borrow().contains(&key) {
@@ -14138,6 +14323,235 @@ impl MailShell {
             .into_any_element()
     }
 
+    /// What GTK's hover card says about one link: the site it goes to,
+    /// the address it really goes to, and GTK's warning when the
+    /// display hides it. The macOS page draws it in its own bubble;
+    /// Linux draws it over the picture.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    fn link_answer(href: &str, text: &str) -> Option<(String, String, String)> {
+        let link = crate::link_safety::inspect(href, text)?;
+        let reason = match link.concern {
+            Some(crate::link_safety::Concern::DifferentSite) => {
+                gettext("The displayed address points to a different site.")
+            }
+            Some(crate::link_safety::Concern::Credentials) => {
+                gettext("This address contains a username that can disguise the destination.")
+            }
+            Some(crate::link_safety::Concern::HiddenCharacters) => {
+                gettext("This link contains hidden or direction-changing characters.")
+            }
+            None => String::new(),
+        };
+        Some((link.site, link.address, reason))
+    }
+
+    /// GTK's link bubble over a Linux reader picture: the link's site,
+    /// its real address and any warning, drawn under the link the
+    /// pointer or the keyboard rests on. GTK pins its bubble to the
+    /// page corner; the picture has no viewport of its own, so the
+    /// bubble follows the link it speaks for.
+    #[cfg(target_os = "linux")]
+    fn linux_link_bubble(
+        &self,
+        link: &mailrs_reader_helper::LinkRect,
+        scale: f32,
+        shown_w: f32,
+        colors: gpui_kit::component::theme::ThemeColor,
+    ) -> Option<gpui_kit::Div> {
+        let (site, address, reason) = Self::link_answer(&link.href, &link.text)?;
+        let mut bubble = div()
+            .absolute()
+            .left(px((link.x * scale).min((shown_w - 280.0).max(0.0))))
+            .top(px((link.y + link.h) * scale))
+            .max_w(px(640.))
+            .px(px(12.))
+            .py(px(7.))
+            .rounded(px(8.))
+            .bg(colors.background)
+            .border_1()
+            .border_color(colors.border)
+            .v_flex();
+        bubble = bubble.child(div().font_weight(gpui_kit::FontWeight::SEMIBOLD).child(site));
+        bubble = bubble.child(div().text_color(colors.muted_foreground).child(address));
+        if !reason.is_empty() {
+            bubble = bubble.child(
+                div()
+                    .text_color(gpui_kit::hsla(0.09, 0.85, 0.4, 1.0))
+                    .child(reason),
+            );
+        }
+        Some(bubble)
+    }
+
+    /// A click place gained or lost the pointer: its bubble goes up
+    /// or comes down. A drag in progress owns the pointer, so a hover
+    /// during one raises no bubble over the selection.
+    #[cfg(target_os = "linux")]
+    fn linux_hover_link(
+        &mut self,
+        index: usize,
+        link: usize,
+        hovered: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let tip = LinuxLinkTip { index, link };
+        if hovered {
+            if self.linux_selection.is_none() && self.linux_tip.as_ref() != Some(&tip) {
+                self.linux_tip = Some(tip);
+                cx.notify();
+            }
+        } else if self.linux_tip.as_ref() == Some(&tip) {
+            self.linux_tip = None;
+            cx.notify();
+        }
+    }
+
+    /// The CSS point a window point lands on in one reader picture,
+    /// from where the picture stood on the last frame and the width
+    /// it was laid out at.
+    #[cfg(target_os = "linux")]
+    fn linux_css_point(
+        &self,
+        index: usize,
+        position: gpui_kit::Point<gpui_kit::Pixels>,
+    ) -> Option<(f32, f32)> {
+        let (ox, oy, shown_w) = self.linux_origins.borrow().get(&index).copied()?;
+        let pages = self.linux_pages.borrow();
+        let css_width = pages.get(&index).map(|page| page.css_width)?;
+        if shown_w <= 0.0 || css_width <= 0.0 {
+            return None;
+        }
+        let scale = css_width / shown_w;
+        Some((
+            (f32::from(position.x) - ox) * scale,
+            (f32::from(position.y) - oy) * scale,
+        ))
+    }
+
+    /// A press on a reader picture starts a selection there. The press
+    /// leaves the keyboard where GPUI puts it: on a link's click place
+    /// when the press lands on one, so the place keeps the focus its
+    /// bubble reports from; elsewhere it stays where it was, and the
+    /// keys still bubble to the window's own handler either way.
+    #[cfg(target_os = "linux")]
+    fn linux_select_begin(
+        &mut self,
+        index: usize,
+        key: LinuxKey,
+        position: gpui_kit::Point<gpui_kit::Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(point) = self.linux_css_point(index, position) else {
+            return;
+        };
+        self.linux_tip = None;
+        self.linux_selection = Some(LinuxSelection {
+            key,
+            index,
+            from: point,
+            to: point,
+        });
+        cx.notify();
+    }
+
+    /// The drag extends the selection.
+    #[cfg(target_os = "linux")]
+    fn linux_select_move(
+        &mut self,
+        index: usize,
+        position: gpui_kit::Point<gpui_kit::Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(point) = self.linux_css_point(index, position) else {
+            return;
+        };
+        let Some(selection) = self
+            .linux_selection
+            .as_mut()
+            .filter(|selection| selection.index == index)
+        else {
+            return;
+        };
+        if selection.to != point {
+            selection.to = point;
+            cx.notify();
+        }
+    }
+
+    /// The release ends the drag. A press that never dragged was a
+    /// click, not a selection, so it leaves nothing to copy.
+    #[cfg(target_os = "linux")]
+    fn linux_select_end(
+        &mut self,
+        index: usize,
+        position: gpui_kit::Point<gpui_kit::Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(from) = self
+            .linux_selection
+            .as_ref()
+            .filter(|selection| selection.index == index)
+            .map(|selection| selection.from)
+        else {
+            return;
+        };
+        let Some(point) = self.linux_css_point(index, position) else {
+            return;
+        };
+        let near = (point.0 - from.0).abs() < 3.0 && (point.1 - from.1).abs() < 3.0;
+        if near {
+            self.linux_selection = None;
+        } else if let Some(selection) = self.linux_selection.as_mut() {
+            selection.to = point;
+        }
+        cx.notify();
+    }
+
+    /// The words the selection touches, joined the way they read: a
+    /// space between words on a line, a newline between lines, and
+    /// nothing where the layout split a word without a gap. What a
+    /// copy of the selection takes.
+    #[cfg(target_os = "linux")]
+    fn linux_selection_text(&self) -> Option<String> {
+        let selection = self.linux_selection.as_ref()?;
+        let pages = self.linux_pages.borrow();
+        let page = pages
+            .get(&selection.index)
+            .filter(|page| page.key == selection.key)?;
+        let left = selection.from.0.min(selection.to.0);
+        let top = selection.from.1.min(selection.to.1);
+        let right = selection.from.0.max(selection.to.0);
+        let bottom = selection.from.1.max(selection.to.1);
+        if right - left < 3.0 && bottom - top < 3.0 {
+            return None;
+        }
+        let mut out = String::new();
+        let mut prev: Option<&mailrs_reader_helper::WordRect> = None;
+        for word in &page.words {
+            if word.x + word.w <= left
+                || word.x >= right
+                || word.y + word.h <= top
+                || word.y >= bottom
+            {
+                continue;
+            }
+            match prev {
+                None => out.push_str(&word.text),
+                Some(prev) if word.y > prev.y + prev.h - 1.0 => {
+                    out.push('\n');
+                    out.push_str(&word.text);
+                }
+                Some(prev) if word.x - (prev.x + prev.w) > 2.0 => {
+                    out.push(' ');
+                    out.push_str(&word.text);
+                }
+                Some(_) => out.push_str(&word.text),
+            }
+            prev = Some(word);
+        }
+        (!out.is_empty()).then_some(out)
+    }
+
 
     /// Draws the reader page of one message again, after the receipt card
     /// went up or its answer went out. A web view keeps the page it was
@@ -14173,11 +14587,20 @@ impl MailShell {
         .detach();
     }
 
+    /// The Linux twin of the reload above: the helper keeps no page, so
+    /// the change is the cached pictures going and the next frame asking
+    /// again under the new receipt state in its key.
+    #[cfg(target_os = "linux")]
+    fn reload_page(&self, _message_id: &str, _cx: &Context<Self>) {
+        self.linux_pages.borrow_mut().clear();
+        self.linux_in_flight.borrow_mut().clear();
+    }
+
     /// Asks whether the receipt the thread's newest asking message wants
     /// was answered already, and puts the card up when it still waits.
     /// The preference that turns receipts off keeps it down, as GTK's
     /// thread run does.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     fn ask_receipt(&mut self, wanted: (AccountId, String), cx: &mut Context<Self>) {
         self.receipt = None;
         if self.bridge.settings().read_receipts != crate::settings::ReadReceipts::Ask {
@@ -14214,7 +14637,7 @@ impl MailShell {
     /// message the card asks about, so a second press cannot send a
     /// second receipt. A refusal that recorded nothing offers the card
     /// again; one that may have gone keeps its answer and says so.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     fn answer_receipt(&mut self, message_id: String, send: bool, cx: &mut Context<Self>) {
         let Some(ask) = self.receipt.clone() else {
             return;
@@ -14285,10 +14708,58 @@ impl MailShell {
 
     /// Prints the whole open conversation, the way GTK prints one: every
     /// message's sender and subject over the body the reader draws, on the
-    /// page [`print_page`] builds. The newest view prints that page, then
-    /// carries the message it showed before, so the reader is left as it
-    /// was.
+    /// page [`print_page`] builds. On macOS the newest view prints that
+    /// page, then carries the message it showed before, so the reader
+    /// is left as it was. On Linux the helper prints the same page
+    /// through its own web view, with the desktop's dialog.
     fn print_open(&mut self, #[allow(unused_variables)] cx: &mut Context<Self>) {
+        #[cfg(target_os = "linux")]
+        {
+            let Some(session) = super::helper::Session::shared() else {
+                return;
+            };
+            if self.bodies.is_empty() {
+                return;
+            }
+            let account = self.open.as_ref().map(|(account_id, _)| *account_id);
+            let dark = cx.theme().mode == gpui_kit::component::theme::ThemeMode::Dark;
+            let sections: Vec<(String, String, String)> = self
+                .bodies
+                .iter()
+                .map(|body| {
+                    (
+                        body.from.clone(),
+                        body.subject.clone(),
+                        self.message_page(body, account, dark),
+                    )
+                })
+                .collect();
+            let page = print_page(&sections);
+            let groups: Vec<(String, Vec<super::helper::DrawnPicture>)> = self
+                .bodies
+                .iter()
+                .map(|body| {
+                    let drawn = body
+                        .drawn
+                        .iter()
+                        .filter_map(|attachment| {
+                            Some(super::helper::DrawnPicture {
+                                cid: attachment.content_id.clone()?,
+                                handle: attachment.attachment_id.clone()?,
+                                mime: attachment.mime_type.clone(),
+                            })
+                        })
+                        .collect();
+                    (body.id.clone(), drawn)
+                })
+                .collect();
+            let bridge = Arc::clone(&self.bridge);
+            std::thread::spawn(move || {
+                if let Err(err) = session.print(&bridge, account, &groups, page) {
+                    tracing::warn!(error = %err, "could not print the conversation");
+                }
+            });
+        }
         #[cfg(target_os = "macos")]
         {
             let Some(index) = self.bodies.len().checked_sub(1) else {
@@ -25588,7 +26059,7 @@ struct LinkHover {
 
 /// The read receipt the open thread asks about: the message whose card
 /// is up, and whether its answer is on its way.
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", target_os = "linux", test))]
 #[derive(Clone)]
 struct ReceiptAsk {
     message_id: String,
@@ -25597,7 +26068,7 @@ struct ReceiptAsk {
 
 /// GTK's note and card above a message's body: the note for every message
 /// that asked, the card on the one being answered.
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", target_os = "linux", test))]
 fn receipt_above(body: &ReaderBody, ask: Option<&ReceiptAsk>) -> String {
     let Some(to) = body.receipt.as_deref() else {
         return String::new();
@@ -32615,6 +33086,7 @@ impl Render for MailShell {
                             body,
                             reader_zoom,
                             weak.clone(),
+                            window,
                             cx,
                         );
                         reader_messages = reader_messages.child(element);
@@ -44251,7 +44723,7 @@ fn key_row(
 
 /// `text` with the characters an HTML body would read as markup escaped,
 /// for the words the print page writes itself.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn html_text(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -44262,7 +44734,7 @@ fn html_text(text: &str) -> String {
 /// subject over the body the reader draws, in the order it stacks them.
 /// An open thread hands one section per message and a loose message hands
 /// its own, so both print the same layout.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn print_page(sections: &[(String, String, String)]) -> String {
     let mut page = String::from(
         "<!doctype html><html><head><meta charset=\"utf-8\"><style>\
@@ -45474,9 +45946,9 @@ impl LooseView {
 
     /// Prints the message as GTK's loose window prints the conversation it
     /// shows: its sender and subject over the body, on the page the shell
-    /// prints an open thread on. Only the macOS build has a web view to
-    /// print from, as the reader's Print… does.
-    fn print_message(&mut self, cx: &mut Context<Self>) {
+    /// prints an open thread on. macOS prints from a web view built for
+    /// it; Linux prints the same page through the reader helper.
+    fn print_message(&mut self, #[allow(unused_variables)] cx: &mut Context<Self>) {
         #[cfg(target_os = "macos")]
         {
             let page = print_page(&[(
@@ -45487,7 +45959,24 @@ impl LooseView {
             self.print_page = Some(page);
             cx.notify();
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(target_os = "linux")]
+        {
+            let Some(session) = super::helper::Session::shared() else {
+                return;
+            };
+            let page = print_page(&[(
+                self.sender_line(),
+                self.title.clone(),
+                crate::render::render_text(&self.body_text()),
+            )]);
+            let bridge = Arc::clone(&self.bridge);
+            std::thread::spawn(move || {
+                if let Err(err) = session.print(&bridge, None, &[], page) {
+                    tracing::warn!(error = %err, "could not print the message");
+                }
+            });
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         let _ = cx;
     }
 

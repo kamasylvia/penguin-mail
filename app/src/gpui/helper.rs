@@ -16,12 +16,13 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use mailrs_domain::AccountId;
-use mailrs_reader_helper::{CidPicture, Client, Find, LinkRect, Request};
+use mailrs_reader_helper::{CidPicture, Client, Find, LinkRect, Request, WordRect};
 
 use super::bridge::Bridge;
 
 /// One picture a body draws by `cid:`: its content id, the attachment
 /// handle the bridge fetches it by, and its type.
+#[derive(Clone)]
 pub(super) struct DrawnPicture {
     pub cid: String,
     pub handle: String,
@@ -35,6 +36,7 @@ pub(super) struct Rendered {
     pub height_px: u32,
     pub css_width: f32,
     pub links: Vec<LinkRect>,
+    pub words: Vec<WordRect>,
 }
 
 /// The helper process and the lock that serializes it.
@@ -74,6 +76,82 @@ impl Session {
         Ok(slot.as_mut().expect("just started"))
     }
 
+    /// Fetches the `cid:` pictures of one or several messages through
+    /// the bridge, keyed the way the page names them. A render asks
+    /// for one message; a print asks for every message of the thread.
+    fn collect(
+        bridge: &Bridge,
+        account: Option<AccountId>,
+        groups: &[(&str, &[DrawnPicture])],
+    ) -> HashMap<String, CidPicture> {
+        let mut cid: HashMap<String, CidPicture> = HashMap::new();
+        if let Some(account_id) = account {
+            for (message_id, drawn) in groups {
+                for picture in *drawn {
+                    let fetched = futures::executor::block_on(bridge.picture(
+                        account_id,
+                        message_id,
+                        &picture.handle,
+                    ));
+                    let Ok(bytes) = fetched else {
+                        continue;
+                    };
+                    let entry = CidPicture {
+                        mime: picture.mime.clone(),
+                        data: mailrs_reader_helper::encode(&bytes),
+                    };
+                    // The page names the id as the mail carried it; the
+                    // header's angle brackets are the one spelling variant
+                    // worth answering too.
+                    cid.insert(picture.cid.clone(), entry.clone());
+                    cid.insert(picture.cid.trim_matches(['<', '>']).to_string(), entry);
+                }
+            }
+        }
+        cid
+    }
+
+    /// Prints one page through the helper: the desktop's print dialog
+    /// opens over the helper's window and the answer comes back when
+    /// the person closes it. Blocks the calling thread on the fetch,
+    /// the pipe and the dialog; the shell calls this off its own
+    /// thread, and asks once, so a helper that dies here does not
+    /// reopen the dialog on a retry.
+    pub(super) fn print(
+        &self,
+        bridge: &Bridge,
+        account: Option<AccountId>,
+        groups: &[(String, Vec<DrawnPicture>)],
+        page: String,
+    ) -> Result<(), String> {
+        let groups: Vec<(&str, &[DrawnPicture])> = groups
+            .iter()
+            .map(|(message_id, drawn)| (message_id.as_str(), drawn.as_slice()))
+            .collect();
+        let cid = Self::collect(bridge, account, &groups);
+        let mut request = Request {
+            id: 0,
+            op: "print".to_string(),
+            html: page,
+            width: 800.0,
+            zoom: 1.0,
+            cid,
+            find: None,
+        };
+        let mut slot = self.client.lock().expect("helper client");
+        let client = self.client(&mut slot)?;
+        match client.render(&mut request) {
+            Ok(response) if response.ok => Ok(()),
+            Ok(response) => Err(response
+                .error
+                .unwrap_or_else(|| "the reader helper refused".to_string())),
+            Err(err) => {
+                *slot = None;
+                Err(err)
+            }
+        }
+    }
+
     /// Renders one page. Blocks the calling thread on the fetch and
     /// the pipe; the shell calls this off its own thread.
     #[allow(clippy::too_many_arguments)]
@@ -88,28 +166,7 @@ impl Session {
         zoom: f32,
         find: Option<(String, usize)>,
     ) -> Result<Rendered, String> {
-        let mut cid: HashMap<String, CidPicture> = HashMap::new();
-        if let Some(account_id) = account {
-            for picture in drawn {
-                let fetched = futures::executor::block_on(bridge.picture(
-                    account_id,
-                    message_id,
-                    &picture.handle,
-                ));
-                let Ok(bytes) = fetched else {
-                    continue;
-                };
-                let entry = CidPicture {
-                    mime: picture.mime.clone(),
-                    data: mailrs_reader_helper::encode(&bytes),
-                };
-                // The page names the id as the mail carried it; the
-                // header's angle brackets are the one spelling variant
-                // worth answering too.
-                cid.insert(picture.cid.clone(), entry.clone());
-                cid.insert(picture.cid.trim_matches(['<', '>']).to_string(), entry);
-            }
-        }
+        let cid = Self::collect(bridge, account, &[(message_id, drawn)]);
         let request = Request {
             id: 0,
             op: "render".to_string(),
@@ -136,6 +193,7 @@ impl Session {
                         height_px: response.height_px,
                         css_width: response.css_width,
                         links: response.links,
+                        words: response.words,
                     });
                 }
                 Ok(response) => {

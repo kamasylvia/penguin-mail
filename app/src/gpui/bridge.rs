@@ -3357,7 +3357,7 @@ impl Bridge {
     /// Whether the receipt a message asks for still waits on the person:
     /// nobody answered it, and the mail reached one of the account's
     /// addresses, so a receipt can name it to the sender.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     pub async fn receipt_open(&self, account_id: AccountId, message_id: String) -> Result<bool> {
         let core = Arc::clone(&self.core);
         let sync = core
@@ -3369,7 +3369,7 @@ impl Bridge {
 
     /// Sends the receipt a message asks for, or declines it, recording
     /// the answer the way GTK's thread run does.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     pub async fn answer_receipt(
         &self,
         account_id: AccountId,

@@ -28,7 +28,8 @@ here=$(pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-cargo build --release --locked -p mailrs -p mailrs-cli --features mailrs/packaging-rpm
+cargo build --release --locked -p mailrs -p mailrs-cli -p mailrs-reader-helper \
+    --features mailrs/packaging-rpm
 tree="$work/tree"
 scripts/stage.sh "$tree"
 
@@ -50,6 +51,8 @@ ExclusiveArch:  x86_64
 Requires:       gtk4 >= 4.20
 Requires:       libadwaita >= 1.8
 Requires:       webkitgtk6.0
+Requires:       gtk3
+Requires:       webkit2gtk4.1
 Requires:       gnupg2
 Requires:       gnome-online-accounts
 Requires:       gnome-online-accounts-gtk
@@ -74,6 +77,7 @@ install -Dm644 $here/LICENSE %{buildroot}/usr/share/licenses/penguin-mail/LICENS
 %license /usr/share/licenses/penguin-mail/LICENSE
 /usr/bin/penguin-mail
 /usr/bin/penguin-mail-cli
+/usr/bin/penguin-mail-reader-helper
 /usr/share/applications/io.github.c9dev.PenguinMail.desktop
 /usr/share/metainfo/io.github.c9dev.PenguinMail.metainfo.xml
 /usr/share/icons/hicolor/scalable/apps/io.github.c9dev.PenguinMail.svg

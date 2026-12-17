@@ -23,7 +23,8 @@ here=$(pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-cargo build --release --locked -p mailrs -p mailrs-cli --features mailrs/packaging-arch
+cargo build --release --locked -p mailrs -p mailrs-cli -p mailrs-reader-helper \
+    --features mailrs/packaging-arch
 tree="$work/tree"
 scripts/stage.sh "$tree"
 
@@ -44,8 +45,8 @@ pkgdesc="Mail and calendar for Linux"
 arch=('x86_64')
 url="https://github.com/c9dev/penguin-mail"
 license=('GPL-3.0-or-later')
-depends=('gtk4' 'libadwaita' 'webkitgtk-6.0' 'gnupg' 'hicolor-icon-theme' 'gnome-online-accounts'
-         'gnome-online-accounts-gtk')
+depends=('gtk4' 'libadwaita' 'webkitgtk-6.0' 'gtk3' 'webkit2gtk-4.1' 'gnupg' 'hicolor-icon-theme'
+         'gnome-online-accounts' 'gnome-online-accounts-gtk')
 optdepends=('gnome-shell-extension-appindicator: tray icon on GNOME Shell')
 # desktop-file-utils is not listed: pacman runs its update-desktop-database
 # hook whenever that package happens to be on the system, not only when a

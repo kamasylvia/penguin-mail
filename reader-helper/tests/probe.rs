@@ -210,6 +210,14 @@ fn renders_cid_height_find_and_links() {
         .expect("the page's link comes back");
     assert_eq!(link.text, "book tickets");
     assert!(link.w > 10.0 && link.h > 5.0, "link sized oddly: {link:?}");
+    assert!(
+        laden.words.iter().any(|word| word.text == "Findme" && word.w > 5.0 && word.h > 5.0),
+        "the page's words come back with their places"
+    );
+    assert!(
+        laden.words.iter().any(|word| word.text == "book"),
+        "a word inside a link is a word too"
+    );
 
     let mut marked = request(page(true), HashMap::new());
     marked.find = Some(Find {
@@ -225,4 +233,68 @@ fn renders_cid_height_find_and_links() {
 
     // The client half of the crate speaks the same protocol.
     let _ = Client::locate();
+}
+
+#[test]
+fn renders_receipt_card_links() {
+    let Some(mut helper) = spawn() else {
+        return;
+    };
+    let html = "<div class=\"receipt-card\">\
+                <a class=\"pill\" href=\"mailrs:receipt/send/m1\">Send Receipt</a>\
+                <a class=\"pill\" href=\"mailrs:receipt/decline/m1\">Don't Send</a></div>"
+        .to_string()
+        + &page(false);
+    let rendered = helper.render(&mut request(html, HashMap::new()));
+    assert!(rendered.ok, "render failed: {:?}", rendered.error);
+    assert!(
+        rendered
+            .links
+            .iter()
+            .any(|link| link.href == "mailrs:receipt/send/m1"),
+        "the card's send answer comes back as a link place: {:?}",
+        rendered.links
+    );
+    assert!(
+        rendered
+            .links
+            .iter()
+            .any(|link| link.href == "mailrs:receipt/decline/m1"),
+        "the card's decline answer comes back as a link place"
+    );
+}
+
+#[test]
+fn prints_a_page_to_file() {
+    let path = std::env::temp_dir().join("penguin-mail-helper-probe-print.pdf");
+    let _ = std::fs::remove_file(&path);
+    // Set before the spawn: the helper reads it per print, from the
+    // environment it was started with, the way the probe's other
+    // renders never print and never see it.
+    // SAFETY: the only other reader of this variable is a print
+    // request, which no other test in this binary sends.
+    unsafe {
+        std::env::set_var("PENGUIN_MAIL_READER_HELPER_PRINT_TO_FILE", &path);
+    }
+    let Some(mut helper) = spawn() else {
+        return;
+    };
+    let mut cid = HashMap::new();
+    cid.insert(
+        "poster@arts".to_string(),
+        CidPicture {
+            mime: "image/png".to_string(),
+            data: mailrs_reader_helper::encode(&red_png()),
+        },
+    );
+    let mut printed = request(page(true), cid);
+    printed.op = "print".to_string();
+    let answer = helper.render(&mut printed);
+    assert!(answer.ok, "print failed: {:?}", answer.error);
+    let bytes = std::fs::read(&path).expect("the print wrote its file");
+    assert!(
+        bytes.starts_with(b"%PDF"),
+        "the printed file is a PDF, headed: {:?}",
+        String::from_utf8_lossy(&bytes[..bytes.len().min(16)])
+    );
 }
