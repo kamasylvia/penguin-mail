@@ -1,0 +1,12 @@
+# The own Google project's key file page, its pasted client id and secret,
+# and Sign in with Google opening the warning page. Run with
+# MAILRS_DEMO_ADD_ACCOUNT=own-file-ready scripts/drive-gpui-linux.sh \
+#     scripts/check-gpui-add-account-own-file-linux.txt <shots>.
+wait 6000
+resize 1200 800
+wait 1000
+shot add-own-file-ready
+click 838 672
+wait 1200
+shot add-own-warning
+quit

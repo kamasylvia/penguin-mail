@@ -1,0 +1,12 @@
+# Account Added: first-sync progress and Add Another Account returning to
+# the pick page. Run with
+# MAILRS_DEMO_ADD_ACCOUNT=added scripts/drive-gpui-linux.sh \
+#     scripts/check-gpui-add-account-added-linux.txt <shots>.
+wait 6000
+resize 1200 800
+wait 1000
+shot add-added
+click 730 572
+wait 1500
+shot add-added-again
+quit

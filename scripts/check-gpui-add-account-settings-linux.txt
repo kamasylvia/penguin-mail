@@ -1,0 +1,19 @@
+# Full Server Settings: protocol switches to POP3 and shows the removal
+# rows, then JMAP shows a session URL and Use These Settings opens the
+# JMAP sign-in page. Run with
+# MAILRS_DEMO_ADD_ACCOUNT=settings scripts/drive-gpui-linux.sh \
+#     scripts/check-gpui-add-account-settings-linux.txt <shots>.
+wait 6000
+resize 1200 800
+wait 1000
+shot add-settings
+click 373 193
+wait 800
+shot add-settings-pop3
+click 436 193
+wait 800
+shot add-settings-jmap
+click 838 429
+wait 1500
+shot add-settings-jmap-signin
+quit

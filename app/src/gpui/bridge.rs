@@ -362,6 +362,40 @@ pub struct EventReminders {
     >,
 }
 
+/// Where a new account's first download stands, and the mail each folder
+/// holds yet, for the Account Added page.
+pub struct AddedProgress {
+    pub inbox: usize,
+    pub sent: usize,
+    pub archive: usize,
+    pub remove: mailrs_domain::RemoveSetting,
+    pub backfill_done: bool,
+    pub pop3_first_check_done: bool,
+}
+
+/// What an account signing in again kept from before, read for its
+/// prefilled password page: an IMAP or POP3 server pair, or a JMAP session.
+pub enum SavedSignIn {
+    Mail {
+        proposal: crate::add_account::Proposal,
+        smtp_password: String,
+    },
+    Jmap {
+        proposal: crate::add_account::JmapProposal,
+        asks_dav_password: bool,
+        browser: bool,
+    },
+}
+
+/// What the store keeps about one mail account's servers for Sign In Again.
+enum SavedAgain {
+    Mail(crate::add_account::Kept),
+    Jmap(
+        mailrs_store::jmap::JmapSaved,
+        Vec<mailrs_store::services::ServiceKind>,
+    ),
+}
+
 /// What Preferences says about one GnuPG program: the version it
 /// reported, and what it holds for the addresses the person sends from,
 /// in GTK's words. A program that could not be asked says why in `held`.
@@ -661,10 +695,193 @@ impl Bridge {
         core.discover(address, heard).await
     }
 
+    /// Where a JMAP well-known URL leads, followed without credentials,
+    /// for a bare host typed in Server Settings.
+    pub async fn locate_jmap(&self, url: String) -> Option<String> {
+        let core = Arc::clone(&self.core);
+        core.locate_jmap(url).await
+    }
+
     /// Signs in to the servers Add Account found.
     pub async fn sign_in_imap(&self, attempt: crate::add_account::Attempt) -> Result<Account> {
         let core = Arc::clone(&self.core);
         core.sign_in_imap(attempt).await
+    }
+
+    /// Signs in to the POP3 servers Add Account found.
+    pub async fn sign_in_pop3(&self, attempt: crate::add_account::Attempt) -> Result<Account> {
+        let core = Arc::clone(&self.core);
+        core.sign_in_pop3(attempt).await
+    }
+
+    /// Adds a calendar account, or signs an existing one in again, through
+    /// the same CalDAV check GTK's calendar page runs.
+    pub async fn sign_in_calendar(
+        &self,
+        url: String,
+        user_name: String,
+        password: String,
+    ) -> Result<Account> {
+        let core = Arc::clone(&self.core);
+        core.sign_in_calendar(url, user_name, password).await
+    }
+
+    /// Signs calendar account `account_id` in again, keeping its calendars.
+    pub async fn sign_in_calendar_again(
+        &self,
+        account_id: AccountId,
+        url: String,
+        user_name: String,
+        password: String,
+    ) -> Result<Account> {
+        let core = Arc::clone(&self.core);
+        core.sign_in_calendar_again(account_id, url, user_name, password)
+            .await
+    }
+
+    /// What the added account's folders hold yet, and where its first
+    /// download stands, for the Account Added page.
+    pub async fn added_progress(
+        &self,
+        account_id: AccountId,
+        provider: mailrs_domain::Provider,
+    ) -> Result<AddedProgress> {
+        let core = Arc::clone(&self.core);
+        let db = core.db.clone();
+        core.call(async move {
+            let read = db
+                .read(move |c| {
+                    let counts = mailrs_store::threads::mail_counts(c)?;
+                    let backfill = mailrs_store::accounts::sync_cursor(c, account_id)?.backfill_done;
+                    let (remove, first_check) =
+                        if provider == mailrs_domain::Provider::Pop3 {
+                            (
+                                mailrs_store::accounts::pop3_remove(c, account_id)?,
+                                mailrs_store::pop3::first_check_finished(c, account_id)?,
+                            )
+                        } else {
+                            (mailrs_domain::RemoveSetting::Never, false)
+                        };
+                    let folder = |role: mailrs_domain::Role| {
+                        counts
+                            .account(account_id, &mailrs_domain::MailSet::Role(role))
+                            .threads
+                            .max(0) as usize
+                    };
+                    Ok::<_, mailrs_store::StoreError>(AddedProgress {
+                        inbox: folder(mailrs_domain::Role::Inbox),
+                        sent: folder(mailrs_domain::Role::Sent),
+                        archive: folder(mailrs_domain::Role::Archive),
+                        remove,
+                        backfill_done: backfill,
+                        pop3_first_check_done: first_check,
+                    })
+                })
+                .await?;
+            Ok::<_, anyhow::Error>(read)
+        })
+        .await
+    }
+
+    /// What an account signing in again kept from before, as GTK's
+    /// `load_saved` reads it.
+    pub async fn saved_sign_in(&self, account: Account) -> Result<Option<SavedSignIn>> {
+        let core = Arc::clone(&self.core);
+        let id = account.id;
+        let saved = core
+            .read(move |c| {
+                if let Some(saved) = mailrs_store::jmap::load(c, id)? {
+                    let refused = mailrs_store::services::all_misses(c)?
+                        .into_iter()
+                        .filter(|(account, _, miss)| {
+                            *account == id && *miss == mailrs_store::services::Miss::Refused
+                        })
+                        .map(|(_, kind, _)| kind)
+                        .collect();
+                    return Ok(Some(SavedAgain::Jmap(saved, refused)));
+                }
+                if let Some(servers) = mailrs_store::servers::load(c, id)? {
+                    return Ok(Some(SavedAgain::Mail(crate::add_account::Kept::Imap(
+                        servers,
+                    ))));
+                }
+                let Some(servers) = mailrs_store::servers::load_pop3(c, id)? else {
+                    return Ok(None);
+                };
+                let remove = mailrs_store::accounts::pop3_remove(c, id)?;
+                Ok(Some(SavedAgain::Mail(crate::add_account::Kept::Pop3(
+                    servers, remove,
+                ))))
+            })
+            .await?;
+        match saved {
+            Some(SavedAgain::Mail(kept)) => {
+                let outgoing = core.outgoing_password(id).await.unwrap_or_default();
+                let proposal = crate::add_account::with_smtp_password(
+                    crate::add_account::saved_proposal(&account, &kept),
+                    &outgoing,
+                );
+                Ok(Some(SavedSignIn::Mail {
+                    proposal,
+                    smtp_password: outgoing,
+                }))
+            }
+            Some(SavedAgain::Jmap(saved, refused)) => Ok(Some(SavedSignIn::Jmap {
+                proposal: crate::add_account::saved_jmap(&account, &saved),
+                asks_dav_password: crate::add_account::asks_dav_password_again(
+                    &saved, &refused,
+                ),
+                browser: saved.auth == mailrs_store::jmap::JmapAuth::OAuth,
+            })),
+            None => Ok(None),
+        }
+    }
+
+    /// The CalDAV server a calendar account kept, with the user name it
+    /// took, for its Sign In Again page.
+    pub async fn calendar_server(&self, account_id: AccountId) -> Result<Option<(String, String)>> {
+        let core = Arc::clone(&self.core);
+        let kept = core
+            .read(move |c| mailrs_store::services::load(c, account_id))
+            .await?;
+        Ok(kept
+            .into_iter()
+            .find(|s| s.kind == mailrs_store::services::ServiceKind::CalDav)
+            .map(|s| (s.url, s.user_name)))
+    }
+
+    /// Whether `account`'s calendar consent meets Google through the
+    /// built-in client, which decides the consent page's warning note.
+    pub async fn consent_through_built_in(&self, account: Account) -> bool {
+        let core = Arc::clone(&self.core);
+        core.consent_through_built_in(account).await
+    }
+
+    /// Links an Online Accounts account, as GTK's Online Accounts page does.
+    pub async fn link_goa(&self, account: mailrs_sync::goa::GoaAccount) -> Result<Account> {
+        let core = Arc::clone(&self.core);
+        core.link_goa(account).await
+    }
+
+    /// The Google setup step saved in `config.toml`, if any.
+    pub fn google_setup_step(&self) -> Option<u8> {
+        self.core.google_setup_step()
+    }
+
+    /// Remembers the Google setup step reached, or forgets it.
+    pub fn set_google_setup_step(&self, step: Option<u8>) -> Result<()> {
+        self.core.set_google_setup_step(step)
+    }
+
+    /// How a Google sign-in for `address` finds its client, for GTK's
+    /// own-project failure words.
+    pub async fn google_sign_in_source(
+        &self,
+        chosen: Option<mailrs_sync::sign_in::own_client::OwnClient>,
+        address: Option<String>,
+    ) -> mailrs_sync::sign_in::ClientSource {
+        let core = Arc::clone(&self.core);
+        core.google_sign_in_source(chosen.as_ref(), address).await
     }
 
     /// Signs in to the JMAP session Add Account found.
@@ -1194,6 +1411,18 @@ impl Bridge {
         wanted: mailrs_sync::sign_in::Wanted,
         cancel: async_channel::Receiver<()>,
     ) -> Result<(Account, Option<String>)> {
+        self.sign_in_browser_with(browser, wanted, None, cancel).await
+    }
+
+    /// Signs in through the browser with the client `chosen` names, for
+    /// the own-project setup's sign-in.
+    pub async fn sign_in_browser_with(
+        &self,
+        browser: mailrs_sync::sign_in::Browser,
+        wanted: mailrs_sync::sign_in::Wanted,
+        chosen: Option<mailrs_sync::sign_in::own_client::OwnClient>,
+        cancel: async_channel::Receiver<()>,
+    ) -> Result<(Account, Option<String>)> {
         let core = Arc::clone(&self.core);
         let (urls, opened) = async_channel::unbounded::<String>();
         let pages = async move {
@@ -1202,7 +1431,7 @@ impl Bridge {
             }
         };
         let (signed, ()) = tokio::join!(
-            core.sign_in_in_browser(browser, urls, wanted, cancel, None),
+            core.sign_in_in_browser(browser, urls, wanted, cancel, chosen),
             pages
         );
         signed

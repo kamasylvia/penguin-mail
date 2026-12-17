@@ -1,0 +1,18 @@
+# Add Account's pick page scrolls to Add a calendar without mail, opens
+# the calendar page, and typing a password enables Add Calendar. Run with
+# MAILRS_DEMO_ADD_ACCOUNT=pick scripts/drive-gpui-linux.sh \
+#     scripts/check-gpui-add-account-calendar-linux.txt <shots>.
+wait 6000
+resize 1200 800
+wait 1000
+scroll 600 550 -600
+wait 500
+shot add-pick-scrolled
+click 425 619
+wait 1500
+shot add-calendar
+click 600 365
+type secret
+wait 800
+shot add-calendar-typed
+quit

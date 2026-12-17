@@ -92,7 +92,9 @@ static CALENDAR_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 use super::body::{Body, Entered, Inline};
-use super::bridge::{Bridge, InvitationLook, Keyring, OpenedBody, ReaderBody, SendOutcome, StripRow};
+use super::bridge::{
+    Bridge, InvitationLook, Keyring, OpenedBody, ReaderBody, SavedSignIn, SendOutcome, StripRow,
+};
 use super::find::{count_matches, find_text, Find, FindPlace};
 use crate::ui::key_import::{self, Kind, Report};
 use crate::ui::sidebar::tree;
@@ -577,6 +579,15 @@ pub struct MailShell {
     remove_ask: Option<RemoveAsk>,
     /// The Add Account dialog, while it is up.
     add_account: Option<AddAccountForm>,
+    /// A demo stage Add Account opens on, read from the environment;
+    /// applied on the first frame, where the window is at hand.
+    demo_add_stage: Option<String>,
+    /// Set when a calendar account was added, so the next reload shows the
+    /// calendar space and reads the new account's calendars.
+    pending_calendar_added: bool,
+    /// Set when Open Inbox asked for an account's inbox once the reload
+    /// that follows lists it.
+    pending_select_inbox: Option<AccountId>,
     /// Whether the mailbox sidebar is put away, as Cmd+B does in GTK.
     sidebar_hidden: bool,
     /// The Customize Toolbar dialog's order, while it is up.
@@ -2371,7 +2382,12 @@ enum AddStep {
         /// The rows once Online Accounts and the kept project answer.
         /// `None` while they are still being asked.
         rows: Option<Vec<crate::route_choice::RouteRow>>,
+        /// Whether the rows are the "Other ways to sign in" list under the
+        /// Online Accounts page, which drops the footer.
+        other: bool,
     },
+    /// GTK's Online Accounts page, while it is up.
+    Goa(Box<AddGoa>),
     /// Server Settings: the servers typed by hand.
     Manual(Box<AddManual>),
     /// Gmail with an app password: the address and the pasted password.
@@ -2389,13 +2405,24 @@ enum AddStep {
         confirmed: bool,
         browser_offer: bool,
     },
+    /// GTK's own Google project setup: its eight pages.
+    OwnProject(Box<AddOwn>),
+    /// GTK's calendar page: a CalDAV server's address, user name and
+    /// password, for a new account or one signing in again.
+    Calendar(Box<AddCalendar>),
+    /// GTK's Account Added page: a new account's first download, or the
+    /// features its sign-in left out.
+    Added(Box<AddFinished>),
+    /// GTK's consent page after a Gmail app-password sign-in: the
+    /// account's calendar and contacts.
+    Consent(Box<AddConsent>),
     /// The lookup is out.
     Asking,
 }
 
-/// Where the first-run page opens Add Account: at the address step, the
-/// browser step, or Server Settings.
-#[derive(Clone, Copy)]
+/// Where Add Account opens: the first-run page's doors, the calendar page,
+/// and a mail account's sign-in again.
+#[derive(Clone)]
 enum Opening {
     /// The address step, for a tile whose provider signs in with a
     /// password.
@@ -2404,6 +2431,12 @@ enum Opening {
     Browser(mailrs_sync::sign_in::Browser),
     /// Server Settings, typed by hand.
     Manual,
+    /// The calendar page, from the row that adds a calendar without mail.
+    Calendar,
+    /// The sign-in-again page for `account`: the password page, the
+    /// app-password page, the calendar page or the browser, as GTK's
+    /// `Opening::Again` chooses.
+    Again(Account),
 }
 
 /// Where the unsubscribe question stands: whether the sender's page may
@@ -2504,19 +2537,158 @@ struct AddManual {
     incoming_port: Entity<InputState>,
     smtp_host: Entity<InputState>,
     smtp_port: Entity<InputState>,
-    password: Entity<InputState>,
+    incoming_user: Entity<InputState>,
+    smtp_user: Entity<InputState>,
+    removal_days: Entity<InputState>,
     /// TLS when true, STARTTLS when false, for each server.
     incoming_tls: bool,
     smtp_tls: bool,
+    protocol: crate::add_account::Protocol,
+    /// JMAP picked on the Protocol row, where the incoming row holds a
+    /// session URL.
+    jmap: bool,
+    removal: crate::add_account::Removal,
+    /// The proposal the page started from, for hosts and provider rules.
+    before: Option<Box<crate::add_account::Proposal>>,
+    /// The JMAP session held when the page opened as JMAP, if any.
+    jmap_before: Option<Box<crate::add_account::JmapProposal>>,
+    /// The line above the form: why discovery opened it.
+    description: Option<String>,
+    problem: Option<String>,
+    locating: bool,
 }
+
+/// GTK's own Google project setup, while it is up.
+struct AddOwn {
+    step: crate::own_project::Step,
+    /// The setup resumed at a saved step, so each step offers Start over.
+    resumed: bool,
+    /// The address typed before the route page, for the sign-in.
+    expected: Option<String>,
+    /// Whether this setup signs an existing account in again, which has
+    /// no other way to switch to.
+    again: bool,
+    found: Option<mailrs_sync::sign_in::own_client::OwnClient>,
+    found_pasted: bool,
+    key_id: Entity<InputState>,
+    key_secret: Entity<InputState>,
+    paste_open: bool,
+    problem: Option<String>,
+    open_url: Option<String>,
+}
+
+/// Why a sign-in through the person's own Google project failed, for the
+/// setup pages that fix it.
+enum OwnFailure {
+    Missing(Option<mailrs_sync::sign_in::own_client::OwnClient>),
+    Problem(crate::own_project::Problem),
+}
+
+/// Where the own Google project setup opens.
+enum OwnStart {
+    Resume,
+    Saved(mailrs_sync::sign_in::own_client::OwnClient),
+    At(crate::own_project::Step),
+}
+
+/// GTK's Online Accounts page states.
+enum GoaView {
+    Holds {
+        account: mailrs_sync::goa::GoaAccount,
+    },
+    Add {
+        address: String,
+        others: Vec<mailrs_sync::goa::GoaAccount>,
+    },
+    Waiting {
+        address: String,
+        others: Vec<mailrs_sync::goa::GoaAccount>,
+    },
+    OtherAdded {
+        address: String,
+        added: mailrs_sync::goa::GoaAccount,
+        others: Vec<mailrs_sync::goa::GoaAccount>,
+    },
+    Missing {
+        address: String,
+    },
+    SnapPlug,
+    NotInstalled,
+}
+
+/// GTK's Online Accounts page, while it is up: the state shown, the
+/// accounts that existed before opening, and the link in flight.
+struct AddGoa {
+    address: String,
+    view: GoaView,
+    before: Vec<String>,
+    waiting: bool,
+    busy: bool,
+    problem: Option<String>,
+}
+/// GTK's calendar page, while it is up.
+struct AddCalendar {
+    server: Entity<InputState>,
+    user: Entity<InputState>,
+    password: Entity<InputState>,
+    /// The calendar account signing in again, whose server and user stay
+    /// locked; `None` when adding a calendar.
+    again: Option<Account>,
+    problem: Option<String>,
+    busy: bool,
+    /// What the store kept for an account signing in again, applied to
+    /// the fields on the next frame once it answers.
+    pending: Option<(String, String)>,
+}
+
+/// GTK's Account Added page, while it is up.
+struct AddFinished {
+    account: Account,
+    stamp: Option<crate::add_account::post::Stamp>,
+    provider_name: String,
+    /// The features the sign-in left out, for Grant Access.
+    withheld: Vec<crate::permission::Permission>,
+    /// Inbox, Sent and Archive conversations read so far.
+    counts: [usize; 3],
+    remove: mailrs_domain::RemoveSetting,
+    backfill_done: bool,
+    pop3_first_check_done: bool,
+    /// Whether an Online Accounts sign-in adds the limits sentence.
+    limits: bool,
+    /// Whether the counts loop has stopped, so its answer is dropped.
+    done: bool,
+}
+
+/// GTK's consent page, while it is up.
+struct AddConsent {
+    account: Account,
+    /// Whether the consent meets Google through the built-in client, which
+    /// shows the warning note.
+    built_in: bool,
+    waiting: bool,
+    cancel: Option<async_channel::Sender<()>>,
+    line: Option<String>,
+}
+
 
 /// The Add Account dialog, while it is up.
 struct AddAccountForm {
     address: Entity<InputState>,
     password: Entity<InputState>,
+    /// The outgoing server's own password, when Server Settings gives
+    /// one; empty means the incoming server's.
+    smtp_password: Entity<InputState>,
     /// The calendar's app password, when a token signs in.
     dav_password: Entity<InputState>,
     step: AddStep,
+    /// The account signing in again, when that is why the dialog opened.
+    again: Option<Account>,
+    /// A JMAP account signing in again signed in through the browser, so
+    /// its password page asks it to do so again.
+    again_browser: bool,
+    /// A browser-signed-in JMAP account's calendar server refused that
+    /// sign-in, so its page asks for the calendar's app password.
+    again_dav: bool,
     /// The address the suggestion row already showed: continuing with
     /// it unchanged means the person kept it, so it is looked up.
     /// `suggest_for` is the field text the suggestion was shown for;
@@ -2536,6 +2708,34 @@ struct AddAccountForm {
     /// The browser sign-in's cancel side: dropping it tells the core to
     /// stop waiting.
     browser_cancel: Option<async_channel::Sender<()>>,
+    /// The address page was opened for Server Settings by hand, so
+    /// Continue opens the form instead of a lookup.
+    by_hand: bool,
+    /// The address page was opened for Online Accounts, which the lookup
+    /// leads to.
+    goa_after_address: bool,
+    /// The project kept from an earlier own-project setup, from the
+    /// route page's lookup, for the SavedProject row.
+    saved_project: Option<mailrs_sync::sign_in::own_client::OwnClient>,
+    /// The fields Server Settings or the sign-in-again page fill once the
+    /// store answers, applied on the next frame where the window is at hand.
+    pending_prefill: Option<Prefill>,
+    /// Server Settings waiting to open with the proposal discovery guessed.
+    pending_manual: Option<(Box<crate::add_account::Proposal>, String)>,
+    /// The step's own key and transition count, so a change of page
+    /// crossfades the new page in.
+    step_key: String,
+    transition: u64,
+}
+
+/// Values read from the store that belong in the Add Account dialog's
+/// fields on the next frame.
+#[derive(Default)]
+struct Prefill {
+    address: Option<String>,
+    password: Option<String>,
+    smtp_password: Option<String>,
+    server: Option<String>,
 }
 
 /// The send-as form, while an account is getting another address.
@@ -3575,6 +3775,10 @@ impl MailShell {
         let sidebar_width = bridge.column_width(crate::settings::MailColumn::Mailboxes);
         let list_width = bridge.column_width(crate::settings::MailColumn::Messages);
         let first_run_demo = bridge.demo() && std::env::var_os("MAILRS_DEMO_FIRST_RUN").is_some();
+        let demo_add_stage = bridge
+            .demo()
+            .then(|| std::env::var("MAILRS_DEMO_ADD_ACCOUNT").ok())
+            .flatten();
         let default_category = bridge.settings().default_category;
         let microsoft_sign_in = crate::ui::add_account::signs_in_to_microsoft(bridge.core());
         #[cfg(target_os = "macos")]
@@ -3660,6 +3864,9 @@ impl MailShell {
             pref_sender_form: None,
             remove_ask: None,
             add_account: None,
+            demo_add_stage,
+            pending_calendar_added: false,
+            pending_select_inbox: None,
             sidebar_hidden: false,
             customize_toolbar: None,
             customize_mailboxes: None,
@@ -6530,61 +6737,700 @@ impl MailShell {
                 .placeholder(gettext("App Password for Calendar"))
                 .masked(true)
         });
+        let smtp_password = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("Outgoing Password"))
+                .masked(true)
+        });
         self.preferences = true;
         self.startup_login = read_startup_login(self.bridge.demo());
         self.add_account = Some(AddAccountForm {
             address,
             password,
             dav_password,
+            smtp_password,
             step: AddStep::Pick,
+            again: None,
+            again_browser: false,
+            again_dav: false,
             declined: None,
             suggest_for: None,
             tile: None,
             focus_password: false,
             line: None,
             browser_cancel: None,
+            by_hand: false,
+            goa_after_address: false,
+            saved_project: None,
+            pending_prefill: None,
+            pending_manual: None,
+            step_key: "pick".to_string(),
+            transition: 0,
         });
         cx.notify();
     }
 
-    /// Opens GTK's Server Settings: the two servers typed by hand,
-    /// guessed from the address until the person says otherwise.
-    fn open_server_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Opens GTK's Server Settings: the servers typed by hand, filled
+    /// from `proposal` when discovery sent the person here, else guessed
+    /// from the address.
+    fn open_server_settings(
+        &mut self,
+        proposal: Option<crate::add_account::Proposal>,
+        said: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(form) = self.add_account.as_ref() else {
             return;
         };
         let typed = form.address.read(cx).value().trim().to_string();
-        let domain = crate::add_account::Address::parse(&typed)
-            .map(|address| address.domain)
-            .unwrap_or_else(|| "example.com".to_string());
-        let field = |window: &mut Window, cx: &mut Context<Self>, value: String, name: &str| {
-            let _ = name;
+        let address = crate::add_account::Address::parse(&typed).unwrap_or_else(|| {
+            crate::add_account::Address {
+                local: "you".to_string(),
+                domain: "example.com".to_string(),
+            }
+        });
+        let before = proposal.unwrap_or_else(|| crate::add_account::guess(&address));
+        let (removal, days) =
+            crate::add_account::removal_of(before.pop3_remove.unwrap_or_default());
+        let incoming_user_value = before.incoming_user.clone().unwrap_or_default();
+        let smtp_user_value = before
+            .smtp_user
+            .clone()
+            .filter(|user| *user != incoming_user_value)
+            .unwrap_or_default();
+        let mut field = |window: &mut Window, value: String| {
             cx.new(move |cx: &mut Context<InputState>| {
                 InputState::new(window, cx).default_value(value.clone())
             })
         };
-        let incoming_host = field(window, cx, format!("imap.{domain}"), "host");
-        let incoming_port = field(window, cx, "993".to_string(), "port");
-        let smtp_host = field(window, cx, format!("smtp.{domain}"), "host");
-        let smtp_port = field(window, cx, "465".to_string(), "port");
-        let password = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder(gettext("Password"))
-                .masked(true)
-        });
-        let handle = password.read(cx).focus_handle(cx);
+        let incoming_host = field(window, before.incoming.host.clone());
+        let incoming_port = field(window, before.incoming.port.to_string());
+        let smtp_host = field(window, before.smtp.host.clone());
+        let smtp_port = field(window, before.smtp.port.to_string());
+        let incoming_user = field(window, incoming_user_value);
+        let smtp_user = field(window, smtp_user_value);
+        let removal_days = field(window, days.to_string());
+        let incoming_tls = before.incoming.security == mailrs_discover::Security::Tls;
+        let smtp_tls = before.smtp.security == mailrs_discover::Security::Tls;
+        let protocol = before.protocol;
+        let handle = incoming_host.read(cx).focus_handle(cx);
+        let smtp_value = if before.own_smtp_password {
+            form.smtp_password.read(cx).value().to_string()
+        } else {
+            String::new()
+        };
         if let Some(form) = self.add_account.as_mut() {
+            form.smtp_password
+                .update(cx, |state, cx| state.set_value(smtp_value, window, cx));
+            form.line = None;
             form.step = AddStep::Manual(Box::new(AddManual {
                 incoming_host,
                 incoming_port,
                 smtp_host,
                 smtp_port,
-                password,
-                incoming_tls: true,
-                smtp_tls: true,
+                incoming_user,
+                smtp_user,
+                removal_days,
+                incoming_tls,
+                smtp_tls,
+                protocol,
+                jmap: false,
+                removal,
+                before: Some(Box::new(before)),
+                jmap_before: None,
+                description: said,
+                problem: None,
+                locating: false,
             }));
         }
         window.focus(&handle, cx);
+        cx.notify();
+    }
+
+    /// Opens GTK's Server Settings with JMAP picked and the session held
+    /// on the sign-in page filled in.
+    fn open_server_settings_as_jmap(
+        &mut self,
+        jmap: crate::add_account::JmapProposal,
+        address: crate::add_account::Address,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let before = jmap
+            .imap
+            .as_deref()
+            .cloned()
+            .unwrap_or_else(|| crate::add_account::guess(&address));
+        self.open_server_settings(Some(before), None, window, cx);
+        let session_url = jmap.session_url.clone();
+        let user_name = jmap.user.clone().unwrap_or_default();
+        if let Some(form) = self.add_account.as_mut()
+            && let AddStep::Manual(manual) = &mut form.step
+        {
+            manual.jmap = true;
+            manual.jmap_before = Some(Box::new(jmap));
+        }
+        let fields = self.add_account.as_ref().and_then(|form| match &form.step {
+            AddStep::Manual(manual) => {
+                Some((manual.incoming_host.clone(), manual.incoming_user.clone()))
+            }
+            _ => None,
+        });
+        if let Some((host, user)) = fields {
+            host.update(cx, |state, cx| {
+                state.set_value(session_url, window, cx);
+            });
+            user.update(cx, |state, cx| {
+                state.set_value(user_name, window, cx);
+            });
+        }
+        cx.notify();
+    }
+
+    /// Opens GTK's calendar page: adding a CalDAV calendar account, or
+    /// signing an existing calendar account in again, whose server and user
+    /// stay locked.
+    fn open_calendar_page(
+        &mut self,
+        again: Option<Account>,
+        prefill: Option<(String, String)>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (server_value, user_value) = prefill.unwrap_or_default();
+        let server = cx.new(|cx| {
+            InputState::new(window, cx).default_value(server_value.clone())
+        });
+        let user = cx.new(|cx| {
+            InputState::new(window, cx).default_value(user_value.clone())
+        });
+        let password = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gettext("Password"))
+                .masked(true)
+        });
+        let handle = if again.is_some() {
+            password.read(cx).focus_handle(cx)
+        } else {
+            server.read(cx).focus_handle(cx)
+        };
+        if let Some(form) = self.add_account.as_mut() {
+            form.step = AddStep::Calendar(Box::new(AddCalendar {
+                server,
+                user,
+                password,
+                again,
+                problem: None,
+                busy: false,
+                pending: None,
+            }));
+            form.line = None;
+        }
+        window.focus(&handle, cx);
+        cx.notify();
+    }
+
+    /// Opens the Add Account dialog on GTK's sign-in-again page for
+    /// `account`: the calendar page, the app-password page, the
+    /// password page loaded from the servers it kept, or the browser.
+    fn open_again_account(
+        &mut self,
+        account: Account,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(form) = self.add_account.as_mut() {
+            form.again = Some(account.clone());
+        }
+        match account.provider {
+            mailrs_domain::Provider::CalDav => {
+                self.open_calendar_page(Some(account.clone()), None, window, cx);
+                let bridge = Arc::clone(&self.bridge);
+                let id = account.id;
+                cx.spawn(async move |this, cx| {
+                    let kept = bridge.calendar_server(id).await.ok().flatten();
+                    let _ = this.update(cx, |this, cx| {
+                        if let Some(AddStep::Calendar(cal)) =
+                            this.add_account.as_mut().map(|form| &mut form.step)
+                            && cal.again.as_ref().is_some_and(|again| again.id == id)
+                        {
+                            if kept.is_some() {
+                                cal.pending = kept;
+                            }
+                            cx.notify();
+                        }
+                    });
+                })
+                .detach();
+            }
+            mailrs_domain::Provider::Gmail => {
+                let bridge = Arc::clone(&self.bridge);
+                let id = account.id;
+                let email = account.email.clone();
+                cx.spawn(async move |this, cx| {
+                    let sign_in = bridge.google_sign_in(id).await;
+                    let _ = this.update(cx, |this, cx| {
+                        let Some(form) = this.add_account.as_mut() else {
+                            return;
+                        };
+                        if !form.again.as_ref().is_some_and(|again| again.id == id) {
+                            return;
+                        }
+                        if sign_in
+                            .as_ref()
+                            .is_some_and(mailrs_domain::GmailSignIn::on_online_accounts)
+                        {
+                            let _ = std::thread::Builder::new()
+                                .name("online-accounts".to_string())
+                                .spawn(|| {
+                                    if let Err(err) =
+                                        crate::goa::open_online_accounts_sync()
+                                    {
+                                        tracing::warn!(
+                                            error = %err,
+                                            "could not open Online Accounts"
+                                        );
+                                    }
+                                });
+                            this.add_account = None;
+                            this.close_preferences(cx);
+                            cx.notify();
+                            return;
+                        }
+                        form.pending_prefill = Some(Prefill {
+                            address: Some(email),
+                            ..Default::default()
+                        });
+                        form.step = AddStep::GmailPassword;
+                        form.focus_password = true;
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+            mailrs_domain::Provider::Microsoft => {
+                if let Some(form) = self.add_account.as_mut() {
+                    form.step = AddStep::Browser {
+                        browser: mailrs_sync::sign_in::Browser::Microsoft,
+                        note: browser_note(mailrs_sync::sign_in::Browser::Microsoft),
+                    };
+                    form.pending_prefill = Some(Prefill {
+                        address: Some(account.email.clone()),
+                        ..Default::default()
+                    });
+                }
+                self.start_browser_sign_in(
+                    mailrs_sync::sign_in::Browser::Microsoft,
+                    mailrs_sync::sign_in::Wanted::Suggested(account.email.clone()),
+                    None,
+                    Some(account.email),
+                    cx,
+                );
+            }
+            _ => {
+                let bridge = Arc::clone(&self.bridge);
+                let id = account.id;
+                let email = account.email.clone();
+                cx.spawn(async move |this, cx| {
+                    let saved = bridge.saved_sign_in(account).await;
+                    let _ = this.update(cx, |this, cx| {
+                        let Some(form) = this.add_account.as_mut() else {
+                            return;
+                        };
+                        if !form.again.as_ref().is_some_and(|again| again.id == id) {
+                            return;
+                        }
+                        match saved {
+                            Ok(Some(SavedSignIn::Mail {
+                                proposal,
+                                smtp_password,
+                            })) => {
+                                form.step = AddStep::Servers {
+                                    proposal: Box::new(proposal),
+                                    note: String::new(),
+                                };
+                                form.pending_prefill = Some(Prefill {
+                                    address: Some(email),
+                                    password: Some(String::new()),
+                                    smtp_password: Some(smtp_password),
+                                    server: None,
+                                });
+                                form.focus_password = true;
+                            }
+                            Ok(Some(SavedSignIn::Jmap {
+                                proposal,
+                                asks_dav_password,
+                                browser,
+                            })) => {
+                                form.again_browser = browser;
+                                form.again_dav = asks_dav_password;
+                                if let Some(address) =
+                                    crate::add_account::Address::parse(&email)
+                                {
+                                    let token = proposal.token;
+                                    form.step = AddStep::Jmap {
+                                        proposal: Box::new(proposal),
+                                        address,
+                                        token,
+                                        confirmed: false,
+                                        browser_offer: false,
+                                    };
+                                    form.pending_prefill = Some(Prefill {
+                                        address: Some(email),
+                                        ..Default::default()
+                                    });
+                                    form.focus_password = true;
+                                } else {
+                                    form.step = AddStep::Address;
+                                }
+                            }
+                            _ => {
+                                match crate::add_account::Address::parse(&email) {
+                                    Some(address) => {
+                                        form.step = AddStep::Servers {
+                                            proposal: Box::new(crate::add_account::guess(&address)),
+                                            note: String::new(),
+                                        };
+                                    }
+                                    None => {
+                                        form.step = AddStep::Address;
+                                    }
+                                }
+                                form.pending_prefill = Some(Prefill {
+                                    address: Some(email),
+                                    ..Default::default()
+                                });
+                            }
+                        }
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+        }
+        cx.notify();
+    }
+
+    /// Signs in to the calendar server on the calendar page and adds the
+    /// account, or signs it in again, saying why when the server refuses.
+    fn add_calendar(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_ref() else {
+            return;
+        };
+        let AddStep::Calendar(calendar) = &form.step else {
+            return;
+        };
+        if calendar.busy {
+            return;
+        }
+        let server = calendar.server.read(cx).value().trim().to_string();
+        let user = calendar.user.read(cx).value().trim().to_string();
+        let password = calendar.password.read(cx).value().to_string();
+        if !crate::add_account::calendar_ready(&server, &user, &password) {
+            return;
+        }
+        let again = calendar.again.clone();
+        if let Some(AddStep::Calendar(calendar)) =
+            self.add_account.as_mut().map(|form| &mut form.step)
+        {
+            calendar.busy = true;
+            calendar.problem = None;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let signed = match &again {
+                Some(account) => {
+                    bridge
+                        .sign_in_calendar_again(
+                            account.id,
+                            server,
+                            user,
+                            password,
+                        )
+                        .await
+                }
+                None => bridge.sign_in_calendar(server, user, password).await,
+            };
+            let _ = this.update(cx, |this, cx| {
+                match signed {
+                    Ok(account) => {
+                        if crate::add_account::signed_in_again(again.as_ref(), &account) {
+                            this.finish_signed_in_again(account, cx);
+                        } else {
+                            this.finish_calendar_added(cx);
+                        }
+                    }
+                    Err(err) => {
+                        if let Some(AddStep::Calendar(calendar)) =
+                            this.add_account.as_mut().map(|form| &mut form.step)
+                        {
+                            calendar.busy = false;
+                            calendar.problem = Some(crate::add_account::calendar_problem(
+                                &err,
+                                again.as_ref(),
+                            ));
+                        }
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Closes Add Account on a mail account that signed in again, with
+    /// GTK's toast, and reloads the accounts.
+    fn finish_signed_in_again(&mut self, account: Account, cx: &mut Context<Self>) {
+        self.add_account = None;
+        self.close_preferences(cx);
+        self.toast = Some(fill(
+            &gettext("{account} is signed in again."),
+            &[("account", &account.email)],
+        ));
+        self.reload_all(cx);
+        if account.provider == mailrs_domain::Provider::Jmap {
+            let bridge = Arc::clone(&self.bridge);
+            cx.spawn(async move |_this, _cx| {
+                if let Err(err) = bridge.find_services(account).await {
+                    tracing::warn!(error = %err, "could not look for the account's servers again");
+                }
+            })
+            .detach();
+        }
+        cx.notify();
+    }
+
+    /// Closes Add Account on a calendar account just added, and shows the
+    /// calendar space once the accounts reload.
+    fn finish_calendar_added(&mut self, cx: &mut Context<Self>) {
+        self.add_account = None;
+        self.close_preferences(cx);
+        self.pending_calendar_added = true;
+        self.reload_all(cx);
+        cx.notify();
+    }
+
+    /// Shows GTK's Account Added page for `account` and watches its first
+    /// download until it ends.
+    fn finish_added(
+        &mut self,
+        account: Account,
+        stamp: Option<crate::add_account::post::Stamp>,
+        withheld: Vec<crate::permission::Permission>,
+        limits: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let provider_name = account.provider_name().to_string();
+        if let Some(form) = self.add_account.as_mut() {
+            form.again = None;
+            form.again_browser = false;
+            form.again_dav = false;
+            form.line = None;
+            form.browser_cancel = None;
+            form.step = AddStep::Added(Box::new(AddFinished {
+                account: account.clone(),
+                stamp,
+                provider_name,
+                withheld,
+                counts: [0; 3],
+                remove: mailrs_domain::RemoveSetting::Never,
+                backfill_done: false,
+                pop3_first_check_done: false,
+                limits,
+                done: false,
+            }));
+        }
+        self.reload_all(cx);
+        let bridge = Arc::clone(&self.bridge);
+        let id = account.id;
+        let provider = account.provider;
+        cx.spawn(async move |this, cx| {
+            loop {
+                let Ok(read) = bridge.added_progress(id, provider).await else {
+                    break;
+                };
+                let mut complete = false;
+                let updated = this
+                    .update(cx, |this, cx| {
+                        let Some(form) = this.add_account.as_mut() else {
+                            return false;
+                        };
+                        let AddStep::Added(done) = &mut form.step else {
+                            return false;
+                        };
+                        if done.account.id != id || done.done {
+                            return false;
+                        }
+                        done.counts = [read.inbox, read.sent, read.archive];
+                        done.remove = read.remove;
+                        done.backfill_done = read.backfill_done;
+                        done.pop3_first_check_done = read.pop3_first_check_done;
+                        complete = if provider == mailrs_domain::Provider::Pop3 {
+                            read.pop3_first_check_done
+                        } else {
+                            read.backfill_done
+                        };
+                        if complete {
+                            done.done = true;
+                        }
+                        cx.notify();
+                        true
+                    })
+                    .unwrap_or(false);
+                if !updated || complete {
+                    break;
+                }
+                cx.background_executor()
+                    .timer(Duration::from_millis(1500))
+                    .await;
+            }
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Shows GTK's consent page after a Gmail account signed in with an app
+    /// password, letting it offer the account its calendar and contacts.
+    fn finish_consent(&mut self, account: Account, cx: &mut Context<Self>) {
+        let id = account.id;
+        if let Some(form) = self.add_account.as_mut() {
+            form.again = None;
+            form.again_browser = false;
+            form.again_dav = false;
+            form.line = None;
+            form.browser_cancel = None;
+            form.step = AddStep::Consent(Box::new(AddConsent {
+                account: account.clone(),
+                built_in: false,
+                waiting: false,
+                cancel: None,
+                line: None,
+            }));
+        }
+        self.reload_all(cx);
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let built_in = bridge.consent_through_built_in(account).await;
+            let _ = this.update(cx, |this, cx| {
+                if let Some(AddStep::Consent(consent)) =
+                    this.add_account.as_mut().map(|form| &mut form.step)
+                    && consent.account.id == id
+                {
+                    consent.built_in = built_in;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Sends the consent page's calendar consent through Google's page in
+    /// the browser; the dialog closes once it lands or is canceled.
+    fn confirm_add_consent(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_mut() else {
+            return;
+        };
+        let AddStep::Consent(consent) = &mut form.step else {
+            return;
+        };
+        if consent.waiting {
+            return;
+        }
+        let account = consent.account.clone();
+        let (cancel, canceled) = async_channel::bounded::<()>(1);
+        consent.waiting = true;
+        consent.cancel = Some(cancel);
+        consent.line = None;
+        let bridge = Arc::clone(&self.bridge);
+        let id = account.id;
+        cx.spawn(async move |this, cx| {
+            let result = bridge.connect_calendar(account, canceled).await;
+            let _ = this.update(cx, |this, cx| match result {
+                Ok(account) => {
+                    this.add_account = None;
+                    this.close_preferences(cx);
+                    this.toast = Some(fill(
+                        &gettext("The calendar and contacts of {account} are connected."),
+                        &[("account", &account.email)],
+                    ));
+                    this.reload_all(cx);
+                    cx.notify();
+                }
+                Err(err) if err.to_string() == gettext("Canceled.") => {
+                    this.add_account = None;
+                    this.close_preferences(cx);
+                    cx.notify();
+                }
+                Err(err) => {
+                    if let Some(AddStep::Consent(consent)) =
+                        this.add_account.as_mut().map(|form| &mut form.step)
+                        && consent.account.id == id
+                    {
+                        consent.waiting = false;
+                        consent.cancel = None;
+                        consent.line = Some(with_reason(
+                            &gettext("Could not connect the calendar: {reason}"),
+                            &err,
+                            &[],
+                        ));
+                    }
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Open Inbox on the Account Added page: closes the dialog and shows
+    /// that account's inbox once the reload lists it.
+    fn open_added_inbox(&mut self, account_id: AccountId, cx: &mut Context<Self>) {
+        self.add_account = None;
+        self.close_preferences(cx);
+        self.pending_select_inbox = Some(account_id);
+        self.reload_all(cx);
+        cx.notify();
+    }
+
+    /// Grant Access on the Account Added page: closes the dialog and runs
+    /// the account's consent in the browser again.
+    fn grant_from_added(
+        &mut self,
+        provider: mailrs_domain::Provider,
+        email: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.add_account = None;
+        self.close_preferences(cx);
+        self.grant_consent(provider, email, cx);
+        cx.notify();
+    }
+
+    /// Add Another Account on the Account Added page: back to the tiles,
+    /// with the forms emptied, as GTK's `add_another` does.
+    fn add_another_account(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(form) = self.add_account.as_mut() {
+            form.address
+                .update(cx, |state, cx| state.set_value("", window, cx));
+            form.password
+                .update(cx, |state, cx| state.set_value("", window, cx));
+            form.dav_password
+                .update(cx, |state, cx| state.set_value("", window, cx));
+            form.step = AddStep::Pick;
+            form.again = None;
+            form.again_browser = false;
+            form.again_dav = false;
+            form.declined = None;
+            form.suggest_for = None;
+            form.tile = None;
+            form.focus_password = false;
+            form.line = None;
+            form.browser_cancel = None;
+            form.pending_prefill = None;
+        }
         cx.notify();
     }
 
@@ -6611,7 +7457,333 @@ impl MailShell {
                     };
                 }
             }
-            Opening::Manual => self.open_server_settings(window, cx),
+            Opening::Manual => {
+                if let Some(form) = self.add_account.as_mut() {
+                    form.step = AddStep::Address;
+                    form.by_hand = true;
+                }
+                if let Some(form) = self.add_account.as_ref() {
+                    let handle = form.address.read(cx).focus_handle(cx);
+                    window.focus(&handle, cx);
+                }
+            }
+            Opening::Calendar => self.open_calendar_page(None, None, window, cx),
+            Opening::Again(account) => self.open_again_account(account, window, cx),
+        }
+        cx.notify();
+    }
+
+    /// Opens Add Account on one of GTK's demo stages, for screenshots and
+    /// the Linux drives, the way `ui::add_account::preview` does.
+    fn open_demo_add_stage(
+        &mut self,
+        stage: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.bridge.demo() {
+            return;
+        }
+        let sample = |email: &str,
+                      provider: mailrs_domain::Provider,
+                      name: &str| Account {
+            id: 0,
+            email: email.to_string(),
+            state: mailrs_domain::AccountState::Ok,
+            provider,
+            provider_name: Some(name.to_string()),
+        };
+        match stage {
+            "calendar" => {
+                self.open_add_account_at(Opening::Calendar, window, cx);
+                if let Some(AddStep::Calendar(calendar)) =
+                    self.add_account.as_mut().map(|form| &mut form.step)
+                {
+                    calendar.server.update(cx, |state, cx| {
+                        state.set_value("cloud.reyes.studio", window, cx)
+                    });
+                    calendar
+                        .user
+                        .update(cx, |state, cx| state.set_value("dana", window, cx));
+                }
+            }
+            "calendar-again" => {
+                let account =
+                    sample("dana@cloud.reyes.studio", mailrs_domain::Provider::CalDav, "Nextcloud");
+                self.open_add_account_at(Opening::Again(account), window, cx);
+                if let Some(AddStep::Calendar(calendar)) =
+                    self.add_account.as_mut().map(|form| &mut form.step)
+                {
+                    calendar.pending = Some((
+                        "https://cloud.reyes.studio/remote.php/dav/".into(),
+                        "dana".into(),
+                    ));
+                }
+            }
+            "added" | "added-done" => {
+                self.open_add_account(window, cx);
+                let done = stage == "added-done";
+                let finished = AddFinished {
+                    account: sample("dana@reyes.studio", mailrs_domain::Provider::Imap, "Fastmail"),
+                    stamp: Some(crate::add_account::post::stamp_for("Fastmail")),
+                    provider_name: "Fastmail".into(),
+                    withheld: Vec::new(),
+                    counts: if done { [312, 48, 1200] } else { [312, 0, 0] },
+                    remove: mailrs_domain::RemoveSetting::Never,
+                    backfill_done: done,
+                    pop3_first_check_done: false,
+                    limits: false,
+                    done: true,
+                };
+                if let Some(form) = self.add_account.as_mut() {
+                    form.step = AddStep::Added(Box::new(finished));
+                }
+            }
+            "grant" => {
+                self.open_add_account(window, cx);
+                let finished = AddFinished {
+                    account: sample("dana.reyes@gmail.com", mailrs_domain::Provider::Gmail, "Google"),
+                    stamp: Some(crate::add_account::post::stamp_for("Google")),
+                    provider_name: "Google".into(),
+                    withheld: vec![
+                        crate::permission::Permission::Settings,
+                        crate::permission::Permission::ManageCalendars,
+                    ],
+                    counts: [0; 3],
+                    remove: mailrs_domain::RemoveSetting::Never,
+                    backfill_done: false,
+                    pop3_first_check_done: false,
+                    limits: false,
+                    done: true,
+                };
+                if let Some(form) = self.add_account.as_mut() {
+                    form.step = AddStep::Added(Box::new(finished));
+                }
+            }
+            "again-imap" => {
+                self.open_add_account(window, cx);
+                let account = sample("dana@reyes.studio", mailrs_domain::Provider::Imap, "Fastmail");
+                let address = crate::add_account::Address::parse(&account.email);
+                if let (Some(address), Some(form)) =
+                    (address, self.add_account.as_mut())
+                {
+                    let proposal = crate::add_account::guess(&address);
+                    form.again = Some(account.clone());
+                    form.step = AddStep::Servers {
+                        proposal: Box::new(proposal),
+                        note: String::new(),
+                    };
+                    form.pending_prefill = Some(Prefill {
+                        address: Some(account.email),
+                        ..Default::default()
+                    });
+                }
+            }
+            "again-gmail" => {
+                self.open_add_account(window, cx);
+                let account =
+                    sample("maria.costa@gmail.com", mailrs_domain::Provider::Gmail, "Google");
+                if let Some(form) = self.add_account.as_mut() {
+                    form.again = Some(account);
+                    form.pending_prefill = Some(Prefill {
+                        address: Some("maria.costa@gmail.com".into()),
+                        ..Default::default()
+                    });
+                    form.step = AddStep::GmailPassword;
+                }
+            }
+            "again-jmap" => {
+                self.open_add_account(window, cx);
+                let account =
+                    sample("dana@fastmail.com", mailrs_domain::Provider::Jmap, "Fastmail");
+                let found = mailrs_discover::JmapFound {
+                    session_url: "https://api.fastmail.com/jmap/session".into(),
+                    source: mailrs_discover::Source::Table,
+                    confirm: false,
+                    provider: mailrs_discover::jmap_named("Fastmail"),
+                };
+                let address = crate::add_account::Address::parse("dana@fastmail.com");
+                if let (Some(address), Some(form)) = (address, self.add_account.as_mut()) {
+                    let proposal = crate::add_account::jmap_proposal(found, None, &address);
+                    let token = proposal.token;
+                    form.again = Some(account.clone());
+                    form.again_browser = true;
+                    form.step = AddStep::Jmap {
+                        proposal: Box::new(proposal),
+                        address,
+                        token,
+                        confirmed: false,
+                        browser_offer: false,
+                    };
+                    form.pending_prefill = Some(Prefill {
+                        address: Some(account.email),
+                        ..Default::default()
+                    });
+                }
+            }
+            "consent" => {
+                self.open_add_account(window, cx);
+                let account =
+                    sample("maria.costa@gmail.com", mailrs_domain::Provider::Gmail, "Gmail");
+                if let Some(form) = self.add_account.as_mut() {
+                    form.step = AddStep::Consent(Box::new(AddConsent {
+                        account,
+                        built_in: true,
+                        waiting: false,
+                        cancel: None,
+                        line: None,
+                    }));
+                }
+            }
+            "settings" | "settings-pop3" => {
+                self.open_add_account(window, cx);
+                let email = "dana@fastmail.com";
+                if let Some(form) = self.add_account.as_mut() {
+                    form.address
+                        .update(cx, |state, cx| state.set_value(email, window, cx));
+                }
+                if let Some(address) = crate::add_account::Address::parse(email) {
+                    let mut proposal = crate::add_account::guess(&address);
+                    if stage == "settings-pop3" {
+                        proposal = crate::add_account::with_protocol(
+                            proposal,
+                            crate::add_account::Protocol::Pop3,
+                            mailrs_domain::RemoveSetting::Days(14),
+                        );
+                        proposal.incoming.host = "pop.fastmail.com".into();
+                        proposal.incoming.port = 995;
+                        proposal.incoming.security = mailrs_discover::Security::Tls;
+                        proposal.smtp.security = mailrs_discover::Security::Tls;
+                        proposal.incoming_user = Some("dana".into());
+                        proposal.smtp_user = Some("dana@fastmail.com".into());
+                    }
+                    self.open_server_settings(Some(proposal), None, window, cx);
+                }
+            }
+            "own-intro" => {
+                self.open_add_account(window, cx);
+                self.open_own_project(
+                    OwnStart::At(crate::own_project::Step::Intro),
+                    None,
+                    false,
+                    window,
+                    cx,
+                );
+            }
+            "own-file" => {
+                self.open_add_account(window, cx);
+                self.open_own_project(
+                    OwnStart::At(crate::own_project::Step::File),
+                    None,
+                    false,
+                    window,
+                    cx,
+                );
+            }
+            "own-file-ready" => {
+                self.open_add_account(window, cx);
+                self.open_own_project(
+                    OwnStart::At(crate::own_project::Step::File),
+                    None,
+                    false,
+                    window,
+                    cx,
+                );
+                let keys = self.add_account.as_ref().and_then(|form| match &form.step {
+                    AddStep::OwnProject(own) => {
+                        Some((own.key_id.clone(), own.key_secret.clone()))
+                    }
+                    _ => None,
+                });
+                if let Some((key_id, key_secret)) = keys {
+                    key_id.update(cx, |state, cx| {
+                        state.set_value(
+                            "482910337715-k3h9q2example.apps.googleusercontent.com",
+                            window,
+                            cx,
+                        );
+                    });
+                    key_secret.update(cx, |state, cx| {
+                        state.set_value("GOCSPX-example-secret", window, cx);
+                    });
+                    self.own_pasted_changed(cx);
+                }
+                if let Some(AddStep::OwnProject(own)) =
+                    self.add_account.as_mut().map(|form| &mut form.step)
+                {
+                    own.paste_open = true;
+                }
+            }
+            "own-warning" => {
+                self.open_add_account(window, cx);
+                let key = mailrs_sync::sign_in::own_client::OwnClient::new(
+                    "123-abc.apps.googleusercontent.com",
+                    "x",
+                );
+                self.open_own_project(
+                    OwnStart::Saved(key),
+                    None,
+                    false,
+                    window,
+                    cx,
+                );
+            }
+            own if own.starts_with("own-step") => {
+                self.open_add_account(window, cx);
+                let step = own
+                    .strip_prefix("own-step-")
+                    .and_then(|n| n.parse().ok())
+                    .and_then(crate::own_project::Step::of_number)
+                    .unwrap_or(crate::own_project::Step::Project);
+                self.open_own_project(OwnStart::At(step), None, false, window, cx);
+            }
+            "goa-use" | "goa-add" | "goa-waiting" | "goa-other" | "goa-missing"
+            | "goa-snap" | "goa-not-installed" => {
+                self.open_add_account(window, cx);
+                let goa = |id: &str, address: &str| mailrs_sync::goa::GoaAccount {
+                    id: id.into(),
+                    identity: address.into(),
+                    presentation: address.into(),
+                    mail_disabled: false,
+                    attention_needed: false,
+                };
+                let address = "dana@example.com".to_string();
+                let others = vec![goa("account_2_0", "other@example.com")];
+                let view = match stage {
+                    "goa-use" => GoaView::Holds {
+                        account: goa("account_1_0", &address),
+                    },
+                    "goa-add" => GoaView::Add {
+                        address: address.clone(),
+                        others,
+                    },
+                    "goa-waiting" => GoaView::Waiting {
+                        address: address.clone(),
+                        others,
+                    },
+                    "goa-other" => GoaView::OtherAdded {
+                        address: address.clone(),
+                        added: goa("account_2_0", "other@example.com"),
+                        others: Vec::new(),
+                    },
+                    "goa-missing" => GoaView::Missing {
+                        address: address.clone(),
+                    },
+                    "goa-not-installed" => GoaView::NotInstalled,
+                    _ => GoaView::SnapPlug,
+                };
+                if let Some(form) = self.add_account.as_mut() {
+                    form.step = AddStep::Goa(Box::new(AddGoa {
+                        address,
+                        view,
+                        before: vec!["account_2_0".into()],
+                        waiting: false,
+                        busy: false,
+                        problem: None,
+                    }));
+                }
+            }
+            _ => self.open_add_account(window, cx),
         }
         cx.notify();
     }
@@ -6624,13 +7796,10 @@ impl MailShell {
     }
 
     /// GTK's first-run page: the band, its title and lede, the provider
-    /// tiles with the line that explains the globe, and the row that types
-    /// a server's settings. A tile opens Add Account on the step its
-    /// provider signs in at.
+    /// tiles with the line that explains the globe, and the rows that
+    /// type a server's settings and add a calendar without mail. A tile
+    /// opens Add Account on the step its provider signs in at.
     ///
-    /// GTK's row that adds a calendar without mail is left out: the shell
-    /// signs in no account that holds only a calendar, so the row would
-    /// open nothing.
     /// The Add Account band: the pose's SVG over the taupe gradient,
     /// with the provider's stamp and, on a warning pose, the badge.
     fn post_band(
@@ -6865,12 +8034,28 @@ impl MailShell {
         // The globe marks the tiles that sign in through the browser, as
         // it does under the tiles in Add Account.
         page = page.child(self.browser_legend("first-account-legend", cx));
-        // The row under the rule sits in a centred column as wide as two
+        // The rows under the rule sit in a centred column as wide as two
         // tiles, the narrowest the grid gets, as on GTK's page.
         let press = cx.listener(|this, _, window, cx| {
             this.open_add_account_at(Opening::Manual, window, cx);
         });
-        let by_hand = self.by_hand_row("first-account-by-hand", press, cx);
+        let by_hand = self.nav_row(
+            "first-account-by-hand",
+            &gettext("Enter server settings by hand"),
+            gpui_kit::assets::IconName::Settings,
+            press,
+            cx,
+        );
+        let press = cx.listener(|this, _, window, cx| {
+            this.open_add_account_at(Opening::Calendar, window, cx);
+        });
+        let calendar = self.nav_row(
+            "first-account-calendar",
+            &gettext("Add a calendar without mail"),
+            gpui_kit::assets::IconName::Calendar,
+            press,
+            cx,
+        );
         page = page.child(
             div()
                 .v_flex()
@@ -6878,7 +8063,15 @@ impl MailShell {
                 .gap_3()
                 .w(px(300.))
                 .child(div().h(px(1.)).w_full().bg(colors.border))
-                .child(by_hand),
+                .child(
+                    div()
+                        .v_flex()
+                        .items_center()
+                        .gap_1()
+                        .w_full()
+                        .child(by_hand)
+                        .child(calendar),
+                ),
         );
         page.into_any_element()
     }
@@ -6905,17 +8098,19 @@ impl MailShell {
             .into_any_element()
     }
 
-    /// The row under the rule that opens Server Settings, in GTK's words.
+    /// A row under the rule on the pick pages: an icon before GTK's words.
     /// A plain div rather than a kit button, whose own content box would
     /// leave the text painted below the part the pointer lands on.
-    fn by_hand_row(
+    fn nav_row(
         &self,
         id: &'static str,
+        label: &str,
+        icon: gpui_kit::assets::IconName,
         press: impl Fn(&gpui_kit::ClickEvent, &mut gpui_kit::Window, &mut gpui_kit::App) + 'static,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
         let colors = cx.theme().colors;
-        let label = gettext("Enter server settings by hand");
+        let label = label.to_string();
         div()
             .id(id)
             .role(Role::Button)
@@ -6930,7 +8125,7 @@ impl MailShell {
             .cursor_pointer()
             .hover(|style| style.bg(colors.list_active))
             .child(
-                gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Settings)
+                gpui_kit::component::Icon::new(icon)
                     .size(px(16.))
                     .text_color(colors.muted_foreground),
             )
@@ -7101,6 +8296,7 @@ impl MailShell {
         form.step = AddStep::Route {
             expected,
             rows: None,
+            other: false,
         };
         form.line = None;
         cx.notify();
@@ -7116,16 +8312,17 @@ impl MailShell {
                 }
                 _ => crate::route_choice::Goa::Absent,
             };
-            let saved = bridge.saved_project().await.is_some();
+            let saved = bridge.saved_project().await;
             let ready = crate::route_choice::Ready {
-                saved_project: saved,
+                saved_project: saved.is_some(),
                 ..crate::route_choice::ready_now(goa)
             };
             let _ = this.update(cx, |this, cx| {
-                if let Some(form) = this.add_account.as_mut()
-                    && let AddStep::Route { rows, .. } = &mut form.step
-                {
-                    *rows = Some(crate::route_choice::rows(platform, ready));
+                if let Some(form) = this.add_account.as_mut() {
+                    if let AddStep::Route { rows, .. } = &mut form.step {
+                        *rows = Some(crate::route_choice::rows(platform, ready));
+                    }
+                    form.saved_project = saved;
                 }
                 cx.notify();
             });
@@ -7134,9 +8331,8 @@ impl MailShell {
     }
 
     /// A press on the route page: the browser for the build's own
-    /// client, an app password step of the shell's own, and GTK's line
-    /// for the two doors the shell has no room for yet (the own-project
-    /// setup and Online Accounts).
+    /// client, the own-project setup, Online Accounts, or the app
+    /// password page.
     fn chose_route(
         &mut self,
         route: crate::route_choice::Route,
@@ -7151,14 +8347,15 @@ impl MailShell {
             crate::route_choice::Route::OwnProject
                 if mailrs_sync::Clients::current().own_google.is_none() =>
             {
-                if let Some(form) = self.add_account.as_mut() {
-                    form.line = Some(gettext(
-                        "Setting up your own Google project is not in this window yet.",
-                    ));
-                }
-                cx.notify();
+                self.open_own_project(
+                    OwnStart::Resume,
+                    expected,
+                    false,
+                    window,
+                    cx,
+                );
             }
-            crate::route_choice::Route::OwnProject | crate::route_choice::Route::SavedProject => {
+            crate::route_choice::Route::OwnProject => {
                 if let Some(form) = self.add_account.as_mut() {
                     form.step = AddStep::Browser {
                         browser: mailrs_sync::sign_in::Browser::Google,
@@ -7168,14 +8365,33 @@ impl MailShell {
                 }
                 self.sign_in_in_browser(cx);
             }
-            crate::route_choice::Route::Goa => {
-                if let Some(form) = self.add_account.as_mut() {
-                    form.line = Some(gettext(
-                        "Online Accounts is not in this window yet; use an app password instead.",
-                    ));
+            crate::route_choice::Route::SavedProject => {
+                let saved = self
+                    .add_account
+                    .as_ref()
+                    .and_then(|form| form.saved_project.clone());
+                match saved {
+                    Some(own) => {
+                        self.open_own_project(
+                            OwnStart::Saved(own),
+                            expected,
+                            false,
+                            window,
+                            cx,
+                        );
+                    }
+                    None => {
+                        self.open_own_project(
+                            OwnStart::At(crate::own_project::Step::File),
+                            expected,
+                            false,
+                            window,
+                            cx,
+                        );
+                    }
                 }
-                cx.notify();
             }
+            crate::route_choice::Route::Goa => self.choose_goa(expected, cx),
             crate::route_choice::Route::AppPassword => {
                 if let Some(form) = self.add_account.as_mut() {
                     form.step = AddStep::GmailPassword;
@@ -7213,6 +8429,24 @@ impl MailShell {
                 mailrs_sync::sign_in::Wanted::Suggested(address.full())
             }
         };
+        let address_hint =
+            crate::add_account::Address::parse(&typed).map(|address| address.full());
+        self.start_browser_sign_in(browser, wanted, None, address_hint, cx);
+    }
+
+    /// Runs `browser`'s sign-in in the browser for `wanted`, with the
+    /// waiting page up, and moves on to Account Added, the consent page or
+    /// the sign-in-again end when it lands. `chosen` is the own Google
+    /// project the setup read, whose failure comes back to the setup page
+    /// that fixes it.
+    fn start_browser_sign_in(
+        &mut self,
+        browser: mailrs_sync::sign_in::Browser,
+        wanted: mailrs_sync::sign_in::Wanted,
+        chosen: Option<mailrs_sync::sign_in::own_client::OwnClient>,
+        address_hint: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
         let (cancel, canceled) = async_channel::bounded::<()>(1);
         if let Some(form) = self.add_account.as_mut() {
             form.browser_cancel = Some(cancel);
@@ -7220,20 +8454,84 @@ impl MailShell {
         }
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let signed = bridge.sign_in_browser(browser, wanted, canceled).await;
+            let signed = match chosen.clone() {
+                Some(own) => {
+                    bridge
+                        .sign_in_browser_with(browser, wanted, Some(own), canceled)
+                        .await
+                }
+                None => bridge.sign_in_browser(browser, wanted, canceled).await,
+            };
+            let own_failure = match (&signed, &chosen) {
+                (Err(err), Some(own)) => {
+                    if matches!(
+                        err.downcast_ref::<mailrs_sync::sign_in::BrowserSignInError>(),
+                        Some(mailrs_sync::sign_in::BrowserSignInError::OwnClientMissing)
+                    ) {
+                        Some(OwnFailure::Missing(bridge.saved_project().await))
+                    } else {
+                        let source = bridge
+                            .google_sign_in_source(Some(own.clone()), address_hint.clone())
+                            .await;
+                        crate::own_project::problem(err, source).map(OwnFailure::Problem)
+                    }
+                }
+                _ => None,
+            };
             let _ = this.update(cx, |this, cx| {
                 let Some(form) = this.add_account.as_mut() else {
                     return;
                 };
                 form.browser_cancel = None;
                 match signed {
-                    Ok(_) => {
-                        this.add_account = None;
-                        this.close_preferences(cx);
-                        this.reload_all(cx);
+                    Ok((account, _)) => {
+                        if form.again.is_some() {
+                            this.finish_signed_in_again(account, cx);
+                            return;
+                        }
+                        let provider = match browser {
+                            mailrs_sync::sign_in::Browser::Google => "Google",
+                            mailrs_sync::sign_in::Browser::Microsoft => "Microsoft",
+                        };
+                        let missing = match browser {
+                            mailrs_sync::sign_in::Browser::Google => {
+                                let sync = this.bridge.core().account(account.id);
+                                let withheld =
+                                    crate::offered::withheld_for(sync.as_ref().map(|s| s.services()));
+                                crate::permission::withheld_permissions(withheld)
+                            }
+                            mailrs_sync::sign_in::Browser::Microsoft => Vec::new(),
+                        };
+                        let stamp = crate::add_account::post::stamp_for(provider);
+                        this.finish_added(account, Some(stamp), missing, false, cx);
                     }
                     Err(err) => {
-                        form.line = Some(err.to_string());
+                        if let AddStep::OwnProject(own) = &mut form.step {
+                            match own_failure {
+                                Some(OwnFailure::Missing(saved)) => {
+                                    own.step = match saved {
+                                        Some(saved) => {
+                                            own.found = Some(saved);
+                                            crate::own_project::Step::Warning
+                                        }
+                                        None => crate::own_project::Step::File,
+                                    };
+                                    own.resumed = false;
+                                    own.problem = Some(err.to_string());
+                                    own.open_url = None;
+                                    form.line = None;
+                                }
+                                Some(OwnFailure::Problem(problem)) => {
+                                    own.step = problem.back_to.unwrap_or(own.step);
+                                    own.problem = Some(problem.words);
+                                    own.open_url = problem.open;
+                                    form.line = None;
+                                }
+                                None => form.line = Some(err.to_string()),
+                            }
+                        } else {
+                            form.line = Some(err.to_string());
+                        }
                         cx.notify();
                     }
                 }
@@ -7261,6 +8559,7 @@ impl MailShell {
         }
         let offer = crate::add_account::jmap_browser(proposal);
         let address = proposal.address.clone();
+        let provider_name = proposal.provider_name.clone();
         let dav = form.dav_password.read(cx).value().to_string();
         let dav = (!dav.is_empty()).then_some(dav);
         let (cancel, canceled) = async_channel::bounded::<()>(1);
@@ -7274,24 +8573,32 @@ impl MailShell {
                 .sign_in_jmap_browser(offer, address, dav, canceled)
                 .await;
             let _ = this.update(cx, |this, cx| {
-                let Some(form) = this.add_account.as_mut() else {
-                    return;
-                };
-                form.browser_cancel = None;
+                let again = this
+                    .add_account
+                    .as_ref()
+                    .is_some_and(|form| form.again.is_some());
+                if let Some(form) = this.add_account.as_mut() {
+                    form.browser_cancel = None;
+                }
                 match signed {
-                    Ok(_) => {
-                        this.add_account = None;
-                        this.close_preferences(cx);
-                        this.reload_all(cx);
+                    Ok(account) => {
+                        if again {
+                            this.finish_signed_in_again(account, cx);
+                        } else {
+                            let stamp = crate::add_account::post::stamp_for(&provider_name);
+                            this.finish_added(account, Some(stamp), Vec::new(), false, cx);
+                        }
                     }
                     Err(err) => {
-                        let line = match &form.step {
-                            AddStep::Jmap { proposal, .. } => {
-                                crate::add_account::jmap_browser_failure(&err, proposal).line
-                            }
-                            _ => err.to_string(),
-                        };
-                        form.line = Some(line);
+                        if let Some(form) = this.add_account.as_mut() {
+                            let line = match &form.step {
+                                AddStep::Jmap { proposal, .. } => {
+                                    crate::add_account::jmap_browser_failure(&err, proposal).line
+                                }
+                                _ => err.to_string(),
+                            };
+                            form.line = Some(line);
+                        }
                         cx.notify();
                     }
                 }
@@ -7318,25 +8625,92 @@ impl MailShell {
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let signed = bridge.sign_in_with_app_password(address, pasted).await;
-            let _ = this.update(cx, |this, cx| match signed {
-                Ok(_) => {
-                    this.add_account = None;
-                    this.close_preferences(cx);
-                    this.reload_all(cx);
-                }
-                Err(err) => {
-                    if let Some(form) = this.add_account.as_mut() {
-                        form.line = Some(crate::gmail_password::failure(&err).words());
+            let _ = this.update(cx, |this, cx| {
+                let again = this
+                    .add_account
+                    .as_ref()
+                    .is_some_and(|form| form.again.is_some());
+                match signed {
+                    Ok(account) => {
+                        if again {
+                            this.finish_signed_in_again(account, cx);
+                        } else {
+                            this.finish_consent(account, cx);
+                        }
                     }
-                    cx.notify();
+                    Err(err) => {
+                        if let Some(form) = this.add_account.as_mut() {
+                            form.line =
+                                Some(crate::gmail_password::failure(&err).words());
+                        }
+                        cx.notify();
+                    }
                 }
             });
         })
         .detach();
     }
 
-    /// Signs in to the servers typed in Server Settings.
-    fn sign_in_manual(&mut self, cx: &mut Context<Self>) {
+    /// Shows why Server Settings would not go on, under its fields.
+    fn set_manual_problem(&mut self, problem: String, cx: &mut Context<Self>) {
+        if let Some(form) = self.add_account.as_mut()
+            && let AddStep::Manual(manual) = &mut form.step
+        {
+            manual.problem = Some(problem);
+            manual.locating = false;
+        }
+        cx.notify();
+    }
+
+    /// Opens GTK's JMAP sign-in page for a session typed in Server
+    /// Settings, asking whether the server takes the browser sign-in.
+    fn open_manual_jmap(
+        &mut self,
+        proposal: crate::add_account::JmapProposal,
+        address: crate::add_account::Address,
+        cx: &mut Context<Self>,
+    ) {
+        let token =
+            crate::add_account::token_only(&proposal) || proposal.token;
+        let offer = crate::add_account::jmap_browser(&proposal);
+        let session = proposal.session_url.clone();
+        if let Some(form) = self.add_account.as_mut() {
+            form.step = AddStep::Jmap {
+                proposal: Box::new(proposal),
+                address,
+                token,
+                confirmed: false,
+                browser_offer: false,
+            };
+            form.focus_password = true;
+            form.line = None;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let ready = bridge.jmap_browser_ready(offer).await;
+            let _ = this.update(cx, |this, cx| {
+                if let Some(form) = this.add_account.as_mut()
+                    && let AddStep::Jmap {
+                        proposal,
+                        browser_offer,
+                        ..
+                    } = &mut form.step
+                    && proposal.session_url == session
+                    && ready
+                {
+                    *browser_offer = true;
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// GTK's Use These Settings: reads the form into a proposal, then
+    /// shows the sign-in page for it, or follows a bare JMAP host's
+    /// well-known URL first.
+    fn use_manual(&mut self, cx: &mut Context<Self>) {
         let Some(form) = self.add_account.as_ref() else {
             return;
         };
@@ -7345,77 +8719,682 @@ impl MailShell {
         };
         let typed = form.address.read(cx).value().trim().to_string();
         let Some(address) = crate::add_account::Address::parse(&typed) else {
-            if let Some(form) = self.add_account.as_mut() {
-                form.line = Some(gettext("That is not an email address."));
-            }
-            cx.notify();
+            self.set_manual_problem(gettext("That is not an email address."), cx);
             return;
         };
-        let port = |state: &Entity<InputState>| -> u16 {
-            state.read(cx).value().trim().parse().unwrap_or(0)
-        };
-        let server = |host: String, port: u16, tls: bool| mailrs_discover::Server {
-            host,
-            port,
-            security: match tls {
-                true => mailrs_discover::Security::Tls,
-                false => mailrs_discover::Security::StartTls,
-            },
-            user_name: mailrs_discover::UserName::Address,
-        };
-        let incoming = server(
-            manual.incoming_host.read(cx).value().trim().to_string(),
-            port(&manual.incoming_port),
-            manual.incoming_tls,
-        );
-        let smtp = server(
-            manual.smtp_host.read(cx).value().trim().to_string(),
-            port(&manual.smtp_port),
-            manual.smtp_tls,
-        );
-        if incoming.host.is_empty() || smtp.host.is_empty() || port(&manual.incoming_port) == 0 {
-            if let Some(form) = self.add_account.as_mut() {
-                form.line = Some(gettext("Each server needs a name and a port."));
+        let read = |state: &Entity<InputState>| state.read(cx).value().trim().to_string();
+        let jmap = manual.jmap;
+        let locating = manual.locating;
+        let protocol = manual.protocol;
+        let removal = manual.removal;
+        let removal_days = manual
+            .removal_days
+            .read(cx)
+            .value()
+            .trim()
+            .parse::<u32>()
+            .unwrap_or(crate::add_account::DEFAULT_DAYS);
+        let incoming_host = read(&manual.incoming_host);
+        let incoming_port = read(&manual.incoming_port).parse::<u16>().unwrap_or(0);
+        let incoming_user = read(&manual.incoming_user);
+        let incoming_tls = manual.incoming_tls;
+        let smtp_host = read(&manual.smtp_host);
+        let smtp_port = read(&manual.smtp_port).parse::<u16>().unwrap_or(0);
+        let smtp_user = read(&manual.smtp_user);
+        let smtp_tls = manual.smtp_tls;
+        let before = manual
+            .before
+            .as_deref()
+            .cloned()
+            .or_else(|| {
+                manual
+                    .jmap_before
+                    .as_deref()
+                    .and_then(|jmap| jmap.imap.as_deref().cloned())
+            });
+        let jmap_before = manual.jmap_before.as_deref().cloned();
+        let smtp_secret = form.smtp_password.read(cx).value().to_string();
+        if jmap {
+            if locating {
+                return;
             }
-            cx.notify();
+            let proposal = match crate::add_account::typed_jmap(
+                &incoming_host,
+                &incoming_user,
+                &address,
+                jmap_before.as_ref(),
+            ) {
+                Ok(proposal) => proposal,
+                Err(problem) => {
+                    self.set_manual_problem(problem, cx);
+                    return;
+                }
+            };
+            if !incoming_host.contains("://") {
+                if let Some(form) = self.add_account.as_mut()
+                    && let AddStep::Manual(manual) = &mut form.step
+                {
+                    manual.locating = true;
+                    manual.problem = None;
+                }
+                let bridge = Arc::clone(&self.bridge);
+                let url = proposal.session_url.clone();
+                cx.spawn(async move |this, cx| {
+                    let target = bridge.locate_jmap(url).await;
+                    let _ = this.update(cx, |this, cx| {
+                        let Some(form) = this.add_account.as_mut() else {
+                            return;
+                        };
+                        let still = matches!(
+                            &form.step,
+                            AddStep::Manual(manual) if manual.locating && manual.jmap
+                        );
+                        if !still {
+                            return;
+                        }
+                        let located =
+                            crate::add_account::located_jmap(proposal, target, &address);
+                        this.open_manual_jmap(located, address, cx);
+                    });
+                })
+                .detach();
+                cx.notify();
+                return;
+            }
+            self.open_manual_jmap(proposal, address, cx);
             return;
         }
-        let proposal = crate::add_account::Proposal {
-            address: address.full(),
-            provider_name: address.domain.clone(),
-            info: None,
-            protocol: crate::add_account::Protocol::Imap,
-            incoming,
-            smtp,
-            incoming_user: None,
-            smtp_user: None,
-            confirm: false,
-            source: Some(mailrs_discover::Source::Manual),
-            remaining: Vec::new(),
-            pop3_offer: None,
-            pop3_remove: None,
-            own_smtp_password: false,
+        let typed_server = |host: String, port: u16, tls: bool, user: String| {
+            crate::add_account::Typed {
+                host,
+                port,
+                security: match tls {
+                    true => mailrs_discover::Security::Tls,
+                    false => mailrs_discover::Security::StartTls,
+                },
+                user,
+            }
         };
-        let password = manual.password.read(cx).value().to_string();
-        let attempt = crate::add_account::attempt(&address, &proposal, &password, "");
+        let incoming = typed_server(incoming_host, incoming_port, incoming_tls, incoming_user);
+        let smtp = typed_server(smtp_host, smtp_port, smtp_tls, smtp_user);
+        let before = before.unwrap_or_else(|| crate::add_account::guess(&address));
+        let proposal = match crate::add_account::typed_servers(
+            &incoming, &smtp, &before, &address,
+        ) {
+            Ok(proposal) => proposal,
+            Err(problem) => {
+                self.set_manual_problem(problem, cx);
+                return;
+            }
+        };
+        let proposal = crate::add_account::with_protocol(
+            proposal,
+            protocol,
+            crate::add_account::removal_setting(removal, removal_days),
+        );
+        let proposal =
+            crate::add_account::with_smtp_password(proposal, &smtp_secret);
+        if let Some(form) = self.add_account.as_mut() {
+            form.step = AddStep::Servers {
+                proposal: Box::new(proposal),
+                note: String::new(),
+            };
+            form.line = None;
+            form.focus_password = true;
+        }
+        cx.notify();
+    }
+
+
+    /// Opens GTK's own Google project setup at `start`.
+    fn open_own_project(
+        &mut self,
+        start: OwnStart,
+        expected: Option<String>,
+        again: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (at, resumed, saved) = match start {
+            OwnStart::Resume => {
+                let at =
+                    crate::own_project::resume_at(self.bridge.google_setup_step());
+                (at, at != crate::own_project::Step::Intro, None)
+            }
+            OwnStart::Saved(own) => (crate::own_project::Step::Warning, false, Some(own)),
+            OwnStart::At(step) => (step, false, None),
+        };
+        let key_id = cx.new(|cx| InputState::new(window, cx));
+        let key_secret = cx.new(|cx| InputState::new(window, cx).masked(true));
+        for field in [key_id.clone(), key_secret.clone()] {
+            cx.subscribe(
+                &field,
+                |this: &mut MailShell, _state, event: &InputEvent, cx| {
+                    if !matches!(event, InputEvent::Change) {
+                        return;
+                    }
+                    this.own_pasted_changed(cx);
+                },
+            )
+            .detach();
+        }
+        let handle = key_id.read(cx).focus_handle(cx);
+        if let Some(form) = self.add_account.as_mut() {
+            form.line = None;
+            form.step = AddStep::OwnProject(Box::new(AddOwn {
+                step: at,
+                resumed,
+                expected,
+                again,
+                found: saved,
+                found_pasted: false,
+                key_id,
+                key_secret,
+                paste_open: false,
+                problem: None,
+                open_url: None,
+            }));
+        }
+        if at == crate::own_project::Step::File {
+            window.focus(&handle, cx);
+        }
+        cx.notify();
+    }
+
+    /// The pasted Client ID and secret changed: a pair that makes a key
+    /// fills `found`, and editing a valid pair away drops it.
+    fn own_pasted_changed(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_ref() else {
+            return;
+        };
+        let AddStep::OwnProject(own) = &form.step else {
+            return;
+        };
+        let id = own.key_id.read(cx).value().to_string();
+        let secret = own.key_secret.read(cx).value().to_string();
+        let pasted = if id.trim().is_empty() || secret.trim().is_empty() {
+            None
+        } else {
+            mailrs_sync::sign_in::own_client::from_pasted(&id, &secret).ok()
+        };
+        if let Some(form) = self.add_account.as_mut()
+            && let AddStep::OwnProject(own) = &mut form.step
+        {
+            match pasted {
+                Some(key) => {
+                    own.found = Some(key);
+                    own.found_pasted = true;
+                    own.problem = None;
+                }
+                None if own.found_pasted => {
+                    own.found = None;
+                    own.found_pasted = false;
+                }
+                None => {}
+            }
+        }
+        cx.notify();
+    }
+
+    /// Moves the own-project setup to `step`, remembering it for the next
+    /// open.
+    fn own_go(&mut self, step: crate::own_project::Step, cx: &mut Context<Self>) {
+        if step != crate::own_project::Step::Warning
+            && step != crate::own_project::Step::Intro
+            && let Err(err) = self.bridge.set_google_setup_step(step.number())
+        {
+            tracing::warn!(%err, "could not remember the Google setup step");
+        }
+        if let Some(form) = self.add_account.as_mut()
+            && let AddStep::OwnProject(own) = &mut form.step
+        {
+            own.step = step;
+            own.problem = None;
+            own.open_url = None;
+        }
+        cx.notify();
+    }
+
+    /// GTK's Start over: forgets the saved step and returns to the intro.
+    fn own_start_over(&mut self, cx: &mut Context<Self>) {
+        if let Err(err) = self.bridge.set_google_setup_step(None) {
+            tracing::warn!(%err, "could not forget the Google setup step");
+        }
+        if let Some(form) = self.add_account.as_mut()
+            && let AddStep::OwnProject(own) = &mut form.step
+        {
+            own.step = crate::own_project::Step::Intro;
+            own.resumed = false;
+            own.problem = None;
+            own.open_url = None;
+        }
+        cx.notify();
+    }
+
+    /// Opens the key file picker and reads the chosen file as a desktop
+    /// OAuth client.
+    fn own_choose_file(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            let Some(picked) = rfd::AsyncFileDialog::new()
+                .add_filter(gettext("Key File"), &["json"])
+                .pick_file()
+                .await
+            else {
+                return;
+            };
+            let path = picked.path().to_path_buf();
+            let result = (|| {
+                use std::io::Read;
+                let mut bytes = Vec::new();
+                let file = std::fs::File::open(&path)
+                    .map_err(|_| mailrs_sync::sign_in::own_client::FileProblem::Unreadable)?;
+                file.take((mailrs_sync::sign_in::own_client::FILE_LIMIT + 1) as u64)
+                    .read_to_end(&mut bytes)
+                    .map_err(|_| mailrs_sync::sign_in::own_client::FileProblem::Unreadable)?;
+                mailrs_sync::sign_in::own_client::read_file(&bytes)
+            })();
+            let _ = this.update(cx, |this, cx| {
+                if let Some(form) = this.add_account.as_mut()
+                    && let AddStep::OwnProject(own) = &mut form.step
+                {
+                    match result {
+                        Ok(found) => {
+                            own.found = Some(found);
+                            own.found_pasted = false;
+                            own.problem = None;
+                        }
+                        Err(problem) => {
+                            own.problem = Some(problem.to_string());
+                        }
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// GTK's Sign in with Google on the file page: goes to the warning
+    /// when a key is found, or reads the pasted pair first.
+    fn own_sign_in_pressed(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_ref() else {
+            return;
+        };
+        let AddStep::OwnProject(own) = &form.step else {
+            return;
+        };
+        if own.found.is_some() {
+            self.own_go(crate::own_project::Step::Warning, cx);
+            return;
+        }
+        let id = own.key_id.read(cx).value().trim().to_string();
+        let secret = own.key_secret.read(cx).value().to_string();
+        if id.is_empty() && secret.trim().is_empty() {
+            return;
+        }
+        match mailrs_sync::sign_in::own_client::from_pasted(&id, &secret) {
+            Ok(found) => {
+                if let Some(form) = self.add_account.as_mut()
+                    && let AddStep::OwnProject(own) = &mut form.step
+                {
+                    own.found = Some(found);
+                    own.found_pasted = true;
+                    own.problem = None;
+                }
+                self.own_go(crate::own_project::Step::Warning, cx);
+            }
+            Err(problem) => {
+                if let Some(form) = self.add_account.as_mut()
+                    && let AddStep::OwnProject(own) = &mut form.step
+                {
+                    own.problem = Some(problem.to_string());
+                }
+                cx.notify();
+            }
+        }
+    }
+
+    /// Signs in with Google through the key the setup found.
+    fn own_sign_in(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_ref() else {
+            return;
+        };
+        let AddStep::OwnProject(own) = &form.step else {
+            return;
+        };
+        let Some(key) = own.found.clone() else {
+            self.own_go(crate::own_project::Step::File, cx);
+            return;
+        };
+        let expected = own.expected.clone();
+        let typed = form.address.read(cx).value().trim().to_string();
+        let address = expected
+            .clone()
+            .or_else(|| crate::add_account::Address::parse(&typed).map(|a| a.full()));
+        let wanted = match &address {
+            Some(address) => mailrs_sync::sign_in::Wanted::Only(address.clone()),
+            None => mailrs_sync::sign_in::Wanted::Anyone,
+        };
+        self.start_browser_sign_in(
+            mailrs_sync::sign_in::Browser::Google,
+            wanted,
+            Some(key),
+            address,
+            cx,
+        );
+    }
+
+    /// The other way to sign in offered by the setup's pages: Online
+    /// Accounts on Linux, an app password elsewhere.
+    fn own_switch(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.add_account.as_ref() else {
+            return;
+        };
+        let AddStep::OwnProject(own) = &form.step else {
+            return;
+        };
+        if own.again {
+            return;
+        }
+        let expected = own.expected.clone();
+        match std::env::consts::OS {
+            "linux" => self.choose_goa(expected, cx),
+            _ => {
+                if let Some(form) = self.add_account.as_mut() {
+                    form.step = AddStep::GmailPassword;
+                    form.line = None;
+                    form.pending_prefill = Some(Prefill {
+                        address: expected,
+                        ..Default::default()
+                    });
+                }
+                cx.notify();
+            }
+        }
+    }
+
+    /// Opens GTK's Online Accounts page for `expected`, or the address
+    /// page first when no address was typed.
+    fn choose_goa(&mut self, expected: Option<String>, cx: &mut Context<Self>) {
+        let Some(address) = expected else {
+            if let Some(form) = self.add_account.as_mut() {
+                form.step = AddStep::Address;
+                form.tile = Some(crate::add_account::post::Tile::Google);
+                form.goa_after_address = true;
+                form.line = None;
+            }
+            cx.notify();
+            return;
+        };
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
-            let signed = bridge.sign_in_imap(attempt).await;
-            let _ = this.update(cx, |this, cx| match signed {
-                Ok(_) => {
-                    this.add_account = None;
-                    this.close_preferences(cx);
-                    this.reload_all(cx);
-                }
-                Err(err) => {
-                    if let Some(form) = this.add_account.as_mut() {
-                        form.line = Some(err.to_string());
+            let list = bridge.goa_accounts().await;
+            let plug = if list.is_err()
+                && matches!(
+                    crate::packaging::BUILT_FOR,
+                    crate::packaging::Packaging::Snap
+                ) {
+                Some(crate::keyring_plug::accounts_plug().await)
+            } else {
+                None
+            };
+            let _ = this.update(cx, |this, cx| {
+                let Some(form) = this.add_account.as_mut() else {
+                    return;
+                };
+                let before = list
+                    .as_ref()
+                    .map(|list| list.iter().map(|account| account.id.clone()).collect())
+                    .unwrap_or_default();
+                let view = match &list {
+                    Ok(list) => match mailrs_sync::goa::find(list, None, &address) {
+                        Some(account) => GoaView::Holds {
+                            account: account.clone(),
+                        },
+                        None => GoaView::Add {
+                            address: address.clone(),
+                            others: list.clone(),
+                        },
+                    },
+                    Err(_) => {
+                        if plug == Some(crate::keyring_plug::Plug::Disconnected) {
+                            GoaView::SnapPlug
+                        } else {
+                            GoaView::NotInstalled
+                        }
                     }
-                    cx.notify();
+                };
+                form.step = AddStep::Goa(Box::new(AddGoa {
+                    address: address.clone(),
+                    view,
+                    before,
+                    waiting: false,
+                    busy: false,
+                    problem: None,
+                }));
+                form.line = None;
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Opens the desktop's Online Accounts window and waits for `address`
+    /// to turn up there.
+    fn goa_open(&mut self, cx: &mut Context<Self>) {
+        let Some(address) = self.add_account.as_ref().and_then(|form| match &form.step {
+            AddStep::Goa(goa) => Some(goa.address.clone()),
+            _ => None,
+        }) else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let (tx, rx) = async_channel::bounded(1);
+            std::thread::spawn(move || {
+                let opened = crate::goa::open_online_accounts_sync();
+                let _ = tx.send_blocking(opened.ok());
+            });
+            let opened = rx.recv().await.ok().flatten();
+            let list = bridge.goa_accounts().await;
+            let before = list
+                .as_ref()
+                .map(|list| list.iter().map(|account| account.id.clone()).collect())
+                .unwrap_or_default();
+            let window_opened = matches!(opened, Some(crate::goa::Opened::Window));
+            let addr = address.clone();
+            let _ = this.update(cx, |this, cx| {
+                if let Some(AddStep::Goa(goa)) =
+                    this.add_account.as_mut().map(|form| &mut form.step)
+                {
+                    goa.before = before;
+                    goa.view = if window_opened {
+                        GoaView::Waiting {
+                            address: addr.clone(),
+                            others: Vec::new(),
+                        }
+                    } else {
+                        GoaView::Missing {
+                            address: addr.clone(),
+                        }
+                    };
+                    goa.waiting = true;
+                    goa.problem = None;
+                }
+                cx.notify();
+            });
+            let poll_addr = address.clone();
+            let _ = this.update(cx, |this, cx| {
+                this.goa_poll(poll_addr, cx);
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Reads Online Accounts every two seconds while the page waits, for
+    /// the wanted address or another account added meanwhile.
+    fn goa_poll(&mut self, address: String, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_secs(2))
+                    .await;
+                let list = bridge.goa_accounts().await;
+                let mut keep = true;
+                let _ = this.update(cx, |this, cx| match list {
+                    Ok(list) => {
+                        let Some(AddStep::Goa(goa)) =
+                            this.add_account.as_mut().map(|form| &mut form.step)
+                        else {
+                            keep = false;
+                            return;
+                        };
+                        if !goa.waiting || goa.address != address {
+                            keep = false;
+                            return;
+                        }
+                        if let Some(found) =
+                            mailrs_sync::goa::find(&list, None, &address)
+                        {
+                            goa.view = GoaView::Holds {
+                                account: found.clone(),
+                            };
+                            goa.waiting = false;
+                            keep = false;
+                            cx.notify();
+                            return;
+                        }
+                        if let Some(added) =
+                            list.iter().find(|account| !goa.before.contains(&account.id))
+                        {
+                            let others = list
+                                .iter()
+                                .filter(|account| account.id != added.id)
+                                .cloned()
+                                .collect();
+                            goa.view = GoaView::OtherAdded {
+                                address: address.clone(),
+                                added: added.clone(),
+                                others,
+                            };
+                            goa.waiting = false;
+                            keep = false;
+                            cx.notify();
+                        }
+                    }
+                    Err(_) => {
+                        keep = matches!(
+                            this.add_account.as_ref().map(|form| &form.step),
+                            Some(AddStep::Goa(goa)) if goa.waiting && goa.address == address
+                        );
+                    }
+                });
+                if !keep {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// GTK's Wait for {address} after another account turned up.
+    fn goa_wait_for(&mut self, address: String, cx: &mut Context<Self>) {
+        if let Some(AddStep::Goa(goa)) =
+            self.add_account.as_mut().map(|form| &mut form.step)
+        {
+            goa.view = GoaView::Waiting {
+                address: address.clone(),
+                others: Vec::new(),
+            };
+            goa.waiting = true;
+            goa.problem = None;
+        }
+        cx.notify();
+        self.goa_poll(address, cx);
+    }
+
+    /// Links the Online Accounts account the person chose and shows the
+    /// Account Added page with the limits Online Accounts brings.
+    fn goa_use(
+        &mut self,
+        account: mailrs_sync::goa::GoaAccount,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(AddStep::Goa(goa)) =
+            self.add_account.as_mut().map(|form| &mut form.step)
+        {
+            if goa.busy {
+                return;
+            }
+            goa.busy = true;
+            goa.problem = None;
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let linked = bridge.link_goa(account).await;
+            let _ = this.update(cx, |this, cx| {
+                match linked {
+                    Ok(account) => {
+                        if this.add_account.is_none() {
+                            this.reload_all(cx);
+                            cx.notify();
+                            return;
+                        }
+                        let sync = this.bridge.core().account(account.id);
+                        let missing = crate::permission::withheld_permissions(
+                            crate::offered::withheld_for(sync.as_ref().map(|s| s.services())),
+                        );
+                        let stamp = crate::add_account::post::stamp_for("Google");
+                        this.finish_added(account, Some(stamp), missing, true, cx);
+                    }
+                    Err(err) => {
+                        if let Some(AddStep::Goa(goa)) =
+                            this.add_account.as_mut().map(|form| &mut form.step)
+                        {
+                            goa.busy = false;
+                            goa.problem = Some(err.to_string());
+                        }
+                        cx.notify();
+                    }
                 }
             });
         })
         .detach();
+        cx.notify();
+    }
+
+    /// "Other ways to sign in": the route rows without Online Accounts.
+    fn goa_other_ways(&mut self, cx: &mut Context<Self>) {
+        let Some(address) = self.add_account.as_ref().and_then(|form| match &form.step {
+            AddStep::Goa(goa) => Some(goa.address.clone()),
+            _ => None,
+        }) else {
+            return;
+        };
+        let saved = self
+            .add_account
+            .as_ref()
+            .is_some_and(|form| form.saved_project.is_some());
+        let list: Result<Vec<mailrs_sync::goa::GoaAccount>, mailrs_sync::goa::GoaError> =
+            Ok(Vec::new());
+        let goa = crate::route_choice::goa_state(&list, Some(&address));
+        let ready = crate::route_choice::Ready {
+            saved_project: saved,
+            ..crate::route_choice::ready_now(goa)
+        };
+        if let Some(form) = self.add_account.as_mut() {
+            form.step = AddStep::Route {
+                expected: Some(address),
+                rows: Some(crate::route_choice::other_ways(ready)),
+                other: true,
+            };
+            form.line = None;
+        }
+        cx.notify();
     }
 
     /// One press of the Add Account button: look the address up, then sign
@@ -7432,13 +9411,30 @@ impl MailShell {
             cx.notify();
             return;
         };
+        if self
+            .add_account
+            .as_ref()
+            .is_some_and(|form| form.by_hand)
+        {
+            if let Some(form) = self.add_account.as_mut() {
+                form.pending_manual =
+                    Some((Box::new(crate::add_account::guess(&address)), String::new()));
+            }
+            cx.notify();
+            return;
+        }
         match &form.step {
             AddStep::Pick
             | AddStep::Asking
             | AddStep::Route { .. }
             | AddStep::Manual(_)
+            | AddStep::OwnProject(_)
+            | AddStep::Goa(_)
             | AddStep::Browser { .. }
-            | AddStep::GmailPassword => {}
+            | AddStep::GmailPassword
+            | AddStep::Calendar(_)
+            | AddStep::Added(_)
+            | AddStep::Consent(_) => {}
             AddStep::Address => {
                 // Editing the field drops the kept suggestion, as GTK's
                 // keystroke handler does.
@@ -7486,6 +9482,7 @@ impl MailShell {
                     let found = bridge.discover(asked).await;
                     let _ = this.update(cx, |this, cx| {
                         let mut route_expected: Option<String> = None;
+                        let mut goa_expected: Option<String> = None;
                         if let Some(form) = this.add_account.as_mut() {
                             match found {
                                 Ok((found, jmap)) => {
@@ -7503,18 +9500,20 @@ impl MailShell {
                                             form.focus_password = true;
                                         }
                                         Next::Manual { proposal, line } => {
-                                            form.step = AddStep::Servers {
-                                                proposal: Box::new(proposal),
-                                                note: line,
-                                            };
-                                            form.focus_password = true;
+                                            form.pending_manual =
+                                                Some((Box::new(proposal), line));
                                         }
                                         Next::Closed(said) | Next::Say(said) => {
                                             form.step = AddStep::Address;
                                             form.line = Some(said);
                                         }
                                         Next::Google => {
-                                            route_expected = Some(address.full());
+                                            if form.goa_after_address {
+                                                form.goa_after_address = false;
+                                                goa_expected = Some(address.full());
+                                            } else {
+                                                route_expected = Some(address.full());
+                                            }
                                         }
                                         Next::Microsoft => {
                                             form.step = AddStep::Browser {
@@ -7576,6 +9575,9 @@ impl MailShell {
                         if let Some(expected) = route_expected {
                             this.offer_routes(Some(expected), cx);
                         }
+                        if let Some(expected) = goa_expected {
+                            this.choose_goa(Some(expected), cx);
+                        }
                         cx.notify();
                     });
                 })
@@ -7584,21 +9586,47 @@ impl MailShell {
             AddStep::Servers { proposal, .. } => {
                 let proposal = proposal.as_ref().clone();
                 let password = form.password.read(cx).value().to_string();
-                let attempt = crate::add_account::attempt(&address, &proposal, &password, "");
+                let smtp_password = form.smtp_password.read(cx).value().to_string();
+                let attempt = crate::add_account::attempt(
+                    &address,
+                    &proposal,
+                    &password,
+                    &smtp_password,
+                );
+                let provider_name = proposal.provider_name.clone();
                 let bridge = Arc::clone(&self.bridge);
                 cx.spawn(async move |this, cx| {
-                    let signed = bridge.sign_in_imap(attempt).await;
-                    let _ = this.update(cx, |this, cx| match signed {
-                        Ok(_) => {
-                            this.add_account = None;
-                            this.close_preferences(cx);
-                            this.reload_all(cx);
-                        }
-                        Err(err) => {
-                            if let Some(form) = this.add_account.as_mut() {
-                                form.line = Some(err.to_string());
+                    let signed = match attempt.protocol {
+                        crate::add_account::Protocol::Imap => bridge.sign_in_imap(attempt).await,
+                        crate::add_account::Protocol::Pop3 => bridge.sign_in_pop3(attempt).await,
+                    };
+                    let _ = this.update(cx, |this, cx| {
+                        let again = this
+                            .add_account
+                            .as_ref()
+                            .is_some_and(|form| form.again.is_some());
+                        match signed {
+                            Ok(account) => {
+                                if again {
+                                    this.finish_signed_in_again(account, cx);
+                                } else {
+                                    let stamp =
+                                        crate::add_account::post::stamp_for(&provider_name);
+                                    this.finish_added(
+                                        account,
+                                        Some(stamp),
+                                        Vec::new(),
+                                        false,
+                                        cx,
+                                    );
+                                }
                             }
-                            cx.notify();
+                            Err(err) => {
+                                if let Some(form) = this.add_account.as_mut() {
+                                    form.line = Some(err.to_string());
+                                }
+                                cx.notify();
+                            }
                         }
                     });
                 })
@@ -7620,22 +9648,40 @@ impl MailShell {
                 let attempt = crate::add_account::jmap_attempt(
                     &address, &proposal, &secret, &dav, token,
                 );
+                let provider_name = proposal.provider_name.clone();
                 let bridge = Arc::clone(&self.bridge);
                 cx.spawn(async move |this, cx| {
                     let signed = bridge.sign_in_jmap(attempt).await;
-                    let _ = this.update(cx, |this, cx| match signed {
-                        Ok(_) => {
-                            this.add_account = None;
-                            this.close_preferences(cx);
-                            this.reload_all(cx);
-                        }
-                        Err(err) => {
-                            if let Some(form) = this.add_account.as_mut() {
-                                form.line = Some(
-                                    crate::add_account::jmap_failure(&err, &proposal, token).line,
-                                );
+                    let _ = this.update(cx, |this, cx| {
+                        let again = this
+                            .add_account
+                            .as_ref()
+                            .is_some_and(|form| form.again.is_some());
+                        match signed {
+                            Ok(account) => {
+                                if again {
+                                    this.finish_signed_in_again(account, cx);
+                                } else {
+                                    let stamp =
+                                        crate::add_account::post::stamp_for(&provider_name);
+                                    this.finish_added(
+                                        account,
+                                        Some(stamp),
+                                        Vec::new(),
+                                        false,
+                                        cx,
+                                    );
+                                }
                             }
-                            cx.notify();
+                            Err(err) => {
+                                if let Some(form) = this.add_account.as_mut() {
+                                    form.line = Some(
+                                        crate::add_account::jmap_failure(&err, &proposal, token)
+                                            .line,
+                                    );
+                                }
+                                cx.notify();
+                            }
                         }
                     });
                 })
@@ -9393,6 +11439,40 @@ impl MailShell {
                     })
                     .collect();
                 this.selected_mailbox = 0;
+                if let Some(account_id) = this.pending_select_inbox.take() {
+                    let inbox = Mailbox::Standard {
+                        account_id,
+                        which: Standard::Inbox,
+                    };
+                    if let Some(index) = this.mailboxes.iter().position(|m| *m == inbox) {
+                        this.selected_mailbox = index;
+                        this.calendar_open = false;
+                        this.remember_space(crate::settings::Space::Mail);
+                    }
+                }
+                if this.pending_calendar_added {
+                    this.pending_calendar_added = false;
+                    this.calendar_open = true;
+                    this.remember_space(crate::settings::Space::Calendar);
+                    if this.calendar.is_none() {
+                        let today = chrono::Local::now().date_naive();
+                        let kind =
+                            CalendarKind::from_view(this.bridge.settings().calendar_view);
+                        this.calendar = Some(CalendarPage {
+                            kind,
+                            day: today,
+                            range: crate::ui::calendar::range::Range::around(
+                                kind.range_view(),
+                                today,
+                            ),
+                            occurrences: Vec::new(),
+                            mini: Vec::new(),
+                            focus: None,
+                        });
+                    }
+                    this.load_calendar(cx);
+                    this.refresh_calendar_now(cx);
+                }
                 if !this.space_restored {
                     this.space_restored = true;
                     if restore_calendar {
@@ -11114,6 +13194,11 @@ impl MailShell {
         };
         let weak = cx.entity().downgrade();
         let focus = self.focus.clone();
+        let account = self
+            .accounts
+            .iter()
+            .find(|account| account.id == account_id)
+            .cloned();
         PopupMenu::build(window, cx, move |mut menu, _, _| {
             menu = menu.accessibility_label(spoken.clone());
             if shows("vacation") {
@@ -11145,6 +13230,19 @@ impl MailShell {
                         move |_, _, cx| {
                             let _ = hidden.update(cx, |this, cx| {
                                 this.open_hidden_for(account_id, cx);
+                            });
+                        },
+                    ),
+                );
+            }
+            if let Some(account) = account.clone() {
+                let again = weak.clone();
+                menu = menu.item(
+                    PopupMenuItem::new(gettext("Sign In Again…")).on_click(
+                        move |_, window, cx| {
+                            let account = account.clone();
+                            let _ = again.update(cx, |this, cx| {
+                                this.sign_in_again_account(account, window, cx);
                             });
                         },
                     ),
@@ -31063,18 +33161,14 @@ impl MailShell {
         cx.notify();
     }
 
-    /// Sign In Again under a calendar account, or in its menu.
+    /// Sign In Again under a calendar account or in a mail account's menu.
     fn sign_in_again_account(
         &mut self,
         account: Account,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let opening = match mailrs_sync::sign_in::Browser::of(account.provider) {
-            Some(browser) => Opening::Browser(browser),
-            None => Opening::Address,
-        };
-        self.open_add_account_at(opening, window, cx);
+        self.open_add_account_at(Opening::Again(account), window, cx);
     }
 
     /// One calendar row of the sidebar: check, colour dot, name, lock
@@ -35406,9 +37500,63 @@ impl Render for MailShell {
                 ),
             );
         }
+        if let Some(stage) = self.demo_add_stage.take() {
+            cx.defer_in(window, move |this, window, cx| {
+                this.open_demo_add_stage(&stage, window, cx);
+            });
+        }
         if self.pref_focus_back {
             self.pref_focus_back = false;
             window.focus(&self.focus, cx);
+        }
+        if let Some(form) = self.add_account.as_mut() {
+            let pending_calendar = match &mut form.step {
+                AddStep::Calendar(calendar) => calendar.pending.take(),
+                _ => None,
+            };
+            if let Some((server, user)) = pending_calendar
+                && let AddStep::Calendar(calendar) = &mut form.step
+            {
+                calendar
+                    .server
+                    .update(cx, |state, cx| state.set_value(server, window, cx));
+                calendar
+                    .user
+                    .update(cx, |state, cx| state.set_value(user, window, cx));
+            }
+            if let Some(prefill) = form.pending_prefill.take() {
+                if let Some(address) = prefill.address {
+                    form.address
+                        .update(cx, |state, cx| state.set_value(address, window, cx));
+                }
+                if let Some(password) = prefill.password {
+                    form.password
+                        .update(cx, |state, cx| state.set_value(password, window, cx));
+                }
+                if let Some(smtp) = prefill.smtp_password {
+                    form.smtp_password
+                        .update(cx, |state, cx| state.set_value(smtp, window, cx));
+                }
+                if let Some(server) = prefill.server
+                    && let AddStep::Calendar(calendar) = &mut form.step
+                {
+                    calendar
+                        .server
+                        .update(cx, |state, cx| state.set_value(server, window, cx));
+                }
+            }
+            let key = add_step_key(&form.step);
+            if form.step_key != key {
+                form.step_key = key;
+                form.transition = form.transition.wrapping_add(1);
+            }
+        }
+        let pending_manual = self
+            .add_account
+            .as_mut()
+            .and_then(|form| form.pending_manual.take());
+        if let Some((proposal, line)) = pending_manual {
+            self.open_server_settings(Some(*proposal), Some(line), window, cx);
         }
         if self.preferences {
             // GTK leaves the keyboard with the window when the template
@@ -38255,8 +40403,16 @@ impl Render for MailShell {
                 fill(&gettext("Delete {name}?"), &[("name", &template.name)])
             } else if let Some(pending) = self.key_report.as_ref() {
                 pending.said.heading.clone()
-            } else if self.add_account.is_some() {
-                gettext("Add Account")
+            } else if let Some(form) = self.add_account.as_ref() {
+                match &form.step {
+                    AddStep::Calendar(calendar) if calendar.again.is_some() => {
+                        gettext("Sign In Again")
+                    }
+                    AddStep::Calendar(_) => gettext("Add a Calendar"),
+                    AddStep::Added(_) => gettext("Account Added"),
+                    AddStep::Consent(_) => gettext("Add your Google Calendar and contacts?"),
+                    _ => gettext("Add Account"),
+                }
             } else if let Some(ask) = self.remove_ask.as_ref() {
                 ask.heading.clone()
             } else if compact && self.pref_show_content && !self.pref_searching {
@@ -38472,6 +40628,10 @@ impl Render for MailShell {
                                         AddStep::Route { rows, .. } => Some(rows.clone()),
                                         _ => None,
                                     };
+                                    let route_other = matches!(
+                                        &form.step,
+                                        AddStep::Route { other: true, .. }
+                                    );
                                     let gmail = matches!(form.step, AddStep::GmailPassword);
                                     let mut fields = div().v_flex().gap_2();
                                     let pose: Option<(
@@ -38610,7 +40770,40 @@ impl Render for MailShell {
                                                 known.then(|| proposal.provider_name.clone()),
                                             ))
                                         }
-                                        AddStep::Manual(_) => None,
+                                        AddStep::Manual(_)
+                                        | AddStep::Calendar(_)
+                                        | AddStep::Consent(_) => None,
+                                        AddStep::Goa(_) => Some((
+                                            crate::add_account::post::Band::Stamped,
+                                            Some(crate::add_account::post::stamp_for("Google")),
+                                            Some("Google".to_string()),
+                                        )),
+                                        AddStep::OwnProject(own) => {
+                                            if matches!(
+                                                own.step,
+                                                crate::own_project::Step::Intro
+                                                    | crate::own_project::Step::Warning
+                                            ) {
+                                                Some((
+                                                    crate::add_account::post::Band::Stamped,
+                                                    Some(crate::add_account::post::stamp_for(
+                                                        "Google",
+                                                    )),
+                                                    Some("Google".to_string()),
+                                                ))
+                                            } else {
+                                                Some((
+                                                    crate::add_account::post::Band::Stamped,
+                                                    None,
+                                                    None,
+                                                ))
+                                            }
+                                        }
+                                        AddStep::Added(done) => Some((
+                                            crate::add_account::post::Band::Success,
+                                            done.stamp,
+                                            Some(done.provider_name.clone()),
+                                        )),
                                     };
                                     if let Some((band, stamp, provider)) = pose {
                                         fields = fields.child(self.post_band(
@@ -38639,11 +40832,33 @@ impl Render for MailShell {
                                         let by_hand = {
                                             let press = cx.listener(
                                                 |this, _, window, cx| {
-                                                    this.open_server_settings(window, cx);
+                                                    this.open_add_account_at(
+                                                        Opening::Manual,
+                                                        window,
+                                                        cx,
+                                                    );
                                                 },
                                             );
-                                            self.by_hand_row(
+                                            self.nav_row(
                                                 "add-account-pick-by-hand",
+                                                &gettext("Enter server settings by hand"),
+                                                gpui_kit::assets::IconName::Settings,
+                                                press,
+                                                cx,
+                                            )
+                                        };
+                                        let calendar = {
+                                            let press = cx.listener(
+                                                |this, _, window, cx| {
+                                                    this.open_calendar_page(
+                                                        None, None, window, cx,
+                                                    );
+                                                },
+                                            );
+                                            self.nav_row(
+                                                "add-account-pick-calendar",
+                                                &gettext("Add a calendar without mail"),
+                                                gpui_kit::assets::IconName::Calendar,
                                                 press,
                                                 cx,
                                             )
@@ -38684,7 +40899,8 @@ impl Render for MailShell {
                                                             .w_full()
                                                             .bg(cx.theme().colors.border),
                                                     )
-                                                    .child(by_hand),
+                                                    .child(by_hand)
+                                                    .child(calendar),
                                             );
                                     } else if let Some(rows) = route_rows {
                                         // GTK's route page: the heading, one
@@ -38778,14 +40994,920 @@ impl Render for MailShell {
                                                 );
                                             }
                                         }
+                                        if !route_other {
+                                            fields = fields.child(
+                                                UiLabel::new(crate::route_choice::footer())
+                                                    .id("add-route-footer")
+                                                    .text_size(rems(0.8))
+                                                    .text_color(
+                                                        cx.theme().colors.muted_foreground,
+                                                    ),
+                                            );
+                                        }
+                                    } else if let AddStep::Goa(goa) = &form.step {
+                                        let title = match &goa.view {
+                                            GoaView::Holds { .. } => {
+                                                gettext("Use the Google account on this computer")
+                                            }
+                                            GoaView::OtherAdded { added, .. } => fill(
+                                                &gettext("You added {address}. Use it instead?"),
+                                                &[("address", &added.identity)],
+                                            ),
+                                            _ => {
+                                                gettext("Add your Google account to this computer")
+                                            }
+                                        };
                                         fields = fields.child(
-                                            UiLabel::new(crate::route_choice::footer())
-                                                .id("add-route-footer")
-                                                .text_size(rems(0.8))
-                                                .text_color(
-                                                    cx.theme().colors.muted_foreground,
-                                                ),
+                                            UiLabel::new(title)
+                                                .id("add-goa-title")
+                                                .text_size(rems(1.15))
+                                                .font_weight(gpui_kit::FontWeight::SEMIBOLD),
                                         );
+                                        let address_body = match &goa.view {
+                                            GoaView::Holds { account } => Some((
+                                                fill(
+                                                    &gettext(
+                                                        "This computer is already signed in to {address}. Penguin Mail can read your mail through it.",
+                                                    ),
+                                                    &[("address", &account.identity)],
+                                                ),
+                                                gettext("Use This Account"),
+                                                None,
+                                            )),
+                                            GoaView::Add { address, .. } => Some((
+                                                fill(
+                                                    &gettext(
+                                                        "Penguin Mail reads Gmail through your computer's Online Accounts. Add {address} there, then come back.",
+                                                    ),
+                                                    &[("address", address)],
+                                                ),
+                                                gettext("Open Online Accounts"),
+                                                Some("add"),
+                                            )),
+                                            GoaView::Waiting { address, .. } => Some((
+                                                fill(
+                                                    &gettext(
+                                                        "Penguin Mail reads Gmail through your computer's Online Accounts. Add {address} there, then come back.",
+                                                    ),
+                                                    &[("address", address)],
+                                                ),
+                                                String::new(),
+                                                None,
+                                            )),
+                                            _ => None,
+                                        };
+                                        if let Some((body, main, action)) = address_body {
+                                            fields = fields.child(
+                                                UiLabel::new(body)
+                                                    .id("add-goa-body")
+                                                    .text_size(rems(0.9)),
+                                            );
+                                            if !main.is_empty() {
+                                                let weak = cx.entity().downgrade();
+                                                let account = match &goa.view {
+                                                    GoaView::Holds { account } => {
+                                                        Some(account.clone())
+                                                    }
+                                                    _ => None,
+                                                };
+                                                let mut button = Button::new("add-goa-main")
+                                                    .compact()
+                                                    .primary()
+                                                    .disabled(goa.busy)
+                                                    .label(main);
+                                                let action = action.map(str::to_string);
+                                                button = button.on_click(move |_, _, cx| {
+                                                    let _ = weak.update(cx, |this, cx| {
+                                                        match (&account, action.as_deref()) {
+                                                            (Some(account), _) => this
+                                                                .goa_use(account.clone(), cx),
+                                                            (None, Some("add")) => {
+                                                                this.goa_open(cx)
+                                                            }
+                                                            _ => {}
+                                                        }
+                                                    });
+                                                });
+                                                fields = fields.child(button);
+                                            }
+                                        }
+                                        match &goa.view {
+                                            GoaView::Waiting { address, .. } => {
+                                                fields = fields.child(
+                                                    UiLabel::new(fill(
+                                                        &gettext("Waiting for {address}…"),
+                                                        &[("address", address)],
+                                                    ))
+                                                    .id("add-goa-waiting")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.muted_foreground),
+                                                );
+                                            }
+                                            GoaView::OtherAdded {
+                                                address, added, ..
+                                            } => {
+                                                let weak = cx.entity().downgrade();
+                                                let added = added.clone();
+                                                fields = fields.child(
+                                                    Button::new("add-goa-main")
+                                                        .compact()
+                                                        .primary()
+                                                        .disabled(goa.busy)
+                                                        .label(gettext("Use It"))
+                                                        .on_click(move |_, _, cx| {
+                                                            let _ = weak.update(cx, |this, cx| {
+                                                                this.goa_use(added.clone(), cx);
+                                                            });
+                                                        }),
+                                                );
+                                                let weak = cx.entity().downgrade();
+                                                let wait_for = address.clone();
+                                                fields = fields.child(
+                                                    Button::new("add-goa-wait")
+                                                        .ghost()
+                                                        .compact()
+                                                        .disabled(goa.busy)
+                                                        .label(fill(
+                                                            &gettext("Wait for {address}"),
+                                                            &[("address", address)],
+                                                        ))
+                                                        .on_click(move |_, _, cx| {
+                                                            let _ = weak.update(cx, |this, cx| {
+                                                                this.goa_wait_for(
+                                                                    wait_for.clone(),
+                                                                    cx,
+                                                                );
+                                                            });
+                                                        }),
+                                                );
+                                            }
+                                            GoaView::Missing { address } => {
+                                                fields = fields
+                                                    .child(
+                                                        UiLabel::new(fill(
+                                                            &gettext("Waiting for {address}…"),
+                                                            &[("address", address)],
+                                                        ))
+                                                        .id("add-goa-waiting")
+                                                        .text_size(rems(0.85))
+                                                        .text_color(colors.muted_foreground),
+                                                    )
+                                                    .child(
+                                                        UiLabel::new(gettext(
+                                                            "Open Online Accounts from your applications menu, add your Google account, and come back.",
+                                                        ))
+                                                        .id("add-goa-body-missing")
+                                                        .text_size(rems(0.85)),
+                                                    );
+                                            }
+                                            GoaView::NotInstalled => {
+                                                fields = fields.child(
+                                                    UiLabel::new(gettext(
+                                                        "Install Online Accounts from your software center, add your Google account there, and come back.",
+                                                    ))
+                                                    .id("add-goa-body-not-installed")
+                                                    .text_size(rems(0.85)),
+                                                );
+                                            }
+                                            GoaView::SnapPlug => {
+                                                fields = fields
+                                                    .child(
+                                                        UiLabel::new(gettext(
+                                                            "Penguin Mail needs permission to use Online Accounts.",
+                                                        ))
+                                                        .id("add-goa-body-snap")
+                                                        .text_size(rems(0.85)),
+                                                    )
+                                                    .child(
+                                                        UiLabel::new(
+                                                            crate::keyring_plug::ACCOUNTS_COMMAND,
+                                                        )
+                                                        .id("add-goa-command")
+                                                        .text_size(rems(0.8)),
+                                                    );
+                                                let command = gettext("Copy");
+                                                fields = fields.child(
+                                                    Button::new("add-goa-copy")
+                                                        .compact()
+                                                        .label(command)
+                                                        .on_click(move |_, _, cx| {
+                                                            cx.write_to_clipboard(
+                                                                ClipboardItem::new_string(
+                                                                    crate::keyring_plug::ACCOUNTS_COMMAND
+                                                                        .to_string(),
+                                                                ),
+                                                            );
+                                                        }),
+                                                );
+                                            }
+                                            _ => {}
+                                        }
+                                        let others: Vec<mailrs_sync::goa::GoaAccount> =
+                                            match &goa.view {
+                                                GoaView::Add { others, .. }
+                                                | GoaView::Waiting { others, .. }
+                                                | GoaView::OtherAdded { others, .. } => {
+                                                    others.clone()
+                                                }
+                                                _ => Vec::new(),
+                                            };
+                                        for other in others {
+                                            let weak = cx.entity().downgrade();
+                                            let account = other.clone();
+                                            fields = fields.child(
+                                                Button::new(SharedString::from(format!(
+                                                    "add-goa-other-{}",
+                                                    other.id
+                                                )))
+                                                .ghost()
+                                                .compact()
+                                                .label(fill(
+                                                    &gettext("Use {address} instead"),
+                                                    &[("address", &other.identity)],
+                                                ))
+                                                .disabled(goa.busy)
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = weak.update(cx, |this, cx| {
+                                                        this.goa_use(account.clone(), cx);
+                                                    });
+                                                }),
+                                            );
+                                        }
+                                        if let Some(problem) = goa.problem.clone() {
+                                            fields = fields.child(
+                                                UiLabel::new(problem)
+                                                    .id("add-goa-problem")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.danger),
+                                            );
+                                        }
+                                        let weak = cx.entity().downgrade();
+                                        fields = fields.child(
+                                            Button::new("add-goa-other-ways")
+                                                .ghost()
+                                                .compact()
+                                                .disabled(goa.busy)
+                                                .label(gettext("Other ways to sign in"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = weak.update(cx, |this, cx| {
+                                                        this.goa_other_ways(cx);
+                                                    });
+                                                }),
+                                        );
+                                    } else if let AddStep::OwnProject(own) = &form.step {
+                                        let step = own.step;
+                                        if let Some(problem) = own.problem.clone() {
+                                            fields = fields.child(
+                                                UiLabel::new(problem)
+                                                    .id("add-own-problem")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.danger),
+                                            );
+                                            if let Some(url) = own.open_url.clone() {
+                                                fields = fields.child(
+                                                    Button::new("add-own-open-problem")
+                                                        .compact()
+                                                        .label(gettext("Open Google Cloud"))
+                                                        .on_click(move |_, _, _| {
+                                                            open_external(&url);
+                                                        }),
+                                                );
+                                            }
+                                        }
+                                        if let Some(caption) =
+                                            crate::own_project::caption(step)
+                                        {
+                                            fields = fields.child(
+                                                UiLabel::new(caption)
+                                                    .id("add-own-caption")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.muted_foreground),
+                                            );
+                                        }
+                                        let words = crate::own_project::words(step);
+                                        fields = fields.child(
+                                            UiLabel::new(words.heading.clone())
+                                                .id("add-own-title")
+                                                .text_size(rems(1.15))
+                                                .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+                                        );
+                                        if let Some(lede) = words.lede.clone() {
+                                            fields = fields.child(
+                                                UiLabel::new(lede)
+                                                    .id("add-own-lede")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.muted_foreground),
+                                            );
+                                        }
+                                        match step {
+                                            crate::own_project::Step::Intro => {
+                                                for (at, paragraph) in
+                                                    words.checklist.iter().enumerate()
+                                                {
+                                                    fields = fields.child(
+                                                        UiLabel::new(paragraph.clone())
+                                                            .id(SharedString::from(format!(
+                                                                "add-own-intro-{at}"
+                                                            )))
+                                                            .text_size(rems(0.9)),
+                                                    );
+                                                }
+                                                let weak = cx.entity().downgrade();
+                                                fields = fields.child(
+                                                    Button::new("add-own-start")
+                                                        .compact()
+                                                        .primary()
+                                                        .label(gettext("Start"))
+                                                        .on_click(move |_, _, cx| {
+                                                            let _ = weak.update(cx, |this, cx| {
+                                                                this.own_go(
+                                                                    crate::own_project::Step::Project,
+                                                                    cx,
+                                                                );
+                                                            });
+                                                        }),
+                                                );
+                                                let weak = cx.entity().downgrade();
+                                                fields = fields.child(
+                                                    Button::new("add-own-have-key")
+                                                        .compact()
+                                                        .label(gettext("I Already Have a Key"))
+                                                        .on_click(move |_, _, cx| {
+                                                            let _ = weak.update(cx, |this, cx| {
+                                                                this.own_go(
+                                                                    crate::own_project::Step::File,
+                                                                    cx,
+                                                                );
+                                                            });
+                                                        }),
+                                                );
+                                            }
+                                            crate::own_project::Step::File => {
+                                                fields = fields.child(
+                                                    UiLabel::new(gettext(
+                                                        "Drop the file you downloaded here",
+                                                    ))
+                                                    .id("add-own-drop-hint")
+                                                    .text_size(rems(0.9)),
+                                                );
+                                                let weak = cx.entity().downgrade();
+                                                fields = fields.child(
+                                                    Button::new("add-own-choose")
+                                                        .compact()
+                                                        .primary()
+                                                        .label(gettext("Choose File…"))
+                                                        .on_click(move |_, _, cx| {
+                                                            let _ = weak.update(cx, |this, cx| {
+                                                                this.own_choose_file(cx);
+                                                            });
+                                                        }),
+                                                );
+                                                if own.found.is_some() {
+                                                    fields = fields.child(
+                                                        UiLabel::new(gettext(
+                                                            "Ready: Penguin Mail project",
+                                                        ))
+                                                        .id("add-own-ready")
+                                                        .text_size(rems(0.9))
+                                                        .text_color(colors.accent),
+                                                    );
+                                                }
+                                                let weak = cx.entity().downgrade();
+                                                fields = fields.child(
+                                                    Button::new("add-own-paste")
+                                                        .ghost()
+                                                        .compact()
+                                                        .label(gettext("Copy and paste instead"))
+                                                        .on_click(move |_, _, cx| {
+                                                            let _ = weak.update(cx, |this, cx| {
+                                                                if let Some(AddStep::OwnProject(own)) =
+                                                                    this.add_account
+                                                                        .as_mut()
+                                                                        .map(|form| &mut form.step)
+                                                                {
+                                                                    own.paste_open =
+                                                                        !own.paste_open;
+                                                                }
+                                                                cx.notify();
+                                                            });
+                                                        }),
+                                                );
+                                                if own.paste_open {
+                                                    fields = fields
+                                                        .child(
+                                                            div()
+                                                                .v_flex()
+                                                                .gap_1()
+                                                                .child(
+                                                                    UiLabel::new(gettext(
+                                                                        "Client ID",
+                                                                    ))
+                                                                    .id("add-own-id-label")
+                                                                    .text_size(rems(0.85)),
+                                                                )
+                                                                .child(
+                                                                    Input::new(&own.key_id)
+                                                                        .id("add-own-id"),
+                                                                ),
+                                                        )
+                                                        .child(
+                                                            div()
+                                                                .v_flex()
+                                                                .gap_1()
+                                                                .child(
+                                                                    UiLabel::new(gettext(
+                                                                        "Client secret",
+                                                                    ))
+                                                                    .id("add-own-secret-label")
+                                                                    .text_size(rems(0.85)),
+                                                                )
+                                                                .child(
+                                                                    Input::new(&own.key_secret)
+                                                                        .id("add-own-secret"),
+                                                                ),
+                                                        );
+                                                }
+                                                let help =
+                                                    crate::own_project::help_url(step);
+                                                fields = fields.child(
+                                                    Button::new("add-own-help")
+                                                        .ghost()
+                                                        .compact()
+                                                        .label(gettext(
+                                                            "Steps look different?",
+                                                        ))
+                                                        .on_click(move |_, _, _| {
+                                                            open_external(&help);
+                                                        }),
+                                                );
+                                            }
+                                            crate::own_project::Step::Warning => {
+                                                for (at, item) in
+                                                    words.checklist.iter().enumerate()
+                                                {
+                                                    fields = fields.child(
+                                                        UiLabel::new(plain_markup(item))
+                                                            .id(SharedString::from(format!(
+                                                                "add-own-warn-{at}"
+                                                            )))
+                                                            .text_size(rems(0.9)),
+                                                    );
+                                                }
+                                                let weak = cx.entity().downgrade();
+                                                fields = fields.child(
+                                                    Button::new("add-own-sign-in")
+                                                        .compact()
+                                                        .primary()
+                                                        .label(gettext("Sign in with Google"))
+                                                        .on_click(move |_, _, cx| {
+                                                            let _ = weak.update(cx, |this, cx| {
+                                                                this.own_sign_in(cx);
+                                                            });
+                                                        }),
+                                                );
+                                            }
+                                            _ => {
+                                                if let Some(url) =
+                                                    crate::own_project::console_url(step)
+                                                {
+                                                    let held = url.to_string();
+                                                    fields = fields.child(
+                                                        Button::new("add-own-open")
+                                                            .compact()
+                                                            .primary()
+                                                            .label(gettext(
+                                                                "Open Google Cloud",
+                                                            ))
+                                                            .on_click(move |_, _, _| {
+                                                                open_external(&held);
+                                                            }),
+                                                    );
+                                                }
+                                                if step == crate::own_project::Step::Apis {
+                                                    fields = fields.child(
+                                                        UiLabel::new(gettext(
+                                                            "Turn them on one at a time instead",
+                                                        ))
+                                                        .id("add-own-api-note")
+                                                        .text_size(rems(0.8))
+                                                        .text_color(
+                                                            colors.muted_foreground,
+                                                        ),
+                                                    );
+                                                    for (name, url) in
+                                                        crate::own_project::API_LIBRARY
+                                                    {
+                                                        let held = url.to_string();
+                                                        fields = fields.child(
+                                                            Button::new(SharedString::from(
+                                                                format!("add-own-api-{name}"),
+                                                            ))
+                                                            .ghost()
+                                                            .compact()
+                                                            .label(name)
+                                                            .on_click(move |_, _, _| {
+                                                                open_external(&held);
+                                                            }),
+                                                        );
+                                                    }
+                                                }
+                                                for (at, item) in
+                                                    words.checklist.iter().enumerate()
+                                                {
+                                                    fields = fields.child(
+                                                        div()
+                                                            .id(SharedString::from(format!(
+                                                                "add-own-item-{at}"
+                                                            )))
+                                                            .h_flex()
+                                                            .items_start()
+                                                            .gap_2()
+                                                            .child(
+                                                                UiLabel::new(
+                                                                    (at + 1).to_string(),
+                                                                )
+                                                                .id(SharedString::from(
+                                                                    format!(
+                                                                        "add-own-number-{at}"
+                                                                    ),
+                                                                ))
+                                                                .text_size(rems(0.85)),
+                                                            )
+                                                            .child(
+                                                                UiLabel::new(
+                                                                    plain_markup(item),
+                                                                )
+                                                                .id(SharedString::from(
+                                                                    format!(
+                                                                        "add-own-text-{at}"
+                                                                    ),
+                                                                ))
+                                                                .text_size(rems(0.9)),
+                                                            ),
+                                                    );
+                                                }
+                                                for (at, note) in
+                                                    words.notes.iter().enumerate()
+                                                {
+                                                    fields = fields.child(
+                                                        UiLabel::new(note.clone())
+                                                            .id(SharedString::from(format!(
+                                                                "add-own-note-{at}"
+                                                            )))
+                                                            .text_size(rems(0.8))
+                                                            .text_color(
+                                                                colors.muted_foreground,
+                                                            ),
+                                                    );
+                                                }
+                                                let help =
+                                                    crate::own_project::help_url(step);
+                                                fields = fields.child(
+                                                    Button::new("add-own-help")
+                                                        .ghost()
+                                                        .compact()
+                                                        .label(gettext(
+                                                            "Steps look different?",
+                                                        ))
+                                                        .on_click(move |_, _, _| {
+                                                            open_external(&help);
+                                                        }),
+                                                );
+                                            }
+                                        }
+                                        if own.resumed
+                                            && !matches!(
+                                                step,
+                                                crate::own_project::Step::Intro
+                                                    | crate::own_project::Step::Warning
+                                            )
+                                        {
+                                            let weak = cx.entity().downgrade();
+                                            fields = fields.child(
+                                                Button::new("add-own-start-over")
+                                                    .ghost()
+                                                    .compact()
+                                                    .label(gettext("Start over"))
+                                                    .on_click(move |_, _, cx| {
+                                                        let _ = weak.update(cx, |this, cx| {
+                                                            this.own_start_over(cx);
+                                                        });
+                                                    }),
+                                            );
+                                        }
+                                        if own.again {
+                                            fields = fields.child(
+                                                UiLabel::new(gettext(
+                                                    "To sign in another way, remove this account and add it again.",
+                                                ))
+                                                .id("add-own-again-line")
+                                                .text_size(rems(0.85))
+                                                .text_color(colors.muted_foreground),
+                                            );
+                                        } else {
+                                            let label = match std::env::consts::OS {
+                                                "linux" => {
+                                                    gettext("Use Online Accounts instead")
+                                                }
+                                                _ => gettext("Use an app password instead"),
+                                            };
+                                            let weak = cx.entity().downgrade();
+                                            fields = fields.child(
+                                                Button::new("add-own-switch")
+                                                    .ghost()
+                                                    .compact()
+                                                    .label(label)
+                                                    .on_click(move |_, _, cx| {
+                                                        let _ = weak.update(cx, |this, cx| {
+                                                            this.own_switch(cx);
+                                                        });
+                                                    }),
+                                            );
+                                        }
+                                    } else if let AddStep::Calendar(calendar) = &form.step {
+                                        let locked = calendar.again.is_some();
+                                        fields = fields
+                                            .child(
+                                                UiLabel::new(gettext("Calendar Server"))
+                                                    .id("add-calendar-heading")
+                                                    .text_size(rems(0.95))
+                                                    .font_weight(
+                                                        gpui_kit::FontWeight::SEMIBOLD,
+                                                    ),
+                                            )
+                                            .child(
+                                                UiLabel::new(gettext(
+                                                    "A CalDAV server, such as Nextcloud. Where it uses two-step sign-in, make an app password for Penguin Mail.",
+                                                ))
+                                                .id("add-calendar-description")
+                                                .text_size(rems(0.85))
+                                                .text_color(colors.muted_foreground),
+                                            )
+                                            .child(
+                                                div()
+                                                    .v_flex()
+                                                    .gap_1()
+                                                    .child(
+                                                        UiLabel::new(gettext(
+                                                            "Server Address",
+                                                        ))
+                                                        .id("add-calendar-server-label")
+                                                        .text_size(rems(0.85)),
+                                                    )
+                                                    .child(
+                                                        Input::new(&calendar.server)
+                                                            .id("add-calendar-server")
+                                                            .disabled(locked)
+                                                            .aria_label(gettext(
+                                                                "Server Address",
+                                                            )),
+                                                    ),
+                                            )
+                                            .child(
+                                                div()
+                                                    .v_flex()
+                                                    .gap_1()
+                                                    .child(
+                                                        UiLabel::new(gettext("User Name"))
+                                                            .id("add-calendar-user-label")
+                                                            .text_size(rems(0.85)),
+                                                    )
+                                                    .child(
+                                                        Input::new(&calendar.user)
+                                                            .id("add-calendar-user")
+                                                            .disabled(locked)
+                                                            .aria_label(gettext("User Name")),
+                                                    ),
+                                            )
+                                            .child(
+                                                div()
+                                                    .v_flex()
+                                                    .gap_1()
+                                                    .child(
+                                                        UiLabel::new(gettext("Password"))
+                                                            .id("add-calendar-password-label")
+                                                            .text_size(rems(0.85)),
+                                                    )
+                                                    .child(
+                                                        Input::new(&calendar.password)
+                                                            .id("add-calendar-password")
+                                                            .disabled(calendar.busy)
+                                                            .aria_label(gettext("Password")),
+                                                    ),
+                                            );
+                                        if let Some(problem) = calendar.problem.clone() {
+                                            fields = fields.child(
+                                                UiLabel::new(problem)
+                                                    .id("add-calendar-problem")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.danger),
+                                            );
+                                        }
+                                    } else if let AddStep::Added(finished) = &form.step {
+                                        let granting = !finished.withheld.is_empty();
+                                        let complete = if finished.account.provider
+                                            == mailrs_domain::Provider::Pop3
+                                        {
+                                            finished.pop3_first_check_done
+                                        } else {
+                                            finished.backfill_done
+                                        };
+                                        let added = crate::add_account::added_page(
+                                            finished.account.provider,
+                                            finished.remove,
+                                            finished.backfill_done,
+                                            finished.pop3_first_check_done,
+                                        );
+                                        let (title, lede) = if granting {
+                                            (
+                                                fill(
+                                                    &gettext("{account} is added"),
+                                                    &[("account", &finished.account.email)],
+                                                ),
+                                                crate::add_account::grant_lede(
+                                                    finished.account.provider,
+                                                    finished.withheld.len(),
+                                                    complete,
+                                                ),
+                                            )
+                                        } else {
+                                            let mut lede = added.lede.clone();
+                                            if finished.limits {
+                                                lede.push(' ');
+                                                lede.push_str(&gettext(
+                                                    "Filters, aliases and the automatic reply aren't available this way.",
+                                                ));
+                                            }
+                                            (
+                                                fill(
+                                                    &gettext("{account} is ready"),
+                                                    &[("account", &finished.account.email)],
+                                                ),
+                                                lede,
+                                            )
+                                        };
+                                        fields = fields
+                                            .child(
+                                                UiLabel::new(title)
+                                                    .id("add-added-title")
+                                                    .text_size(rems(1.1))
+                                                    .font_weight(
+                                                        gpui_kit::FontWeight::SEMIBOLD,
+                                                    ),
+                                            )
+                                            .child(
+                                                UiLabel::new(lede)
+                                                    .id("add-added-lede")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.muted_foreground),
+                                            );
+                                        if granting {
+                                            for (at, permission) in
+                                                finished.withheld.iter().enumerate()
+                                            {
+                                                let (title, covers) =
+                                                    permission.feature(finished.account.provider);
+                                                fields = fields.child(
+                                                    div()
+                                                        .v_flex()
+                                                        .gap_0p5()
+                                                        .id(SharedString::from(format!(
+                                                            "add-added-withheld-{at}"
+                                                        )))
+                                                        .child(
+                                                            UiLabel::new(title)
+                                                                .id(format!(
+                                                                    "add-added-withheld-title-{at}"
+                                                                ))
+                                                                .text_size(rems(0.9)),
+                                                        )
+                                                        .child(
+                                                            UiLabel::new(covers)
+                                                                .id(format!(
+                                                                    "add-added-withheld-covers-{at}"
+                                                                ))
+                                                                .text_size(rems(0.8))
+                                                                .text_color(
+                                                                    colors.muted_foreground,
+                                                                ),
+                                                        ),
+                                                );
+                                            }
+                                            fields = fields.child(
+                                                UiLabel::new(gettext(
+                                                    "Grant Access opens Google's page again. You can also do it later in Preferences.",
+                                                ))
+                                                .id("add-grant-note")
+                                                .text_size(rems(0.85))
+                                                .text_color(colors.muted_foreground),
+                                            );
+                                        } else {
+                                            let folders = [
+                                                (
+                                                    mailrs_domain::Role::Inbox,
+                                                    Standard::Inbox.name(),
+                                                ),
+                                                (
+                                                    mailrs_domain::Role::Sent,
+                                                    Standard::Sent.name(),
+                                                ),
+                                                (
+                                                    mailrs_domain::Role::Archive,
+                                                    mailrs_domain::translate::pgettext(
+                                                        "mailbox", "Archive",
+                                                    ),
+                                                ),
+                                            ];
+                                            for (at, (role, name)) in
+                                                folders.into_iter().enumerate()
+                                            {
+                                                if !crate::add_account::shows_folder(
+                                                    finished.account.provider,
+                                                    role,
+                                                ) {
+                                                    continue;
+                                                }
+                                                let count = finished.counts[at];
+                                                let line =
+                                                    crate::add_account::folder_line(count, complete);
+                                                let row = div()
+                                                    .h_flex()
+                                                    .items_center()
+                                                    .gap_2()
+                                                    .child(
+                                                        UiLabel::new(name.clone())
+                                                            .id(SharedString::from(format!(
+                                                                "add-folder-name-{at}"
+                                                            )))
+                                                            .flex_1(),
+                                                    )
+                                                    .child(
+                                                        UiLabel::new(line)
+                                                            .id(SharedString::from(format!(
+                                                                "add-folder-state-{at}"
+                                                            )))
+                                                            .text_size(rems(0.85))
+                                                            .text_color(colors.muted_foreground),
+                                                    );
+                                                fields = fields.child(
+                                                    div()
+                                                        .v_flex()
+                                                        .gap_1()
+                                                        .child(row)
+                                                        .child(
+                                                            Progress::new(SharedString::from(format!(
+                                                                "add-folder-progress-{at}"
+                                                            )))
+                                                            .w_full()
+                                                            .loading(!complete && count > 0)
+                                                            .value(if complete { 100. } else { 0. })
+                                                            .accessibility_label(name),
+                                                        ),
+                                                );
+                                            }
+                                            fields = fields.child(
+                                                UiLabel::new(added.note)
+                                                    .id("add-added-note")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.muted_foreground),
+                                            );
+                                        }
+                                    } else if let AddStep::Consent(consent) = &form.step {
+                                        fields = fields.child(
+                                            UiLabel::new(gettext(
+                                                "Penguin Mail asks Google for your calendar, your contacts and the files it adds to Drive. Google will show its own screen. Your mail is already set up.",
+                                            ))
+                                            .id("add-consent-body")
+                                            .text_size(rems(0.9)),
+                                        );
+                                        if consent.built_in {
+                                            fields = fields.child(
+                                                UiLabel::new(gettext(
+                                                    "Google may say \"Google hasn't verified this app\". Click Advanced, then Go to Penguin Mail (unsafe).",
+                                                ))
+                                                .id("add-consent-note")
+                                                .text_size(rems(0.85))
+                                                .text_color(colors.muted_foreground),
+                                            );
+                                        }
+                                        if consent.waiting {
+                                            fields = fields.child(
+                                                UiLabel::new(gettext(
+                                                    "Waiting for your browser",
+                                                ))
+                                                .id("add-consent-waiting")
+                                                .text_size(rems(0.85))
+                                                .text_color(colors.muted_foreground),
+                                            );
+                                        }
+                                        if let Some(line) = consent.line.clone() {
+                                            fields = fields.child(
+                                                UiLabel::new(line)
+                                                    .id("add-consent-line")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.danger),
+                                            );
+                                        }
                                     } else if gmail {
                                         // GTK's app-password page, without
                                         // its demo-blocked browser doors:
@@ -38812,6 +41934,16 @@ impl Render for MailShell {
                                                     cx.theme().colors.muted_foreground,
                                                 ),
                                             );
+                                        if let Some(account) = form.again.as_ref() {
+                                            fields = fields.child(
+                                                UiLabel::new(crate::add_account::again_line(account))
+                                                    .id("add-app-password-again")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(
+                                                        cx.theme().colors.muted_foreground,
+                                                    ),
+                                            );
+                                        }
                                         for (at, (step, url)) in [
                                             (
                                                 gettext(
@@ -38868,7 +42000,8 @@ impl Render for MailShell {
                                                     )
                                                     .child(
                                                         Input::new(&form.address)
-                                                            .id("add-app-password-address"),
+                                                            .id("add-app-password-address")
+                                                            .disabled(form.again.is_some()),
                                                     ),
                                             )
                                             .child(
@@ -38897,7 +42030,32 @@ impl Render for MailShell {
                                                     ),
                                             );
                                         }
-                                    } else {
+                                    } else if let Some(account) = form.again.as_ref()
+                                        && !matches!(form.step, AddStep::Manual(_))
+                                    {
+                                        let lede = if form.again_browser
+                                            && matches!(form.step, AddStep::Jmap { .. })
+                                        {
+                                            crate::add_account::again_browser_line(account)
+                                        } else {
+                                            crate::add_account::again_line(account)
+                                        };
+                                        fields = fields
+                                            .child(
+                                                UiLabel::new(account.email.clone())
+                                                    .id("add-again-title")
+                                                    .text_size(rems(1.15))
+                                                    .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+                                            )
+                                            .child(
+                                                UiLabel::new(lede)
+                                                    .id("add-again-lede")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(
+                                                        cx.theme().colors.muted_foreground,
+                                                    ),
+                                            );
+                                    } else if matches!(form.step, AddStep::Address) {
                                         fields = fields.child(
                                             div()
                                                 .v_flex()
@@ -39046,108 +42204,569 @@ impl Render for MailShell {
                                         }
                                     }
                                     if let Some(manual) = manual {
-                                        let security = |weak: WeakEntity<MailShell>,
-                                                        id: &'static str,
-                                                        tls: bool,
-                                                        incoming: bool| {
-                                            Button::new(id)
-                                                .compact()
-                                                .label(match tls {
-                                                    true => "TLS",
-                                                    false => "STARTTLS",
-                                                })
-                                                .on_click(move |_, _, cx| {
-                                                    let _ = weak.update(cx, |this, cx| {
-                                                        if let Some(AddStep::Manual(manual)) =
-                                                            this.add_account.as_mut().map(|form| &mut form.step)
-                                                        {
-                                                            match incoming {
-                                                                true => manual.incoming_tls = !tls,
-                                                                false => manual.smtp_tls = !tls,
-                                                            }
-                                                        }
-                                                        cx.notify();
-                                                    });
-                                                })
-                                        };
                                         let weak = cx.entity().downgrade();
+                                        if let Some(description) = manual.description.clone() {
+                                            fields = fields.child(
+                                                UiLabel::new(description)
+                                                    .id("add-manual-description")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.muted_foreground),
+                                            );
+                                        }
+                                        let mut protocol_row = div().h_flex().gap_2();
+                                        for (index, name) in
+                                            crate::add_account::PROTOCOL_CHOICES.iter().enumerate()
+                                        {
+                                            let index = index as u32;
+                                            let active = match index {
+                                                2 => manual.jmap,
+                                                _ => {
+                                                    !manual.jmap
+                                                        && crate::add_account::protocol_at(index)
+                                                            == manual.protocol
+                                                }
+                                            };
+                                            let mut button = Button::new(SharedString::from(
+                                                format!("add-manual-protocol-{index}"),
+                                            ))
+                                            .compact()
+                                            .label(*name);
+                                            if active {
+                                                button = button.primary();
+                                            }
+                                            let weak = weak.clone();
+                                            protocol_row = protocol_row.child(
+                                                button.on_click(move |_, window, cx| {
+                                                    let _ = weak.update(cx, |this, cx| {
+                                                        let Some(form) =
+                                                            this.add_account.as_mut()
+                                                        else {
+                                                            return;
+                                                        };
+                                                        let domain = crate::add_account::Address::parse(
+                                                            &form.address.read(cx).value(),
+                                                        )
+                                                        .map(|address| address.domain)
+                                                        .unwrap_or_default();
+                                                        let AddStep::Manual(manual) =
+                                                            &mut form.step
+                                                        else {
+                                                            return;
+                                                        };
+                                                        manual.problem = None;
+                                                        manual.locating = false;
+                                                        let jmap_now =
+                                                            crate::add_account::jmap_at(index);
+                                                        manual.jmap = jmap_now;
+                                                        if jmap_now {
+                                                            let host = manual
+                                                                .jmap_before
+                                                                .as_deref()
+                                                                .map(|jmap| {
+                                                                    jmap.session_url.clone()
+                                                                })
+                                                                .unwrap_or(domain);
+                                                            manual.incoming_host.update(
+                                                                cx,
+                                                                |state, cx| {
+                                                                    state.set_value(
+                                                                        host, window, cx,
+                                                                    );
+                                                                },
+                                                            );
+                                                            return;
+                                                        }
+                                                        let now = crate::add_account::protocol_at(
+                                                            index,
+                                                        );
+                                                        manual.protocol = now;
+                                                        let restored = manual
+                                                            .before
+                                                            .as_deref()
+                                                            .map(|before| {
+                                                                before.incoming.clone()
+                                                            })
+                                                            .or_else(|| {
+                                                                manual.jmap_before
+                                                                    .as_deref()
+                                                                    .and_then(|jmap| {
+                                                                        jmap.imap
+                                                                            .as_deref()
+                                                                            .map(|imap| {
+                                                                                imap.incoming
+                                                                                    .clone()
+                                                                            })
+                                                                    })
+                                                            });
+                                                        let before_prop =
+                                                            manual.before.as_deref().cloned();
+                                                        let mut host = manual
+                                                            .incoming_host
+                                                            .read(cx)
+                                                            .value()
+                                                            .trim()
+                                                            .to_string();
+                                                        if host.contains("://")
+                                                            && let Some(server) = restored
+                                                        {
+                                                            host = server.host.clone();
+                                                            manual.incoming_tls = server.security
+                                                                == mailrs_discover::Security::Tls;
+                                                            manual.incoming_host.update(
+                                                                cx,
+                                                                |state, cx| {
+                                                                    state.set_value(
+                                                                        host.clone(),
+                                                                        window,
+                                                                        cx,
+                                                                    );
+                                                                },
+                                                            );
+                                                            manual.incoming_port.update(
+                                                                cx,
+                                                                |state, cx| {
+                                                                    state.set_value(
+                                                                        server.port.to_string(),
+                                                                        window,
+                                                                        cx,
+                                                                    );
+                                                                },
+                                                            );
+                                                        }
+                                                        let port_now = manual
+                                                            .incoming_port
+                                                            .read(cx)
+                                                            .value()
+                                                            .trim()
+                                                            .parse::<u16>()
+                                                            .unwrap_or(0);
+                                                        let security = if manual.incoming_tls {
+                                                            mailrs_discover::Security::Tls
+                                                        } else {
+                                                            mailrs_discover::Security::StartTls
+                                                        };
+                                                        let moved =
+                                                            crate::add_account::port_after_protocol(
+                                                                port_now, security, now,
+                                                            );
+                                                        if moved != port_now {
+                                                            manual.incoming_port.update(
+                                                                cx,
+                                                                |state, cx| {
+                                                                    state.set_value(
+                                                                        moved.to_string(),
+                                                                        window,
+                                                                        cx,
+                                                                    );
+                                                                },
+                                                            );
+                                                        }
+                                                        if let Some(before) = before_prop
+                                                            && let Some(server) =
+                                                                crate::add_account::server_after_protocol(
+                                                                    &before, &host, now,
+                                                                )
+                                                        {
+                                                            manual.incoming_tls = server.security
+                                                                == mailrs_discover::Security::Tls;
+                                                            manual.incoming_host.update(
+                                                                cx,
+                                                                |state, cx| {
+                                                                    state.set_value(
+                                                                        server.host.clone(),
+                                                                        window,
+                                                                        cx,
+                                                                    );
+                                                                },
+                                                            );
+                                                            manual.incoming_port.update(
+                                                                cx,
+                                                                |state, cx| {
+                                                                    state.set_value(
+                                                                        server.port.to_string(),
+                                                                        window,
+                                                                        cx,
+                                                                    );
+                                                                },
+                                                            );
+                                                        }
+                                                    });
+                                                }),
+                                            );
+                                        }
                                         fields = fields
                                             .child(
-                                                div()
-                                                    .v_flex()
-                                                    .gap_1()
-                                                    .child(
-                                                        UiLabel::new(gettext("Incoming server"))
-                                                            .id("add-incoming-label")
-                                                            .text_size(rems(0.85)),
-                                                    )
-                                                    .child(
-                                                        div()
-                                                            .h_flex()
-                                                            .gap_1()
-                                                            .child(
-                                                                div()
-                                                                    .flex_1()
-                                                                    .child(Input::new(&manual.incoming_host).id("add-incoming-host")),
-                                                            )
-                                                            .child(
-                                                                div()
-                                                                    .w(px(64.))
-                                                                    .child(Input::new(&manual.incoming_port).id("add-incoming-port")),
-                                                            )
-                                                            .child(security(
-                                                                weak.clone(),
-                                                                "add-incoming-security",
-                                                                manual.incoming_tls,
-                                                                true,
-                                                            )),
+                                                UiLabel::new(gettext("Incoming Mail"))
+                                                    .id("add-manual-incoming-heading")
+                                                    .text_size(rems(0.95))
+                                                    .font_weight(
+                                                        gpui_kit::FontWeight::SEMIBOLD,
                                                     ),
+                                            )
+                                            .child(
+                                                UiLabel::new(gettext("Protocol"))
+                                                    .id("add-manual-protocol-label")
+                                                    .text_size(rems(0.85)),
+                                            )
+                                            .child(protocol_row)
+                                            .child(
+                                                UiLabel::new(if manual.jmap {
+                                                    gettext("Session URL")
+                                                } else {
+                                                    gettext("Server")
+                                                })
+                                                .id("add-incoming-label")
+                                                .text_size(rems(0.85)),
+                                            );
+                                        let mut incoming_row = div()
+                                            .h_flex()
+                                            .gap_1()
+                                            .child(
+                                                div().flex_1().child(
+                                                    Input::new(&manual.incoming_host)
+                                                        .id("add-incoming-host"),
+                                                ),
+                                            );
+                                        if !manual.jmap {
+                                            incoming_row = incoming_row.child(
+                                                div().w(px(64.)).child(
+                                                    Input::new(&manual.incoming_port)
+                                                        .id("add-incoming-port"),
+                                                ),
+                                            );
+                                            for (tls_choice, label) in
+                                                [(true, "TLS"), (false, "STARTTLS")]
+                                            {
+                                                let weak = weak.clone();
+                                                let on = manual.incoming_tls == tls_choice;
+                                                let mut button = Button::new(if tls_choice {
+                                                    "add-incoming-security"
+                                                } else {
+                                                    "add-incoming-security-starttls"
+                                                })
+                                                .compact()
+                                                .label(label);
+                                                if on {
+                                                    button = button.primary();
+                                                }
+                                                incoming_row = incoming_row.child(
+                                                    button.on_click(move |_, window, cx| {
+                                                        let _ = weak.update(cx, |this, cx| {
+                                                            let Some(AddStep::Manual(manual)) =
+                                                                this.add_account
+                                                                    .as_mut()
+                                                                    .map(|form| &mut form.step)
+                                                            else {
+                                                                return;
+                                                            };
+                                                            manual.incoming_tls = tls_choice;
+                                                            let now = if tls_choice {
+                                                                mailrs_discover::Security::Tls
+                                                            } else {
+                                                                mailrs_discover::Security::StartTls
+                                                            };
+                                                            let port_now = manual
+                                                                .incoming_port
+                                                                .read(cx)
+                                                                .value()
+                                                                .trim()
+                                                                .parse::<u16>()
+                                                                .unwrap_or(0);
+                                                            let moved =
+                                                                crate::add_account::port_after_switch(
+                                                                    crate::add_account::Role::Incoming,
+                                                                    manual.protocol,
+                                                                    port_now,
+                                                                    now,
+                                                                );
+                                                            if moved != port_now {
+                                                                manual.incoming_port.update(
+                                                                    cx,
+                                                                    |state, cx| {
+                                                                        state.set_value(
+                                                                            moved.to_string(),
+                                                                            window,
+                                                                            cx,
+                                                                        );
+                                                                    },
+                                                                );
+                                                            }
+                                                            cx.notify();
+                                                        });
+                                                    }),
+                                                );
+                                            }
+                                        }
+                                        fields = fields.child(incoming_row);
+                                        if !manual.jmap
+                                            && manual.protocol
+                                                == crate::add_account::Protocol::Pop3
+                                        {
+                                            let days = manual
+                                                .removal_days
+                                                .read(cx)
+                                                .value()
+                                                .trim()
+                                                .parse::<u32>()
+                                                .unwrap_or(crate::add_account::DEFAULT_DAYS);
+                                            let mut removal_row = div().h_flex().gap_2();
+                                            for removal in crate::add_account::REMOVALS {
+                                                let weak = weak.clone();
+                                                let active = manual.removal == removal;
+                                                let label = crate::add_account::removal_title(
+                                                    removal, days,
+                                                );
+                                                let removal_key = match removal {
+                                                    crate::add_account::Removal::Leave => "leave",
+                                                    crate::add_account::Removal::AfterDownloading => {
+                                                        "downloaded"
+                                                    }
+                                                    crate::add_account::Removal::AfterDays => "days",
+                                                };
+                                                let mut button = Button::new(
+                                                    SharedString::from(format!(
+                                                        "add-removal-{removal_key}"
+                                                    )),
+                                                )
+                                                .compact()
+                                                .label(label);
+                                                if active {
+                                                    button = button.primary();
+                                                }
+                                                removal_row = removal_row.child(
+                                                    button.on_click(move |_, _, cx| {
+                                                        let _ = weak.update(
+                                                            cx,
+                                                            |this, cx| {
+                                                                if let Some(
+                                                                    AddStep::Manual(manual),
+                                                                ) = this
+                                                                    .add_account
+                                                                    .as_mut()
+                                                                    .map(|form| &mut form.step)
+                                                                {
+                                                                    manual.removal = removal;
+                                                                }
+                                                                cx.notify();
+                                                            },
+                                                        );
+                                                    }),
+                                                );
+                                            }
+                                            fields = fields
+                                                .child(
+                                                    UiLabel::new(gettext("On the Server"))
+                                                        .id("add-removal-label")
+                                                        .text_size(rems(0.85)),
+                                                )
+                                                .child(removal_row);
+                                            if manual.removal
+                                                == crate::add_account::Removal::AfterDays
+                                            {
+                                                fields = fields.child(
+                                                    div()
+                                                        .h_flex()
+                                                        .items_center()
+                                                        .gap_1()
+                                                        .child(
+                                                            UiLabel::new(gettext("Days"))
+                                                                .id("add-removal-days-label")
+                                                                .text_size(rems(0.85)),
+                                                        )
+                                                        .child(
+                                                            div().w(px(80.)).child(
+                                                                Input::new(&manual.removal_days)
+                                                                    .id("add-removal-days"),
+                                                            ),
+                                                        ),
+                                                );
+                                            }
+                                        }
+                                        if !manual.jmap {
+                                            let weak = weak.clone();
+                                            let mut outgoing_row = div()
+                                                .h_flex()
+                                                .gap_1()
+                                                .child(
+                                                    div().flex_1().child(
+                                                        Input::new(&manual.smtp_host)
+                                                            .id("add-smtp-host"),
+                                                    ),
+                                                )
+                                                .child(
+                                                    div().w(px(64.)).child(
+                                                        Input::new(&manual.smtp_port)
+                                                            .id("add-smtp-port"),
+                                                    ),
+                                                );
+                                            for (tls_choice, label) in
+                                                [(true, "TLS"), (false, "STARTTLS")]
+                                            {
+                                                let weak = weak.clone();
+                                                let on = manual.smtp_tls == tls_choice;
+                                                let mut button = Button::new(if tls_choice {
+                                                    "add-smtp-security"
+                                                } else {
+                                                    "add-smtp-security-starttls"
+                                                })
+                                                .compact()
+                                                .label(label);
+                                                if on {
+                                                    button = button.primary();
+                                                }
+                                                outgoing_row = outgoing_row.child(
+                                                    button.on_click(move |_, window, cx| {
+                                                        let _ = weak.update(cx, |this, cx| {
+                                                            let Some(AddStep::Manual(manual)) =
+                                                                this.add_account
+                                                                    .as_mut()
+                                                                    .map(|form| &mut form.step)
+                                                            else {
+                                                                return;
+                                                            };
+                                                            manual.smtp_tls = tls_choice;
+                                                            let now = if tls_choice {
+                                                                mailrs_discover::Security::Tls
+                                                            } else {
+                                                                mailrs_discover::Security::StartTls
+                                                            };
+                                                            let port_now = manual
+                                                                .smtp_port
+                                                                .read(cx)
+                                                                .value()
+                                                                .trim()
+                                                                .parse::<u16>()
+                                                                .unwrap_or(0);
+                                                            let moved =
+                                                                crate::add_account::port_after_switch(
+                                                                    crate::add_account::Role::Outgoing,
+                                                                    manual.protocol,
+                                                                    port_now,
+                                                                    now,
+                                                                );
+                                                            if moved != port_now {
+                                                                manual.smtp_port.update(
+                                                                    cx,
+                                                                    |state, cx| {
+                                                                        state.set_value(
+                                                                            moved.to_string(),
+                                                                            window,
+                                                                            cx,
+                                                                        );
+                                                                    },
+                                                                );
+                                                            }
+                                                            cx.notify();
+                                                        });
+                                                    }),
+                                                );
+                                            }
+                                            fields = fields
+                                                .child(
+                                                    UiLabel::new(gettext("Outgoing Mail"))
+                                                        .id("add-manual-outgoing-heading")
+                                                        .text_size(rems(0.95))
+                                                        .font_weight(
+                                                            gpui_kit::FontWeight::SEMIBOLD,
+                                                        ),
+                                                )
+                                                .child(
+                                                    UiLabel::new(gettext("Server"))
+                                                        .id("add-smtp-label")
+                                                        .text_size(rems(0.85)),
+                                                )
+                                                .child(outgoing_row);
+                                        }
+                                        fields = fields
+                                            .child(
+                                                UiLabel::new(gettext("Sign-In"))
+                                                    .id("add-manual-signin-heading")
+                                                    .text_size(rems(0.95))
+                                                    .font_weight(
+                                                        gpui_kit::FontWeight::SEMIBOLD,
+                                                    ),
+                                            )
+                                            .child(
+                                                UiLabel::new(gettext(
+                                                    "Leave the user names empty to sign in with your address.",
+                                                ))
+                                                .id("add-manual-signin-description")
+                                                .text_size(rems(0.8))
+                                                .text_color(colors.muted_foreground),
                                             )
                                             .child(
                                                 div()
                                                     .v_flex()
                                                     .gap_1()
                                                     .child(
-                                                        UiLabel::new(gettext("Outgoing server"))
-                                                            .id("add-outgoing-label")
-                                                            .text_size(rems(0.85)),
+                                                        UiLabel::new(if manual.jmap {
+                                                            gettext("User Name")
+                                                        } else {
+                                                            gettext("Incoming User Name")
+                                                        })
+                                                        .id("add-incoming-user-label")
+                                                        .text_size(rems(0.85)),
                                                     )
                                                     .child(
-                                                        div()
-                                                            .h_flex()
-                                                            .gap_1()
-                                                            .child(
-                                                                div()
-                                                                    .flex_1()
-                                                                    .child(Input::new(&manual.smtp_host).id("add-smtp-host")),
-                                                            )
-                                                            .child(
-                                                                div()
-                                                                    .w(px(64.))
-                                                                    .child(Input::new(&manual.smtp_port).id("add-smtp-port")),
-                                                            )
-                                                            .child(security(
-                                                                weak.clone(),
-                                                                "add-smtp-security",
-                                                                manual.smtp_tls,
-                                                                false,
-                                                            )),
-                                                    ),
-                                            )
-                                            .child(
-                                                div()
-                                                    .v_flex()
-                                                    .gap_1()
-                                                    .child(
-                                                        UiLabel::new(gettext("Password"))
-                                                            .id("add-manual-password-label")
-                                                            .text_size(rems(0.85)),
-                                                    )
-                                                    .child(
-                                                        Input::new(&manual.password)
-                                                            .id("add-manual-password"),
+                                                        Input::new(&manual.incoming_user)
+                                                            .id("add-incoming-user"),
                                                     ),
                                             );
+                                        if !manual.jmap {
+                                            fields = fields
+                                                .child(
+                                                    div()
+                                                        .v_flex()
+                                                        .gap_1()
+                                                        .child(
+                                                            UiLabel::new(gettext(
+                                                                "Outgoing User Name",
+                                                            ))
+                                                            .id("add-smtp-user-label")
+                                                            .text_size(rems(0.85)),
+                                                        )
+                                                        .child(
+                                                            Input::new(&manual.smtp_user)
+                                                                .id("add-smtp-user"),
+                                                        ),
+                                                )
+                                                .child(
+                                                    div()
+                                                        .v_flex()
+                                                        .gap_1()
+                                                        .child(
+                                                            UiLabel::new(gettext(
+                                                                "Outgoing Password",
+                                                            ))
+                                                            .id("add-smtp-secret-label")
+                                                            .text_size(rems(0.85)),
+                                                        )
+                                                        .child(
+                                                            Input::new(
+                                                                &form.smtp_password,
+                                                            )
+                                                            .id("add-smtp-secret"),
+                                                        )
+                                                        .child(
+                                                            UiLabel::new(gettext(
+                                                                "Leave it empty to use the password you sign in with.",
+                                                            ))
+                                                            .id("add-smtp-secret-note")
+                                                            .text_size(rems(0.75))
+                                                            .text_color(
+                                                                colors.muted_foreground,
+                                                            ),
+                                                        ),
+                                                );
+                                        }
+                                        if let Some(problem) = manual.problem.clone() {
+                                            fields = fields.child(
+                                                UiLabel::new(problem)
+                                                    .id("add-manual-problem")
+                                                    .text_size(rems(0.85))
+                                                    .text_color(colors.danger),
+                                            );
+                                        }
                                     }
                                     if let Some(note) = browser_note {
                                         fields = fields.child(
@@ -39157,20 +42776,99 @@ impl Render for MailShell {
                                                 .text_color(colors.muted_foreground),
                                         );
                                     }
-                                    if servers {
-                                        fields = fields
-                                            .child(
-                                                UiLabel::new(note)
-                                                    .id("add-account-note")
-                                                    .text_size(rems(0.85))
-                                                    .text_color(colors.muted_foreground),
-                                            )
-                                            .child(
+                                    if servers
+                                        && let AddStep::Servers { proposal, .. } = &form.step
+                                    {
+                                            let title =
+                                                crate::add_account::password_title(proposal);
+                                            let incoming = format!(
+                                                "{}: {}",
+                                                crate::add_account::incoming_title(proposal),
+                                                crate::add_account::server_row_line(
+                                                    &proposal.incoming
+                                                ),
+                                            );
+                                            let outgoing = format!(
+                                                "{}: {}",
+                                                gettext("Outgoing"),
+                                                crate::add_account::server_row_line(&proposal.smtp),
+                                            );
+                                            let proposal_click = proposal.as_ref().clone();
+                                            let weak = cx.entity().downgrade();
+                                            fields = fields.child(
+                                                Button::new("add-servers-incoming")
+                                                    .ghost()
+                                                    .compact()
+                                                    .label(incoming)
+                                                    .on_click(move |_, window, cx| {
+                                                        let proposal = proposal_click.clone();
+                                                        let _ = weak.update(cx, |this, cx| {
+                                                            this.open_server_settings(
+                                                                Some(proposal.clone()),
+                                                                None,
+                                                                window,
+                                                                cx,
+                                                            );
+                                                        });
+                                                    }),
+                                            );
+                                            let proposal_click = proposal.as_ref().clone();
+                                            let weak = cx.entity().downgrade();
+                                            fields = fields.child(
+                                                Button::new("add-servers-outgoing")
+                                                    .ghost()
+                                                    .compact()
+                                                    .label(outgoing)
+                                                    .on_click(move |_, window, cx| {
+                                                        let proposal = proposal_click.clone();
+                                                        let _ = weak.update(cx, |this, cx| {
+                                                            this.open_server_settings(
+                                                                Some(proposal.clone()),
+                                                                None,
+                                                                window,
+                                                                cx,
+                                                            );
+                                                        });
+                                                    }),
+                                            );
+                                            if let Some(line) =
+                                                crate::add_account::pop3_line(proposal)
+                                                && let Some(pop3) =
+                                                    crate::add_account::as_pop3(proposal)
+                                            {
+                                                let weak = cx.entity().downgrade();
+                                                fields = fields.child(
+                                                    Button::new("add-servers-pop3-offer")
+                                                        .ghost()
+                                                        .compact()
+                                                        .label(line)
+                                                        .on_click(move |_, window, cx| {
+                                                            let pop3 = pop3.clone();
+                                                            let _ = weak.update(cx, |this, cx| {
+                                                                this.open_server_settings(
+                                                                    Some(pop3.clone()),
+                                                                    None,
+                                                                    window,
+                                                                    cx,
+                                                                );
+                                                            });
+                                                        }),
+                                                );
+                                            }
+                                            if form.again.is_none() {
+                                                fields = fields.child(
+                                                    UiLabel::new(note)
+                                                        .id("add-account-note")
+                                                        .text_size(rems(0.85))
+                                                        .text_color(colors.muted_foreground),
+                                                );
+                                            }
+                                            fields = fields.child(
                                                 div()
                                                     .v_flex()
                                                     .gap_1()
                                                     .child(
-                                                        UiLabel::new(gettext("Password"))
+                                                        UiLabel::new(title)
                                                             .id("add-account-password-label")
                                                             .text_size(rems(0.85)),
                                                     )
@@ -39179,7 +42877,7 @@ impl Render for MailShell {
                                                             .id("add-account-password"),
                                                     ),
                                             );
-                                    }
+                                        }
                                     if let Some((proposal, address, token, confirmed, browser_offer)) =
                                         jmap
                                     {
@@ -39200,14 +42898,34 @@ impl Render for MailShell {
                                                 .id("add-jmap-lede")
                                                 .text_size(rems(0.85))
                                                 .text_color(colors.muted_foreground),
-                                            )
-                                            .child(
-                                                UiLabel::new(crate::add_account::session_line(
-                                                    &proposal,
-                                                ))
-                                                .id("add-jmap-session")
-                                                .text_size(rems(0.85))
-                                                .text_color(colors.muted_foreground),
+                                            );
+                                            let weak = cx.entity().downgrade();
+                                            let session_jmap = proposal.as_ref().clone();
+                                            let session_address = address.clone();
+                                            fields = fields.child(
+                                                Button::new("add-jmap-session")
+                                                    .ghost()
+                                                    .compact()
+                                                    .label(format!(
+                                                        "{}: {}",
+                                                        gettext("Server"),
+                                                        crate::add_account::session_line(
+                                                            &proposal
+                                                        ),
+                                                    ))
+                                                    .on_click(move |_, window, cx| {
+                                                        let jmap = session_jmap.clone();
+                                                        let address =
+                                                            session_address.clone();
+                                                        let _ = weak.update(cx, |this, cx| {
+                                                            this.open_server_settings_as_jmap(
+                                                                jmap.clone(),
+                                                                address.clone(),
+                                                                window,
+                                                                cx,
+                                                            );
+                                                        });
+                                                    }),
                                             )
                                             .child(
                                                 div()
@@ -39223,7 +42941,9 @@ impl Render for MailShell {
                                                             .id("add-jmap-secret"),
                                                     ),
                                             );
-                                        if browser_offer {
+                                        if browser_offer
+                                            || (form.again.is_some() && form.again_browser)
+                                        {
                                             let go =
                                                 crate::add_account::can_sign_in_jmap_browser(
                                                     &proposal, confirmed, false,
@@ -39295,6 +43015,7 @@ impl Render for MailShell {
                                             }
                                         }
                                         if crate::add_account::asks_dav_password(&proposal, token)
+                                            || (form.again.is_some() && form.again_dav)
                                         {
                                             fields = fields.child(
                                                 div()
@@ -39405,7 +43126,32 @@ impl Render for MailShell {
                                         );
                                     }
                                     let _ = asking;
-                                    fields
+                                    let body_height =
+                                        (window.viewport_size().height - px(280.))
+                                            .clamp(px(240.), px(640.));
+                                    let page = if cx.reduce_motion() {
+                                        div().w_full().child(fields)
+                                    } else {
+                                        div().w_full().child(
+                                            fields.with_animation(
+                                                ("add-step", form.transition),
+                                                gpui_kit::Animation::new(
+                                                    Duration::from_millis(220),
+                                                )
+                                                .with_easing(
+                                                    gpui_kit::base::animation::ease_out_cubic,
+                                                ),
+                                                |el, delta| el.opacity(delta),
+                                            ),
+                                        )
+                                    };
+                                    div().w_full().max_h(body_height).child(
+                                        div()
+                                            .w_full()
+                                            .max_h(body_height)
+                                            .overflow_y_scrollbar()
+                                            .child(page),
+                                    )
                                 } else if let Some(ask) = self.remove_ask.as_ref() {
                                     div()
                                         .v_flex()
@@ -39996,113 +43742,349 @@ impl Render for MailShell {
                                 }
                                 footer
                             } else if self.add_account.is_some() {
-                                let cancel = cx.entity().downgrade();
-                                let go = cx.entity().downgrade();
-                                let manual = matches!(
-                                    self.add_account.as_ref().map(|form| &form.step),
-                                    Some(AddStep::Manual(_))
-                                );
-                                let browser = matches!(
-                                    self.add_account.as_ref().map(|form| &form.step),
-                                    Some(AddStep::Browser { .. })
-                                );
-                                let pick = matches!(
-                                    self.add_account.as_ref().map(|form| &form.step),
-                                    Some(AddStep::Pick) | Some(AddStep::Route { .. })
-                                );
-                                let label = match self.add_account.as_ref().map(|form| &form.step) {
-                                    Some(AddStep::Servers { .. })
-                                    | Some(AddStep::Manual(_))
-                                    | Some(AddStep::Browser { .. })
-                                    | Some(AddStep::GmailPassword)
-                                    | Some(AddStep::Jmap { .. }) => gettext("Sign In"),
-                                    Some(AddStep::Asking) => gettext("Looking…"),
-                                    _ => gettext("Continue"),
+                                let step_is = |want: fn(&AddStep) -> bool| {
+                                    self.add_account
+                                        .as_ref()
+                                        .is_some_and(|form| want(&form.step))
                                 };
-                                let mut footer = DialogFooter::new().child(
-                                    Button::new("add-account-cancel")
-                                        .ghost()
-                                        .compact()
-                                        .label(gettext("Cancel"))
-                                        .on_click(move |_, _, cx| {
-                                            let _ = cancel.update(cx, |this, cx| {
-                                                // Dropping the sender tells
-                                                // a waiting browser sign-in
-                                                // to stop.
-                                                if let Some(form) = this.add_account.as_mut() {
-                                                    form.browser_cancel = None;
-                                                }
-                                                this.add_account = None;
-                                                cx.notify();
-                                            });
-                                        }),
-                                );
-                                if matches!(
-                                    self.add_account.as_ref().map(|form| &form.step),
-                                    Some(AddStep::Address)
-                                ) {
-                                    let servers = cx.entity().downgrade();
-                                    footer = footer.child(
-                                        Button::new("add-account-servers")
+                                if let Some(form) = self.add_account.as_ref()
+                                    && let AddStep::Calendar(calendar) = &form.step
+                                {
+                                    let cancel = cx.entity().downgrade();
+                                    let add = cx.entity().downgrade();
+                                    let ready = crate::add_account::calendar_ready(
+                                        &calendar.server.read(cx).value(),
+                                        &calendar.user.read(cx).value(),
+                                        &calendar.password.read(cx).value(),
+                                    ) && !calendar.busy;
+                                    let label = if calendar.busy {
+                                        gettext("Signing In…")
+                                    } else if calendar.again.is_some() {
+                                        gettext("Sign In")
+                                    } else {
+                                        gettext("Add Calendar")
+                                    };
+                                    DialogFooter::new()
+                                        .child(
+                                            Button::new("add-calendar-cancel")
+                                                .ghost()
+                                                .compact()
+                                                .label(gettext("Cancel"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = cancel.update(cx, |this, cx| {
+                                                        this.add_account = None;
+                                                        cx.notify();
+                                                    });
+                                                }),
+                                        )
+                                        .child(
+                                            Button::new("add-calendar-submit")
+                                                .compact()
+                                                .primary()
+                                                .label(label)
+                                                .disabled(!ready)
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = add.update(cx, |this, cx| {
+                                                        this.add_calendar(cx);
+                                                    });
+                                                }),
+                                        )
+                                } else if let Some(form) = self.add_account.as_ref()
+                                    && let AddStep::Added(finished) = &form.step
+                                {
+                                    if !finished.withheld.is_empty() {
+                                        let not_now = cx.entity().downgrade();
+                                        let grant = cx.entity().downgrade();
+                                        let provider = finished.account.provider;
+                                        let email = finished.account.email.clone();
+                                        DialogFooter::new()
+                                            .child(
+                                                Button::new("add-grant-not-now")
+                                                    .ghost()
+                                                    .compact()
+                                                    .label(gettext("Not Now"))
+                                                    .on_click(move |_, _, cx| {
+                                                        let _ = not_now.update(
+                                                            cx,
+                                                            |this, cx| {
+                                                                this.add_account = None;
+                                                                this.close_preferences(cx);
+                                                                cx.notify();
+                                                            },
+                                                        );
+                                                    }),
+                                            )
+                                            .child(
+                                                Button::new("add-grant")
+                                                    .compact()
+                                                    .primary()
+                                                    .label(gettext("Grant Access"))
+                                                    .on_click(move |_, _, cx| {
+                                                        let email = email.clone();
+                                                        let _ = grant.update(
+                                                            cx,
+                                                            |this, cx| {
+                                                                this.grant_from_added(
+                                                                    provider, email, cx,
+                                                                );
+                                                            },
+                                                        );
+                                                    }),
+                                            )
+                                    } else {
+                                        let open = cx.entity().downgrade();
+                                        let another = cx.entity().downgrade();
+                                        let account_id = finished.account.id;
+                                        DialogFooter::new()
+                                            .child(
+                                                Button::new("add-another-account")
+                                                    .ghost()
+                                                    .compact()
+                                                    .label(gettext("Add Another Account"))
+                                                    .on_click(move |_, window, cx| {
+                                                        let _ = another.update(
+                                                            cx,
+                                                            |this, cx| {
+                                                                this.add_another_account(
+                                                                    window, cx,
+                                                                );
+                                                            },
+                                                        );
+                                                    }),
+                                            )
+                                            .child(
+                                                Button::new("add-open-inbox")
+                                                    .compact()
+                                                    .primary()
+                                                    .label(gettext("Open Inbox"))
+                                                    .on_click(move |_, _, cx| {
+                                                        let _ = open.update(
+                                                            cx,
+                                                            |this, cx| {
+                                                                this.open_added_inbox(
+                                                                    account_id, cx,
+                                                                );
+                                                            },
+                                                        );
+                                                    }),
+                                            )
+                                    }
+                                } else if let Some(form) = self.add_account.as_ref()
+                                    && let AddStep::Consent(consent) = &form.step
+                                {
+                                    if consent.waiting {
+                                        let cancel = cx.entity().downgrade();
+                                        DialogFooter::new().child(
+                                            Button::new("add-consent-cancel")
+                                                .ghost()
+                                                .compact()
+                                                .label(gettext("Cancel"))
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = cancel.update(cx, |this, cx| {
+                                                        this.add_account = None;
+                                                        this.close_preferences(cx);
+                                                        cx.notify();
+                                                    });
+                                                }),
+                                        )
+                                    } else {
+                                        let not_now = cx.entity().downgrade();
+                                        let go = cx.entity().downgrade();
+                                        DialogFooter::new()
+                                            .child(
+                                                Button::new("add-consent-not-now")
+                                                    .ghost()
+                                                    .compact()
+                                                    .label(gettext("Not Now"))
+                                                    .on_click(move |_, _, cx| {
+                                                        let _ = not_now.update(
+                                                            cx,
+                                                            |this, cx| {
+                                                                this.add_account = None;
+                                                                this.close_preferences(cx);
+                                                                cx.notify();
+                                                            },
+                                                        );
+                                                    }),
+                                            )
+                                            .child(
+                                                Button::new("add-consent-continue")
+                                                    .compact()
+                                                    .primary()
+                                                    .label(gettext("Continue to Google"))
+                                                    .on_click(move |_, _, cx| {
+                                                        let _ = go.update(cx, |this, cx| {
+                                                            this.confirm_add_consent(cx);
+                                                        });
+                                                    }),
+                                            )
+                                    }
+                                } else {
+                                    let cancel = cx.entity().downgrade();
+                                    let go = cx.entity().downgrade();
+                                    let (manual, manual_locating) =
+                                        match self.add_account.as_ref().map(|form| &form.step) {
+                                            Some(AddStep::Manual(manual)) => {
+                                                (true, manual.locating)
+                                            }
+                                            _ => (false, false),
+                                        };
+                                    let browser = step_is(|step| {
+                                        matches!(step, AddStep::Browser { .. })
+                                    });
+                                    let pick = step_is(|step| {
+                                        matches!(step, AddStep::Pick | AddStep::Route { .. })
+                                    });
+                                    let own_or_goa = step_is(|step| {
+                                        matches!(
+                                            step,
+                                            AddStep::OwnProject(_) | AddStep::Goa(_)
+                                        )
+                                    });
+                                    let label = match self.add_account.as_ref().map(|form| &form.step) {
+                                        Some(AddStep::Manual(_)) if manual_locating => {
+                                            gettext("Looking Up…")
+                                        }
+                                        Some(AddStep::Manual(_)) => {
+                                            gettext("Use These Settings")
+                                        }
+                                        Some(AddStep::Servers { .. })
+                                        | Some(AddStep::Browser { .. })
+                                        | Some(AddStep::GmailPassword)
+                                        | Some(AddStep::Jmap { .. }) => gettext("Sign In"),
+                                        Some(AddStep::Asking) => gettext("Looking…"),
+                                        _ => gettext("Continue"),
+                                    };
+                                    let mut footer = DialogFooter::new().child(
+                                        Button::new("add-account-cancel")
                                             .ghost()
                                             .compact()
-                                            .label(gettext("Server Settings…"))
-                                            .on_click(move |_, window, cx| {
-                                                let _ = servers.update(cx, |this, cx| {
-                                                    this.open_server_settings(window, cx);
-                                                });
-                                            }),
-                                    );
-                                }
-                                if !pick {
-                                    let jmap_ready = match self.add_account.as_ref() {
-                                        Some(form) => match &form.step {
-                                            AddStep::Jmap {
-                                                proposal,
-                                                confirmed,
-                                                ..
-                                            } => {
-                                                let secret =
-                                                    form.password.read(cx).value().to_string();
-                                                crate::add_account::can_sign_in_jmap(
-                                                    &secret,
-                                                    proposal,
-                                                    *confirmed,
-                                                    false,
-                                                )
-                                            }
-                                            _ => true,
-                                        },
-                                        None => true,
-                                    };
-                                    footer = footer.child(
-                                        Button::new("add-account-go")
-                                            .compact()
-                                            .primary()
-                                            .disabled(!jmap_ready)
-                                            .label(label)
+                                            .label(gettext("Cancel"))
                                             .on_click(move |_, _, cx| {
-                                                let _ = go.update(cx, |this, cx| {
-                                                    match (manual, browser) {
-                                                        (true, _) => this.sign_in_manual(cx),
-                                                        (_, true) => this.sign_in_in_browser(cx),
-                                                        _ => match this
-                                                            .add_account
-                                                            .as_ref()
-                                                            .map(|form| &form.step)
-                                                        {
-                                                            Some(AddStep::GmailPassword) => this
-                                                                .sign_in_app_password(
-                                                                cx,
-                                                            ),
-                                                            _ => this.add_account_step(cx),
-                                                        },
+                                                let _ = cancel.update(cx, |this, cx| {
+                                                    // Dropping the sender tells
+                                                    // a waiting browser sign-in
+                                                    // to stop.
+                                                    if let Some(form) = this.add_account.as_mut() {
+                                                        form.browser_cancel = None;
                                                     }
+                                                    this.add_account = None;
+                                                    cx.notify();
                                                 });
                                             }),
                                     );
+                                    if let Some(form) = self.add_account.as_ref()
+                                        && matches!(form.step, AddStep::Address)
+                                        && !form.by_hand
+                                    {
+                                        let servers = cx.entity().downgrade();
+                                        footer = footer.child(
+                                            Button::new("add-account-servers")
+                                                .ghost()
+                                                .compact()
+                                                .label(gettext("Server Settings…"))
+                                                .on_click(move |_, window, cx| {
+                                                    let _ = servers.update(cx, |this, cx| {
+                                                        this.open_server_settings(None, None, window, cx);
+                                                    });
+                                                }),
+                                        );
+                                    }
+                                    if let Some(form) = self.add_account.as_ref()
+                                        && let AddStep::OwnProject(own) = &form.step
+                                    {
+                                        match own.step {
+                                            crate::own_project::Step::Project
+                                            | crate::own_project::Step::Apis
+                                            | crate::own_project::Step::Screen
+                                            | crate::own_project::Step::Publish
+                                            | crate::own_project::Step::Key => {
+                                                if let Some(next) = own.step.next() {
+                                                    let weak = cx.entity().downgrade();
+                                                    footer = footer.child(
+                                                        Button::new("add-own-next")
+                                                            .compact()
+                                                            .label(gettext("Next"))
+                                                            .on_click(move |_, _, cx| {
+                                                                let _ = weak.update(
+                                                                    cx,
+                                                                    |this, cx| {
+                                                                        this.own_go(next, cx);
+                                                                    },
+                                                                );
+                                                            }),
+                                                    );
+                                                }
+                                            }
+                                            crate::own_project::Step::File
+                                                if own.found.is_some() || own.paste_open =>
+                                            {
+                                                let weak = cx.entity().downgrade();
+                                                footer = footer.child(
+                                                    Button::new("add-own-sign-in")
+                                                        .compact()
+                                                        .primary()
+                                                        .label(gettext("Sign in with Google"))
+                                                        .on_click(move |_, _, cx| {
+                                                            let _ = weak.update(cx, |this, cx| {
+                                                                this.own_sign_in_pressed(cx);
+                                                            });
+                                                        }),
+                                                );
+                                            }
+                                            _ => {}
+                                        }
+                                    }
+                                    if !pick && !own_or_goa {
+                                        let jmap_ready = match self.add_account.as_ref() {
+                                            Some(form) => match &form.step {
+                                                AddStep::Jmap {
+                                                    proposal,
+                                                    confirmed,
+                                                    ..
+                                                } => {
+                                                    let secret =
+                                                        form.password.read(cx).value().to_string();
+                                                    crate::add_account::can_sign_in_jmap(
+                                                        &secret,
+                                                        proposal,
+                                                        *confirmed,
+                                                        false,
+                                                    )
+                                                }
+                                                _ => true,
+                                            },
+                                            None => true,
+                                        };
+                                        footer = footer.child(
+                                            Button::new("add-account-go")
+                                                .compact()
+                                                .primary()
+                                                .disabled(!jmap_ready || manual_locating)
+                                                .label(label)
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = go.update(cx, |this, cx| {
+                                                        match (manual, browser) {
+                                                            (true, _) => this.use_manual(cx),
+                                                            (_, true) => this.sign_in_in_browser(cx),
+                                                            _ => match this
+                                                                .add_account
+                                                                .as_ref()
+                                                                .map(|form| &form.step)
+                                                            {
+                                                                Some(AddStep::GmailPassword) => this
+                                                                    .sign_in_app_password(
+                                                                    cx,
+                                                                ),
+                                                                _ => this.add_account_step(cx),
+                                                            },
+                                                        }
+                                                    });
+                                                }),
+                                        );
+                                    }
+                                    footer
                                 }
-                                footer
                             } else if let Some(ask) = self.remove_ask.clone() {
                                 {
                                     let cancel = cx.entity().downgrade();
@@ -43723,6 +47705,52 @@ fn browser_note(browser: mailrs_sync::sign_in::Browser) -> String {
             gettext("Microsoft signs you in on its own page, which opens in your browser.")
         }
     }
+}
+
+/// Which page of Add Account is on screen, so a change of page crossfades
+/// the new one in.
+fn add_step_key(step: &AddStep) -> String {
+    match step {
+        AddStep::Pick => "pick".to_string(),
+        AddStep::Address => "address".to_string(),
+        AddStep::Servers { .. } => "servers".to_string(),
+        AddStep::Route { .. } => "route".to_string(),
+        AddStep::Manual(_) => "manual".to_string(),
+        AddStep::OwnProject(own) => format!("own-{}", own.step.tag()),
+        AddStep::Goa(goa) => match &goa.view {
+            GoaView::Holds { .. } => "goa-holds",
+            GoaView::Add { .. } => "goa-add",
+            GoaView::Waiting { .. } => "goa-waiting",
+            GoaView::OtherAdded { .. } => "goa-other",
+            GoaView::Missing { .. } => "goa-missing",
+            GoaView::SnapPlug => "goa-snap",
+            GoaView::NotInstalled => "goa-not-installed",
+        }
+        .to_string(),
+        AddStep::GmailPassword => "gmail".to_string(),
+        AddStep::Browser { .. } => "browser".to_string(),
+        AddStep::Jmap { .. } => "jmap".to_string(),
+        AddStep::Calendar(_) => "calendar".to_string(),
+        AddStep::Added(_) => "added".to_string(),
+        AddStep::Consent(_) => "consent".to_string(),
+        AddStep::Asking => "asking".to_string(),
+    }
+}
+
+/// `text` with its simple markup tags (`<b>`, `<tt>`) dropped, for the
+/// labels that show the setup's own translated markup as plain text.
+fn plain_markup(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_tag = false;
+    for ch in text.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+    out
 }
 
 /// The colour a flag's name stands for, the values GTK's stylesheet

@@ -1,0 +1,12 @@
+# Sign in again for an IMAP account: the prefilled password page, then a
+# click on the incoming server row opens Server Settings for that account.
+# Run with MAILRS_DEMO_ADD_ACCOUNT=again-imap scripts/drive-gpui-linux.sh \
+#     scripts/check-gpui-add-account-again-linux.txt <shots>.
+wait 6000
+resize 1200 800
+wait 1000
+shot add-again-imap
+click 400 390
+wait 1200
+shot add-again-settings
+quit

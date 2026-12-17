@@ -1,0 +1,12 @@
+# Consent after Gmail Add Account: the calendar and contacts consent page
+# and Not Now closing the dialog. Run with
+# MAILRS_DEMO_ADD_ACCOUNT=consent scripts/drive-gpui-linux.sh \
+#     scripts/check-gpui-add-account-consent-linux.txt <shots>.
+wait 6000
+resize 1200 800
+wait 1000
+shot add-consent
+click 714 240
+wait 1200
+shot add-consent-not-now
+quit

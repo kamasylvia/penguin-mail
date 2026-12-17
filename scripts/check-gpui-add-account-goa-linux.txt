@@ -1,0 +1,12 @@
+# Online Accounts: Other ways to sign in leaves Online Accounts out of
+# the route page. Run with
+# MAILRS_DEMO_ADD_ACCOUNT=goa-add scripts/drive-gpui-linux.sh \
+#     scripts/check-gpui-add-account-goa-linux.txt <shots>.
+wait 6000
+resize 1200 800
+wait 1000
+shot add-goa-add
+click 600 496
+wait 1200
+shot add-goa-other-ways
+quit

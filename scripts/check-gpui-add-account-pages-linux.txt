@@ -1,0 +1,21 @@
+# Add Account's pick page routes to the Google sign-in page, its own
+# Google project setup pages, and the Next button moves through the six
+# steps. Run under Xvfb with
+# MAILRS_DEMO_ADD_ACCOUNT=pick scripts/drive-gpui-linux.sh \
+#     scripts/check-gpui-add-account-pages-linux.txt <shots>.
+wait 6000
+resize 1200 800
+wait 1000
+click 350 435
+wait 2000
+shot add-route
+click 300 380
+wait 2000
+shot add-own-intro
+click 600 464
+wait 1200
+shot add-own-step1
+click 887 672
+wait 1200
+shot add-own-step2
+quit
