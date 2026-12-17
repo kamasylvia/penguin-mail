@@ -83,7 +83,7 @@ Strings a person reads go through `mailrs_domain::translate` on both sides, so b
 
 ## What the shell shows
 
-One window with three panes: mailbox list, message list, and reader. It opens the store through the shared `Core`, lists mail accounts, lists the unified inbox with the change feed relisting it, and shows a thread's messages with cached bodies: every message is a web view on macOS, an HTML body as it arrived and a plain body through the GTK reader's own text renderer; elsewhere HTML goes to styled text and plain text to a label.
+One window with three panes: mailbox list, message list, and reader. It opens the store through the shared `Core`, lists mail accounts, lists the unified inbox with the change feed relisting it, and shows a thread's messages with cached bodies: every message is a web view on macOS, an HTML body as it arrived and a plain body through the GTK reader's own text renderer; on Linux a helper process (`reader-helper/`, GTK 3 and WebKitGTK 4.1 only) paints the same page and the shell draws its picture, with the kit's styled text standing in until the picture lands.
 
 The reader's toolbar acts on the selection (Archive, trash, junk, labels, read, flag, undo) and holds the reading tools: Find, Text Size over GTK's four levels, and Print. Each message carries a ⋯ menu with GTK's filing, marks and copies, a Details table from the header and the body's provenance, its invitation strip, and the names of its files. Opening a thread marks it read after the preference's wait. A reply's quoted history folds behind •••. The list shows each row as GTK does, with the unread, flagged and attachment marks, the sender and relative time, and the snippet.
 
@@ -94,6 +94,8 @@ A web view cannot call the shell, so two channels and two scripts carry what a p
 - A `cid:` picture is addressed at `mailrs-cid://<account>/<message>/0/<content id>`, the GTK reader's scheme with the doubled slash WKWebView needs. An asynchronous custom protocol answers from a byte-limited cache, fetching through `Bridge::picture` what it lacks. Pages are cleaned with `crate::sanitize::sanitize_html`, the pass GTK runs.
 - Each page reports its own height over the web view's IPC, and the reader gives it that height, so a thread stands in one scrolling column. The same script folds the quoted history and reports a link under the pointer (a hover card needs pointer movement the web view does not receive yet).
 - A link that leaves for the desktop goes through a channel back to the window, where `link_safety` decides whether the address must be shown before the desktop opens it. `mailrs:` links stay inside the reader.
+
+On Linux the same page goes to the helper instead (see "The reader's web view on Linux" in `docs/gpui-gaps.md` for why, and for what a picture cannot do). The exchange is one JSON line each way on the helper's stdio: the page, its `cid:` pictures fetched through the bridge, the column width, the zoom and the find state in; the picture, its size, its links and its mark count out. The shell draws the picture at the measured height and lays the links over it as click places, so the checks and doors above run unchanged.
 
 The reading text size lives in the same `settings.toml` GTK reads, through `Bridge::text_size` and `Bridge::set_text_size`, so both frontends open at the size the person chose.
 
@@ -110,7 +112,7 @@ Measured in the pm-linux container on 2026-12-17:
 - Click, right-click, double-click, drag, hover, scroll (wheel buttons), key chords and type all land. `scripts/check-gpui-compose.txt` runs unchanged, rich body, Markdown source and back. The Linux-tuned `scripts/check-gpui-calendar-linux.txt` passes `scripts/check-gpui-calendar.sh` for month, week, day and agenda.
 - The checked-in macOS calendar script does not transfer: its header coordinates no longer land on the buttons, so every shot stays on the mail view. Coordinates are layout- and font-specific, and each platform needs its own where the layout differs. On Linux the shell falls back to DejaVu Sans when the system UI font is missing, which shifts text widths.
 - Steps with no Linux shape say so and do nothing: `check-dock` and `dump-views`. `action`, `check-menu` and `check-web` are refused in the GPUI shell on both platforms, as before. `touch-scroll` sends wheel clicks, since XTest has no touchpad phases.
-- The reader is unchanged: on Linux the kit TextView stands in for the web view (see "The reader's web view on Linux" in `docs/gpui-gaps.md`), so a check that asserts web-view behaviour, find highlighting or inline pictures, proves only that styled text drew.
+- The reader on Linux now draws through the helper (see "The reader's web view on Linux" in `docs/gpui-gaps.md`): `scripts/check-gpui-linux-helper.txt` opens the demo's `cid:` poster thread by keys, which land. Clicks on the reader toolbar's ghost buttons did not land through this in-app driver in the same container (an external `xdotool` click at the same coordinates opened the Find bar), so no checked-in script asserts a toolbar click yet; find marks are proven by the helper's own probe test and a manual Xvfb session instead.
 
 A run is one build plus the script's own waits; the calendar check took about 45 seconds uncontended, most of it the script's waits. The macOS drive stays as it was.
 

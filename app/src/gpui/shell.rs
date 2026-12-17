@@ -363,6 +363,34 @@ fn strip_thumbnail(
     None
 }
 
+/// What one Linux reader page needs to stand in for its web view: the
+/// helper's picture of it, its pixel size, and the links it carries
+/// with the CSS width they were measured at, so the shell can lay
+/// click places over the picture at any width.
+#[cfg(target_os = "linux")]
+struct LinuxPage {
+    key: LinuxKey,
+    image: Arc<Image>,
+    width_px: u32,
+    height_px: u32,
+    css_width: f32,
+    links: Vec<mailrs_reader_helper::LinkRect>,
+}
+
+/// Which render of which message a [`LinuxPage`] is: the message, the
+/// column width it was laid out at, the text size, and the find place
+/// it was marked for. A page is only ever drawn under its own key.
+#[cfg(target_os = "linux")]
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct LinuxKey {
+    index: usize,
+    message: String,
+    width: i32,
+    zoom: u32,
+    query: String,
+    at: usize,
+}
+
 /// Mail, message list, and reader over one [`Bridge`].
 pub struct MailShell {
     bridge: Arc<Bridge>,
@@ -798,8 +826,27 @@ pub struct MailShell {
     hovers: async_channel::Sender<(usize, String)>,
     /// Counts the pages built, so a hover answer that arrives after a
     /// page was replaced lands nowhere.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     page_load: Cell<u64>,
+    /// Rendered reader pages and the renders in flight for them, on
+    /// Linux. The helper process draws each page; the shell keeps the
+    /// picture and the key it was asked for, and draws its own text
+    /// view until the picture lands.
+    #[cfg(target_os = "linux")]
+    linux_pages: Rc<RefCell<HashMap<usize, LinuxPage>>>,
+    #[cfg(target_os = "linux")]
+    linux_in_flight: Rc<RefCell<std::collections::HashSet<LinuxKey>>>,
+    #[cfg(target_os = "linux")]
+    linux_helper: Option<Arc<super::helper::Session>>,
+    #[cfg(target_os = "linux")]
+    linux_results: async_channel::Sender<(LinuxKey, Result<super::helper::Rendered, String>)>,
+    /// The reader column's last measured width, which the helper lays
+    /// pages out at. Zero until a frame has painted one.
+    #[cfg(target_os = "linux")]
+    reader_width: Rc<Cell<f32>>,
+    /// Whether a frame has been asked for to learn the column width.
+    #[cfg(target_os = "linux")]
+    linux_width_woke: Cell<bool>,
     /// The find bar over the reader, or nothing when closed. The web
     /// engine does the finding; what is kept here is the query, the
     /// place among the matches, and the bar's own entry.
@@ -3483,6 +3530,9 @@ impl MailShell {
         let (heights, measured) = async_channel::unbounded::<(usize, f32)>();
         #[cfg(target_os = "macos")]
         let (hovers, hovered) = async_channel::unbounded::<(usize, String)>();
+        #[cfg(target_os = "linux")]
+        let (linux_results, linux_received) =
+            async_channel::unbounded::<(LinuxKey, Result<super::helper::Rendered, String>)>();
         let folded_calendars: std::collections::HashSet<String> =
             bridge.settings().folded_calendar_accounts.into_iter().collect();
         let mut shell = MailShell {
@@ -3664,8 +3714,20 @@ impl MailShell {
             heights: heights.clone(),
             #[cfg(target_os = "macos")]
             hovers: hovers.clone(),
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             page_load: Cell::new(0),
+            #[cfg(target_os = "linux")]
+            linux_pages: Rc::new(RefCell::new(HashMap::new())),
+            #[cfg(target_os = "linux")]
+            linux_in_flight: Rc::new(RefCell::new(std::collections::HashSet::new())),
+            #[cfg(target_os = "linux")]
+            linux_helper: super::helper::Session::shared(),
+            #[cfg(target_os = "linux")]
+            linux_results: linux_results.clone(),
+            #[cfg(target_os = "linux")]
+            reader_width: Rc::new(Cell::new(0.0)),
+            #[cfg(target_os = "linux")]
+            linux_width_woke: Cell::new(false),
             find: None,
             details: std::collections::BTreeSet::new(),
             folded: std::collections::BTreeSet::new(),
@@ -3752,6 +3814,32 @@ impl MailShell {
         cx.spawn(async move |this, cx| {
             while let Ok((index, hover)) = hovered.recv().await {
                 let _ = this.update(cx, |this, cx| this.link_hovered(index, &hover, cx));
+            }
+        })
+        .detach();
+        // A rendered Linux page arrives here, off the helper's thread.
+        #[cfg(target_os = "linux")]
+        cx.spawn(async move |this, cx| {
+            while let Ok((key, result)) = linux_received.recv().await {
+                let _ = this.update(cx, |this, cx| {
+                    this.linux_in_flight.borrow_mut().remove(&key);
+                    if let Ok(rendered) = result
+                        && let Some(image) = picture_from(rendered.png, "image/png")
+                    {
+                        this.linux_pages.borrow_mut().insert(
+                            key.index,
+                            LinuxPage {
+                                key,
+                                image: Arc::new(image),
+                                width_px: rendered.width_px,
+                                height_px: rendered.height_px,
+                                css_width: rendered.css_width,
+                                links: rendered.links,
+                            },
+                        );
+                        cx.notify();
+                    }
+                });
             }
         })
         .detach();
@@ -12257,11 +12345,21 @@ impl MailShell {
         cx.notify();
     }
 
-    /// Marks the query's matches in every reader web view and scrolls
-    /// the one holding the bar's place into view. macOS only: other
-    /// platforms render bodies in TextView and labels, which hold no
-    /// highlight, so the bar counts without one.
-    fn find_rehighlight(&self, cx: &Context<Self>) {
+    /// Marks the query's matches in every reader page and scrolls the
+    /// one holding the bar's place into view. On macOS the web view
+    /// marks its own; on Linux the helper bakes the marks into its
+    /// pictures, so the cached pages go and are asked for again.
+    fn find_rehighlight(&mut self, cx: &Context<Self>) {
+        // On Linux the marks are baked into the helper's pictures, so a
+        // find change drops them: the next frame asks again under the
+        // new query and place, and a picture answered late for the old
+        // place stands under a key nothing draws.
+        #[cfg(target_os = "linux")]
+        {
+            let _ = cx;
+            self.linux_pages.borrow_mut().clear();
+            self.linux_in_flight.borrow_mut().clear();
+        }
         #[cfg(target_os = "macos")]
         {
             use super::find::{find_script, FIND_CLEAR};
@@ -12287,7 +12385,7 @@ impl MailShell {
                 });
             }
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         {
             let _ = cx;
         }
@@ -12296,7 +12394,7 @@ impl MailShell {
     /// Which match of body `index` the bar's place points at, or 0 when
     /// the place sits in another body: each web view marks its own
     /// matches and only scrolls the one holding the place.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     fn find_local_at(&self, index: usize, query: &str, at: usize) -> usize {
         let mut before = 0;
         for body in self.bodies.iter().take(index) {
@@ -13777,20 +13875,37 @@ impl MailShell {
     /// receipt carries GTK's note, and the one being answered carries
     /// GTK's card above its body. The print run reads the same page, so a
     /// printed thread looks like the reader.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     fn message_page(
         &self,
         body: &ReaderBody,
         account: Option<mailrs_domain::AccountId>,
         dark: bool,
     ) -> String {
+        // The `cid:` pictures point at the scheme each platform's view
+        // serves: macOS over the inline cache, Linux over the map the
+        // helper is sent with the page.
         let page = match &body.html {
             Some(html) => match account {
+                #[cfg(target_os = "macos")]
                 Some(account_id) => self.inline.page(account_id, &body.id, html),
+                #[cfg(target_os = "linux")]
+                Some(account_id) => crate::sanitize::sanitize_html(
+                    html,
+                    Some(&format!(
+                        "{}:{account_id}/{}/0/",
+                        crate::open_thread::inline::SCHEME,
+                        body.id
+                    )),
+                )
+                .replace("mailrs-cid:", "mailrs-cid://"),
                 None => crate::sanitize::sanitize_html(html, None),
             },
             None => crate::render::render_text(&body.text),
         };
+        // The receipt card is drawn by a web view the shell owns; the
+        // Linux helper's page carries none yet.
+        #[cfg(target_os = "macos")]
         let (receipt_css, above) = match body.receipt.is_some() {
             true => (
                 crate::render::receipt::css(dark),
@@ -13798,6 +13913,10 @@ impl MailShell {
             ),
             false => (String::new(), String::new()),
         };
+        #[cfg(not(target_os = "macos"))]
+        let (receipt_css, above) = (String::new(), String::new());
+        #[cfg(not(target_os = "macos"))]
+        let _ = dark;
         // The note tucks under GTK's in-page header with a negative top
         // margin. The shell draws that header itself, so the wrapper
         // keeps the note a line of its own above the card.
@@ -13830,6 +13949,195 @@ impl MailShell {
             }
         }
     }
+    /// One message's body on Linux: the helper's picture of the page
+    /// when it has answered, the in-process text view until then (and
+    /// for good when no helper binary sits beside the app). The
+    /// picture stands at the column's width and the height that width
+    /// gives its pixels, with the page's links laid over it as click
+    /// places, which is how a picture keeps a page's doors.
+    #[cfg(target_os = "linux")]
+    fn linux_reader_body(
+        &self,
+        index: usize,
+        body: &ReaderBody,
+        zoom: f32,
+        weak: gpui_kit::WeakEntity<MailShell>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        // While the picture is on its way the body reads in the text
+        // view, the reader Linux had before the helper.
+        let fallback: AnyElement = {
+            match &body.html {
+                Some(html) => {
+                    let page = crate::sanitize::sanitize_html(html, None);
+                    let weak = weak.clone();
+                    TextView::html(format!("reader-body-{index}"), page)
+                        .image_source(block_remote_images)
+                        .on_link_click(move |url, _, _, cx| {
+                            let url = url.to_string();
+                            let _ = weak.update(cx, |this, cx| {
+                                this.link_clicked(url, cx);
+                            });
+                            cx.stop_propagation();
+                        })
+                        .link_tooltip(|url, _, cx| {
+                            cx.new(|_| LinkTip(url.clone())).into()
+                        })
+                        .into_any_element()
+                }
+                None => UiLabel::new(body.text.as_str())
+                    .id(format!("reader-text-{index}"))
+                    .text_size(rems(zoom))
+                    .into_any_element(),
+            }
+        };
+        let measured = self.reader_width.get();
+        // The width canvas paints with this frame; ask for one more
+        // frame so the render it enables is not waiting on unrelated
+        // activity.
+        if measured < 40.0 && !self.linux_width_woke.get() {
+            self.linux_width_woke.set(true);
+            cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .timer(Duration::from_millis(30))
+                    .await;
+                let _ = this.update(cx, |_, cx| cx.notify());
+            })
+            .detach();
+        }
+        let Some(session) = self.linux_helper.clone() else {
+            return self.linux_with_width(fallback);
+        };
+        if measured < 40.0 {
+            return self.linux_with_width(fallback);
+        }
+        // Renders are asked for at a width rounded to fours: a window
+        // being dragged between widths should not ask for a fresh
+        // picture at every point, and the picture stretches the few
+        // points to the true width when it lands.
+        let width = (measured / 4.0).round() * 4.0;
+        let (query, at) = match self.find.as_ref() {
+            Some(find) if find.place.matches > 0 => (
+                find.place.query.clone(),
+                self.find_local_at(index, &find.place.query, find.place.at),
+            ),
+            _ => (String::new(), 0),
+        };
+        let key = LinuxKey {
+            index,
+            message: body.id.clone(),
+            width: width as i32,
+            zoom: zoom.to_bits(),
+            query: query.clone(),
+            at,
+        };
+        let cached = self.linux_pages.borrow();
+        if let Some(page) = cached.get(&index).filter(|page| page.key == key) {
+            let shown_w = measured;
+            let shown_h =
+                page.height_px as f32 * shown_w / page.width_px.max(1) as f32;
+            let scale = if page.css_width > 0.0 {
+                shown_w / page.css_width
+            } else {
+                1.0
+            };
+            let mut picture = div()
+                .relative()
+                .w(px(shown_w))
+                .h(px(shown_h))
+                .child(
+                    img(ImageSource::Image(Arc::clone(&page.image)))
+                        .w(px(shown_w))
+                        .h(px(shown_h)),
+                );
+            for (n, link) in page.links.iter().enumerate() {
+                let href = link.href.clone();
+                let spoken = if link.text.is_empty() {
+                    link.href.clone()
+                } else {
+                    link.text.clone()
+                };
+                picture = picture.child(
+                    div()
+                        .id(format!("reader-link-{index}-{n}"))
+                        .absolute()
+                        .left(px(link.x * scale))
+                        .top(px(link.y * scale))
+                        .w(px((link.w * scale).max(1.0)))
+                        .h(px((link.h * scale).max(1.0)))
+                        .cursor_pointer()
+                        .role(Role::Link)
+                        .aria_label(spoken)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.link_clicked(href.clone(), cx);
+                        })),
+                );
+            }
+            return self.linux_with_width(picture.into_any_element());
+        }
+        if !self.linux_in_flight.borrow().contains(&key) {
+            self.linux_in_flight.borrow_mut().insert(key.clone());
+            let account = self.open.as_ref().map(|(account_id, _)| *account_id);
+            let dark = cx.theme().mode == gpui_kit::component::theme::ThemeMode::Dark;
+            let (page_html, drawn, message_id) = {
+                let mut page_html = self.message_page(body, account, dark);
+                page_html.push_str(&format!("<script>{}</script>", fold_script()));
+                let drawn: Vec<super::helper::DrawnPicture> = body
+                    .drawn
+                    .iter()
+                    .filter_map(|attachment| {
+                        Some(super::helper::DrawnPicture {
+                            cid: attachment.content_id.clone()?,
+                            handle: attachment.attachment_id.clone()?,
+                            mime: attachment.mime_type.clone(),
+                        })
+                    })
+                    .collect();
+                (page_html, drawn, body.id.clone())
+            };
+            let find = if query.is_empty() {
+                None
+            } else {
+                Some((query, at))
+            };
+            let bridge = Arc::clone(&self.bridge);
+            let sender = self.linux_results.clone();
+            std::thread::spawn(move || {
+                let rendered = session.render(
+                    &bridge,
+                    account,
+                    &message_id,
+                    &drawn,
+                    page_html,
+                    width,
+                    zoom,
+                    find,
+                );
+                let _ = sender.try_send((key, rendered));
+            });
+        }
+        self.linux_with_width(fallback)
+    }
+
+    /// Wraps one Linux body with the canvas that learns the column's
+    /// width as it paints.
+    #[cfg(target_os = "linux")]
+    fn linux_with_width(&self, inner: AnyElement) -> AnyElement {
+        let cell = Rc::clone(&self.reader_width);
+        div()
+            .relative()
+            .child(inner)
+            .child(
+                canvas(
+                    move |bounds, _, _| cell.set(f32::from(bounds.size.width)),
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
+            .into_any_element()
+    }
+
 
     /// Draws the reader page of one message again, after the receipt card
     /// went up or its answer went out. A web view keeps the page it was
@@ -25359,7 +25667,7 @@ fn link_warning(url: &str) -> Option<PendingLink> {
 /// The page's own column: GTK's reading font and colours, the page at
 /// most 980 points wide with 36 at each side, pictures inside it, and a
 /// blockquote that reads as a quote.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 const READER_CSS: &str = "\
 :root{--bg:#fff;--fg:rgba(0,0,6,0.84);--dim:rgba(0,0,6,0.6);--card:rgba(0,0,6,0.05);\
 --line:rgba(0,0,6,0.08);--surface:#f4f4f6;--accent:#1c71d8;--accent-text:#1c71d8;\
@@ -25384,7 +25692,7 @@ a{color:#78aeed}blockquote{border-left-color:#3d3d40;color:#c5c5c9}\
 
 /// The link hover card's own styles, GTK's, inside the page so the card
 /// follows the link under the pointer rather than the window's edges.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 const LINK_PREVIEW_CSS: &str = "\
 #mailrs-link-preview{position:fixed;bottom:0;right:0;z-index:1000;box-sizing:border-box;\
 max-width:min(640px,100%);width:max-content;padding:7px 12px;background:var(--surface);\
@@ -25423,7 +25731,7 @@ const MEASURE_PAGE: &str = "(function(){\
 /// Folds a reply's quoted history behind GTK's "•••" button, the way the
 /// page GTK builds folds it server-side. The last quote that names who
 /// wrote is the history under the reply.
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", target_os = "linux", test))]
 const FOLD_SCRIPT: &str = r#"
 (function(){
   var name = %NAME%;
@@ -25608,12 +25916,20 @@ const HOVER_SCRIPT: &str = r#"
 /// hover card, and the `mailrs:` doors its own click hands back.
 #[cfg(any(target_os = "macos", test))]
 fn page_scripts() -> String {
-    let name = serde_json::to_string(&gettext("Show trimmed content"))
-        .unwrap_or_else(|_| "\"\"".to_string());
     format!(
         "{MEASURE_PAGE}{}{DOOR_SCRIPT}{HOVER_SCRIPT}",
-        FOLD_SCRIPT.replace("%NAME%", &name)
+        fold_script()
     )
+}
+
+/// The quote-folding script with GTK's button words in it, for a page
+/// that runs it as its own script rather than an initialization one:
+/// the Linux helper's pages, which arrive as plain HTML.
+#[cfg(any(target_os = "macos", target_os = "linux", test))]
+fn fold_script() -> String {
+    let name = serde_json::to_string(&gettext("Show trimmed content"))
+        .unwrap_or_else(|_| "\"\"".to_string());
+    FOLD_SCRIPT.replace("%NAME%", &name)
 }
 
 /// The address a link leaves for, when the desktop is the one that
@@ -25868,7 +26184,7 @@ fn block_remote_images(uri: &SharedUri) -> ImageSource {
         )))))
     }))
 }
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 /// Rewrites a page's remote pictures to `about:blank`, so nothing loads
 /// before the person allows it.
 /// nothing loads off the computer. The read cleaner takes this over.
@@ -32289,18 +32605,27 @@ impl Render for MailShell {
                         reader_messages =
                             reader_messages.child(div().h(px(height)).child(view.clone()));
                     }
-                    #[cfg(not(target_os = "macos"))]
+                    // On Linux the helper process paints the page and
+                    // the shell draws its picture; until it answers,
+                    // the text view carries the body.
+                    #[cfg(target_os = "linux")]
+                    _ => {
+                        let element = self.linux_reader_body(
+                            index,
+                            body,
+                            reader_zoom,
+                            weak.clone(),
+                            cx,
+                        );
+                        reader_messages = reader_messages.child(element);
+                    }
+                    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
                     Some(html) => {
-                        // Cleaned the same way; without a scheme to serve
-                        // them on, a body's `cid:` pictures stay unfetched.
                         let page = crate::sanitize::sanitize_html(html, None);
                         let weak = weak.clone();
                         reader_messages = reader_messages.child(
                             TextView::html(format!("reader-body-{index}"), page)
                                 .image_source(block_remote_images)
-                                // A link that hides its site asks first, as
-                                // the macOS page's does; a `mailrs:` link is
-                                // an action the window runs.
                                 .on_link_click(move |url, _, _, cx| {
                                     let url = url.to_string();
                                     let _ = weak.update(cx, |this, cx| {
@@ -32311,7 +32636,7 @@ impl Render for MailShell {
                                 .link_tooltip(|url, _, cx| cx.new(|_| LinkTip(url.clone())).into()),
                         );
                     }
-                    #[cfg(not(target_os = "macos"))]
+                    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
                     None => {
                         reader_messages = reader_messages.child(
                             UiLabel::new(body.text.as_str())

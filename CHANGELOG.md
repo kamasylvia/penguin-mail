@@ -118,6 +118,8 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### Improved
 
+- In the experimental window on Linux, a message body reads as a page again: the pictures it carries inside itself show, quoted history folds away, and Find marks its matches on the page.
+
 - In the experimental window, the Undo Send countdown sits at the foot of the sidebar as in the main window, instead of over the reader.
 - Paste clipboard images into a draft with Paste or Cmd/Ctrl+V, and open attached files from their rows before sending.
 - The experimental window builds on GPUI Kit 1.0 instead of 0.12, with the kit's in-process driver available in debug builds; the window looks and acts as before.

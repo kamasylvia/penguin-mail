@@ -87,7 +87,7 @@ pub struct ReaderBody {
     /// The pictures the message's own body draws by `cid:`, which the
     /// reader's page serves. Only the macOS reader has a web view, so the
     /// field exists where one does.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     pub drawn: Vec<mailrs_domain::Attachment>,
     /// When the message arrived, in the reader's date words. Empty when
     /// the store holds no date.
@@ -209,7 +209,7 @@ struct BodyView {
     text: String,
     unsubscribe: Option<Unsubscribe>,
     strip: Vec<StripRow>,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     drawn: Vec<mailrs_domain::Attachment>,
     provenance: mailrs_domain::Provenance,
 }
@@ -230,7 +230,7 @@ fn body_view(body: Option<&MessageBody>, snippet: &str) -> BodyView {
             )
         }),
         strip: body.map_or_else(Vec::new, strip_rows),
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         drawn: body.map_or_else(Vec::new, drawn_rows),
         provenance: body
             .map(|body| body.provenance.clone())
@@ -252,7 +252,7 @@ impl ReaderBody {
         if self.calendar.is_none() {
             self.calendar = opened.body.calendar.clone();
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         {
             self.drawn = view.drawn;
         }
@@ -332,7 +332,7 @@ fn strip_rows(body: &MessageBody) -> Vec<StripRow> {
 
 /// The pictures the message's own body draws, which the page serves by
 /// `cid:` and the strip leaves out.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn drawn_rows(body: &MessageBody) -> Vec<mailrs_domain::Attachment> {
     body.attachments
         .iter()
@@ -3342,7 +3342,7 @@ impl Bridge {
                     invitation,
                     calendar: body.as_ref().and_then(|body| body.calendar.clone()),
                     strip: view.strip,
-                    #[cfg(target_os = "macos")]
+                    #[cfg(any(target_os = "macos", target_os = "linux"))]
                     drawn: view.drawn,
                     date,
                     at: msg.date,
@@ -3388,7 +3388,7 @@ impl Bridge {
 
     /// One attachment's bytes, fetched through the account's sync. The
     /// inline pictures and, later, Save As both read through here.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     pub async fn picture(
         &self,
         account_id: AccountId,

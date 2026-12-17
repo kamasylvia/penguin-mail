@@ -26,7 +26,7 @@ for tool in cargo xvfb-run dbus-run-session xdotool import; do
         exit 2
     fi
 done
-cargo build -q -p mailrs --features gpui --ignore-rust-version
+cargo build -q -p mailrs --features gpui -p mailrs-reader-helper --ignore-rust-version
 target=${CARGO_TARGET_DIR:-target}
 case $target in
     /*) ;;

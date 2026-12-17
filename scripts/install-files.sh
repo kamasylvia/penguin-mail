@@ -48,6 +48,14 @@ for name in penguin-mail penguin-mail-cli; do
     install -m755 "$tree/bin/$name" "$prefix/bin/$name.new"
     mv -f "$prefix/bin/$name.new" "$prefix/bin/$name"
 done
+# The GPUI shell's Linux reader helper travels with the app when the
+# tree carries it (see stage.sh), under the same rename.
+if [ -f "$tree/bin/penguin-mail-reader-helper" ]; then
+    install -m755 "$tree/bin/penguin-mail-reader-helper" \
+        "$prefix/bin/penguin-mail-reader-helper.new"
+    mv -f "$prefix/bin/penguin-mail-reader-helper.new" \
+        "$prefix/bin/penguin-mail-reader-helper"
+fi
 
 mkdir -p "$prefix/share"
 cp -r "$tree/share/icons" "$prefix/share/"

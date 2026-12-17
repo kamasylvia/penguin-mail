@@ -16,6 +16,8 @@ pub(crate) static DEMO_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new((
 #[cfg(all(any(target_os = "macos", target_os = "linux"), debug_assertions))]
 mod drive;
 mod find;
+#[cfg(target_os = "linux")]
+mod helper;
 #[cfg(target_os = "macos")]
 mod inline;
 mod shell;

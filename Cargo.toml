@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["domain", "mime", "gmail", "graph", "jmap", "discover", "imap", "dav", "sieve", "pop3", "store", "sync", "pgp", "smime", "cli", "mcp", "app", "testmail"]
+members = ["domain", "mime", "gmail", "graph", "jmap", "discover", "imap", "dav", "sieve", "pop3", "store", "sync", "pgp", "smime", "cli", "mcp", "app", "testmail", "reader-helper"]
 exclude = ["vendor/ksni"]
 
 [workspace.package]
@@ -30,6 +30,7 @@ mailrs-pgp = { path = "pgp" }
 mailrs-smime = { path = "smime" }
 mailrs-testmail = { path = "testmail" }
 mailrs-mcp = { path = "mcp" }
+mailrs-reader-helper = { path = "reader-helper" }
 
 adw = { package = "libadwaita", version = "0.9.2" }
 ammonia = "4.2.5"
@@ -106,6 +107,8 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 url = "2.5.9"
 webkit = { package = "webkit6", version = "0.6.1", features = ["v2_50"] }
+gtk3 = { package = "gtk", version = "0.18.2" }
+webkit2gtk = { version = "2.0.2" }
 # AppKit and WebKit's own API, for the web view on macOS.
 block2 = "0.6.2"
 objc2 = "0.6.5"

@@ -83,6 +83,9 @@ rfd = { version = "0.18", optional = true }
 # where WKWebView draws it instead; see src/web.
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit.workspace = true
+# The Linux reader's helper client: the wire protocol and process
+# handle only; the GTK 3 renderer lives in that crate's own binary.
+mailrs-reader-helper = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # The GPUI reader's web view, macOS only: WKWebView. Linux stays on
@@ -129,7 +132,7 @@ packaging-nix = []
 packaging-flatpak = ["mailrs-gmail/packaging-flatpak", "mailrs-sync/packaging-flatpak"]
 packaging-snap = []
 # GPUI shell; see docs/gpui-bridge.md. Off by default until parity removes GTK.
-gpui = ["dep:gpui-kit", "dep:gpui-webview", "dep:wry", "dep:rfd"]
+gpui = ["dep:gpui-kit", "dep:gpui-webview", "dep:wry", "dep:rfd", "dep:mailrs-reader-helper"]
 # Forwards to gpui-kit's in-process driver (docs/gpui-bridge.md). A debug
 # build starts it only with GPUI_KIT_DRIVER set; pair with `gpui`.
 driver = ["gpui-kit/driver"]

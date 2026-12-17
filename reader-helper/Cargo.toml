@@ -1,0 +1,32 @@
+[package]
+name = "mailrs-reader-helper"
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Out-of-process GTK 3 reader renderer for the GPUI shell on Linux"
+
+# The helper is its own crate, not a second binary of the `mailrs` package,
+# so its link line can be read off its own manifest: it names GTK 3 and
+# WebKitGTK 4.1 only, and nothing in the app package can pull GTK 4 or
+# WebKitGTK 6 into it. The main process links the other stack for the GTK
+# window; loading both in one process aborts on the first reader frame.
+[[bin]]
+name = "penguin-mail-reader-helper"
+path = "src/main.rs"
+
+[dependencies]
+base64.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+# GTK 3 and WebKitGTK 4.1 (the `webkit2gtk` 2.x bindings), Linux only.
+# The library half of this crate (the wire protocol and the client) builds
+# anywhere; the renderer does not.
+[target.'cfg(target_os = "linux")'.dependencies]
+cairo = { package = "cairo-rs", version = "0.18", features = ["png"] }
+gtk3 = { workspace = true, features = ["v3_24"] }
+webkit2gtk = { workspace = true, features = ["v2_40"] }
+java_script_core = { package = "javascriptcore-rs", version = "1.1" }

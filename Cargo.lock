@@ -5852,6 +5852,7 @@ dependencies = [
  "mailrs-mcp",
  "mailrs-mime",
  "mailrs-pgp",
+ "mailrs-reader-helper",
  "mailrs-smime",
  "mailrs-store",
  "mailrs-sync",
@@ -6107,6 +6108,19 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "tracing",
+]
+
+[[package]]
+name = "mailrs-reader-helper"
+version = "1.0.12"
+dependencies = [
+ "base64 0.23.1",
+ "cairo-rs 0.18.5",
+ "gtk",
+ "javascriptcore-rs",
+ "serde",
+ "serde_json",
+ "webkit2gtk",
 ]
 
 [[package]]

@@ -22,7 +22,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Save the sent message's new recipients to Contacts~~ | `app/src/ui/window/save_contacts.rs` | Done: the shell asks after sending to someone new (bridge's `new_recipients`/`save_recipients`). |
 | ~~Smart Trash consent (trash a Sent match from a smart mailbox)~~ | `app/src/ui/window/smart_trash.rs` | Done: trashing from a smart mailbox reads the sent matches first and asks GTK's question, with Don't Ask Again remembered on the mailbox. |
 | ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
-| Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | Partial: on macOS the page watches its own pointer and keyboard focus and draws GTK's site, address and warning bubble; on Linux the kit HTML view shows the inspected site, address and warning. Keyboard focus already reports the link on both sides (macOS `focusin` in the hover script, same in GTK's `link_preview.js`); long-press exists in neither, so it is not a gap. Still missing: text-mode cards for links the checker does not inspect. |
+| Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | Partial: on macOS the page watches its own pointer and keyboard focus and draws GTK's site, address and warning bubble; on Linux the helper's picture carries the page's click places (the same inspection runs on a click) but no hover bubble. Keyboard focus already reports the link on both sides (macOS `focusin` in the hover script, same in GTK's `link_preview.js`); long-press exists in neither, so it is not a gap. Still missing: text-mode cards for links the checker does not inspect. |
 | ~~Dragging a thread onto a sidebar mailbox~~ | `app/src/ui/thread_list.rs` (`DragSource`), `sidebar.rs` (`DropTarget`, `Holds`) | Done: a drag carries the picked threads and drops them on a standard mailbox, folder or label row, tinted under the pointer, holding on a folded account's name to open it. A label dragged from the sidebar onto another of its account's rows moves and nests there, with the zone the drop would land in marked on the row and GTK's words when it is refused. |
 | ~~In-flight rows and aftermath~~ | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Done: rows an action takes out leave at once and stay out of refreshes until it ends, and an action that changed nothing leaves the list alone. A toast shows at the action's start with an Undo button of its own, which takes back the actions the toast speaks for, newest first, waiting when one is still on its way; it counts what changed when the action lands, and a remote folder prunes the changed rows instead of listing again. |
 
@@ -103,20 +103,72 @@ only where the service delivers the `default` action.
 
 ## The reader's web view on Linux
 
-The reader cannot move to the web view macOS uses yet. `gpui-webview`
-0.12's Linux backend is wry on WebKitGTK 4.1, which runs on GTK 3, while
-this binary links GTK 4 and WebKitGTK 6 for the GTK window. With both
-stacks loaded, the GTK init the web view runs aborts the process on its
-first reader frame: `GTK 2/3 symbols detected. Using GTK 2/3 and GTK 4
-in the same process is not supported`. A WebView on its own renders and
-measures a page under Xvfb, reporting its height over IPC and serving a
-custom `cid:` scheme, so the library is not the problem; the linking is.
-Unblocking it needs a GPUI shell that does not link GTK 4 / WebKitGTK 6
-(its own binary or crate, or a helper process owning the GTK 3 views),
-which also decides whether the GTK window keeps its WebKitGTK 6. Until
-then the Linux reader stays on the kit's `TextView`, and fold, measured
-heights, `cid:` pictures, find highlighting and the read receipt card
-stay macOS-only.
+The reader still cannot take the web view macOS uses in-process:
+`gpui-webview` 1.0's Linux backend is wry on WebKitGTK 4.1, which runs
+on GTK 3, while this binary links GTK 4 and WebKitGTK 6 for the GTK
+window. With both stacks loaded, the GTK init the web view runs aborts
+the process on its first reader frame: `GTK 2/3 symbols detected.
+Using GTK 2/3 and GTK 4 in the same process is not supported`.
+
+So Linux got the helper the spike pointed at. `reader-helper/` is a
+crate of its own, which is what keeps its link line honest: one binary
+naming GTK 3 and WebKitGTK 4.1 only (read `ldd` on it), its own window
+and view, one page at a time. The shell spawns it beside the app
+(`PENGUIN_MAIL_READER_HELPER` overrides the path), sends one JSON line
+per render on stdin — the page `message_page` built, the body's `cid:`
+pictures fetched through sync, the column width, the text-size zoom,
+and the find query and place — and reads one JSON line back: a PNG of
+the whole page shot over a transparent ground, its pixel size, the
+page's links with their places and words, and the find mark count.
+The helper answers `mailrs-cid:` from the map it was sent, runs the
+same quote-fold script the macOS page runs, marks the find matches,
+measures every element's bottom edge the way the shell's own pages
+report height, resizes to it, and snapshots. The shell draws the
+picture at the column's width and the height that width gives its
+pixels, lays the links over it as click places (same safety check,
+same `mailrs:` doors), and keeps the kit text view underneath until
+the picture lands — or for good when no helper binary sits beside
+the app. A helper that dies is started again and the render asked
+once more; a second failure leaves that body on the text view.
+
+Proven, all under Xvfb in the `pm-linux` container: the crate's probe
+test (`reader-helper/tests/probe.rs`, in the gate) renders a page
+with a `cid:` picture, a link and a find query, and asserts the
+picture's height, the marks and the link's place; the drive
+`scripts/check-gpui-linux-helper.txt` opens the demo's Harbour City
+Arts thread and shows its `cid:` poster banner over the body with
+the strip leaving the poster out; a manual Xvfb session drove the
+real window through Ctrl+F and counted the marks' pixels in the
+rendered body. The zoom semantics the helper relies on (layout
+width is the column width divided by the zoom, the snapshot stands
+as many device pixels tall as the layout holds times the zoom) were
+measured, not assumed.
+
+What a picture cannot do stays missing on Linux, honestly:
+
+- The read receipt card. The macOS page carries it; the helper's
+  page does not yet (`message_page`'s receipt half is macOS-only).
+- The link hover card and keyboard-focus link reports. A click
+  place knows its address; nothing reports hover or focus, so
+  GTK's bubble never draws on Linux.
+- Selecting text, and with it copy and the screen reader's text
+  for the body. The picture's words are pixels; the text view
+  under it is what a reader in the interim frame reads.
+- Print on Linux still comes from the text path, not a helper
+  page. The print view is macOS-only for the same linking reason.
+- Find-bar typing under synthetic XTest events: in this
+  container's harness, typed letters reached the window's
+  shortcuts (`e` archived, `c` composed) instead of the find
+  entry on some runs, while real clicks opened the bar and the
+  marks rendered. Whether a physical keyboard focuses the entry
+  needs a human check; the marks themselves are proven above.
+- Packaging: `stage.sh` and `install-files.sh` carry the helper
+  when the build included it. The package builds (deb, rpm, arch,
+  AppImage, Flatpak, Nix) do not build it yet, because none of
+  them ships the GPUI shell; their build lines gain
+  `-p mailrs-reader-helper` when one does. Flatpak also needs
+  WebKitGTK 4.1 in its runtime and a regenerated
+  `cargo-sources.json`, which is its own piece of work.
 
 ## Suggested order
 
@@ -142,5 +194,8 @@ route page and the Gmail app-password step (drive: `scripts/check-gpui-add-route
 3. Link safety's text-mode cards for links the checker does not
    inspect. (Keyboard focus already reports the link on both sides;
    long-press exists in neither.)
-4. Split the GPUI shell from GTK 4 so the Linux reader can take the web
-   view; the GTK 3/4 abort is written up above.
+4. The Linux reader's remaining picture limits above: the receipt
+   card in the helper's page, hover and focus reports, selectable
+   text, and a helper page for Print. An in-process web view would
+   retire the helper, but needs the GTK 4 split the abort above
+   describes.
