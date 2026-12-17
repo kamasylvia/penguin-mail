@@ -1,0 +1,55 @@
+# Event editor fields: a Guests field holding one address and words that
+# are not an address adds ana@example.com with No answer yet and keeps
+# the bad words marked. The Calendar picker moves the event to Work,
+# whose primary calendar shows the Type row; Type's menu picks Out of
+# office, showing Meetings Decline and its Message, and More opens the
+# Time zone and Private rows. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-event-editor-fields.txt <shots>.
+#
+# Points count from the content view's top left. At 1200x800 the wake
+# click at 1180, 60 touches no control; Calendar is 415, 55, New Event
+# 257, 42, Title 600, 158, the Guests field 600, 545, the Calendar
+# picker 560, 410 and Work's row 500, 501. On Work Type is 600, 229 and
+# its Out of office row 447, 317; after scrolling to the bottom More is
+# 600, 630.
+wait 12000
+move 40 60
+resize 1200 800
+wait 3000
+click 1180 60
+wait 1200
+click 415 55
+wait 3000
+click 257 42
+wait 1500
+shot editor-open
+click 600 158
+wait 300
+type Parity check
+wait 300
+click 600 545
+wait 300
+type ana@example.com, not-a-mail
+wait 300
+key Return
+wait 1200
+shot guest-refused
+click 560 410
+wait 1000
+click 500 501
+wait 1200
+shot switched-work
+click 600 229
+wait 800
+shot type-menu
+click 447 317
+wait 1200
+shot out-of-office
+scroll 700 400 -2000
+wait 800
+click 600 630
+wait 800
+scroll 700 400 -2000
+wait 800
+shot more-fields
+quit

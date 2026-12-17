@@ -113,8 +113,8 @@ stops here, and what the shell does today.
   pressing N, opens the editor on double-click or Enter, and nudges a
   focused event with the arrow keys before asking a confirmation that
   covers series scope and guest updates.
-- **Code.** GPUI `calendar_view` (`app/src/gpui/shell.rs:18172`),
-  `open_calendar_day` (`:15807`), `open_event_form` (`:15875`); GTK
+- **Code.** GPUI `calendar_view` (`app/src/gpui/shell.rs:20617`),
+  `open_calendar_day` (`:16045`), `open_event_form` (`:16167`); GTK
   `move_event` (`app/src/ui/calendar/mod.rs:1314`), `month.rs`,
   `time_grid.rs`, `agenda.rs`.
 - **Blocker.** No drag-and-drop layer or slot hit-testing for GPUI's
@@ -129,7 +129,7 @@ stops here, and what the shell does today.
   beside a mini month, and steps between periods by swipe, scroll or key;
   the shell has Today, previous, next and the view switch only.
 - **Code.** GPUI `step_calendar`, `set_calendar_kind` and `calendar_view`
-  (`app/src/gpui/shell.rs:15844`, `:15822`, `:18172`); GTK `search`
+  (`app/src/gpui/shell.rs:16084`, `:16061`, `:20617`); GTK `search`
   (`app/src/ui/calendar/mod.rs:1924`) and `sidebar.rs`.
 - **Blocker.** The bridge has no event-search query matching GTK's
   `run.search`; the kit has no carousel or mini-month widget, and the
@@ -141,9 +141,9 @@ stops here, and what the shell does today.
   mail, Add Calendar/Subscribe/Holidays, per-calendar name, colour,
   delete, unsubscribe and hidden-calendar sheets, and per-account
   Connect/Grant Access/Sign In Again and Options.
-- **Code.** GPUI `calendar_sidebar` (`app/src/gpui/shell.rs:18066`),
-  `toggle_calendar_shown` (`:18143`), `set_calendar_shown` in
-  `app/src/gpui/bridge.rs:2193`; GTK `app/src/ui/calendar/sidebar.rs`.
+- **Code.** GPUI `calendar_sidebar` (`app/src/gpui/shell.rs:20511`),
+  `toggle_calendar_shown` (`:20588`), `set_calendar_shown` in
+  `app/src/gpui/bridge.rs:2207`; GTK `app/src/ui/calendar/sidebar.rs`.
 - **Blocker.** Most of these actions have no bridge call (adding,
   renaming, recolouring, deleting or unsubscribing a calendar, holiday
   calendars, account reconnect, invitation mail lookup); the waiting list
@@ -156,7 +156,7 @@ stops here, and what the shell does today.
   create or delete changes a calendar; the shell writes immediately and
   reports failures, without a holdable undo.
 - **Code.** GPUI `start_write` and `write_pending`
-  (`app/src/gpui/shell.rs:16160`, `:16193`); GTK `offer_undo`
+  (`app/src/gpui/shell.rs:18279`, `:18312`); GTK `offer_undo`
   (`app/src/ui/calendar/mod.rs:2175`).
 - **Blocker.** `EventChange` accepts `Undo::Skip` in the bridge, and the
   shell has no queue that holds a write until the toast closes or queues
@@ -166,57 +166,29 @@ stops here, and what the shell does today.
 
 ### Event editor
 
-- **Symptom.** GTK's editor edits Type (Event, Focus time, Out of office,
-  with the primary-calendar rule), Meetings Decline (None, New only, New
-  and existing) and its message, place, Notes, calendar picker,
-  attachments with Grant Access and Share, multiple reminders including
-  email and the calendar's inherited default, custom repeats (interval,
-  weekday, stop date or count), time zone, Show as busy, Private, color
-  and Google Meet; it also shows the organizer's read-only note and
-  disables fields that organizer controls.
-- **Code.** GPUI `open_event_form` and `save_new_event`
-  (`app/src/gpui/shell.rs:15875`, `:15983`), the form at `:31616`; GTK
-  `app/src/ui/calendar/editor.rs` (`type_row`:463, repeat/custom
-  repeat:898-1181, `place`:1309, `reminders`:1464, Notes/Attachments:
-  1601, 1628, More:1950).
-- **Blocker.** The shell's form is a compact field set; the richer GTK
-  rows need new widgets and draft parsing (custom repeat rule, multiple
-  reminder methods, attachment upload/share bridge calls, organizer
-  read-only state). The GPUI save path only copies title, start, end,
-  all-day, guests, reminders and rules onto the event.
-- **Fallback.** The form covers title, day and hours or first/last all-day
-  dates, Repeat cycling Never/Every day/Every week/Every month/Every
-  year, comma-separated guests, and one notification reminder in minutes;
-  other fields can be edited in GTK.
-
-- **Symptom.** GTK lists guests with their answers, validates addresses
-  and completes from Contacts; editing a meeting keeps the organizer and
-  guest answers. The shell rebuilds guests from a comma list with no
-  answers, organizer or me flags, silently drops text without an @,
-  and writes them back as fresh guests.
-- **Code.** GPUI `save_new_event` guest mapping
-  (`app/src/gpui/shell.rs:15993`), form Guests row (`:31679`); GTK
-  `editor.rs:1324-1463`.
-- **Blocker.** The GPUI guest field is an `InputState` string; the bridge
-  has no Contacts completion for calendar guests, and the editor needs a
-  guest model that keeps existing `Guest` records and answer states when
-  unchanged.
-- **Fallback.** Guests type as comma or semicolon addresses with
-  removable chips; use GTK to inspect or change answers.
-
-- **Symptom.** GTK lets a guest edit only limited reminders, colour
-  and busy, disables the fields the organizer controls, and asks
-  calendar permission when it was withheld. The popover now gates Edit
-  and Remove through `draft::editing`, but Edit still opens the full
-  form, whose fields are not disabled for a guest.
-- **Code.** GPUI `event_popover` and `open_event_form` above; GTK
-  `editing` (`app/src/ui/calendar/mod.rs:2044`) and `draft::editing`.
-- **Blocker.** The shell's compact form has none of GTK's organizer
-  read-only state or guest-part gating; the sync write already keeps a
-  limited guest to their own fields, but the form still offers the rest.
-- **Fallback.** Popover Edit and Remove follow the calendar access and
-  role; a guest's save writes only the fields sync's limited-event path
-  keeps.
+- **Symptom.** GTK's When rows are date buttons with a calendar popover and
+  time drop-downs, its Time zone row searches, a guest entry completes
+  addresses from Contacts, and its Custom Repeat fields open on a page of
+  their own.
+- **Code.** GPUI `build_event_fields`, `event_editor_dialog` and
+  `open_event_custom` (`app/src/gpui/shell.rs:16733`, `:16877`, `:16382`);
+  GTK `when_group` (`app/src/ui/calendar/editor.rs:665`), `repeat_group`,
+  `open_custom_page` (`:900`, `:970`), `guests_group_widget` (`:1330`) and
+  `more_group` (`:1955`).
+- **Blocker.** The shell draws When as text fields that read `YYYY-MM-DD` and
+  `HH:MM`; the kit has no date picker with a calendar popover or a time
+  drop-down. The time zone dropdown lists the zones without GTK's search, the
+  guests field has no Contacts suggestion popup (the shell's recipient
+  completion is wired to the composer fields only), and Custom Repeat opens
+  inline under Repeats rather than as a navigation page.
+- **Fallback.** The editor edits the same draft and writes the same event:
+  Type with the primary-calendar rule, Meetings Decline and message, place,
+  Notes, calendar picker, attachments with Share and Grant Access, every
+  reminder method and the calendar's inherited default, custom repeats
+  (interval, weekday, stop date or count), time zone, Show as busy, Private,
+  colour, Google Meet, the organizer's read-only note, and the limited fields
+  a guest's copy keeps. Existing guests keep their names, organizer flag and
+  answers; typed addresses are validated before Save.
 
 ## The reader's web view on Linux
 

@@ -995,23 +995,6 @@ impl Driver {
         }
     }
 
-    /// The point a step names, in the screen coordinates CGEvent wants
-    /// (which run from the main screen's top left), with the number of the
-    /// window under it.
-    fn on_screen(window: &NSWindow, x: f64, y: f64) -> (NSPoint, i64) {
-        let on_screen = window.convertPointToScreen(Driver::at(window, x, y));
-        let top = window.screen().map_or(0.0, |screen| {
-            let main = MainThreadMarker::new()
-                .and_then(|mtm| objc2_app_kit::NSScreen::screens(mtm).firstObject())
-                .unwrap_or(screen);
-            main.frame().size.height
-        });
-        (
-            NSPoint::new(on_screen.x, top - on_screen.y),
-            i64::try_from(window.windowNumber()).unwrap_or_default(),
-        )
-    }
-
     fn mouse(&mut self, kind: NSEventType, x: f64, y: f64) {
         self.mouse_clicked(kind, x, y, 1);
     }
@@ -1055,12 +1038,24 @@ impl Driver {
                 phase,
             );
         }
-        let (point, number) = Driver::on_screen(&window, x, y);
-        CGEvent::set_location(Some(&event), point);
-        // The window under the pointer, as the window server would say.
-        CGEvent::set_integer_value_field(Some(&event), CGEventField(91), number);
-        CGEvent::set_integer_value_field(Some(&event), CGEventField(92), number);
-        post(NSEvent::eventWithCGEvent(&event));
+        // A hand-made wheel event has no window, so AppKit hands one
+        // back with its location in screen coordinates, where an event
+        // that came through the window carries the content view's with
+        // the origin at its bottom left. Put the point the step names
+        // there, so the forward to the window reads it as the step meant.
+        let content_height = window
+            .contentView()
+            .map_or(0.0, |view| view.frame().size.height);
+        let screen_height = MainThreadMarker::new()
+            .and_then(|mtm| objc2_app_kit::NSScreen::screens(mtm).firstObject())
+            .map_or(0.0, |screen| screen.frame().size.height);
+        CGEvent::set_location(
+            Some(&event),
+            NSPoint::new(x, screen_height - (content_height - y)),
+        );
+        if let Some(event) = NSEvent::eventWithCGEvent(&event) {
+            window.sendEvent(&event);
+        }
     }
 
     fn key(&mut self, code: u16, text: &str, modifiers: &[String]) {

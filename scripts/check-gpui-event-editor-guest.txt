@@ -1,0 +1,36 @@
+# Event editor on a guest's copy of an invitation: opens the Offline
+# editor design review event's popover from the invitation mail, edits
+# it, and checks the organizer's read-only note, the disabled fields a
+# guest cannot change, and the existing guests with their answers. Run
+# with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-event-editor-guest.txt <shots>.
+#
+# Points count from the content view's top left. At 1200x800 the wake
+# click at 1180, 60 touches no control; the mail search box is 430, 116
+# and the one result 360, 259; Calendar is 415, 55, the event in the
+# month grid 360, 533, Edit in its popover 625, 42. Scrolling 300 below
+# the Events card shows the guest rows and their states down to Notes.
+wait 12000
+move 40 60
+resize 1200 800
+wait 3000
+click 1180 60
+wait 1200
+click 430 116
+wait 500
+type Invitation: Offline
+wait 2000
+click 360 259
+wait 4000
+click 415 55
+wait 2500
+click 360 533
+wait 2500
+shot popover
+click 625 42
+wait 2000
+shot edit-guest
+scroll 700 400 -300
+wait 800
+shot edit-guest-answers
+quit

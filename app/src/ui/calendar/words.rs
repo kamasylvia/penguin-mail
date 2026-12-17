@@ -10,10 +10,10 @@ use chrono_tz::Tz;
 use mailrs_domain::EpochMillis;
 use mailrs_domain::calendar::hours::WorkingHours;
 use mailrs_domain::calendar::repeat::{Custom, Ends, Frequency, Repeat};
-use mailrs_domain::calendar::{Guest, Occurrence};
+use mailrs_domain::calendar::{Declines, Guest, Occurrence, ReminderMethod};
 use mailrs_domain::invitation::Answer;
 use mailrs_domain::invitation::recurrence::in_words;
-use mailrs_domain::translate::{date_locale, fill, fill_plural, gettext};
+use mailrs_domain::translate::{date_locale, fill, fill_plural, gettext, ngettext};
 
 /// Past this many of the notes' own lines, or this many characters on
 /// one line the label would still wrap over several screen lines, the
@@ -829,6 +829,132 @@ fn local_date<Z: TimeZone>(at: EpochMillis, zone: &Z) -> NaiveDate {
         .unwrap_or_else(|| NaiveDate::from_ymd_opt(1970, 1, 1).expect("a valid date"))
 }
 
+/// The Decline row's choices, in the order the editor lists them.
+pub const DECLINES: [Declines; 3] = [Declines::Nothing, Declines::New, Declines::All];
+
+/// The Type row's name for `choice`.
+pub fn type_words(choice: super::draft::TypeChoice) -> String {
+    match choice {
+        super::draft::TypeChoice::Event => gettext("Event"),
+        super::draft::TypeChoice::Focus => gettext("Focus time"),
+        super::draft::TypeChoice::OutOfOffice => gettext("Out of office"),
+    }
+}
+
+/// A Decline row's name for `meetings`, as the editor's ComboRow shows
+/// it.
+pub fn decline_words(meetings: Declines) -> String {
+    match meetings {
+        Declines::Nothing => gettext("None"),
+        Declines::New => gettext("New only"),
+        Declines::All => gettext("New and existing"),
+    }
+}
+
+/// The Custom Repeat page's frequencies, in the order its Unit row
+/// lists them.
+pub const FREQUENCIES: [Frequency; 4] = [
+    Frequency::Daily,
+    Frequency::Weekly,
+    Frequency::Monthly,
+    Frequency::Yearly,
+];
+
+/// The Custom Repeat page's weekdays, in the order its On row lists
+/// them.
+pub const WEEK: [Weekday; 7] = [
+    Weekday::Mon,
+    Weekday::Tue,
+    Weekday::Wed,
+    Weekday::Thu,
+    Weekday::Fri,
+    Weekday::Sat,
+    Weekday::Sun,
+];
+
+/// The Unit row's index for `frequency`.
+pub fn frequency_index(frequency: Frequency) -> u32 {
+    FREQUENCIES
+        .iter()
+        .position(|f| *f == frequency)
+        .unwrap_or(1) as u32
+}
+
+/// The Unit row's four choices for an interval of `every`, so "Every 2
+/// weeks" offers "weeks" and "Every 1 week" offers "week".
+pub fn unit_words(every: u32) -> [String; 4] {
+    [
+        ngettext("day", "days", every),
+        ngettext("week", "weeks", every),
+        ngettext("month", "months", every),
+        ngettext("year", "years", every),
+    ]
+}
+
+/// A weekday's full name. The same words the invitation card's recurrence
+/// line already uses (`domain/src/invitation/recurrence.rs`), read
+/// through plain `gettext` rather than through a second function, so the
+/// template gains no new msgid for them.
+pub fn weekday_name(day: Weekday) -> String {
+    match day {
+        Weekday::Mon => gettext("Monday"),
+        Weekday::Tue => gettext("Tuesday"),
+        Weekday::Wed => gettext("Wednesday"),
+        Weekday::Thu => gettext("Thursday"),
+        Weekday::Fri => gettext("Friday"),
+        Weekday::Sat => gettext("Saturday"),
+        Weekday::Sun => gettext("Sunday"),
+    }
+}
+
+/// The first letter of `word`, for a weekday toggle's face.
+pub fn first_letter(word: &str) -> String {
+    word.chars().next().map(String::from).unwrap_or_default()
+}
+
+/// The eleven colour names, in [`mailrs_domain::calendar::EVENT_COLORS`]
+/// order.
+pub fn colour_names() -> Vec<String> {
+    vec![
+        gettext("Lavender"),
+        gettext("Sage"),
+        gettext("Grape"),
+        gettext("Flamingo"),
+        gettext("Banana"),
+        gettext("Tangerine"),
+        gettext("Peacock"),
+        gettext("Graphite"),
+        gettext("Blueberry"),
+        gettext("Basil"),
+        gettext("Tomato"),
+    ]
+}
+
+/// A reminder row's title and subtitle. The drop-down beside the title
+/// shows the time, so the title names the row's role rather than saying
+/// the time again.
+pub fn reminder_row_words(method: ReminderMethod) -> (String, Option<String>) {
+    let subtitle = (method == ReminderMethod::Email).then(|| gettext("By email"));
+    (gettext("Reminder"), subtitle)
+}
+
+/// The Reminders group's description: a sentence while the event keeps
+/// its calendar's reminders, and nothing once the person has changed them.
+pub fn reminders_description(inherited: bool) -> Option<String> {
+    inherited.then(|| gettext("Uses the calendar's default"))
+}
+
+/// `REMINDER_CHOICES` with `minutes` added when it is not already one of
+/// them, sorted.
+pub fn reminder_choice_values(minutes: u32) -> Vec<u32> {
+    let mut values: Vec<u32> = REMINDER_CHOICES.to_vec();
+    if !values.contains(&minutes) {
+        values.push(minutes);
+        values.sort_unstable();
+    }
+    values
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
@@ -1253,6 +1379,27 @@ mod tests {
             repeat_words(&Repeat::MonthlyByDay(-1, Weekday::Fri)),
             "Every month on the last Friday"
         );
+    }
+
+    #[test]
+    fn a_reminder_row_leaves_the_time_to_its_drop_down() {
+        assert_eq!(
+            reminder_row_words(ReminderMethod::Notification),
+            (gettext("Reminder"), None)
+        );
+        assert_eq!(
+            reminder_row_words(ReminderMethod::Email),
+            (gettext("Reminder"), Some(gettext("By email")))
+        );
+    }
+
+    #[test]
+    fn reminders_left_to_the_calendar_say_so_in_a_sentence() {
+        assert_eq!(
+            reminders_description(true).as_deref(),
+            Some("Uses the calendar's default")
+        );
+        assert_eq!(reminders_description(false), None);
     }
 
     #[test]

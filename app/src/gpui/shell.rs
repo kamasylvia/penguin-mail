@@ -38,7 +38,7 @@ use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
 #[cfg(target_os = "macos")]
 use gpui_webview::WebView;
 
-use mailrs_domain::translate::{fill, fill_plural, gettext, with_reason};
+use mailrs_domain::translate::{fill, fill_plural, gettext, ngettext, with_reason};
 use mailrs_domain::{
     Account, AccountId, Category, FlagColor, Folder, Label, ListFilter, SmartMailbox, ThreadSummary,
 };
@@ -1253,25 +1253,147 @@ struct CalendarPage {
     focus: Option<mailrs_store::event_reminders::Key>,
 }
 
-/// The editor's four fields, made when the dialog opens: for a new event,
-/// or an occurrence it was opened on.
+/// The editor's draft and its text fields. The draft carries every
+/// field's rules; the inputs are made on the first frame, where the
+/// window is at hand, and read back when an action needs them.
 struct EventForm {
-    title: Entity<InputState>,
-    day: Entity<InputState>,
-    start: Entity<InputState>,
-    end: Entity<InputState>,
-    /// The guests, comma separated, and the reminder in minutes before
-    /// the start.
-    guests: Entity<InputState>,
-    remind: Entity<InputState>,
-    /// The repeat choice the editor shows; [`Repeat::Kept`] keeps a rule it
-    /// cannot say.
-    repeat: mailrs_domain::calendar::repeat::Repeat,
-    /// The occurrence being edited, by its place in the page's list.
-    editing: Option<usize>,
-    /// The event takes whole days: Day is its first, Ends its last, and
-    /// Starts is not read.
-    all_day: bool,
+    draft: crate::ui::calendar::draft::Draft,
+    /// The event's own Time zone was picked here, so a calendar change
+    /// leaves it alone.
+    zone_touched: bool,
+    /// Whether the More row shows its rarer fields.
+    more_open: bool,
+    title: Option<Entity<InputState>>,
+    day: Option<Entity<InputState>>,
+    start: Option<Entity<InputState>>,
+    end_day: Option<Entity<InputState>>,
+    end: Option<Entity<InputState>>,
+    place: Option<Entity<InputState>>,
+    guests: Option<Entity<InputState>>,
+    notes: Option<Entity<TextareaState>>,
+    decline_message: Option<Entity<InputState>>,
+    /// The Custom Repeat fields, made when the page opens.
+    custom: Option<CustomRepeat>,
+    /// Files uploading to Drive now.
+    uploads: Vec<EventUpload>,
+    /// What went wrong with a file, under Attachments.
+    file_problem: Option<String>,
+    /// The Guests field holds words that are not addresses.
+    guest_refused: Option<String>,
+    /// Words to put in the Guests field on the next frame, after Enter
+    /// or Save took the addresses out.
+    pending_guests: Option<String>,
+    /// The day or time does not read as one, or the end is not after the
+    /// start.
+    time_error: Option<String>,
+    /// The Custom Repeat date does not read as one.
+    custom_error: Option<String>,
+    next_upload: u64,
+}
+
+/// The Custom Repeat page's state and fields while it is open.
+#[derive(Clone)]
+struct CustomRepeat {
+    state: mailrs_domain::calendar::repeat::Custom,
+    every: Entity<InputState>,
+    until: Entity<InputState>,
+    count: Entity<InputState>,
+}
+
+/// A file on its way to Drive while the editor is open.
+struct EventUpload {
+    id: u64,
+    file: mailrs_domain::calendar::Attachment,
+    size: u64,
+    sent: Arc<std::sync::atomic::AtomicU64>,
+}
+
+impl EventForm {
+    /// The editor on `draft`, with its fields still to build.
+    fn opening(draft: crate::ui::calendar::draft::Draft) -> EventForm {
+        let more_open = !crate::ui::calendar::draft::may_change(
+            draft.base.as_ref(),
+            crate::ui::calendar::draft::Part::Title,
+        );
+        EventForm {
+            draft,
+            zone_touched: false,
+            more_open,
+            title: None,
+            day: None,
+            start: None,
+            end_day: None,
+            end: None,
+            place: None,
+            guests: None,
+            notes: None,
+            decline_message: None,
+            custom: None,
+            uploads: Vec::new(),
+            file_problem: None,
+            guest_refused: None,
+            pending_guests: None,
+            time_error: None,
+            custom_error: None,
+            next_upload: 0,
+        }
+    }
+
+    /// What the four day and time fields hold now.
+    fn time_fields_of(&self, cx: &gpui_kit::App) -> Option<crate::gpui::editor::TimeFields> {
+        Some(crate::gpui::editor::TimeFields {
+            day: self.day.as_ref()?.read(cx).value().to_string(),
+            start: self
+                .start
+                .as_ref()
+                .map(|input| input.read(cx).value().to_string())
+                .unwrap_or_default(),
+            end_day: self.end_day.as_ref()?.read(cx).value().to_string(),
+            end: self
+                .end
+                .as_ref()
+                .map(|input| input.read(cx).value().to_string())
+                .unwrap_or_default(),
+        })
+    }
+
+    /// Puts `draft`'s span back into the day and time fields, as GTK's
+    /// date buttons and time drop-downs follow the draft.
+    fn show_time(&self, window: &mut Window, cx: &mut gpui_kit::App) {
+        let fields = crate::gpui::editor::time_fields(&self.draft);
+        let put = |input: &Option<Entity<InputState>>, text: String, window: &mut Window, cx: &mut gpui_kit::App| {
+            if let Some(input) = input {
+                input.update(cx, |state, cx| state.set_value(text, window, cx));
+            }
+        };
+        put(&self.day, fields.day, window, cx);
+        put(&self.start, fields.start, window, cx);
+        put(&self.end_day, fields.end_day, window, cx);
+        put(&self.end, fields.end, window, cx);
+    }
+
+    /// Reads the day and time fields into the draft's span, carrying a
+    /// monthly-by-day repeat to a moved start day, and answers whether
+    /// they name one; a bad entry says why in the form.
+    fn read_time(&mut self, cx: &gpui_kit::App) -> bool {
+        let Some(fields) = self.time_fields_of(cx) else {
+            return false;
+        };
+        match crate::gpui::editor::span_from_fields(&self.draft, &fields) {
+            Ok((from, to)) => {
+                self.draft.start = from;
+                self.draft.end = to;
+                let day = crate::gpui::editor::start_day(&self.draft, &fields.day);
+                self.draft.repeat = self.draft.repeat.carried(day);
+                self.time_error = None;
+                true
+            }
+            Err(sentence) => {
+                self.time_error = Some(sentence);
+                false
+            }
+        }
+    }
 }
 
 /// Names one occurrence across reloads: its account, calendar, event and
@@ -1339,6 +1461,7 @@ impl gpui_kit::IntoElement for EventTrigger {
         self.child
     }
 }
+
 
 /// A chosen `.ics` file as its card shows it, and what the Add button
 /// has done with it so far.
@@ -15984,287 +16107,2165 @@ impl MailShell {
         cx.notify();
     }
 
-    /// Opens the editor's four fields: on today, nine to ten for a new
-    /// event, or on the occurrence `editing` names.
+    /// Opens the editor: on today at nine to ten for a new event, or on
+    /// the occurrence `editing` names.
     fn open_new_event(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_event_form(None, None, window, cx);
+    }
+
+    /// The calendars a new event may go on, in the sidebar's account
+    /// order, with each account's primary calendar first and the rest
+    /// by name, as GTK's editor lists them.
+    fn writable_calendars(
+        &self,
+    ) -> Vec<(AccountId, String, mailrs_domain::calendar::Calendar)> {
+        let order: Vec<AccountId> = self.accounts.iter().map(|account| account.id).collect();
+        let mut writable: Vec<(AccountId, String, mailrs_domain::calendar::Calendar)> = self
+            .calendar_list
+            .iter()
+            .filter(|(_, calendar)| calendar.access.can_write())
+            .filter_map(|(account_id, calendar)| {
+                self.accounts
+                    .iter()
+                    .find(|account| account.id == *account_id)
+                    .filter(|_| {
+                        self.bridge.offers(*account_id).calendar
+                            && !self.bridge.withheld(*account_id).calendar
+                    })
+                    .map(|account| (*account_id, account.email.clone(), calendar.clone()))
+            })
+            .collect();
+        crate::ui::calendar::draft::sort_writable(&mut writable, &order);
+        writable
+    }
+
+    /// The calendars the person took off the sidebar's list, by account
+    /// and id, which the editor's Calendar row leaves out.
+    fn hidden_calendars(&self) -> std::collections::HashSet<(AccountId, String)> {
+        self.calendar_list
+            .iter()
+            .filter(|(_, calendar)| calendar.hidden)
+            .map(|(account_id, calendar)| (*account_id, calendar.id.clone()))
+            .collect()
+    }
+
+    /// The calendar a draft names, or an empty one when the list has not
+    /// read it.
+    fn event_calendar(
+        &self,
+        draft: &crate::ui::calendar::draft::Draft,
+    ) -> mailrs_domain::calendar::Calendar {
+        self.calendar_list
+            .iter()
+            .find(|(account_id, calendar)| {
+                *account_id == draft.account_id && calendar.id == draft.calendar
+            })
+            .map(|(_, calendar)| calendar.clone())
+            .unwrap_or_default()
     }
 
     fn open_event_form(
         &mut self,
         editing: Option<usize>,
         on_day: Option<chrono::NaiveDate>,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::ui::calendar::draft::Draft;
+        self.open_event = None;
+        let view_zone = crate::ui::calendar::draft::local_zone();
+        if let Some(index) = editing {
+            let Some(occurrence) = self
+                .calendar
+                .as_ref()
+                .and_then(|page| page.occurrences.get(index))
+                .cloned()
+            else {
+                return;
+            };
+            if let Some(series_id) = occurrence.event.series.clone() {
+                // A changed occurrence carries no rules of its own; the
+                // series row holds them.
+                let bridge = Arc::clone(&self.bridge);
+                let account_id = occurrence.account_id;
+                let calendar = occurrence.event.calendar.clone();
+                cx.spawn(async move |this, cx| {
+                    let rules = bridge
+                        .calendar_event(account_id, calendar, series_id)
+                        .await
+                        .ok()
+                        .flatten()
+                        .map(|event| event.rules)
+                        .unwrap_or_default();
+                    let draft = Draft::open(&occurrence, &rules, view_zone);
+                    let _ = this.update(cx, |this, cx| {
+                        this.event_form = Some(EventForm::opening(draft));
+                        cx.notify();
+                    });
+                })
+                .detach();
+            } else {
+                let rules = occurrence.event.rules.clone();
+                let draft = Draft::open(&occurrence, &rules, view_zone);
+                self.event_form = Some(EventForm::opening(draft));
+            }
+            cx.notify();
+            return;
+        }
+        let today = on_day.unwrap_or_else(|| chrono::Local::now().date_naive());
+        let settings = self.bridge.settings();
+        let writable = self.writable_calendars();
+        let offered =
+            crate::ui::calendar::draft::without_hidden(writable, &self.hidden_calendars());
+        let Some((account_id, calendar)) = crate::ui::calendar::draft::preferred_calendar(
+            &offered,
+            settings.preferred_account(crate::settings::AccountUse::Calendar),
+            settings.last_calendar_account.as_deref(),
+        ) else {
+            self.error = Some(gettext("There is no calendar here you may write to."));
+            cx.notify();
+            return;
+        };
+        let at = |hour: u32, minute: u32| {
+            today
+                .and_hms_opt(hour, minute, 0)
+                .and_then(|time| view_zone.from_local_datetime(&time).earliest())
+                .map(|at| at.timestamp_millis())
+                .unwrap_or(0)
+        };
+        let draft = Draft::new(account_id, &calendar, at(9, 0), at(10, 0), view_zone);
+        self.event_form = Some(EventForm::opening(draft));
+        cx.notify();
+    }
+
+    /// Reads the editor's day and time fields into the draft's span,
+    /// saying why in the form when they do not name one.
+    fn read_event_time(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(form) = self.event_form.as_mut() else {
+            return false;
+        };
+        form.read_time(cx)
+    }
+
+    /// Changes the draft's Type, with the title and decline rows the
+    /// choice fills in.
+    fn choose_event_type(
+        &mut self,
+        choice: crate::ui::calendar::draft::TypeChoice,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let today = on_day.unwrap_or_else(|| chrono::Local::now().date_naive());
-        let mut day = today.format("%Y-%m-%d").to_string();
-        let mut start_words = "09:00".to_string();
-        let mut end_words = "10:00".to_string();
-        let mut title = String::new();
-        let mut guests_words = String::new();
-        let mut remind_words = String::new();
-        if let Some(index) = editing {
-            let Some(page) = self.calendar.as_ref() else {
-                return;
-            };
-            let Some(occurrence) = page.occurrences.get(index) else {
-                return;
-            };
-            let zone = chrono::Local;
-            let Some(from) = zone.timestamp_millis_opt(occurrence.start).single() else {
-                return;
-            };
-            let Some(to) = zone.timestamp_millis_opt(occurrence.end).single() else {
-                return;
-            };
-            day = from.format("%Y-%m-%d").to_string();
-            start_words = from.format("%H:%M").to_string();
-            end_words = to.format("%H:%M").to_string();
-            title = occurrence.event.title.clone();
-            guests_words = occurrence
-                .event
-                .guests
-                .iter()
-                .filter(|guest| !guest.me)
-                .map(|guest| guest.email.clone())
-                .collect::<Vec<_>>()
-                .join(", ");
-            remind_words = occurrence
-                .event
-                .reminders
-                .as_ref()
-                .and_then(|list| list.first())
-                .map(|reminder| reminder.minutes.to_string())
-                .unwrap_or_default();
-            if occurrence.event.all_day {
-                // The store keeps an all-day span as midnights, its end
-                // exclusive, so the last day is the day before it.
-                let last = to.date_naive() - chrono::Days::new(1);
-                end_words = last.format("%Y-%m-%d").to_string();
+        if !self.read_event_time(cx) {
+            cx.notify();
+            return;
+        }
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        let declines = self.bridge.offers(form.draft.account_id).declines;
+        form.draft.set_type(choice);
+        if !declines {
+            form.draft.clear_declines();
+        }
+        let title = form.draft.title.clone();
+        let message = form
+            .draft
+            .kind
+            .decline()
+            .map(|decline| decline.message.clone())
+            .unwrap_or_default();
+        if let Some(input) = form.title.clone() {
+            input.update(cx, |state, cx| state.set_value(title, window, cx));
+        }
+        if let Some(input) = form.decline_message.clone() {
+            input.update(cx, |state, cx| state.set_value(message, window, cx));
+        }
+        form.show_time(window, cx);
+        cx.notify();
+    }
+
+    fn toggle_event_all_day(&mut self, on: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.read_event_time(cx) {
+            cx.notify();
+            return;
+        }
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        form.draft.set_all_day(on);
+        form.show_time(window, cx);
+        cx.notify();
+    }
+
+    /// Puts a new or moved event on `calendar`, with its zone and type
+    /// following the calendar as GTK's editor does.
+    fn choose_event_calendar(
+        &mut self,
+        account_id: AccountId,
+        calendar: mailrs_domain::calendar::Calendar,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.read_event_time(cx) {
+            cx.notify();
+            return;
+        }
+        let offers = self.bridge.offers(account_id);
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        let is_new = form.draft.is_new();
+        form.draft.account_id = account_id;
+        form.draft.calendar = calendar.id.clone();
+        if is_new
+            && !form.zone_touched
+            && calendar.zone.parse::<chrono_tz::Tz>().is_ok()
+        {
+            form.draft.zone = calendar.zone.clone();
+        }
+        let creatable = crate::ui::calendar::draft::creatable_types(&offers, &calendar);
+        if is_new && (!calendar.primary || !creatable.contains(&form.draft.type_choice())) {
+            form.draft
+                .set_type(crate::ui::calendar::draft::TypeChoice::Event);
+        }
+        let title = form.draft.title.clone();
+        let message = form
+            .draft
+            .kind
+            .decline()
+            .map(|decline| decline.message.clone())
+            .unwrap_or_default();
+        if let Some(input) = form.title.clone() {
+            input.update(cx, |state, cx| state.set_value(title, window, cx));
+        }
+        if let Some(input) = form.decline_message.clone() {
+            input.update(cx, |state, cx| state.set_value(message, window, cx));
+        }
+        form.show_time(window, cx);
+        cx.notify();
+    }
+
+    fn choose_event_zone(&mut self, zone: String, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.read_event_time(cx) {
+            cx.notify();
+            return;
+        }
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        form.draft.zone = zone;
+        form.zone_touched = true;
+        form.show_time(window, cx);
+        cx.notify();
+    }
+
+    fn choose_event_repeat(
+        &mut self,
+        preset: mailrs_domain::calendar::repeat::Repeat,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.read_event_time(cx) {
+            cx.notify();
+            return;
+        }
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        form.draft.repeat = preset;
+        form.custom = None;
+        form.custom_error = None;
+        cx.notify();
+    }
+
+    /// Opens the editor's Custom Repeat fields for the draft's start day,
+    /// seeded from the draft's own custom rule or a weekly one.
+    fn open_event_custom(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.read_event_time(cx) {
+            cx.notify();
+            return;
+        }
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        let day = form
+            .time_fields_of(cx)
+            .map(|fields| crate::gpui::editor::start_day(&form.draft, &fields.day))
+            .unwrap_or_else(|| chrono::Local::now().date_naive());
+        let state = crate::gpui::editor::custom_seed(&form.draft, day);
+        let (every, until, count) = crate::gpui::editor::custom_fields(&state, day);
+        let every = event_input(window, cx, &every, "1");
+        let until = event_input(window, cx, &until, "YYYY-MM-DD");
+        let count = event_input(window, cx, &count, "1");
+        for input in [&every, &until, &count] {
+            cx.subscribe(
+                input,
+                |_this: &mut MailShell, _state, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        cx.notify();
+                    }
+                },
+            )
+            .detach();
+        }
+        form.custom = Some(CustomRepeat {
+            state,
+            every,
+            until,
+            count,
+        });
+        form.custom_error = None;
+        cx.notify();
+    }
+
+    fn set_custom_frequency(
+        &mut self,
+        frequency: mailrs_domain::calendar::repeat::Frequency,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(form) = self.event_form.as_mut()
+            && let Some(custom) = form.custom.as_mut()
+        {
+            custom.state.frequency = frequency;
+        }
+        cx.notify();
+    }
+
+    fn toggle_custom_day(&mut self, day: chrono::Weekday, cx: &mut Context<Self>) {
+        if let Some(form) = self.event_form.as_mut()
+            && let Some(custom) = form.custom.as_mut()
+        {
+            let was = custom.state.days.contains(&day);
+            custom.state.days.retain(|d| *d != day);
+            if !was {
+                custom.state.days.push(day);
             }
         }
-        let repeat = editing
-            .and_then(|index| {
-                self.calendar.as_ref().and_then(|page| {
-                    page.occurrences.get(index).map(|occurrence| {
-                        let zone = zone_name(&occurrence.event.zone);
-                        let day = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
-                            .unwrap_or_else(|_| chrono::Local::now().date_naive());
-                        mailrs_domain::calendar::repeat::Repeat::read(
-                            &occurrence.event.rules,
-                            day,
-                            zone,
-                        )
-                    })
-                })
-            })
-            .unwrap_or(mailrs_domain::calendar::repeat::Repeat::Never);
-        let mut field = |value: &str, placeholder: &str, cx: &mut Context<Self>| {
-            cx.new(|cx| {
-                InputState::new(window, cx)
-                    .default_value(value.to_string())
-                    .placeholder(placeholder.to_string())
-            })
-        };
-        let heading = gettext("Title");
-        let title_input = field(&title, &heading, cx);
-        let day_input = field(&day, "YYYY-MM-DD", cx);
-        let start_input = field(&start_words, "HH:MM", cx);
-        let end_input = field(&end_words, "HH:MM", cx);
-        let guests_input = field(&guests_words, "name@example.com, …", cx);
-        let remind_input = field(&remind_words, "10", cx);
-        let all_day = editing.is_some_and(|index| {
-            self.calendar
-                .as_ref()
-                .and_then(|page| page.occurrences.get(index))
-                .is_some_and(|occurrence| occurrence.event.all_day)
-        });
-        self.open_event = None;
-        self.event_form = Some(EventForm {
-            title: title_input,
-            day: day_input,
-            start: start_input,
-            end: end_input,
-            guests: guests_input,
-            remind: remind_input,
-            repeat,
-            editing,
-            all_day,
-        });
         cx.notify();
+    }
+
+    /// Picks which Stops choice the Custom Repeat page shows, filling
+    /// its date or count field where the choice is new.
+    fn set_custom_ends(
+        &mut self,
+        kind: usize,
+        start_day: chrono::NaiveDate,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use mailrs_domain::calendar::repeat::Ends;
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        let Some(custom) = form.custom.as_mut() else {
+            return;
+        };
+        let old = custom.state.ends;
+        let next = match kind {
+            0 => Ends::Never,
+            1 => match old {
+                Ends::On(last) => Ends::On(last),
+                _ => Ends::On(start_day),
+            },
+            _ => match old {
+                Ends::After(count) => Ends::After(count),
+                _ => Ends::After(1),
+            },
+        };
+        let fresh = (kind == 1 && !matches!(&custom.state.ends, Ends::On(_)))
+            || (kind == 2 && !matches!(&custom.state.ends, Ends::After(_)));
+        custom.state.ends = next;
+        let (_, until, count) = crate::gpui::editor::custom_fields(&custom.state, start_day);
+        form.custom_error = None;
+        if fresh {
+            match kind {
+                1 => custom
+                    .until
+                    .update(cx, |state, cx| state.set_value(until, window, cx)),
+                _ => custom
+                    .count
+                    .update(cx, |state, cx| state.set_value(count, window, cx)),
+            }
+        }
+        cx.notify();
+    }
+
+    /// Writes the Custom Repeat fields into the draft's repeat rule.
+    fn commit_event_custom(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        let Some(custom) = form.custom.as_ref() else {
+            return;
+        };
+        let (state, every, until, count) = (
+            custom.state.clone(),
+            custom.every.read(cx).value().to_string(),
+            custom.until.read(cx).value().to_string(),
+            custom.count.read(cx).value().to_string(),
+        );
+        match crate::gpui::editor::custom_from_fields(&state, &every, &until, &count) {
+            Ok(built) => {
+                form.draft.repeat = mailrs_domain::calendar::repeat::Repeat::Custom(built);
+                form.custom = None;
+                form.custom_error = None;
+            }
+            Err(sentence) => form.custom_error = Some(sentence),
+        }
+        cx.notify();
+    }
+
+    /// Adds, removes or changes a reminder, starting from the calendar's
+    /// own list while the event still keeps its default.
+    fn edit_event_reminders(
+        &mut self,
+        cx: &mut Context<Self>,
+        edit: impl FnOnce(&mut Vec<mailrs_domain::calendar::Reminder>),
+    ) {
+        let Some(form) = self.event_form.as_ref() else {
+            return;
+        };
+        let default = self
+            .event_calendar(&form.draft)
+            .default_reminders(form.draft.all_day)
+            .to_vec();
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        let mut list = form.draft.reminders.clone().unwrap_or(default);
+        edit(&mut list);
+        form.draft.reminders = Some(list);
+        cx.notify();
+    }
+
+    /// Opens the picker for a file to attach to the event, asking for the
+    /// account's Drive permission first when it withheld it.
+    fn pick_event_file(&mut self, cx: &mut Context<Self>) {
+        let Some(account_id) = self.event_form.as_ref().map(|form| form.draft.account_id)
+        else {
+            return;
+        };
+        if self.bridge.withheld(account_id).drive {
+            self.ask_permission(
+                account_id,
+                crate::permission::Permission::Drive,
+                crate::permission::Occasion::Needed,
+                cx,
+            );
+            cx.notify();
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            let picked = rfd::AsyncFileDialog::new()
+                .set_title(gettext("Attach File"))
+                .pick_file()
+                .await;
+            let Some(handle) = picked else {
+                return;
+            };
+            let path = handle.path().to_path_buf();
+            let Some(title) = path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+            else {
+                return;
+            };
+            let Ok(meta) = std::fs::metadata(&path) else {
+                let _ = this.update(cx, |this, cx| {
+                    if let Some(form) = this.event_form.as_mut() {
+                        form.file_problem = Some(gettext(
+                            "Penguin Mail can attach only a file saved on this computer.",
+                        ));
+                    }
+                    cx.notify();
+                });
+                return;
+            };
+            let waiting = mailrs_domain::calendar::Attachment {
+                title,
+                mime_type: mime_for(&path),
+                waiting: Some(path.display().to_string()),
+                share: Some(true),
+                ..mailrs_domain::calendar::Attachment::default()
+            };
+            let _ = this.update(cx, |this, cx| {
+                this.start_event_upload(account_id, waiting, meta.len(), cx);
+            });
+        })
+        .detach();
+    }
+
+    /// Uploads a picked file to `account_id`'s Drive, showing its row
+    /// and progress until the answer lands.
+    fn start_event_upload(
+        &mut self,
+        account_id: AccountId,
+        file: mailrs_domain::calendar::Attachment,
+        size: u64,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        form.file_problem = None;
+        let id = form.next_upload;
+        form.next_upload += 1;
+        let sent = Arc::new(std::sync::atomic::AtomicU64::new(0));
+        form.uploads.push(EventUpload {
+            id,
+            file: file.clone(),
+            size,
+            sent: Arc::clone(&sent),
+        });
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let answer = bridge
+                .upload_event_file(account_id, file.clone(), Arc::clone(&sent))
+                .await;
+            let waiting = file.clone();
+            let _ = this.update(cx, move |this, cx| {
+                let mut needs_permission = false;
+                if let Some(form) = this.event_form.as_mut()
+                    && let Some(at) = form.uploads.iter().position(|upload| upload.id == id)
+                {
+                    form.uploads.remove(at);
+                    match answer {
+                        Ok(mailrs_sync::Permitted::Done(done)) => form.draft.attach(done),
+                        Ok(mailrs_sync::Permitted::NeedsPermission) => {
+                            needs_permission = true;
+                        }
+                        Err(err) => {
+                            let tardy = matches!(
+                                err.downcast_ref::<mailrs_sync::SyncError>(),
+                                Some(mailrs_sync::SyncError::Backend(backend))
+                                    if backend.is_transient()
+                            );
+                            if tardy {
+                                form.draft.attach(waiting);
+                            } else {
+                                form.file_problem = Some(fill(
+                                    &gettext("Could not attach {file}: {reason}"),
+                                    &[
+                                        (
+                                            "file",
+                                            &crate::ui::calendar::attachments::title(&file),
+                                        ),
+                                        ("reason", &err.to_string()),
+                                    ],
+                                ));
+                            }
+                        }
+                    }
+                }
+                if needs_permission {
+                    this.ask_permission(
+                        account_id,
+                        crate::permission::Permission::Drive,
+                        crate::permission::Occasion::Needed,
+                        cx,
+                    );
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        // A ticker moves the progress bar while the bytes are going out.
+        cx.spawn(async move |this, cx| loop {
+            cx.background_executor()
+                .timer(Duration::from_millis(100))
+                .await;
+            let running = this
+                .update(cx, |this, cx| {
+                    let running = this
+                        .event_form
+                        .as_ref()
+                        .is_some_and(|form| form.uploads.iter().any(|upload| upload.id == id));
+                    if running {
+                        cx.notify();
+                    }
+                    running
+                })
+                .unwrap_or(false);
+            if !running {
+                break;
+            }
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn cancel_event_upload(&mut self, id: u64, cx: &mut Context<Self>) {
+        if let Some(form) = self.event_form.as_mut() {
+            form.uploads.retain(|upload| upload.id != id);
+        }
+        cx.notify();
+    }
+
+    fn detach_event_file(&mut self, index: usize, cx: &mut Context<Self>) {
+        if let Some(form) = self.event_form.as_mut() {
+            form.draft.detach(index);
+        }
+        cx.notify();
+    }
+
+    fn share_event_file(&mut self, index: usize, share: bool, cx: &mut Context<Self>) {
+        if let Some(form) = self.event_form.as_mut() {
+            form.draft.set_share(index, share);
+        }
+        cx.notify();
+    }
+
+    fn grant_event_file_access(&mut self, cx: &mut Context<Self>) {
+        let Some(account_id) = self.event_form.as_ref().map(|form| form.draft.account_id)
+        else {
+            return;
+        };
+        self.ask_permission(
+            account_id,
+            crate::permission::Permission::Drive,
+            crate::permission::Occasion::Needed,
+            cx,
+        );
+        cx.notify();
+    }
+
+    /// Makes the editor's text fields on the first frame, where the
+    /// window is at hand, and keeps the draft following the typed words.
+    fn build_event_fields(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        let draft = form.draft.clone();
+        let time = crate::gpui::editor::time_fields(&draft);
+        if form.title.is_none() {
+            let input = event_input(window, cx, &draft.title, &gettext("Title"));
+            cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+                if matches!(event, InputEvent::Change) {
+                    let text = state.read(cx).value().to_string();
+                    if let Some(form) = this.event_form.as_mut() {
+                        form.draft.title = text;
+                    }
+                    cx.notify();
+                }
+            })
+            .detach();
+            form.title = Some(input);
+        }
+        if form.place.is_none() {
+            let input = event_input(window, cx, &draft.place, "");
+            cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+                if matches!(event, InputEvent::Change) {
+                    let text = state.read(cx).value().to_string();
+                    if let Some(form) = this.event_form.as_mut() {
+                        form.draft.place = text;
+                    }
+                }
+            })
+            .detach();
+            form.place = Some(input);
+        }
+        if form.notes.is_none() {
+            let input = cx
+                .new(|cx| TextareaState::new(window, cx).default_value(draft.notes.clone()));
+            cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+                if matches!(event, InputEvent::Change) {
+                    let text = state.read(cx).value().to_string();
+                    if let Some(form) = this.event_form.as_mut() {
+                        form.draft.notes = text;
+                    }
+                }
+            })
+            .detach();
+            form.notes = Some(input);
+        }
+        if form.decline_message.is_none() {
+            let message = draft
+                .kind
+                .decline()
+                .map(|decline| decline.message.clone())
+                .unwrap_or_default();
+            let input = event_input(window, cx, &message, "");
+            cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+                if matches!(event, InputEvent::Change) {
+                    let message = state.read(cx).value().to_string();
+                    if let Some(form) = this.event_form.as_mut() {
+                        form.draft.set_decline_message(&message);
+                    }
+                }
+            })
+            .detach();
+            form.decline_message = Some(input);
+        }
+        if form.day.is_none() {
+            let input = event_input(window, cx, &time.day, "YYYY-MM-DD");
+            cx.subscribe(
+                &input,
+                |_this: &mut MailShell, _state, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        cx.notify();
+                    }
+                },
+            )
+            .detach();
+            form.day = Some(input);
+        }
+        if form.start.is_none() {
+            let input = event_input(window, cx, &time.start, "HH:MM");
+            cx.subscribe(
+                &input,
+                |_this: &mut MailShell, _state, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        cx.notify();
+                    }
+                },
+            )
+            .detach();
+            form.start = Some(input);
+        }
+        if form.end_day.is_none() {
+            let input = event_input(window, cx, &time.end_day, "YYYY-MM-DD");
+            cx.subscribe(
+                &input,
+                |_this: &mut MailShell, _state, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        cx.notify();
+                    }
+                },
+            )
+            .detach();
+            form.end_day = Some(input);
+        }
+        if form.end.is_none() {
+            let input = event_input(window, cx, &time.end, "HH:MM");
+            cx.subscribe(
+                &input,
+                |_this: &mut MailShell, _state, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        cx.notify();
+                    }
+                },
+            )
+            .detach();
+            form.end = Some(input);
+        }
+        if form.guests.is_none() {
+            let input = event_input(window, cx, "", &gettext("Add guests"));
+            cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+                if !matches!(event, InputEvent::PressEnter { .. }) {
+                    return;
+                }
+                let text = state.read(cx).value().to_string();
+                if let Some(form) = this.event_form.as_mut() {
+                    let before = form.draft.guests.len();
+                    let left = form.draft.take_guests(&text);
+                    let added = form.draft.guests.len() > before;
+                    form.guest_refused = (!left.is_empty()).then(|| left.clone());
+                    form.pending_guests = Some(left);
+                    if added || form.guest_refused.is_some() {
+                        cx.notify();
+                    }
+                }
+            })
+            .detach();
+            form.guests = Some(input);
+        }
+    }
+
+    /// The editor's dialog, in GTK's order: Title and Type, the Decline
+    /// rows for out of office and focus time, When, Repeats with its
+    /// Custom Repeat fields, Calendar, Place, Guests, Reminders, Notes,
+    /// Attachments and More.
+    fn event_editor_dialog(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        use crate::ui::calendar::attachments;
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        use crate::ui::calendar::draft::{self, Part};
+        use crate::ui::calendar::words;
+        use mailrs_domain::calendar::repeat::{Ends, Frequency};
+        use mailrs_domain::calendar::{Declines, Reminder, ReminderMethod, UploadProblem};
+
+        self.build_event_fields(window, cx);
+        let pending = self
+            .event_form
+            .as_ref()
+            .and_then(|form| form.pending_guests.clone());
+        if let Some(text) = pending
+            && let Some(form) = self.event_form.as_mut()
+        {
+            form.pending_guests = None;
+            if let Some(guests) = form.guests.clone() {
+                guests.update(cx, |state, cx| state.set_value(text, window, cx));
+            }
+        }
+        let form = self.event_form.as_ref()?;
+        let draft = form.draft.clone();
+        let base = draft.base.clone();
+        let typed = draft.kind.decline().is_some();
+        let may = |part: Part| draft::may_change(base.as_ref(), part);
+        let title = form.title.clone()?;
+        let day = form.day.clone()?;
+        let start = form.start.clone()?;
+        let end_day = form.end_day.clone()?;
+        let end = form.end.clone()?;
+        let place = form.place.clone()?;
+        let guests = form.guests.clone()?;
+        let notes = form.notes.clone()?;
+        let decline_message = form.decline_message.clone();
+        let custom = form.custom.clone();
+        let more_open = form.more_open;
+        let time_error = form.time_error.clone();
+        let custom_error = form.custom_error.clone();
+        let guest_refused = form.guest_refused.clone();
+        let file_problem = form.file_problem.clone();
+        let uploads: Vec<(u64, String, u64, f32)> = form
+            .uploads
+            .iter()
+            .map(|upload| {
+                let sent = upload.sent.load(std::sync::atomic::Ordering::SeqCst);
+                let fraction = match upload.size {
+                    0 => 0.0,
+                    size => (sent as f64 / size as f64).min(1.0) as f32,
+                };
+                (
+                    upload.id,
+                    attachments::title(&upload.file),
+                    upload.size,
+                    fraction,
+                )
+            })
+            .collect();
+        let current_calendar = self.event_calendar(&draft);
+        let writable = self.writable_calendars();
+        let hidden = self.hidden_calendars();
+        let offers = self.bridge.offers(draft.account_id);
+        let colors = cx.theme().colors;
+        let text_row = |label: String,
+                        id: &str,
+                        input: &Entity<InputState>,
+                        disabled: bool| {
+            div()
+                .v_flex()
+                .gap_0p5()
+                .min_w_0()
+                .child(UiLabel::new(label).id(format!("{id}-label")))
+                .child(
+                    Input::new(input)
+                        .id(gpui_kit::SharedString::from(id.to_string()))
+                        .disabled(disabled),
+                )
+        };
+
+        let mut fields = div().v_flex().gap_2().min_w_0();
+        fields = fields.child(text_row(
+            gettext("Title"),
+            "new-event-title",
+            &title,
+            !may(Part::Title),
+        ));
+
+        // Type: Event, Focus time or Out of office, only for a new entry
+        // on a primary calendar, and read-only for an existing one.
+        let creatable = draft::account_types(&offers);
+        let choice = draft.type_choice();
+        if (draft.is_new() || typed) && (typed || creatable.len() > 1) {
+            let offers_type = draft.offers_type(current_calendar.primary);
+            let mut list = creatable.clone();
+            if !list.contains(&choice) {
+                list.push(choice);
+            }
+            list.sort_by_key(|t| draft::TYPE_ORDER.iter().position(|o| o == t));
+            let note = crate::gpui::editor::type_note(offers_type, typed, &creatable);
+            let weak = cx.entity().downgrade();
+            let button = Button::new("event-type")
+                .ghost()
+                .compact()
+                .label(words::type_words(choice))
+                .accessibility_label(gettext("Type"))
+                .disabled(!offers_type)
+                .dropdown_menu(move |mut menu, _, _| {
+                    for option in list.iter().copied() {
+                        let weak = weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(words::type_words(option))
+                                .checked(option == choice)
+                                .on_click(move |_, window, cx| {
+                                    let _ = weak.update(cx, |this, cx| {
+                                        this.choose_event_type(option, window, cx);
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            let mut row = div()
+                .v_flex()
+                .gap_0p5()
+                .child(UiLabel::new(gettext("Type")).id("event-type-label"))
+                .child(button);
+            if !note.is_empty() {
+                row = row.child(
+                    UiLabel::new(note)
+                        .id("event-type-note")
+                        .text_size(rems(0.8))
+                        .text_color(colors.muted_foreground),
+                );
+            }
+            fields = fields.child(row);
+        }
+
+        if typed && offers.declines {
+            let meetings = draft
+                .kind
+                .decline()
+                .map(|decline| decline.meetings)
+                .unwrap_or(Declines::Nothing);
+            let weak = cx.entity().downgrade();
+            let decline_button = Button::new("event-decline")
+                .ghost()
+                .compact()
+                .label(words::decline_words(meetings))
+                .accessibility_label(gettext("Decline"))
+                .dropdown_menu(move |mut menu, _, _| {
+                    for option in words::DECLINES.iter().copied() {
+                        let weak = weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(words::decline_words(option))
+                                .checked(option == meetings)
+                                .on_click(move |_, _, cx| {
+                                    let _ = weak.update(cx, |this, cx| {
+                                        if let Some(form) = this.event_form.as_mut() {
+                                            form.draft.set_declines(option);
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            let mut boxed = div()
+                .v_flex()
+                .gap_1()
+                .id("event-meetings")
+                .child(UiLabel::new(gettext("Meetings")).id("event-meetings-heading"))
+                .child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(UiLabel::new(gettext("Decline")).id("event-decline-label"))
+                        .child(decline_button),
+                );
+            if let Some(input) = decline_message.as_ref() {
+                boxed = boxed.child(text_row(
+                    gettext("Message"),
+                    "event-decline-message",
+                    input,
+                    meetings == Declines::Nothing,
+                ));
+            }
+            fields = fields.child(boxed);
+        }
+
+        // When: all day, the start and end days and times, and the
+        // organizer's read-only note on a guest's copy.
+        let mut when = div().v_flex().gap_1().id("event-when");
+        if !typed {
+            let weak = cx.entity().downgrade();
+            when = when.child(
+                div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .child(UiLabel::new(gettext("All day")).id("event-all-day-label"))
+                    .child(
+                        Switch::new("event-all-day")
+                            .checked(draft.all_day)
+                            .disabled(!may(Part::When))
+                            .accessibility_label(gettext("All day"))
+                            .on_click(move |checked: &bool, window, cx| {
+                                let checked = *checked;
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.toggle_event_all_day(checked, window, cx);
+                                });
+                            }),
+                    ),
+            );
+        }
+        let when_may = may(Part::When);
+        let mut starts = div().v_flex().gap_1().child(text_row(
+            gettext("Starts"),
+            "new-event-day",
+            &day,
+            !when_may,
+        ));
+        let mut ends = div().v_flex().gap_1().child(text_row(
+            gettext("Ends"),
+            "new-event-end-day",
+            &end_day,
+            !when_may,
+        ));
+        if !draft.all_day {
+            starts = starts.child(text_row(
+                gettext("Start time"),
+                "new-event-start",
+                &start,
+                !when_may,
+            ));
+            ends = ends.child(text_row(
+                gettext("End time"),
+                "new-event-end",
+                &end,
+                !when_may,
+            ));
+        }
+        when = when.child(
+            div()
+                .h_flex()
+                .items_start()
+                .gap_2()
+                .child(div().flex_1().min_w_0().child(starts))
+                .child(div().flex_1().min_w_0().child(ends)),
+        );
+        if !when_may
+            && let Some(base) = base.as_ref()
+        {
+            let organizer = crate::gpui::editor::organizer_words(base);
+            when = when.child(
+                UiLabel::new(fill(
+                    &gettext(
+                        "{organizer} organizes this event, so its time, place and guests stay as they set them.",
+                    ),
+                    &[("organizer", &organizer)],
+                ))
+                .id("event-organizer-note")
+                .text_size(rems(0.85))
+                .text_color(colors.muted_foreground),
+            );
+        }
+        if let Some(sentence) = time_error.clone() {
+            when = when.child(
+                UiLabel::new(sentence)
+                    .id("event-time-error")
+                    .text_size(rems(0.85))
+                    .text_color(colors.danger),
+            );
+        }
+        fields = fields.child(when);
+
+        // Repeats and the Custom Repeat fields.
+        let live_day = crate::gpui::editor::start_day(&draft, day.read(cx).value().as_ref());
+        let carried = draft.repeat.carried(live_day);
+        let presets = mailrs_domain::calendar::repeat::presets(live_day);
+        let off_menu = !presets.contains(&carried);
+        let repeat_may = may(Part::Repeat);
+        let weak = cx.entity().downgrade();
+        let repeat_button = Button::new("event-repeat")
+            .ghost()
+            .compact()
+            .label(words::repeat_words(&carried))
+            .accessibility_label(gettext("Repeats"))
+            .disabled(!repeat_may)
+            .dropdown_menu({
+                let presets = presets.clone();
+                let carried = carried.clone();
+                let weak = weak.clone();
+                move |mut menu, _, _| {
+                    for preset in presets.iter().cloned() {
+                        let weak = weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(words::repeat_words(&preset))
+                                .checked(preset == carried)
+                                .on_click(move |_, _, cx| {
+                                    let preset = preset.clone();
+                                    let _ = weak.update(cx, |this, cx| {
+                                        this.choose_event_repeat(preset, cx);
+                                    });
+                                }),
+                        );
+                    }
+                    let weak = weak.clone();
+                    menu.item(
+                        PopupMenuItem::new(gettext("Custom…")).on_click(
+                            move |_, window, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.open_event_custom(window, cx);
+                                });
+                            },
+                        ),
+                    )
+                }
+            });
+        let mut repeat_row = div().v_flex().gap_0p5().child(
+            div()
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .child(UiLabel::new(gettext("Repeats")).id("new-event-repeat-label"))
+                .child(repeat_button),
+        );
+        if off_menu {
+            repeat_row = repeat_row.child(
+                UiLabel::new(words::repeat_words(&carried))
+                    .id("event-repeat-detail")
+                    .text_size(rems(0.8))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        fields = fields.child(repeat_row);
+
+        if let Some(custom) = custom.clone() {
+            let mut panel = div()
+                .v_flex()
+                .gap_1()
+                .p_2()
+                .rounded(gpui_kit::px(4.))
+                .border_1()
+                .border_color(colors.border)
+                .id("event-custom-repeat")
+                .child(UiLabel::new(gettext("Custom Repeat")).id("event-custom-heading"));
+            let every_text = custom.every.read(cx).value().to_string();
+            let every_n = every_text
+                .trim()
+                .parse::<u32>()
+                .unwrap_or(custom.state.every)
+                .clamp(1, 99);
+            let units = words::unit_words(every_n);
+            let frequency = custom.state.frequency;
+            let unit_label = units
+                .get(words::frequency_index(frequency) as usize)
+                .cloned()
+                .unwrap_or_default();
+            let weak_unit = cx.entity().downgrade();
+            let unit_button = Button::new("event-custom-unit")
+                .ghost()
+                .compact()
+                .label(unit_label)
+                .accessibility_label(gettext("Unit"))
+                .dropdown_menu(move |mut menu, _, _| {
+                    for (at, option) in words::FREQUENCIES.iter().copied().enumerate() {
+                        let weak = weak_unit.clone();
+                        let label = units.get(at).cloned().unwrap_or_default();
+                        menu = menu.item(
+                            PopupMenuItem::new(label)
+                                .checked(option == frequency)
+                                .on_click(move |_, _, cx| {
+                                    let _ = weak.update(cx, |this, cx| {
+                                        this.set_custom_frequency(option, cx);
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            panel = panel.child(
+                div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .child(UiLabel::new(gettext("Every")).id("event-custom-every-label"))
+                    .child(
+                        Input::new(&custom.every)
+                            .id("event-custom-every")
+                            .w(px(56.)),
+                    )
+                    .child(unit_button),
+            );
+            if frequency == Frequency::Weekly {
+                let mut days = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_1()
+                    .flex_wrap()
+                    .id("event-custom-days")
+                    .child(UiLabel::new(gettext("On")).id("event-custom-on-label"));
+                for day in words::WEEK {
+                    let name = words::weekday_name(day);
+                    let active = custom.state.days.contains(&day);
+                    let weak = cx.entity().downgrade();
+                    let mut button = Button::new(format!(
+                        "event-custom-day-{}",
+                        day.num_days_from_monday()
+                    ))
+                    .compact()
+                    .label(words::first_letter(&name))
+                    .accessibility_label(name)
+                    .on_click(move |_, _, cx| {
+                        let _ = weak.update(cx, |this, cx| {
+                            this.toggle_custom_day(day, cx);
+                        });
+                    });
+                    button = match active {
+                        true => button.primary(),
+                        false => button.ghost(),
+                    };
+                    days = days.child(button);
+                }
+                panel = panel.child(days);
+            }
+            panel = panel.child(UiLabel::new(gettext("Stops")).id("event-custom-stops"));
+            let ends_now = custom.state.ends;
+            let ends_rows = [
+                (0usize, gettext("Never"), matches!(ends_now, Ends::Never)),
+                (1, gettext("On a date"), matches!(ends_now, Ends::On(_))),
+                (2, gettext("After"), matches!(ends_now, Ends::After(_))),
+            ];
+            for (kind, label, active) in ends_rows {
+                let weak = cx.entity().downgrade();
+                let mut row = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .id(format!("event-custom-stops-{kind}"))
+                    .child(
+                        Checkbox::new(format!("event-custom-stops-check-{kind}"))
+                            .checked(active)
+                            .accessibility_label(label.clone())
+                            .on_click(move |_, window, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.set_custom_ends(kind, live_day, window, cx);
+                                });
+                            }),
+                    )
+                    .child(
+                        UiLabel::new(label).id(format!("event-custom-stops-label-{kind}")),
+                    );
+                if kind == 1 {
+                    row = row.child(
+                        Input::new(&custom.until)
+                            .id("event-custom-until")
+                            .w(px(120.)),
+                    );
+                }
+                if kind == 2 {
+                    let times = custom
+                        .count
+                        .read(cx)
+                        .value()
+                        .trim()
+                        .parse::<u32>()
+                        .unwrap_or(1)
+                        .clamp(1, 999);
+                    row = row
+                        .child(
+                            Input::new(&custom.count)
+                                .id("event-custom-count")
+                                .w(px(64.)),
+                        )
+                        .child(
+                            UiLabel::new(ngettext("time", "times", times))
+                                .id("event-custom-times"),
+                        );
+                }
+                panel = panel.child(row);
+            }
+            let weak_done = cx.entity().downgrade();
+            let weak_cancel = cx.entity().downgrade();
+            panel = panel.child(
+                div()
+                    .h_flex()
+                    .gap_1()
+                    .child(
+                        Button::new("event-custom-done")
+                            .compact()
+                            .primary()
+                            .label(gettext("Done"))
+                            .on_click(move |_, _, cx| {
+                                let _ = weak_done.update(cx, |this, cx| {
+                                    this.commit_event_custom(cx);
+                                });
+                            }),
+                    )
+                    .child(
+                        Button::new("event-custom-cancel")
+                            .ghost()
+                            .compact()
+                            .label(gettext("Cancel"))
+                            .on_click(move |_, _, cx| {
+                                let _ = weak_cancel.update(cx, |this, cx| {
+                                    if let Some(form) = this.event_form.as_mut() {
+                                        form.custom = None;
+                                        form.custom_error = None;
+                                    }
+                                    cx.notify();
+                                });
+                            }),
+                    ),
+            );
+            if let Some(sentence) = custom_error.clone() {
+                panel = panel.child(
+                    UiLabel::new(sentence)
+                        .id("event-custom-error")
+                        .text_size(rems(0.85))
+                        .text_color(colors.danger),
+                );
+            }
+            fields = fields.child(panel);
+        }
+
+        // Calendar: a picker for a new event and a movable one, else the
+        // event's calendar name.
+        let calendar_choices: Vec<(AccountId, String, mailrs_domain::calendar::Calendar)> =
+            draft::calendar_choices(&draft, &writable, &hidden)
+                .into_iter()
+                .cloned()
+                .collect();
+        let current = calendar_choices
+            .iter()
+            .position(|(account, _, calendar)| {
+                *account == draft.account_id && calendar.id == draft.calendar
+            });
+        let pickable = draft.is_new()
+            || (may(Part::Calendar) && current.is_some() && offers.moves_events);
+        let calendar_row = if pickable {
+            let label = current
+                .and_then(|at| calendar_choices.get(at))
+                .map(|(_, address, calendar)| {
+                    fill(
+                        &gettext("{name}, {address}"),
+                        &[("name", &calendar.name), ("address", address)],
+                    )
+                })
+                .unwrap_or_else(|| current_calendar.name.clone());
+            let weak = cx.entity().downgrade();
+            let entries = calendar_choices.clone();
+            let button = Button::new("event-calendar")
+                .ghost()
+                .compact()
+                .label(label)
+                .accessibility_label(gettext("Calendar"))
+                .dropdown_menu(move |mut menu, _, _| {
+                    for (at, (account_id, address, calendar)) in entries.iter().enumerate() {
+                        let weak = weak.clone();
+                        let (account_id, calendar) = (*account_id, calendar.clone());
+                        let text = fill(
+                            &gettext("{name}, {address}"),
+                            &[("name", &calendar.name), ("address", address)],
+                        );
+                        menu = menu.item(
+                            PopupMenuItem::new(text)
+                                .checked(current == Some(at))
+                                .on_click(move |_, window, cx| {
+                                    let calendar = calendar.clone();
+                                    let _ = weak.update(cx, |this, cx| {
+                                        this.choose_event_calendar(
+                                            account_id,
+                                            calendar,
+                                            window,
+                                            cx,
+                                        );
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            div()
+                .v_flex()
+                .gap_0p5()
+                .child(UiLabel::new(gettext("Calendar")).id("event-calendar-label"))
+                .child(button)
+        } else {
+            div()
+                .v_flex()
+                .gap_0p5()
+                .child(UiLabel::new(gettext("Calendar")).id("event-calendar-label"))
+                .child(UiLabel::new(current_calendar.name.clone()).id("event-calendar-name"))
+        };
+        fields = fields.child(calendar_row);
+
+        if !typed {
+            fields = fields.child(text_row(
+                gettext("Place"),
+                "new-event-place",
+                &place,
+                !may(Part::Place),
+            ));
+        }
+
+        if !typed {
+            let guests_may = may(Part::Guests);
+            let mut boxed = div()
+                .v_flex()
+                .gap_1()
+                .id("event-guests")
+                .child(UiLabel::new(gettext("Guests")).id("event-guests-heading"));
+            for (slot, guest) in draft.guests.iter().enumerate() {
+                let shown = guest.name.clone().unwrap_or_else(|| guest.email.clone());
+                let subtitle = fill(
+                    &gettext("{address} · {answer}"),
+                    &[
+                        ("address", &guest.email),
+                        ("answer", &words::answer_words(guest)),
+                    ],
+                );
+                let mut row = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .min_w_0()
+                    .id(format!("event-guest-{slot}"))
+                    .child(
+                        div()
+                            .v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                UiLabel::new(shown.clone())
+                                    .id(format!("event-guest-name-{slot}")),
+                            )
+                            .child(
+                                UiLabel::new(subtitle)
+                                    .id(format!("event-guest-answer-{slot}"))
+                                    .text_size(rems(0.8))
+                                    .text_color(colors.muted_foreground),
+                            ),
+                    );
+                if !guest.organizer && guests_may {
+                    let weak = cx.entity().downgrade();
+                    let email = guest.email.clone();
+                    let label = fill(&gettext("Remove {guest}"), &[("guest", &shown)]);
+                    row = row.child(
+                        Button::new(format!("event-guest-remove-{slot}"))
+                            .ghost()
+                            .compact()
+                            .label("✕")
+                            .accessibility_label(label)
+                            .tooltip(gettext("Remove"))
+                            .on_click(move |_, _, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    if let Some(form) = this.event_form.as_mut() {
+                                        form.draft
+                                            .guests
+                                            .retain(|g| !g.email.eq_ignore_ascii_case(&email));
+                                    }
+                                    cx.notify();
+                                });
+                            }),
+                    );
+                }
+                boxed = boxed.child(row);
+            }
+            boxed = boxed.child(
+                div()
+                    .v_flex()
+                    .gap_0p5()
+                    .child(UiLabel::new(gettext("Add guests")).id("event-guests-add-label"))
+                    .child(
+                        Input::new(&guests)
+                            .id("new-event-guests")
+                            .disabled(!guests_may),
+                    ),
+            );
+            if let Some(refused) = guest_refused.clone() {
+                boxed = boxed.child(
+                    UiLabel::new(fill(
+                        &gettext("Not an address: {text}"),
+                        &[("text", &refused)],
+                    ))
+                    .id("event-guests-refused")
+                    .text_size(rems(0.8))
+                    .text_color(colors.danger),
+                );
+            }
+            fields = fields.child(boxed);
+        }
+
+        // Reminders: the calendar's list while the event keeps its
+        // default, and every method and time the event holds.
+        let inherited = draft.reminders.is_none();
+        let shown_reminders = draft
+            .reminders
+            .clone()
+            .unwrap_or_else(|| current_calendar.default_reminders(draft.all_day).to_vec());
+        let reminders_may = may(Part::Reminders);
+        let mut reminders = div()
+            .v_flex()
+            .gap_1()
+            .id("event-reminders")
+            .child(UiLabel::new(gettext("Reminders")).id("event-reminders-heading"));
+        if let Some(note) = words::reminders_description(inherited) {
+            reminders = reminders.child(
+                UiLabel::new(note)
+                    .id("event-reminders-note")
+                    .text_size(rems(0.8))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        for (index, reminder) in shown_reminders.iter().enumerate() {
+            let (heading, subtitle) = words::reminder_row_words(reminder.method);
+            let values = words::reminder_choice_values(reminder.minutes);
+            let minutes = reminder.minutes;
+            let weak = cx.entity().downgrade();
+            let picker = Button::new(format!("event-reminder-{index}"))
+                .ghost()
+                .compact()
+                .label(words::reminder_words(minutes))
+                .accessibility_label(heading.clone())
+                .disabled(!reminders_may)
+                .dropdown_menu(move |mut menu, _, _| {
+                    for option in values.iter().copied() {
+                        let weak = weak.clone();
+                        menu = menu.item(
+                            PopupMenuItem::new(words::reminder_words(option))
+                                .checked(option == minutes)
+                                .on_click(move |_, _, cx| {
+                                    let _ = weak.update(cx, |this, cx| {
+                                        this.edit_event_reminders(cx, |list| {
+                                            if let Some(entry) = list.get_mut(index) {
+                                                entry.minutes = option;
+                                            }
+                                        });
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                });
+            let mut row = div()
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .id(format!("event-reminder-row-{index}"))
+                .child(UiLabel::new(heading).id(format!("event-reminder-heading-{index}")))
+                .child(picker);
+            if let Some(subtitle) = subtitle {
+                row = row.child(
+                    UiLabel::new(subtitle)
+                        .id(format!("event-reminder-method-{index}"))
+                        .text_size(rems(0.8))
+                        .text_color(colors.muted_foreground),
+                );
+            }
+            let weak = cx.entity().downgrade();
+            row = row.child(
+                Button::new(format!("event-reminder-remove-{index}"))
+                    .ghost()
+                    .compact()
+                    .label("✕")
+                    .accessibility_label(gettext("Remove reminder"))
+                    .tooltip(gettext("Remove reminder"))
+                    .disabled(!reminders_may)
+                    .on_click(move |_, _, cx| {
+                        let _ = weak.update(cx, |this, cx| {
+                            this.edit_event_reminders(cx, |list| {
+                                if index < list.len() {
+                                    list.remove(index);
+                                }
+                            });
+                        });
+                    }),
+            );
+            reminders = reminders.child(row);
+        }
+        let weak = cx.entity().downgrade();
+        reminders = reminders.child(
+            Button::new("event-reminder-add")
+                .ghost()
+                .compact()
+                .label(gettext("Add Reminder"))
+                .disabled(!reminders_may)
+                .on_click(move |_, _, cx| {
+                    let _ = weak.update(cx, |this, cx| {
+                        this.edit_event_reminders(cx, |list| {
+                            list.push(Reminder {
+                                minutes: 10,
+                                method: ReminderMethod::Notification,
+                            });
+                        });
+                    });
+                }),
+        );
+        fields = fields.child(reminders);
+
+        fields = fields.child(
+            div()
+                .v_flex()
+                .gap_0p5()
+                .child(UiLabel::new(gettext("Notes")).id("event-notes-label"))
+                .child(Textarea::new(&notes).h(px(88.)).disabled(!may(Part::Notes))),
+        );
+
+        // Attachments: files on Drive and waiting, uploads in flight, and
+        // Grant Access when the account withheld Drive.
+        let can_attach = draft.can_attach() && offers.event_files;
+        let files = draft.attachments.clone();
+        let has_guests = draft.has_other_guests();
+        if !typed && (can_attach || !files.is_empty() || !uploads.is_empty()) {
+            let mut boxed = div().v_flex().gap_1().id("event-files");
+            let mut head = div().h_flex().items_center().justify_between().child(
+                UiLabel::new(gettext("Attachments")).id("event-files-heading"),
+            );
+            if can_attach {
+                let weak = cx.entity().downgrade();
+                head = head.child(
+                    Button::new("event-attach-file")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Attach File…"))
+                        .accessibility_label(gettext("Attach File…"))
+                        .icon(gpui_kit::component::Icon::new(AssetIconName::Paperclip))
+                        .on_click(move |_, _, cx| {
+                            let _ = weak.update(cx, |this, cx| this.pick_event_file(cx));
+                        }),
+                );
+            }
+            boxed = boxed.child(head);
+            if let Some(problem) = file_problem.clone() {
+                boxed = boxed.child(
+                    UiLabel::new(problem)
+                        .id("event-files-problem")
+                        .text_size(rems(0.85))
+                        .text_color(colors.danger),
+                );
+            }
+            for (index, file) in files.iter().enumerate() {
+                let file_title = attachments::title(file);
+                let sharing = attachments::share_note(file, has_guests).filter(|_| can_attach);
+                let mut row = div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .min_w_0()
+                    .id(format!("event-file-{index}"));
+                if let Some(link) = file.link() {
+                    let bridge = Arc::clone(&self.bridge);
+                    let link = link.to_string();
+                    let spoken = fill(
+                        &gettext("Open {file} in the browser"),
+                        &[("file", &file_title)],
+                    );
+                    row = row.child(
+                        Button::new(format!("event-file-open-{index}"))
+                            .ghost()
+                            .compact()
+                            .label(file_title.clone())
+                            .accessibility_label(spoken)
+                            .tooltip(gettext("Open in Browser"))
+                            .on_click(move |_, _, _| bridge.open_url(&link)),
+                    );
+                } else {
+                    row = row.child(
+                        UiLabel::new(file_title.clone())
+                            .id(format!("event-file-title-{index}")),
+                    );
+                }
+                if let Some(note) = attachments::note(file) {
+                    row = row.child(
+                        UiLabel::new(note)
+                            .id(format!("event-file-note-{index}"))
+                            .text_size(rems(0.8))
+                            .text_color(colors.muted_foreground),
+                    );
+                }
+                if let Some(note) = &sharing
+                    && file.waiting.is_none()
+                {
+                    row = row.child(
+                        UiLabel::new(note.clone())
+                            .id(format!("event-file-share-note-{index}"))
+                            .text_size(rems(0.8))
+                            .text_color(colors.muted_foreground),
+                    );
+                }
+                if file.problem == Some(UploadProblem::NeedsAccess) {
+                    let weak = cx.entity().downgrade();
+                    let spoken = fill(
+                        &gettext("Grant access to upload {file}"),
+                        &[("file", &file_title)],
+                    );
+                    row = row.child(
+                        Button::new(format!("event-file-grant-{index}"))
+                            .ghost()
+                            .compact()
+                            .label(gettext("Grant Access"))
+                            .accessibility_label(spoken)
+                            .on_click(move |_, _, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.grant_event_file_access(cx);
+                                });
+                            }),
+                    );
+                }
+                if sharing.is_some() {
+                    let weak = cx.entity().downgrade();
+                    let spoken = fill(
+                        &gettext("Share {file} with the guests"),
+                        &[("file", &file_title)],
+                    );
+                    row = row.child(
+                        Checkbox::new(format!("event-file-share-{index}"))
+                            .checked(file.share == Some(true))
+                            .accessibility_label(spoken)
+                            .tooltip(gettext("Share with guests"))
+                            .on_click(move |checked: &bool, _, cx| {
+                                let checked = *checked;
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.share_event_file(index, checked, cx);
+                                });
+                            }),
+                    );
+                }
+                if can_attach {
+                    let weak = cx.entity().downgrade();
+                    let spoken = fill(&gettext("Remove {file}"), &[("file", &file_title)]);
+                    row = row.child(
+                        Button::new(format!("event-file-remove-{index}"))
+                            .ghost()
+                            .compact()
+                            .label("✕")
+                            .accessibility_label(spoken)
+                            .tooltip(gettext("Remove"))
+                            .on_click(move |_, _, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.detach_event_file(index, cx);
+                                });
+                            }),
+                    );
+                }
+                boxed = boxed.child(row);
+            }
+            for (id, file_title, size, fraction) in uploads.clone() {
+                let spoken = fill(&gettext("Uploading {file}"), &[("file", &file_title)]);
+                let weak = cx.entity().downgrade();
+                let cancel_spoken = fill(
+                    &gettext("Cancel upload of {file}"),
+                    &[("file", &file_title)],
+                );
+                boxed = boxed.child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .min_w_0()
+                        .id(format!("event-upload-{id}"))
+                        .child(
+                            UiLabel::new(file_title.clone())
+                                .id(format!("event-upload-title-{id}")),
+                        )
+                        .child(
+                            Progress::new(format!("event-upload-bar-{id}"))
+                                .w(px(96.))
+                                .loading(size == 0)
+                                .value(fraction)
+                                .accessibility_label(spoken),
+                        )
+                        .child(
+                            Button::new(format!("event-upload-cancel-{id}"))
+                                .ghost()
+                                .compact()
+                                .label("✕")
+                                .accessibility_label(cancel_spoken)
+                                .tooltip(gettext("Cancel Upload"))
+                                .on_click(move |_, _, cx| {
+                                    let _ = weak.update(cx, |this, cx| {
+                                        this.cancel_event_upload(id, cx);
+                                    });
+                                }),
+                        ),
+                );
+            }
+            fields = fields.child(boxed);
+        }
+
+        // More: time zone, busy, private, color and Meet, collapsed
+        // unless a guest, who opens the editor on busy and color.
+        let weak = cx.entity().downgrade();
+        let more_label = gettext("More");
+        let more_marker = match more_open {
+            true => "▾",
+            false => "▸",
+        };
+        fields = fields.child(
+            Button::new("event-more")
+                .ghost()
+                .compact()
+                .label(format!("{more_label} {more_marker}"))
+                .accessibility_label(more_label)
+                .on_click(move |_, _, cx| {
+                    let _ = weak.update(cx, |this, cx| {
+                        if let Some(form) = this.event_form.as_mut() {
+                            form.more_open = !form.more_open;
+                        }
+                        cx.notify();
+                    });
+                }),
+        );
+        if more_open {
+            let mut more = div().v_flex().gap_1().id("event-more-fields");
+            if !draft.all_day {
+                let weak = cx.entity().downgrade();
+                let current_zone = draft.zone.clone();
+                let zone_button = Button::new("event-zone")
+                    .ghost()
+                    .compact()
+                    .label(current_zone.clone())
+                    .accessibility_label(gettext("Time zone"))
+                    .disabled(!may(Part::Zone))
+                    .dropdown_menu(move |mut menu, _, _| {
+                        menu = menu.scrollable(true).max_h(px(320.));
+                        for zone in chrono_tz::TZ_VARIANTS.iter().copied() {
+                            let name = zone.name().to_string();
+                            let weak = weak.clone();
+                            let current = current_zone.clone();
+                            menu = menu.item(
+                                PopupMenuItem::new(name.clone())
+                                    .checked(name == current)
+                                    .on_click(move |_, window, cx| {
+                                        let name = name.clone();
+                                        let _ = weak.update(cx, |this, cx| {
+                                            this.choose_event_zone(name, window, cx);
+                                        });
+                                    }),
+                            );
+                        }
+                        menu
+                    });
+                more = more.child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(UiLabel::new(gettext("Time zone")).id("event-zone-label"))
+                        .child(zone_button),
+                );
+            }
+            if !typed {
+                let weak = cx.entity().downgrade();
+                more = more.child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(UiLabel::new(gettext("Show as busy")).id("event-busy-label"))
+                        .child(
+                            Switch::new("event-busy")
+                                .checked(draft.busy)
+                                .disabled(!may(Part::Busy))
+                                .accessibility_label(gettext("Show as busy"))
+                                .on_click(move |checked: &bool, _, cx| {
+                                    let checked = *checked;
+                                    let _ = weak.update(cx, |this, cx| {
+                                        if let Some(form) = this.event_form.as_mut() {
+                                            form.draft.busy = checked;
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        ),
+                );
+            }
+            {
+                let weak = cx.entity().downgrade();
+                more = more.child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(
+                            div()
+                                .h_flex()
+                                .items_center()
+                                .gap_2()
+                                .child(UiLabel::new(gettext("Private")).id("event-private-label"))
+                                .child(
+                                    Switch::new("event-private")
+                                        .checked(draft.private)
+                                        .disabled(!may(Part::Private))
+                                        .accessibility_label(gettext("Private"))
+                                        .on_click(move |checked: &bool, _, cx| {
+                                            let checked = *checked;
+                                            let _ = weak.update(cx, |this, cx| {
+                                                if let Some(form) = this.event_form.as_mut() {
+                                                    form.draft.private = checked;
+                                                }
+                                                cx.notify();
+                                            });
+                                        }),
+                                ),
+                        )
+                        .child(
+                            UiLabel::new(gettext(
+                                "Only people who can change this calendar see the details",
+                            ))
+                            .id("event-private-note")
+                            .text_size(rems(0.8))
+                            .text_color(colors.muted_foreground),
+                        ),
+                );
+            }
+            {
+                let names = words::colour_names();
+                let selected = draft
+                    .color
+                    .as_deref()
+                    .and_then(mailrs_domain::calendar::color_id)
+                    .and_then(|id| {
+                        mailrs_domain::calendar::EVENT_COLORS
+                            .iter()
+                            .position(|(i, _)| *i == id)
+                    })
+                    .map_or(0, |i| i + 1);
+                let label = if selected == 0 {
+                    gettext("Calendar color")
+                } else {
+                    names
+                        .get(selected - 1)
+                        .cloned()
+                        .unwrap_or_else(|| gettext("Calendar color"))
+                };
+                let weak = cx.entity().downgrade();
+                let color_button = Button::new("event-color")
+                    .ghost()
+                    .compact()
+                    .label(label)
+                    .accessibility_label(gettext("Color"))
+                    .disabled(!may(Part::Color))
+                    .dropdown_menu(move |mut menu, _, _| {
+                        for (index, text) in std::iter::once(gettext("Calendar color"))
+                            .chain(names.clone())
+                            .enumerate()
+                        {
+                            let weak = weak.clone();
+                            menu = menu.item(
+                                PopupMenuItem::new(text)
+                                    .checked(index == selected)
+                                    .on_click(move |_, _, cx| {
+                                        let _ = weak.update(cx, |this, cx| {
+                                            if let Some(form) = this.event_form.as_mut() {
+                                                form.draft.color = (index > 0).then(|| {
+                                                    mailrs_domain::calendar::EVENT_COLORS
+                                                        [index - 1]
+                                                        .1
+                                                        .to_string()
+                                                });
+                                            }
+                                            cx.notify();
+                                        });
+                                    }),
+                            );
+                        }
+                        menu
+                    });
+                more = more.child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(UiLabel::new(gettext("Color")).id("event-color-label"))
+                        .child(color_button),
+                );
+            }
+            if let Some(link) = base.as_ref().and_then(|base| base.conference.clone()) {
+                more = more.child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .id("event-meet-link")
+                        .child(
+                            UiLabel::new(words::conference_name(&link)).id("event-meet-name"),
+                        )
+                        .child(
+                            UiLabel::new(link)
+                                .id("event-meet-url")
+                                .text_size(rems(0.8))
+                                .text_color(colors.muted_foreground),
+                        ),
+                );
+            } else if !typed
+                && !draft.occurrence.as_ref().is_some_and(|occurrence| {
+                    mailrs_domain::calendar::series::in_series(&occurrence.event)
+                })
+            {
+                let weak = cx.entity().downgrade();
+                more = more.child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(UiLabel::new(gettext("Add Google Meet")).id("event-meet-label"))
+                        .child(
+                            Switch::new("event-meet")
+                                .checked(draft.add_meet)
+                                .disabled(!may(Part::Meet))
+                                .accessibility_label(gettext("Add Google Meet"))
+                                .on_click(move |checked: &bool, _, cx| {
+                                    let checked = *checked;
+                                    let _ = weak.update(cx, |this, cx| {
+                                        if let Some(form) = this.event_form.as_mut() {
+                                            form.draft.add_meet = checked;
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        ),
+                );
+            }
+            fields = fields.child(more);
+        }
+
+        let can_save = !draft.title.trim().is_empty();
+        let cancel = cx.entity().downgrade();
+        let save = cx.entity().downgrade();
+        let enter = cx.entity().downgrade();
+        let escape = cx.entity().downgrade();
+        let heading = match draft.is_new() {
+            true => gettext("New Event"),
+            false => gettext("Edit Event"),
+        };
+        // The dialog's own body grows with its content, so a form taller
+        // than the window needs its own bounded scroll area to stay usable.
+        let body_height = (window.viewport_size().height - px(280.)).clamp(px(240.), px(640.));
+        Some(
+            AlertDialog::new(cx)
+                .confirm()
+                .width(px(520.))
+                .title(UiLabel::new(heading).id("new-event-heading"))
+                .child(
+                    div()
+                        .v_flex()
+                        .max_h(body_height)
+                        .overflow_y_scrollbar()
+                        .child(fields),
+                )
+                .footer(
+                    DialogFooter::new()
+                        .child(
+                            Button::new("event-cancel")
+                                .ghost()
+                                .compact()
+                                .label(gettext("Cancel"))
+                                .on_click(move |_, _, cx| {
+                                    let _ = cancel.update(cx, |this, cx| {
+                                        this.event_form = None;
+                                        cx.notify();
+                                    });
+                                }),
+                        )
+                        .child(
+                            Button::new("event-save")
+                                .compact()
+                                .primary()
+                                .label(gettext("Save"))
+                                .disabled(!can_save)
+                                .on_click(move |_, _, cx| {
+                                    let _ = save.update(cx, |this, cx| {
+                                        this.save_new_event(cx);
+                                    });
+                                }),
+                        ),
+                )
+                .on_ok(move |_, _, cx| {
+                    let _ = enter.update(cx, |this, cx| this.save_new_event(cx));
+                    false
+                })
+                .on_cancel(move |_, _, cx| {
+                    let _ = escape.update(cx, |this, cx| {
+                        this.event_form = None;
+                        cx.notify();
+                    });
+                    true
+                })
+                .into_any_element(),
+        )
     }
 
     /// Writes what the dialog holds: a new event, or an edit to the one it
     /// was opened on, through the calendar copy. The grids are read again
     /// afterwards.
     fn save_new_event(&mut self, cx: &mut Context<Self>) {
-        let Some(form) = self.event_form.take() else {
+        let Some(form) = self.event_form.as_mut() else {
             return;
         };
-        let title = form.title.read(cx).value().trim().to_string();
-        let day = form.day.read(cx).value().trim().to_string();
-        let start = form.start.read(cx).value().trim().to_string();
-        let end = form.end.read(cx).value().trim().to_string();
-        let guests_words = form.guests.read(cx).value().to_string();
-        let remind_words = form.remind.read(cx).value().trim().to_string();
-        let guests: Vec<mailrs_domain::calendar::Guest> =
-            crate::gpui::month::guest_emails(&guests_words)
-                .into_iter()
-                .map(|email| mailrs_domain::calendar::Guest {
-                    email,
-                name: None,
-                answer: None,
-                organizer: false,
-                me: false,
-            })
-            .collect();
-        let reminders: Vec<mailrs_domain::calendar::Reminder> = remind_words
-            .parse::<u32>()
-            .ok()
-            .map(|minutes| {
-                vec![mailrs_domain::calendar::Reminder {
-                    minutes,
-                    method: mailrs_domain::calendar::ReminderMethod::Notification,
-                }]
-            })
+        let guests_text = form
+            .guests
+            .as_ref()
+            .map(|input| input.read(cx).value().to_string())
             .unwrap_or_default();
-        let all_day = form.all_day;
-        let parsed = (|| {
-            let day = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").ok()?;
-            if all_day {
-                let last =
-                    chrono::NaiveDate::parse_from_str(&end, "%Y-%m-%d").unwrap_or(day);
-                let last = last.max(day);
-                let from = crate::ui::calendar::range::local_midnight(day, &chrono::Local);
-                let to = crate::ui::calendar::range::local_midnight(
-                    last.checked_add_days(chrono::Days::new(1)).unwrap_or(last),
-                    &chrono::Local,
-                );
-                return Some((from, to));
-            }
-            let start = chrono::NaiveTime::parse_from_str(&start, "%H:%M").ok()?;
-            let end = chrono::NaiveTime::parse_from_str(&end, "%H:%M").ok()?;
-            let from = chrono::TimeZone::from_local_datetime(&chrono::Local, &day.and_time(start))
-                .earliest()?;
-            let to = chrono::TimeZone::from_local_datetime(&chrono::Local, &day.and_time(end))
-                .earliest()?;
-            Some((from.timestamp_millis(), to.timestamp_millis()))
-        })();
-        let Some((from, to)) = parsed else {
-            self.error = Some(gettext("The date or time does not read as one."));
-            cx.notify();
-            return;
-        };
-        if to <= from {
-            self.error = Some(gettext("The event would end before it starts."));
+        let leftover = form.draft.take_guests(&guests_text);
+        if !leftover.is_empty() {
+            form.guest_refused = Some(leftover.clone());
+            form.pending_guests = Some(leftover);
             cx.notify();
             return;
         }
-        let zone = iana_time_zone::get_timezone().unwrap_or_else(|_| "UTC".to_string());
-        let tz: chrono_tz::Tz = zone.parse().unwrap_or(chrono_tz::Tz::UTC);
-        let span_day =
-            chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").unwrap_or_else(|_| {
-                chrono::Local
-                    .timestamp_millis_opt(from)
-                    .single()
-                    .map_or_else(|| chrono::Local::now().date_naive(), |at| at.date_naive())
-            });
-        let opened_rules: Vec<String> = match form.editing {
-            Some(index) => self
-                .calendar
-                .as_ref()
-                .and_then(|page| page.occurrences.get(index))
-                .map(|occurrence| occurrence.event.rules.clone())
-                .unwrap_or_default(),
-            None => Vec::new(),
+        form.guest_refused = None;
+        if let Some(input) = form.title.as_ref() {
+            form.draft.title = input.read(cx).value().to_string();
+        }
+        if let Some(input) = form.place.as_ref() {
+            form.draft.place = input.read(cx).value().to_string();
+        }
+        if let Some(input) = form.notes.as_ref() {
+            form.draft.notes = input.read(cx).value().to_string();
+        }
+        if !form.read_time(cx) {
+            cx.notify();
+            return;
+        }
+        if !form.draft.can_save() {
+            cx.notify();
+            return;
+        }
+        // A file still uploading goes to the queue instead, which uploads
+        // it with the event.
+        let uploads = std::mem::take(&mut form.uploads);
+        for upload in uploads {
+            form.draft.attach(upload.file);
+        }
+        let Some(form) = self.event_form.take() else {
+            return;
         };
-        let (rules, rule_changed) =
-            crate::gpui::month::rules_for_repeat(&form.repeat, &opened_rules, span_day, tz, all_day);
-        match form.editing {
-            Some(index) => {
-                let Some(page) = self.calendar.as_ref() else {
-                    return;
-                };
-                let Some(occurrence) = page.occurrences.get(index).cloned() else {
-                    return;
-                };
-                let mut edited = (*occurrence.event).clone();
-                edited.title = title;
-                edited.start = from;
-                edited.end = to;
-                edited.all_day = all_day;
-                edited.guests = guests;
-                edited.reminders = Some(reminders);
-                edited.rules = rules.clone();
-                edited.zone = match all_day {
-                    true => "UTC".to_string(),
-                    false => zone,
-                };
+        let trigger = mailrs_sync::calendar_copy::new_event_id();
+        let edited = form.draft.to_event(&trigger, &trigger);
+        match (form.draft.occurrence.clone(), form.draft.before()) {
+            (Some(occurrence), Some(before)) => {
+                let rest = form.draft.without_move();
                 let how = mailrs_sync::calendar_copy::event_change::Edit {
-                    moves: edited.start != occurrence.event.start
-                        || edited.end != occurrence.event.end,
-                    seen: edited.title != occurrence.event.title
-                        || edited.start != occurrence.event.start
-                        || edited.end != occurrence.event.end
-                        || edited.guests != occurrence.event.guests,
-                    rule_changed,
-                    ..Default::default()
+                    moves: form.draft.moved(),
+                    seen: crate::ui::calendar::draft::reaches_guests(&before, &form.draft),
+                    more_than_time: rest != before,
+                    rest_seen: crate::ui::calendar::draft::reaches_guests(&before, &rest),
+                    rule_changed: form.draft.rule_changed(),
                 };
-                if !occurrence.event.rules.is_empty() || rule_changed {
-                    // A series' occurrence: which occurrences the edit
-                    // covers is the person's answer, not ours.
+                if mailrs_domain::calendar::series::in_series(&occurrence.event)
+                    || how.rule_changed
+                {
                     self.scope_question = Some(ScopeAsk::Edit {
                         occurrence,
                         edited: Box::new(edited),
                         how,
                     });
-                    cx.notify();
-                    return;
+                } else {
+                    self.start_write(
+                        PendingWrite::Edit {
+                            account_id: occurrence.account_id,
+                            occurrence,
+                            edited,
+                            how,
+                            scope: None,
+                        },
+                        cx,
+                    );
+                }
+            }
+            _ => {
+                if form.draft.is_new()
+                    && let Some(email) = self
+                        .accounts
+                        .iter()
+                        .find(|account| account.id == form.draft.account_id)
+                        .map(|account| account.email.clone())
+                {
+                    let _ = self
+                        .bridge
+                        .change_settings(crate::settings::Change::LastCalendarAccount(email));
                 }
                 self.start_write(
-                    PendingWrite::Edit {
-                        account_id: occurrence.account_id,
-                        occurrence,
-                        edited,
-                        how,
-                        scope: None,
-                    },
-                    cx,
-                );
-            }
-            None => {
-                let Some(target) = self
-                    .calendar_list
-                    .iter()
-                    .find(|(_, calendar)| calendar.access.can_write())
-                    .map(|(account, calendar)| (*account, calendar.id.clone()))
-                else {
-                    self.error = Some(gettext("There is no calendar here you may write to."));
-                    cx.notify();
-                    return;
-                };
-                let event = mailrs_domain::calendar::Event {
-                    id: mailrs_sync::calendar_copy::new_event_id(),
-                    calendar: target.1.clone(),
-                    start: from,
-                    end: to,
-                    zone: match all_day {
-                        true => "UTC".to_string(),
-                        false => zone,
-                    },
-                    all_day,
-                    title,
-                    guests,
-                    reminders: Some(reminders),
-                    rules: rules.clone(),
-                    busy: true,
-                    ..mailrs_domain::calendar::Event::default()
-                };
-                self.start_write(
                     PendingWrite::New {
-                        account_id: target.0,
-                        event,
+                        account_id: form.draft.account_id,
+                        event: edited,
                     },
                     cx,
                 );
@@ -31661,23 +33662,38 @@ impl Render for MailShell {
                         mailrs_domain::calendar::series::RepeatScope::All,
                     ),
                 ],
-                false => vec![
-                    (
-                        gettext("This Event"),
-                        "scope-this",
-                        mailrs_domain::calendar::series::RepeatScope::This,
-                    ),
-                    (
-                        gettext("This and Following"),
-                        "scope-following",
-                        mailrs_domain::calendar::series::RepeatScope::Following,
-                    ),
-                    (
-                        gettext("All Events"),
-                        "scope-all",
-                        mailrs_domain::calendar::series::RepeatScope::All,
-                    ),
-                ],
+                false => {
+                    use mailrs_domain::calendar::series::RepeatScope;
+                    let offered = match self.scope_question.as_ref() {
+                        Some(ScopeAsk::Edit {
+                            occurrence, how, ..
+                        }) => mailrs_domain::calendar::series::scopes(
+                            &occurrence.event,
+                            how.rule_changed,
+                        ),
+                        _ => Vec::new(),
+                    };
+                    [
+                        (
+                            gettext("This Event"),
+                            "scope-this",
+                            RepeatScope::This,
+                        ),
+                        (
+                            gettext("This and Following"),
+                            "scope-following",
+                            RepeatScope::Following,
+                        ),
+                        (
+                            gettext("All Events"),
+                            "scope-all",
+                            RepeatScope::All,
+                        ),
+                    ]
+                    .into_iter()
+                    .filter(|(_, _, scope)| offered.contains(scope))
+                    .collect()
+                }
             };
             let cancel = cx.entity().downgrade();
             let choice = |label: String,
@@ -32166,153 +34182,8 @@ impl Render for MailShell {
                     ),
             );
         }
-        if let Some(form) = self.event_form.as_ref() {
-            let save = cx.entity().downgrade();
-            let cancel = cx.entity().downgrade();
-            let row = |label: String, input: &Entity<InputState>, id: &str| {
-                let id = id.to_string();
-                div()
-                    .v_flex()
-                    .gap_0p5()
-                    .child(UiLabel::new(label).id(format!("{id}-label")))
-                    .child(Input::new(input).id(gpui_kit::SharedString::from(id.clone())))
-            };
-            let all_day = form.all_day;
-            let mut fields = div()
-                .v_flex()
-                .gap_2()
-                .child(
-                    div()
-                        .h_flex()
-                        .gap_2()
-                        .child(div().flex_1().child(row(gettext("Title"), &form.title, "new-event-title")))
-                        .child({
-                            let mut toggle =
-                                Button::new("event-all-day").ghost().compact().label(gettext("All day"));
-                            if all_day {
-                                toggle = toggle.primary();
-                            }
-                            toggle.on_click(cx.listener(|this, _, window, cx| {
-                                if let Some(form) = this.event_form.as_mut() {
-                                    form.all_day = !form.all_day;
-                                    // A day span's Ends is a date: start it
-                                    // on the Day it has rather than on the
-                                    // hours a timed event ended at.
-                                    if form.all_day {
-                                        let day = form.day.read(cx).value().to_string();
-                                        form.end.update(cx, |state, cx| {
-                                            state.set_value(day, window, cx)
-                                        });
-                                    }
-                                }
-                                cx.notify();
-                            }))
-                        }),
-                )
-                .child(row(
-                    match all_day {
-                        true => gettext("First day"),
-                        false => gettext("Day"),
-                    },
-                    &form.day,
-                    "new-event-day",
-                ));
-            fields = match all_day {
-                true => fields.child(row(gettext("Last day"), &form.end, "new-event-end")),
-                false => fields.child(
-                    div()
-                        .h_flex()
-                        .gap_2()
-                        .child(div().flex_1().child(row(gettext("Starts"), &form.start, "new-event-start")))
-                        .child(div().flex_1().child(row(gettext("Ends"), &form.end, "new-event-end"))),
-                ),
-            };
-            // The guests the field names, each removable on its own;
-            // adding one is typing it into the field.
-            let guests_words: Vec<String> = form
-                .guests
-                .read(cx)
-                .value()
-                .split([',', ';'])
-                .map(|email| email.trim().to_string())
-                .filter(|email| email.contains('@'))
-                .collect();
-            let mut chips = div().h_flex().flex_wrap().gap_1();
-            for (slot, email) in guests_words.iter().enumerate() {
-                let guests = form.guests.clone();
-                let email = email.clone();
-                chips = chips.child(
-                    Button::new(format!("guest-del-{slot}"))
-                        .ghost()
-                        .compact()
-                        .label(format!("{email} ✕"))
-                        .on_click(cx.listener(move |_, _, window, cx| {
-                            let rest: Vec<String> = guests
-                                .read(cx)
-                                .value()
-                                .split([',', ';'])
-                                .map(str::trim)
-                                .filter(|kept| kept.contains('@') && !kept.eq_ignore_ascii_case(&email))
-                                .map(str::to_string)
-                                .collect();
-                            guests.update(cx, |state, cx| {
-                                state.set_value(rest.join(", "), window, cx)
-                            });
-                        })),
-                );
-            }
-            fields = fields
-                .child(row(gettext("Guests"), &form.guests, "new-event-guests"))
-                .child(chips)
-                .child(row(
-                    gettext("Remind (minutes before)"),
-                    &form.remind,
-                    "new-event-remind",
-                ));
-            {
-                let repeated = crate::ui::calendar::words::repeat_words(&form.repeat);
-                fields = fields.child(
-                    div()
-                        .h_flex()
-                        .items_center()
-                        .gap_2()
-                        .child(UiLabel::new(gettext("Repeats")).id("new-event-repeat-label"))
-                        .child(
-                            Button::new("event-repeat")
-                                .ghost()
-                                .compact()
-                                .label(repeated)
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    if let Some(form) = this.event_form.as_mut() {
-                                        form.repeat = next_repeat(&form.repeat);
-                                    }
-                                    cx.notify();
-                                })),
-                        ),
-                );
-            }
-            return panes.child(
-                dialog_layer()
-                    .child(
-                        AlertDialog::new(cx)
-                            .confirm()
-                            .width(px(420.))
-                            .title(UiLabel::new(gettext("New Event")).id("new-event-heading"))
-                            .description(fields)
-                            .ok_text(gettext("Save"))
-                            .on_ok(move |_, _, cx| {
-                                let _ = save.update(cx, |this, cx| this.save_new_event(cx));
-                                true
-                            })
-                            .on_cancel(move |_, _, cx| {
-                                let _ = cancel.update(cx, |this, cx| {
-                                    this.event_form = None;
-                                    cx.notify();
-                                });
-                                true
-                            }),
-                    ),
-            );
+        if let Some(dialog) = self.event_editor_dialog(window, cx) {
+            return panes.child(dialog_layer().child(dialog));
         }
         if let Some((draft, reason)) = self.pending_readable.clone() {
             // A message the writer meant to encrypt that cannot be: GTK's
@@ -33907,27 +35778,6 @@ fn would_replace_rule(err: &anyhow::Error) -> Option<String> {
             mailrs_sync::BackendError::WouldReplace { script },
         )) => Some(script.clone()),
         _ => None,
-    }
-}
-
-/// The IANA zone an event names, or UTC when it names none the system
-/// knows.
-fn zone_name(name: &str) -> chrono_tz::Tz {
-    name.parse().unwrap_or(chrono_tz::Tz::UTC)
-}
-
-/// The repeat choice after `repeat` in the editor's cycle.
-fn next_repeat(
-    repeat: &mailrs_domain::calendar::repeat::Repeat,
-) -> mailrs_domain::calendar::repeat::Repeat {
-    use mailrs_domain::calendar::repeat::Repeat;
-    match repeat {
-        Repeat::Never => Repeat::EveryDay,
-        Repeat::EveryDay => Repeat::EveryWeekday,
-        Repeat::EveryWeekday => Repeat::EveryWeek,
-        Repeat::EveryWeek => Repeat::EveryMonth,
-        Repeat::EveryMonth => Repeat::EveryYear,
-        _ => Repeat::Never,
     }
 }
 
@@ -35907,6 +37757,23 @@ fn add_attachments(draft: &mut crate::compose::Draft, files: Vec<PickedFile>) {
                 content_id: None,
             });
     }
+}
+
+/// A one-line editor field: its words and placeholder, made where the
+/// window is at hand.
+fn event_input(
+    window: &mut Window,
+    cx: &mut Context<MailShell>,
+    value: &str,
+    placeholder: &str,
+) -> Entity<InputState> {
+    let value = value.to_string();
+    let placeholder = placeholder.to_string();
+    cx.new(|cx| {
+        InputState::new(window, cx)
+            .default_value(value)
+            .placeholder(placeholder)
+    })
 }
 
 /// What a file picked for an attachment says it is, by its extension:

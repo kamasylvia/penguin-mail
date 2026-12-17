@@ -2400,6 +2400,26 @@ impl Bridge {
         .await
     }
 
+    /// Uploads a file the editor attached to an event to the account's
+    /// Drive, the way GTK's editor does, counting the bytes as they go
+    /// out. An account that has not granted Drive answers
+    /// `NeedsPermission` without sending anything.
+    pub async fn upload_event_file(
+        &self,
+        account_id: AccountId,
+        file: mailrs_domain::calendar::Attachment,
+        sent: Arc<std::sync::atomic::AtomicU64>,
+    ) -> Result<mailrs_sync::Permitted<mailrs_domain::calendar::Attachment>> {
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            copy.upload(account_id, file, sent)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
     /// Sends the account's queued calendar changes now, for an answer the
     /// calendar view queued, the way GTK's `push_calendar` does.
     pub fn push_calendar(&self, account_id: AccountId) {

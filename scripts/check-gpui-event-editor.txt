@@ -1,0 +1,64 @@
+# Event editor, New Event: the full form, the Repeats menu and the inline
+# Custom Repeat fields (Every 2 months, On a date 2026-12-31), Place, and
+# Save, after which the dialog closes and the grid reads again. Run with
+# scripts/drive-gpui-macos.sh scripts/check-gpui-event-editor.txt <shots>.
+#
+# Points count from the content view's top left. At 1200x800 the wake
+# click at 1180, 60 touches no control; Calendar is 415, 55, New Event
+# 257, 42, Title 600, 158, Repeats 462, 334, and Custom… in the menu
+# 480, 581. In the Custom Repeat panel Every is 440, 419, the unit menu
+# 501, 419, its months row 538, 500, On a date 375, 504, the date field
+# 524, 504 and Done 395, 576. After Done the dialog shrinks: Place is
+# 600, 493 and Save 809, 675.
+wait 12000
+move 40 60
+resize 1200 800
+wait 3000
+click 1180 60
+wait 1200
+click 415 55
+wait 3000
+click 257 42
+wait 1500
+shot editor-open
+click 600 158
+wait 300
+type Parity check
+wait 300
+click 462 334
+wait 1000
+shot repeat-menu
+click 480 581
+wait 1200
+shot custom-repeat
+click 440 419
+wait 400
+key a cmd
+wait 200
+type 2
+wait 500
+click 501 419
+wait 1200
+click 538 500
+wait 1500
+click 375 504
+wait 1200
+shot custom-filled
+click 524 504
+wait 400
+key a cmd
+wait 200
+type 2026-12-31
+wait 600
+click 395 576
+wait 1500
+shot custom-set
+click 600 493
+wait 400
+type Room 4
+wait 600
+shot placed
+click 809 675
+wait 3000
+shot saved
+quit

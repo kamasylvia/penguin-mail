@@ -18,7 +18,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use adw::prelude::*;
-use chrono::{Datelike, NaiveDate, NaiveTime, Timelike, Weekday};
+use chrono::{Datelike, NaiveDate, NaiveTime, Timelike};
 use chrono_tz::{TZ_VARIANTS, Tz};
 use gtk::glib;
 use mailrs_domain::calendar::repeat::{Custom, Ends, Frequency, Repeat};
@@ -33,7 +33,7 @@ use super::attachments::{self, Uploaded};
 use super::draft::{self, Draft, Part, TypeChoice};
 use super::layout;
 use super::tint;
-use super::words::{self, REMINDER_CHOICES};
+use super::words;
 use crate::ui;
 use crate::ui::autocomplete::{self, Contacts};
 
@@ -549,7 +549,7 @@ impl Editor {
             // quiet flag holds off.
             self.quiet.set(true);
             if *self.type_list.borrow() != list {
-                let names: Vec<String> = list.iter().map(|t| type_words(*t)).collect();
+                let names: Vec<String> = list.iter().map(|t| words::type_words(*t)).collect();
                 let refs: Vec<&str> = names.iter().map(String::as_str).collect();
                 row.set_model(Some(&gtk::StringList::new(&refs)));
                 self.type_list.replace(list.clone());
@@ -591,7 +591,7 @@ impl Editor {
         if let Some((group, row, text)) = group {
             group.set_visible(typed && offers.declines);
             if let Some(decline) = decline {
-                let index = DECLINES
+                let index = words::DECLINES
                     .iter()
                     .position(|d| *d == decline.meetings)
                     .unwrap_or(0) as u32;
@@ -623,14 +623,18 @@ impl Editor {
         crate::ui::name_combo_row_items(&row);
         // The row's title says Decline, so each choice names only which
         // meetings, short enough not to be cut off.
-        let names = [
-            gettext("None"),
-            gettext("New only"),
-            gettext("New and existing"),
-        ];
+        let names: Vec<String> = words::DECLINES
+            .iter()
+            .map(|meetings| words::decline_words(*meetings))
+            .collect();
         let refs: Vec<&str> = names.iter().map(String::as_str).collect();
         row.set_model(Some(&gtk::StringList::new(&refs)));
-        row.set_selected(DECLINES.iter().position(|d| *d == meetings).unwrap_or(0) as u32);
+        row.set_selected(
+            words::DECLINES
+                .iter()
+                .position(|d| *d == meetings)
+                .unwrap_or(0) as u32,
+        );
         let text = adw::EntryRow::builder().title(gettext("Message")).build();
         text.set_text(&message);
         text.set_sensitive(meetings != Declines::Nothing);
@@ -638,7 +642,7 @@ impl Editor {
         let message_row = text.clone();
         row.connect_selected_notify(move |row| {
             let Some(this) = weak.upgrade() else { return };
-            let meetings = DECLINES
+            let meetings = words::DECLINES
                 .get(row.selected() as usize)
                 .copied()
                 .unwrap_or(Declines::Nothing);
@@ -1003,8 +1007,10 @@ impl Editor {
         let unit = adw::ComboRow::new();
         crate::ui::name_combo_row_items(&unit);
         unit.set_title(&gettext("Unit"));
-        unit.set_model(Some(&unit_model(state.every)));
-        unit.set_selected(frequency_index(state.frequency));
+        let names = words::unit_words(state.every);
+        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+        unit.set_model(Some(&gtk::StringList::new(&refs)));
+        unit.set_selected(words::frequency_index(state.frequency));
 
         let weekdays = adw::ActionRow::builder().title(gettext("On")).build();
         let days_box = gtk::Box::builder()
@@ -1012,12 +1018,12 @@ impl Editor {
             .css_classes(["linked"])
             .valign(gtk::Align::Center)
             .build();
-        for day in WEEK {
-            let label = weekday_name(day);
+        for day in words::WEEK {
+            let label = words::weekday_name(day);
             let toggle = gtk::ToggleButton::builder()
                 .active(state.days.contains(&day))
                 .build();
-            toggle.set_child(Some(&gtk::Label::new(Some(&first_letter(&label)))));
+            toggle.set_child(Some(&gtk::Label::new(Some(&words::first_letter(&label)))));
             ui::name(&toggle, &label);
             let weak = Rc::downgrade(self);
             toggle.connect_toggled(move |toggle| {
@@ -1040,7 +1046,9 @@ impl Editor {
             let n = row.value().round().clamp(1.0, 99.0) as u32;
             this.custom_state.borrow_mut().every = n;
             let selected = unit_widget.selected();
-            unit_widget.set_model(Some(&unit_model(n)));
+            let names = words::unit_words(n);
+            let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+            unit_widget.set_model(Some(&gtk::StringList::new(&refs)));
             unit_widget.set_selected(selected);
         });
 
@@ -1048,7 +1056,7 @@ impl Editor {
         let weekdays_row = weekdays.clone();
         unit.connect_selected_notify(move |row| {
             let Some(this) = weak.upgrade() else { return };
-            let frequency = FREQUENCIES[row.selected() as usize];
+            let frequency = words::FREQUENCIES[row.selected() as usize];
             this.custom_state.borrow_mut().frequency = frequency;
             weekdays_row.set_visible(frequency == Frequency::Weekly);
         });
@@ -1497,7 +1505,7 @@ impl Editor {
             group.remove(&row);
         }
         let inherited = self.draft.borrow().reminders.is_none();
-        group.set_description(reminders_description(inherited).as_deref());
+        group.set_description(words::reminders_description(inherited).as_deref());
         let list = self
             .draft
             .borrow()
@@ -1536,13 +1544,13 @@ impl Editor {
     }
 
     fn reminder_row(self: &Rc<Self>, index: usize, reminder: Reminder) -> adw::ComboRow {
-        let (title, subtitle) = reminder_row_words(reminder.method);
+        let (title, subtitle) = words::reminder_row_words(reminder.method);
         let row = adw::ComboRow::builder().title(title).build();
         if let Some(subtitle) = subtitle {
             row.set_subtitle(&subtitle);
         }
         crate::ui::name_combo_row_items(&row);
-        let values = reminder_choice_values(reminder.minutes);
+        let values = words::reminder_choice_values(reminder.minutes);
         let names: Vec<String> = values.iter().map(|m| words::reminder_words(*m)).collect();
         let refs: Vec<&str> = names.iter().map(String::as_str).collect();
         row.set_model(Some(&gtk::StringList::new(&refs)));
@@ -2030,7 +2038,7 @@ impl Editor {
             .build();
         crate::ui::name_combo_row_items(&colour_row);
         let names: Vec<String> = std::iter::once(gettext("Calendar color"))
-            .chain(colour_names())
+            .chain(words::colour_names())
             .collect();
         let refs: Vec<&str> = names.iter().map(String::as_str).collect();
         colour_row.set_model(Some(&gtk::StringList::new(&refs)));
@@ -2101,34 +2109,6 @@ impl Editor {
     }
 }
 
-const FREQUENCIES: [Frequency; 4] = [
-    Frequency::Daily,
-    Frequency::Weekly,
-    Frequency::Monthly,
-    Frequency::Yearly,
-];
-
-const WEEK: [Weekday; 7] = [
-    Weekday::Mon,
-    Weekday::Tue,
-    Weekday::Wed,
-    Weekday::Thu,
-    Weekday::Fri,
-    Weekday::Sat,
-    Weekday::Sun,
-];
-
-/// The Decline row's choices, in the order it lists them.
-const DECLINES: [Declines; 3] = [Declines::Nothing, Declines::New, Declines::All];
-
-/// The Type row's name for `choice`.
-fn type_words(choice: TypeChoice) -> String {
-    match choice {
-        TypeChoice::Event => gettext("Event"),
-        TypeChoice::Focus => gettext("Focus time"),
-        TypeChoice::OutOfOffice => gettext("Out of office"),
-    }
-}
 
 /// The Repeats row's index for `repeat` among `presets`: its position, or
 /// the row after them ("Custom…") for one none of them shows.
@@ -2137,86 +2117,6 @@ fn repeat_index(presets: &[Repeat], repeat: &Repeat) -> u32 {
         .iter()
         .position(|p| p == repeat)
         .map_or(presets.len() as u32, |i| i as u32)
-}
-
-fn frequency_index(frequency: Frequency) -> u32 {
-    FREQUENCIES
-        .iter()
-        .position(|f| *f == frequency)
-        .unwrap_or(1) as u32
-}
-
-fn unit_model(every: u32) -> gtk::StringList {
-    let names = [
-        ngettext("day", "days", every),
-        ngettext("week", "weeks", every),
-        ngettext("month", "months", every),
-        ngettext("year", "years", every),
-    ];
-    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-    gtk::StringList::new(&refs)
-}
-
-/// A weekday's full name. The same words the invitation card's recurrence
-/// line already uses (`domain/src/invitation/recurrence.rs`), read
-/// through plain `gettext` rather than through a second function, so the
-/// template gains no new msgid for them.
-fn weekday_name(day: Weekday) -> String {
-    match day {
-        Weekday::Mon => gettext("Monday"),
-        Weekday::Tue => gettext("Tuesday"),
-        Weekday::Wed => gettext("Wednesday"),
-        Weekday::Thu => gettext("Thursday"),
-        Weekday::Fri => gettext("Friday"),
-        Weekday::Sat => gettext("Saturday"),
-        Weekday::Sun => gettext("Sunday"),
-    }
-}
-
-fn first_letter(word: &str) -> String {
-    word.chars().next().map(String::from).unwrap_or_default()
-}
-
-/// The eleven colour names, in [`EVENT_COLORS`] order.
-fn colour_names() -> Vec<String> {
-    vec![
-        gettext("Lavender"),
-        gettext("Sage"),
-        gettext("Grape"),
-        gettext("Flamingo"),
-        gettext("Banana"),
-        gettext("Tangerine"),
-        gettext("Peacock"),
-        gettext("Graphite"),
-        gettext("Blueberry"),
-        gettext("Basil"),
-        gettext("Tomato"),
-    ]
-}
-
-/// A reminder row's title and subtitle. The drop-down beside the title
-/// shows the time, so the title names the row's role rather than saying
-/// the time again.
-fn reminder_row_words(method: ReminderMethod) -> (String, Option<String>) {
-    let subtitle = (method == ReminderMethod::Email).then(|| gettext("By email"));
-    (gettext("Reminder"), subtitle)
-}
-
-/// The Reminders group's description: a sentence while the event keeps
-/// its calendar's reminders, and nothing once the person has changed them.
-fn reminders_description(inherited: bool) -> Option<String> {
-    inherited.then(|| gettext("Uses the calendar's default"))
-}
-
-/// `REMINDER_CHOICES` with `minutes` added when it is not already one of
-/// them, sorted.
-fn reminder_choice_values(minutes: u32) -> Vec<u32> {
-    let mut values: Vec<u32> = REMINDER_CHOICES.to_vec();
-    if !values.contains(&minutes) {
-        values.push(minutes);
-        values.sort_unstable();
-    }
-    values
 }
 
 /// A button showing a date that opens a calendar in a popover.
@@ -2426,7 +2326,6 @@ mod tests {
             ..Calendar::default()
         }
     }
-
     fn entries() -> Vec<(AccountId, String, Calendar)> {
         vec![
             (
@@ -2437,29 +2336,6 @@ mod tests {
             (2, "me@work.pt".into(), calendar("team", "Design team")),
             (1, "me@example.com".into(), calendar("family", "Family")),
         ]
-    }
-
-    #[test]
-    fn a_reminder_row_leaves_the_time_to_its_drop_down() {
-        // The drop-down shows "10 minutes before"; a title saying it too
-        // read the time twice.
-        assert_eq!(
-            reminder_row_words(ReminderMethod::Notification),
-            (gettext("Reminder"), None)
-        );
-        assert_eq!(
-            reminder_row_words(ReminderMethod::Email),
-            (gettext("Reminder"), Some(gettext("By email")))
-        );
-    }
-
-    #[test]
-    fn reminders_left_to_the_calendar_say_so_in_a_sentence() {
-        assert_eq!(
-            reminders_description(true).as_deref(),
-            Some("Uses the calendar's default")
-        );
-        assert_eq!(reminders_description(false), None);
     }
 
     #[test]

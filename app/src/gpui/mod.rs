@@ -5,6 +5,7 @@
 mod body;
 mod bridge;
 mod contacts;
+mod editor;
 mod month;
 
 /// One demo core at a time in tests: every core makes and sweeps a demo
