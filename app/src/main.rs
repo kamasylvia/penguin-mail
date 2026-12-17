@@ -675,3 +675,9 @@ mod tests {
         );
     }
 }
+
+// The same drive module on Linux, for the GPUI shell under Xvfb; see
+// drive.rs. At the end so the list above keeps the line numbers the
+// catalogues cite.
+#[cfg(all(target_os = "linux", debug_assertions, feature = "gpui"))]
+mod drive;

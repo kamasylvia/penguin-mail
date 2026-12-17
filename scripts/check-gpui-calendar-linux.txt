@@ -1,0 +1,22 @@
+# Every calendar view draws something: run with
+# scripts/drive-gpui-linux.sh scripts/check-gpui-calendar-linux.txt <shots>, then
+# scripts/check-gpui-calendar.sh <shots> says whether each shot has a grid.
+# The header's buttons on the demo's 1200x800 window, in content coordinates
+# (the Linux window has no OS titlebar, so they read straight off the shot):
+# Calendar, then Month, Week, Day and Agenda.
+wait 12000
+resize 1200 800
+wait 3000
+click 410 60
+wait 3000
+shot calendar-month
+click 412 45
+wait 3000
+shot calendar-week
+click 465 45
+wait 3000
+shot calendar-day
+click 525 45
+wait 3000
+shot calendar-agenda
+quit

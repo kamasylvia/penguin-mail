@@ -37,22 +37,29 @@
 //! ```
 //!
 //! Linux has `scripts/demo-shot.sh`, which drives the app over the
-//! accessibility bus instead.
-//!
-//! The GPUI shell runs the same script language through `run_steps` with
-//! its own sleeps; see `gpui/drive.rs`.
+//! accessibility bus instead. The GPUI shell runs the same script language
+//! through `run_steps` with its own sleeps; see `gpui/drive.rs`. On Linux a
+//! debug build with the GPUI shell runs it under Xvfb through `xdotool` and
+//! ImageMagick's `import`, which `scripts/drive-gpui-linux.sh` sets up.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+#[cfg(target_os = "macos")]
 use adw::prelude::*;
+#[cfg(target_os = "macos")]
 use gtk::{gio, glib};
+#[cfg(target_os = "macos")]
 use objc2::MainThreadMarker;
+#[cfg(target_os = "macos")]
 use objc2::rc::Retained;
+#[cfg(target_os = "macos")]
 use objc2_app_kit::{NSApplication, NSEvent, NSEventModifierFlags, NSEventType, NSWindow};
+#[cfg(target_os = "macos")]
 use objc2_core_graphics::{
     CGEvent, CGEventField, CGEventType, CGMouseButton, CGScrollEventUnit,
 };
+#[cfg(target_os = "macos")]
 use objc2_foundation::{NSPoint, NSString};
 
 /// One line of a script.
@@ -240,6 +247,7 @@ pub(crate) fn parse(script: &str) -> Result<Vec<Step>, String> {
 }
 
 /// The AppKit key code and the text a key types, on a US layout.
+#[cfg(any(target_os = "macos", test))]
 pub(crate) fn key_of(name: &str) -> Option<(u16, String)> {
     let named = match name {
         "Return" => Some((36, "\r")),
@@ -324,6 +332,7 @@ pub(crate) fn key_of(name: &str) -> Option<(u16, String)> {
 
 /// Starts the script `PENGUIN_MAIL_DRIVE` names, if it names one, once the
 /// first window is up.
+#[cfg(target_os = "macos")]
 pub fn from_env() {
     // Under `--gpui` no glib loop runs, so the future below would never
     // execute; the GPUI driver reads the same variable there.
@@ -391,6 +400,7 @@ pub(crate) async fn run_steps<S, SFut, G, GFut>(
 
 /// The steps only the GTK window answers: running a GTK action,
 /// checking the native Settings menu, and the web fixture check.
+#[cfg(target_os = "macos")]
 async fn gtk_step(step: Step) {
     match step {
         Step::CheckWeb(url) => crate::web::check_macos(&url).await,
@@ -451,12 +461,284 @@ async fn gtk_step(step: Step) {
     }
 }
 
+/// The window and the folder a Linux run drives, through the X server.
+#[cfg(target_os = "linux")]
+pub(crate) struct Driver {
+    window: Option<u64>,
+    title: String,
+    shots: PathBuf,
+}
+
+/// The steps `drive-gpui-linux.sh` runs under Xvfb: input goes through
+/// xdotool (XTest), so the X server hands it to this process's own window
+/// as real input, and shots go through ImageMagick's import.
+#[cfg(target_os = "linux")]
+impl Driver {
+    /// The window whose title holds the words asked for.
+    fn target(&mut self) -> Option<u64> {
+        let mut pattern = String::new();
+        for c in self.title.chars() {
+            if ".^$*+?()[]{}|\\".contains(c) {
+                pattern.push('\\');
+            }
+            pattern.push(c);
+        }
+        let output = std::process::Command::new("xdotool")
+            .args(["search", "--onlyvisible", "--name", &pattern])
+            .output()
+            .ok()?;
+        let id = String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .next()?
+            .trim()
+            .parse()
+            .ok()?;
+        self.window = Some(id);
+        Some(id)
+    }
+
+    /// Where the window's own top left sits on the display.
+    fn origin(&self, window: u64) -> (f64, f64) {
+        let id = window.to_string();
+        let mut x = 0.0;
+        let mut y = 0.0;
+        if let Ok(output) = std::process::Command::new("xdotool")
+            .args(["getwindowgeometry", "--shell", &id])
+            .output()
+        {
+            for line in String::from_utf8_lossy(&output.stdout).lines() {
+                if let Some(value) = line.strip_prefix("X=") {
+                    x = value.trim().parse().unwrap_or(0.0);
+                }
+                if let Some(value) = line.strip_prefix("Y=") {
+                    y = value.trim().parse().unwrap_or(0.0);
+                }
+            }
+        }
+        (x, y)
+    }
+
+    fn focus(&self, window: u64) {
+        let id = window.to_string();
+        xdotool(&["windowfocus", &id]);
+    }
+
+    fn mouse(&self, window: u64, x: f64, y: f64) {
+        let (left, top) = self.origin(window);
+        let sx = (left + x).round().to_string();
+        let sy = (top + y).round().to_string();
+        xdotool(&["mousemove", &sx, &sy]);
+    }
+
+    async fn run<S, SFut, G, GFut>(&mut self, step: Step, sleep: &S, gtk_step: &G)
+    where
+        S: Fn(Duration) -> SFut,
+        SFut: Future<Output = ()>,
+        G: Fn(Step) -> GFut,
+        GFut: Future<Output = ()>,
+    {
+        if matches!(
+            step,
+            Step::Action(_) | Step::CheckMenu | Step::CheckWeb(_)
+        ) {
+            gtk_step(step).await;
+            return;
+        }
+        let pause = Duration::from_millis(120);
+        match &step {
+            Step::Wait(_)
+            | Step::Window(_)
+            | Step::Log(_)
+            | Step::DumpViews
+            | Step::Quit
+            | Step::Action(_)
+            | Step::CheckMenu
+            | Step::CheckWeb(_) => {}
+            _ => {
+                for _ in 0..180 {
+                    if self.target().is_some() {
+                        break;
+                    }
+                    sleep(Duration::from_millis(500)).await;
+                }
+            }
+        }
+        match step {
+            Step::Wait(ms) => sleep(Duration::from_millis(ms)).await,
+            Step::Window(title) => {
+                self.title = title;
+                self.window = None;
+                if self.target().is_none() {
+                    eprintln!("drive: no window called {:?}", self.title);
+                }
+            }
+            Step::Resize { width, height } => {
+                if let Some(window) = self.target() {
+                    let id = window.to_string();
+                    let width = width.round().to_string();
+                    let height = height.round().to_string();
+                    xdotool(&["windowsize", &id, &width, &height]);
+                }
+                sleep(Duration::from_millis(400)).await;
+            }
+            Step::Move { x, y } => {
+                if let Some(window) = self.target() {
+                    let id = window.to_string();
+                    let x = x.round().to_string();
+                    let y = y.round().to_string();
+                    xdotool(&["windowmove", &id, &x, &y]);
+                }
+                sleep(Duration::from_millis(400)).await;
+            }
+            Step::Hover { x, y } => {
+                if let Some(window) = self.target() {
+                    self.focus(window);
+                    self.mouse(window, x, y);
+                }
+                sleep(Duration::from_millis(120)).await;
+            }
+            Step::Click { x, y, right } => {
+                if let Some(window) = self.target() {
+                    self.focus(window);
+                    self.mouse(window, x, y);
+                    sleep(Duration::from_millis(40)).await;
+                    xdotool(&["click", "--delay", "40", if right { "3" } else { "1" }]);
+                    sleep(Duration::from_millis(40)).await;
+                }
+                sleep(pause).await;
+            }
+            Step::DoubleClick { x, y } => {
+                if let Some(window) = self.target() {
+                    self.focus(window);
+                    self.mouse(window, x, y);
+                    sleep(Duration::from_millis(40)).await;
+                    xdotool(&["click", "--repeat", "2", "--delay", "40", "1"]);
+                }
+                sleep(pause).await;
+            }
+            Step::Drag { from, to } => {
+                if let Some(window) = self.target() {
+                    self.focus(window);
+                    self.mouse(window, from.0, from.1);
+                    sleep(Duration::from_millis(40)).await;
+                    xdotool(&["mousedown", "1"]);
+                    sleep(Duration::from_millis(40)).await;
+                    for step in 1..=10 {
+                        let at = step as f64 / 10.0;
+                        let x = from.0 + (to.0 - from.0) * at;
+                        let y = from.1 + (to.1 - from.1) * at;
+                        self.mouse(window, x, y);
+                        sleep(Duration::from_millis(16)).await;
+                    }
+                    xdotool(&["mouseup", "1"]);
+                }
+                sleep(pause).await;
+            }
+            Step::Scroll { x, y, dy, .. } => {
+                if let Some(window) = self.target() {
+                    self.focus(window);
+                    self.mouse(window, x, y);
+                    // xdotool's wheel buttons send 3 lines each; one click per
+                    // 60 pixels gives the scripts' macOS pixel deltas a match.
+                    if dy != 0 {
+                        let clicks = (dy.unsigned_abs() as f64 / 60.0).ceil().max(1.0) as i32;
+                        let repeat = clicks.to_string();
+                        let button = if dy > 0 { "4" } else { "5" };
+                        xdotool(&["click", "--repeat", &repeat, "--delay", "16", button]);
+                    }
+                }
+                sleep(pause).await;
+            }
+            Step::Key { name, modifiers } => {
+                if let Some(window) = self.target() {
+                    self.focus(window);
+                    let mut chord = Vec::new();
+                    for modifier in &modifiers {
+                        match modifier.as_str() {
+                            // cmd is the platform shortcut key: control on Linux.
+                            "cmd" | "ctrl" => chord.push("ctrl"),
+                            "alt" => chord.push("alt"),
+                            "shift" => chord.push("shift"),
+                            other => eprintln!("drive: no modifier called {other}"),
+                        }
+                    }
+                    let key = key_name(&name);
+                    chord.push(&key);
+                    xdotool(&["key", "--delay", "30", &chord.join("+")]);
+                }
+                sleep(pause).await;
+            }
+            Step::Type(text) => {
+                if let Some(window) = self.target() {
+                    self.focus(window);
+                    xdotool(&["type", "--delay", "30", &text]);
+                }
+                sleep(pause).await;
+            }
+            Step::Shot(name) => {
+                // Let whatever the last step set off draw first.
+                sleep(Duration::from_millis(300)).await;
+                if let Some(window) = self.target() {
+                    let path = self.shots.join(format!("{name}.png"));
+                    let id = window.to_string();
+                    let saved = std::process::Command::new("import")
+                        .args(["-window", &id])
+                        .arg(&path)
+                        .status();
+                    match saved {
+                        Ok(status) if status.success() => {
+                            eprintln!("drive: shot {}", path.display());
+                        }
+                        other => eprintln!("drive: could not save {}: {other:?}", path.display()),
+                    }
+                }
+            }
+            Step::CheckDock(unread) => {
+                eprintln!("drive: check-dock {unread} is macOS-only");
+            }
+            Step::Log(words) => eprintln!("drive: {words}"),
+            Step::DumpViews => eprintln!("drive: dump-views is macOS-only"),
+            Step::Quit => {
+                eprintln!("drive: done");
+                std::process::exit(0);
+            }
+            Step::Action(_) | Step::CheckMenu | Step::CheckWeb(_) => {}
+        }
+    }
+}
+
+/// The X keysym name xdotool wants for one of the script's key names.
+#[cfg(target_os = "linux")]
+fn key_name(name: &str) -> String {
+    match name {
+        "," => "comma".into(),
+        "." => "period".into(),
+        "/" => "slash".into(),
+        "=" => "equal".into(),
+        "-" => "minus".into(),
+        "`" => "grave".into(),
+        "'" => "apostrophe".into(),
+        ";" => "semicolon".into(),
+        "[" => "bracketleft".into(),
+        "]" => "bracketright".into(),
+        "\\" => "backslash".into(),
+        other => other.into(),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn xdotool(args: &[&str]) {
+    let _ = std::process::Command::new("xdotool").args(args).status();
+}
+
+#[cfg(target_os = "macos")]
 pub(crate) struct Driver {
     window: Option<Retained<NSWindow>>,
     title: String,
     shots: PathBuf,
 }
 
+#[cfg(target_os = "macos")]
 impl Driver {
     /// The window whose title holds the words asked for, found again
     /// whenever the one before closed.
@@ -829,11 +1111,13 @@ impl Driver {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn now() -> f64 {
     objc2_foundation::NSProcessInfo::processInfo().systemUptime()
 }
 
 /// Puts an event at the end of this process's own queue.
+#[cfg(target_os = "macos")]
 fn post(event: Option<Retained<NSEvent>>) {
     let (Some(event), Some(mtm)) = (event, MainThreadMarker::new()) else {
         return;

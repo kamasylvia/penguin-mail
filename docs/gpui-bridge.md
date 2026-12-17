@@ -100,3 +100,16 @@ The reading text size lives in the same `settings.toml` GTK reads, through `Brid
 The first composer is in place: `Bridge::reply_draft` answers or forwards one message with GTK's sender choice, attribution, folded quote and signature, and a forward carries the original's files. `Bridge::send_draft` builds the message through the same builder GTK's composer uses, engines and all, and queues it through the outbox, answering Sent or Waiting as the GTK composer does; `Bridge::wait_for_sent` retries a waiting row before the window says it waits. The window shows To, Subject and body in a dialog from the message's ⋯ menu, validated in GTK's words. Rich body, Cc/Bcc fields, and draft save follow.
 
 No calendar, no preferences. The next screens follow the order in `docs/gpui-parity.md`.
+
+## Driving the shell under Xvfb on Linux
+
+`scripts/drive-gpui-linux.sh steps.txt [shots]` runs the same drive scripts as macOS (`app/src/drive.rs`) against a debug GPUI build inside Xvfb, so no window reaches the display a person is using. Input goes through xdotool's XTest events into the X server; shots are saved with ImageMagick's `import`. The Linux driver focuses the window before each step and adds its origin to the script's content coordinates. There is no OS titlebar on Linux, so coordinates read straight off a shot. `cmd` in a script is the platform shortcut key, which is control on Linux, as GPUI's `secondary` reads it.
+
+Measured in the pm-linux container on 2026-12-17:
+
+- Click, right-click, double-click, drag, hover, scroll (wheel buttons), key chords and type all land. `scripts/check-gpui-compose.txt` runs unchanged, rich body, Markdown source and back. The Linux-tuned `scripts/check-gpui-calendar-linux.txt` passes `scripts/check-gpui-calendar.sh` for month, week, day and agenda.
+- The checked-in macOS calendar script does not transfer: its header coordinates no longer land on the buttons, so every shot stays on the mail view. Coordinates are layout- and font-specific, and each platform needs its own where the layout differs. On Linux the shell falls back to DejaVu Sans when the system UI font is missing, which shifts text widths.
+- Steps with no Linux shape say so and do nothing: `check-dock` and `dump-views`. `action`, `check-menu` and `check-web` are refused in the GPUI shell on both platforms, as before. `touch-scroll` sends wheel clicks, since XTest has no touchpad phases.
+- The reader is unchanged: on Linux the kit TextView stands in for the web view (see "The reader's web view on Linux" in `docs/gpui-gaps.md`), so a check that asserts web-view behaviour, find highlighting or inline pictures, proves only that styled text drew.
+
+A run is one build plus the script's own waits; the calendar check took about 45 seconds uncontended, most of it the script's waits. The macOS drive stays as it was.

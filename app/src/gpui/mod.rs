@@ -11,7 +11,7 @@ mod month;
 /// folder, and two starting together can sweep each other's.
 #[cfg(test)]
 pub(crate) static DEMO_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-#[cfg(all(target_os = "macos", debug_assertions))]
+#[cfg(all(any(target_os = "macos", target_os = "linux"), debug_assertions))]
 mod drive;
 mod find;
 #[cfg(target_os = "macos")]
@@ -158,7 +158,10 @@ pub fn run(
                     tracing::error!(error = %err, "could not open the mail file");
                 }
             }
-            #[cfg(all(target_os = "macos", debug_assertions))]
+            #[cfg(all(
+                any(target_os = "macos", target_os = "linux"),
+                debug_assertions
+            ))]
             drive::from_env(cx);
         });
     Ok(())
