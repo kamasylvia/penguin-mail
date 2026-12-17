@@ -93,76 +93,13 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 
 ## 4. Platform pieces with no GPUI surface
 
-The remaining partial row is Calendar views; its gaps follow below.
+No partial row remains: Calendar views reached parity on 2026-12-17.
 Permission prompts have a twin now, as the Permissions row says.
 Notifications now have a surface on
 both platforms, and the Linux tray has one in GPUI. One limit belongs to
 the desktop: a Linux notification service that sends no `ActionInvoked`
 leaves the notice a plain banner, and its body click opens the conversation
 only where the service delivers the `default` action.
-
-## Calendar views left partial
-
-Each item states what the shell is missing, where the code sits, why it
-stops here, and what the shell does today.
-
-### Calendar views
-
-- **Symptom.** GTK moves or resizes events by dragging in Month, the all-day
-  row and the timed grid, creates an event by dragging across empty time or
-  pressing N, opens the editor on double-click or Enter, and nudges a
-  focused event with the arrow keys before asking a confirmation that
-  covers series scope and guest updates.
-- **Code.** GPUI `calendar_view` (`app/src/gpui/shell.rs:20617`),
-  `open_calendar_day` (`:16045`), `open_event_form` (`:16167`); GTK
-  `move_event` (`app/src/ui/calendar/mod.rs:1314`), `month.rs`,
-  `time_grid.rs`, `agenda.rs`.
-- **Blocker.** No drag-and-drop layer or slot hit-testing for GPUI's
-  month and time grids; an optimistic move that holds its card until the
-  write lands, springs back on failure, and queues an Undo toast is new
-  state in each grid.
-- **Fallback.** A day number starts a new event on that day, a cell's +N
-  opens the day grid, and New Event opens the form; moves and resizes are
-  not offered.
-
-- **Symptom.** GTK searches events from a header search bar, navigates
-  beside a mini month, and steps between periods by swipe, scroll or key;
-  the shell has Today, previous, next and the view switch only.
-- **Code.** GPUI `step_calendar`, `set_calendar_kind` and `calendar_view`
-  (`app/src/gpui/shell.rs:16084`, `:16061`, `:20617`); GTK `search`
-  (`app/src/ui/calendar/mod.rs:1924`) and `sidebar.rs`.
-- **Blocker.** The bridge has no event-search query matching GTK's
-  `run.search`; the kit has no carousel or mini-month widget, and the
-  pointer/keyboard period gestures need grid-level routing.
-- **Fallback.** Previous/next/Today and the Month, Week, Day and Agenda
-  switch navigate the sixty-day window; events are found by browsing.
-
-- **Symptom.** GTK's sidebar carries Waiting for your answer with Open
-  mail, Add Calendar/Subscribe/Holidays, per-calendar name, colour,
-  delete, unsubscribe and hidden-calendar sheets, and per-account
-  Connect/Grant Access/Sign In Again and Options.
-- **Code.** GPUI `calendar_sidebar` (`app/src/gpui/shell.rs:20511`),
-  `toggle_calendar_shown` (`:20588`), `set_calendar_shown` in
-  `app/src/gpui/bridge.rs:2207`; GTK `app/src/ui/calendar/sidebar.rs`.
-- **Blocker.** Most of these actions have no bridge call (adding,
-  renaming, recolouring, deleting or unsubscribing a calendar, holiday
-  calendars, account reconnect, invitation mail lookup); the waiting list
-  also needs the invitation search.
-- **Fallback.** The sidebar lists each account's calendars with colour,
-  hides and shows them on a click, and offers Mailboxes and Open Calendar
-  File….
-
-- **Symptom.** GTK offers a ten-second Undo toast when a move, quick
-  create or delete changes a calendar; the shell writes immediately and
-  reports failures, without a holdable undo.
-- **Code.** GPUI `start_write` and `write_pending`
-  (`app/src/gpui/shell.rs:18279`, `:18312`); GTK `offer_undo`
-  (`app/src/ui/calendar/mod.rs:2175`).
-- **Blocker.** `EventChange` accepts `Undo::Skip` in the bridge, and the
-  shell has no queue that holds a write until the toast closes or queues
-  it on dismissal.
-- **Fallback.** Writes go through at once; the same details card or form
-  must be used again to change or remove the event.
 
 ## The reader's web view on Linux
 
@@ -200,12 +137,10 @@ route page and the Gmail app-password step (drive: `scripts/check-gpui-add-route
    accounts, the Account Added page with its first-sync progress, the
    sign-in-again entries (no expired-credential banner opens Add
    Account in the shell), and the Gmail calendar and contacts consent.
-2. Calendar views' remaining surfaces: drag/resize/quick create and
-   nudges, event search, the mini month and calendar/account options.
-3. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
+2. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
    arrange and colour pages.
-4. Link safety's text-mode cards for links the checker does not
+3. Link safety's text-mode cards for links the checker does not
    inspect. (Keyboard focus already reports the link on both sides;
    long-press exists in neither.)
-5. Split the GPUI shell from GTK 4 so the Linux reader can take the web
+4. Split the GPUI shell from GTK 4 so the Linux reader can take the web
    view; the GTK 3/4 abort is written up above.

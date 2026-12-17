@@ -1531,19 +1531,19 @@ msgstr "온라인 계정 열기"
 msgid "Could not open the draft: {reason}"
 msgstr "임시보관 메일을 열 수 없습니다: {reason}"
 
-#: app/src/gpui/bridge.rs:2644
+#: app/src/gpui/bridge.rs:2898
 msgid "The server had already sent this message."
 msgstr "서버가 이미 이 메시지를 보냈습니다."
 
-#: app/src/gpui/bridge.rs:2648
+#: app/src/gpui/bridge.rs:2902
 msgid "This message was canceled in another app and is no longer in Drafts."
 msgstr "다른 앱에서 이 메시지를 취소하여 더 이상 임시보관함에 없습니다."
 
-#: app/src/gpui/bridge.rs:3458
+#: app/src/gpui/bridge.rs:3712
 msgid "gpg could not be asked: {reason}"
 msgstr "gpg에 요청할 수 없습니다: {reason}"
 
-#: app/src/gpui/bridge.rs:3480
+#: app/src/gpui/bridge.rs:3734
 msgid "gpgsm could not be asked: {reason}"
 msgstr "gpgsm에 요청할 수 없습니다: {reason}"
 
@@ -1576,329 +1576,332 @@ msgid "{position} of {total} match"
 msgid_plural "{position} of {total} matches"
 msgstr[0] "일치 항목 {total}개 중 {position}번째"
 
-#: app/src/gpui/mod.rs:109
+#: app/src/gpui/mod.rs:122
 msgid "Penguin Mail (Demo)"
 msgstr "Penguin Mail (데모)"
 
-#: app/src/gpui/mod.rs:111 app/src/gpui/shell.rs:27542
+#: app/src/gpui/mod.rs:124 app/src/gpui/shell.rs:33710
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
 
-#: app/src/gpui/shell.rs:1145 app/src/gpui/shell.rs:7770
-#: app/src/gpui/shell.rs:29449
+#: app/src/gpui/shell.rs:1385 app/src/gpui/shell.rs:8057
+#: app/src/gpui/shell.rs:35617
 msgid "Accounts"
 msgstr "계정"
 
-#: app/src/gpui/shell.rs:1146 app/src/gpui/shell.rs:29567
+#: app/src/gpui/shell.rs:1386 app/src/gpui/shell.rs:35735
 #, fuzzy
 #| msgid "Signature"
 msgid "Signatures"
 msgstr "서명"
 
-#: app/src/gpui/shell.rs:1147
+#: app/src/gpui/shell.rs:1387
 #, fuzzy
 #| msgid "Add Address"
 msgid "Addresses"
 msgstr "주소 추가"
 
-#: app/src/gpui/shell.rs:1148
+#: app/src/gpui/shell.rs:1388
 msgid "Servers"
 msgstr "서버"
 
-#: app/src/gpui/shell.rs:1149 app/src/gpui/shell.rs:36476
+#: app/src/gpui/shell.rs:1389 app/src/gpui/shell.rs:42509
 msgid "Reading"
 msgstr "읽기"
 
-#: app/src/gpui/shell.rs:1150 app/src/gpui/shell.rs:36513
+#: app/src/gpui/shell.rs:1390 app/src/gpui/shell.rs:42546
 msgid "Writing"
 msgstr "작성"
 
-#: app/src/gpui/shell.rs:1151 app/src/gpui/shell.rs:30129
+#: app/src/gpui/shell.rs:1391 app/src/gpui/shell.rs:36297
 msgid "Notifications"
 msgstr "알림"
 
-#: app/src/gpui/shell.rs:1152 app/src/gpui/shell.rs:5305
-#: app/src/gpui/shell.rs:12494 app/src/gpui/shell.rs:12690
-#: app/src/gpui/shell.rs:17724 app/src/gpui/shell.rs:17754
-#: app/src/gpui/shell.rs:17760 app/src/gpui/shell.rs:24761
-#: app/src/gpui/shell.rs:29523 app/src/gpui/shell.rs:30313
+#: app/src/gpui/shell.rs:1392 app/src/gpui/shell.rs:5592
+#: app/src/gpui/shell.rs:12786 app/src/gpui/shell.rs:12982
+#: app/src/gpui/shell.rs:18096 app/src/gpui/shell.rs:18126
+#: app/src/gpui/shell.rs:18132 app/src/gpui/shell.rs:30857
+#: app/src/gpui/shell.rs:35691 app/src/gpui/shell.rs:36481
 msgid "Calendar"
 msgstr "캘린더"
 
-#: app/src/gpui/shell.rs:1153
+#: app/src/gpui/shell.rs:1393
 msgid "Appearance"
 msgstr "모양"
 
-#: app/src/gpui/shell.rs:1154 app/src/gpui/shell.rs:28737
+#: app/src/gpui/shell.rs:1394 app/src/gpui/shell.rs:34905
 msgid "Startup"
 msgstr "시작"
 
-#: app/src/gpui/shell.rs:1155
+#: app/src/gpui/shell.rs:1395
 msgid "Sync"
 msgstr "동기화"
 
-#: app/src/gpui/shell.rs:1156
+#: app/src/gpui/shell.rs:1396
 #, fuzzy
 #| msgid "Encrypt"
 msgid "Encryption"
 msgstr "암호화"
 
-#: app/src/gpui/shell.rs:1753
+#: app/src/gpui/shell.rs:2000
 msgid "Add a recipient this computer can encrypt to."
 msgstr "이 컴퓨터에서 암호화할 수 있는 받는 사람을 추가하세요."
 
-#: app/src/gpui/shell.rs:2500
+#: app/src/gpui/shell.rs:2747
 msgid "Moved to {mailbox}"
 msgstr "{mailbox}(으)로 이동했습니다"
 
-#: app/src/gpui/shell.rs:2534 app/src/gpui/shell.rs:2552
-#: app/src/gpui/shell.rs:40372 app/src/gpui/shell.rs:40392
+#: app/src/gpui/shell.rs:2781 app/src/gpui/shell.rs:2799
+#: app/src/gpui/shell.rs:46405 app/src/gpui/shell.rs:46425
 msgid "Mail cannot go there"
 msgstr "해당 위치로 메일을 이동할 수 없습니다"
 
-#: app/src/gpui/shell.rs:2759 app/src/gpui/shell.rs:2761
+#: app/src/gpui/shell.rs:3006 app/src/gpui/shell.rs:3008
 msgid "VIPs"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:2804 app/src/gpui/shell.rs:37523
+#: app/src/gpui/shell.rs:3051 app/src/gpui/shell.rs:43556
 msgid "Outbox"
 msgstr "보낼편지함"
 
-#: app/src/gpui/shell.rs:2809 app/src/gpui/shell.rs:37524
+#: app/src/gpui/shell.rs:3056 app/src/gpui/shell.rs:43557
 msgid "Send Later"
 msgstr "예약 발송"
 
-#: app/src/gpui/shell.rs:2814 app/src/gpui/shell.rs:25360
-#: app/src/gpui/shell.rs:27815 app/src/gpui/shell.rs:27860
-#: app/src/gpui/shell.rs:37525
+#: app/src/gpui/shell.rs:3061 app/src/gpui/shell.rs:31456
+#: app/src/gpui/shell.rs:33983 app/src/gpui/shell.rs:34028
+#: app/src/gpui/shell.rs:43558
 msgid "Remind Me"
 msgstr "나중에 알림"
 
-#: app/src/gpui/shell.rs:2819 app/src/gpui/shell.rs:37526
+#: app/src/gpui/shell.rs:3066 app/src/gpui/shell.rs:43559
 msgid "Follow Up"
 msgstr "후속 조치"
 
-#: app/src/gpui/shell.rs:3574
+#: app/src/gpui/shell.rs:3852
 msgid "Search mail, e.g. from:ann has:attachment"
 msgstr "메일 검색, 예: from:ann has:attachment"
 
-#: app/src/gpui/shell.rs:4019 app/src/gpui/shell.rs:4063
-#: app/src/gpui/shell.rs:4080 app/src/gpui/shell.rs:4107
+#: app/src/gpui/shell.rs:4297 app/src/gpui/shell.rs:4341
+#: app/src/gpui/shell.rs:4358 app/src/gpui/shell.rs:4385
 msgid "A rule that waited was refused: {reason}"
 msgstr "대기 중이던 규칙이 거부되었습니다: {reason}"
 
-#: app/src/gpui/shell.rs:4887
+#: app/src/gpui/shell.rs:5174
 msgid "The calendar and contacts of {account} are connected."
 msgstr "{account}의 캘린더와 연락처가 연결되었습니다."
 
-#: app/src/gpui/shell.rs:4897
+#: app/src/gpui/shell.rs:5184
 #, fuzzy
 #| msgid "Could not rename the calendar: {reason}"
 msgid "Could not connect the calendar: {reason}"
 msgstr "캘린더 이름을 변경할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:4917
+#: app/src/gpui/shell.rs:5204
 msgid "This account is not syncing yet"
 msgstr "이 계정은 아직 동기화 중이 아닙니다"
 
-#: app/src/gpui/shell.rs:4938
+#: app/src/gpui/shell.rs:5225
 msgid "Imported the signature from Gmail"
 msgstr "Gmail에서 서명을 가져왔습니다"
 
-#: app/src/gpui/shell.rs:4943
+#: app/src/gpui/shell.rs:5230
 msgid "Gmail has no signature for this account"
 msgstr "이 계정의 Gmail 서명이 없습니다"
 
-#: app/src/gpui/shell.rs:4947
+#: app/src/gpui/shell.rs:5234
 msgid "Could not import: {reason}"
 msgstr "가져올 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:4983 app/src/gpui/shell.rs:29324
+#: app/src/gpui/shell.rs:5270 app/src/gpui/shell.rs:35492
 msgid "Calendar (CalDAV) URL"
 msgstr "캘린더(CalDAV) URL"
 
-#: app/src/gpui/shell.rs:4988 app/src/gpui/shell.rs:29335
+#: app/src/gpui/shell.rs:5275 app/src/gpui/shell.rs:35503
 msgid "Contacts (CardDAV) URL"
 msgstr "연락처(CardDAV) URL"
 
-#: app/src/gpui/shell.rs:5068
+#: app/src/gpui/shell.rs:5355
 msgid "Could not use that server: {reason}"
 msgstr "해당 서버를 사용할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:5094 app/src/gpui/shell.rs:31147
+#: app/src/gpui/shell.rs:5381 app/src/gpui/shell.rs:37315
 msgid "Shared Mailbox Address"
 msgstr "공유 사서함 주소"
 
-#: app/src/gpui/shell.rs:5129
+#: app/src/gpui/shell.rs:5416
 msgid "Finish signing in with Microsoft, then return here."
 msgstr "Microsoft 로그인을 완료한 후 여기로 돌아오세요."
 
-#: app/src/gpui/shell.rs:5216
+#: app/src/gpui/shell.rs:5503
 msgid "Gmail"
 msgstr "Gmail"
 
-#: app/src/gpui/shell.rs:5226
+#: app/src/gpui/shell.rs:5513
 msgid "Every feature"
 msgstr "모든 기능"
 
-#: app/src/gpui/shell.rs:5227
+#: app/src/gpui/shell.rs:5514
 msgid "Mail, calendar and contacts"
 msgstr "메일, 캘린더, 연락처"
 
-#: app/src/gpui/shell.rs:5237
+#: app/src/gpui/shell.rs:5524
 msgid "Gmail features"
 msgstr "Gmail 기능"
 
-#: app/src/gpui/shell.rs:5268
+#: app/src/gpui/shell.rs:5555
 msgid "Signed in through your own Google project"
 msgstr "내 Google 프로젝트로 로그인됨"
 
-#: app/src/gpui/shell.rs:5279
+#: app/src/gpui/shell.rs:5566
 msgid "Open Google Cloud"
 msgstr "Google Cloud 열기"
 
-#: app/src/gpui/shell.rs:5297
+#: app/src/gpui/shell.rs:5584
 msgid "Calendar and contacts"
 msgstr "캘린더 및 연락처"
 
-#: app/src/gpui/shell.rs:5307 app/src/gpui/shell.rs:30557
+#: app/src/gpui/shell.rs:5594 app/src/gpui/shell.rs:21931
+#: app/src/gpui/shell.rs:36725
 msgid "Connect the calendar for {account}"
 msgstr "{account}의 캘린더 연결"
 
-#: app/src/gpui/shell.rs:5313 app/src/gpui/shell.rs:12682
-#: app/src/gpui/shell.rs:12690 app/src/gpui/shell.rs:24771
-#: app/src/gpui/shell.rs:29057 app/src/gpui/shell.rs:29083
-#: app/src/gpui/shell.rs:29103 app/src/gpui/shell.rs:29134
+#: app/src/gpui/shell.rs:5600 app/src/gpui/shell.rs:12974
+#: app/src/gpui/shell.rs:12982 app/src/gpui/shell.rs:30867
+#: app/src/gpui/shell.rs:35225 app/src/gpui/shell.rs:35251
+#: app/src/gpui/shell.rs:35271 app/src/gpui/shell.rs:35302
 msgid "Contacts"
 msgstr "연락처"
 
-#: app/src/gpui/shell.rs:5315
+#: app/src/gpui/shell.rs:5602
 msgid "Connect the contacts for {account}"
 msgstr "{account}의 연락처 연결"
 
-#: app/src/gpui/shell.rs:5338 app/src/gpui/shell.rs:12696
-#: app/src/gpui/shell.rs:12969 app/src/gpui/shell.rs:30578
+#: app/src/gpui/shell.rs:5625 app/src/gpui/shell.rs:12988
+#: app/src/gpui/shell.rs:13261 app/src/gpui/shell.rs:21924
+#: app/src/gpui/shell.rs:36746
 msgid "Not connected"
 msgstr "연결되지 않음"
 
-#: app/src/gpui/shell.rs:5353 app/src/gpui/shell.rs:30593
+#: app/src/gpui/shell.rs:5640 app/src/gpui/shell.rs:21938
+#: app/src/gpui/shell.rs:36761
 msgid "Connect"
 msgstr "연결"
 
-#: app/src/gpui/shell.rs:5367
+#: app/src/gpui/shell.rs:5654
 msgid "On gmail.com"
 msgstr "gmail.com에서"
 
-#: app/src/gpui/shell.rs:5443
+#: app/src/gpui/shell.rs:5730
 msgid "Use It"
 msgstr "사용"
 
-#: app/src/gpui/shell.rs:5445
+#: app/src/gpui/shell.rs:5732
 msgid "Use {host} for {account}"
 msgstr "{account}에 {host} 사용"
 
-#: app/src/gpui/shell.rs:5476
+#: app/src/gpui/shell.rs:5763
 msgid "Find Again"
 msgstr "다시 찾기"
 
-#: app/src/gpui/shell.rs:5494 app/src/gpui/shell.rs:29939
+#: app/src/gpui/shell.rs:5781 app/src/gpui/shell.rs:36107
 msgid "Edit…"
 msgstr "편집…"
 
-#: app/src/gpui/shell.rs:5558 app/src/gpui/shell.rs:28844
+#: app/src/gpui/shell.rs:5845 app/src/gpui/shell.rs:35012
 msgid "Import OpenPGP Keys"
 msgstr "OpenPGP 키 가져오기"
 
-#: app/src/gpui/shell.rs:5559
+#: app/src/gpui/shell.rs:5846
 msgid "OpenPGP Keys"
 msgstr "OpenPGP 키"
 
-#: app/src/gpui/shell.rs:5561 app/src/gpui/shell.rs:28860
+#: app/src/gpui/shell.rs:5848 app/src/gpui/shell.rs:35028
 msgid "Import S/MIME Certificates"
 msgstr "S/MIME 인증서 가져오기"
 
-#: app/src/gpui/shell.rs:5562
+#: app/src/gpui/shell.rs:5849
 msgid "Certificates"
 msgstr "인증서"
 
-#: app/src/gpui/shell.rs:5564
+#: app/src/gpui/shell.rs:5851
 msgid "All Files"
 msgstr "모든 파일"
 
-#: app/src/gpui/shell.rs:5643 app/src/gpui/shell.rs:13090
+#: app/src/gpui/shell.rs:5930 app/src/gpui/shell.rs:13382
 msgid "Updates"
 msgstr "업데이트"
 
-#: app/src/gpui/shell.rs:5667 app/src/gpui/shell.rs:5680
-#: app/src/gpui/shell.rs:13082
+#: app/src/gpui/shell.rs:5954 app/src/gpui/shell.rs:5967
+#: app/src/gpui/shell.rs:13374
 msgid "Check for Updates"
 msgstr "업데이트 확인"
 
-#: app/src/gpui/shell.rs:5671 app/src/gpui/shell.rs:13084
+#: app/src/gpui/shell.rs:5958 app/src/gpui/shell.rs:13376
 msgid "Look for a new release once a day"
 msgstr "하루에 한 번 새 버전 확인"
 
-#: app/src/gpui/shell.rs:5717
+#: app/src/gpui/shell.rs:6004
 msgid "The installer's log is at {path}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:6081
+#: app/src/gpui/shell.rs:6368
 #, fuzzy
 #| msgid "For example, user+shop@example.com"
 msgid "name@example.com"
 msgstr "예: user+shop@example.com"
 
-#: app/src/gpui/shell.rs:6090 app/src/gpui/shell.rs:32149
+#: app/src/gpui/shell.rs:6377 app/src/gpui/shell.rs:38317
 msgid "App Password for Calendar"
 msgstr "캘린더용 앱 비밀번호"
 
-#: app/src/gpui/shell.rs:6395
+#: app/src/gpui/shell.rs:6682
 msgid "Add your first account"
 msgstr "첫 번째 계정 추가"
 
-#: app/src/gpui/shell.rs:6403
+#: app/src/gpui/shell.rs:6690
 msgid ""
 "Choose where your mail lives. You can add more later from the main menu."
 msgstr ""
 "메일이 있는 곳을 선택하세요. 나중에 기본 메뉴에서 더 추가할 수 있습니다."
 
-#: app/src/gpui/shell.rs:6460
+#: app/src/gpui/shell.rs:6747
 msgid "Signs in through your browser"
 msgstr "브라우저에서 로그인"
 
-#: app/src/gpui/shell.rs:6478
+#: app/src/gpui/shell.rs:6765
 msgid "Enter server settings by hand"
 msgstr "서버 설정 직접 입력"
 
-#: app/src/gpui/shell.rs:6716
+#: app/src/gpui/shell.rs:7003
 #, fuzzy
 #| msgid "Set up your own Google project"
 msgid "Setting up your own Google project is not in this window yet."
 msgstr "나만의 Google 프로젝트 설정"
 
-#: app/src/gpui/shell.rs:6734
+#: app/src/gpui/shell.rs:7021
 msgid "Online Accounts is not in this window yet; use an app password instead."
 msgstr ""
 
-#: app/src/gpui/shell.rs:6779 app/src/gpui/shell.rs:6829
+#: app/src/gpui/shell.rs:7066 app/src/gpui/shell.rs:7116
 #, fuzzy
 #| msgid "Waiting for the model…"
 msgid "Waiting for the browser…"
 msgstr "모델 대기 중…"
 
-#: app/src/gpui/shell.rs:6909 app/src/gpui/shell.rs:6990
+#: app/src/gpui/shell.rs:7196 app/src/gpui/shell.rs:7277
 #, fuzzy
 #| msgid "“{address}” is not an email address."
 msgid "That is not an email address."
 msgstr "\"{address}\"는 이메일 주소가 아닙니다."
 
-#: app/src/gpui/shell.rs:6938
+#: app/src/gpui/shell.rs:7225
 #, fuzzy
 #| msgid "The server would not hand it over."
 msgid "Each server needs a name and a port."
 msgstr "서버에서 전송을 거부했습니다."
 
-#: app/src/gpui/shell.rs:7231
+#: app/src/gpui/shell.rs:7518
 msgid ""
 "Could not check for messages the server holds to send later, so {account} "
 "stays: {reason}"
@@ -1906,95 +1909,97 @@ msgstr ""
 "서버가 나중에 보내려고 보관 중인 메시지를 확인할 수 없어 {account} 계정을 유"
 "지합니다: {reason}"
 
-#: app/src/gpui/shell.rs:7247
+#: app/src/gpui/shell.rs:7534
 msgid "Remove {account}?"
 msgstr "{account}을(를) 제거할까요?"
 
-#: app/src/gpui/shell.rs:7252 app/src/gpui/shell.rs:17822
-#: app/src/gpui/shell.rs:18113 app/src/gpui/shell.rs:30032
+#: app/src/gpui/shell.rs:7539 app/src/gpui/shell.rs:18194
+#: app/src/gpui/shell.rs:18485 app/src/gpui/shell.rs:36200
 msgid "Remove"
 msgstr "제거"
 
-#: app/src/gpui/shell.rs:7281
+#: app/src/gpui/shell.rs:7568
 msgid "Remove Anyway"
 msgstr "제거 진행"
 
-#: app/src/gpui/shell.rs:7312
+#: app/src/gpui/shell.rs:7599
 msgid "Removed {account}"
 msgstr "{account}을(를) 제거했습니다"
 
-#: app/src/gpui/shell.rs:7320
+#: app/src/gpui/shell.rs:7607
 msgid "Could not remove {account}: {reason}"
 msgstr "{account}을(를) 제거할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:7412 app/src/gpui/shell.rs:7443
-#: app/src/gpui/shell.rs:7497
+#: app/src/gpui/shell.rs:7699 app/src/gpui/shell.rs:7730
+#: app/src/gpui/shell.rs:7784
 #, fuzzy
 #| msgid "Favorites"
 msgid "Favorite name"
 msgstr "즐겨찾기"
 
-#: app/src/gpui/shell.rs:7752 app/src/gpui/shell.rs:21185
-#: app/src/gpui/shell.rs:21263 app/src/gpui/shell.rs:24294
+#: app/src/gpui/shell.rs:8039 app/src/gpui/shell.rs:21497
+#: app/src/gpui/shell.rs:22059 app/src/gpui/shell.rs:30390
 msgid "Mailboxes"
 msgstr "메일함"
 
-#: app/src/gpui/shell.rs:7761 app/src/gpui/shell.rs:8174
-#: app/src/gpui/shell.rs:8186 app/src/gpui/shell.rs:8382
+#: app/src/gpui/shell.rs:8048 app/src/gpui/shell.rs:8461
+#: app/src/gpui/shell.rs:8473 app/src/gpui/shell.rs:8669
 msgid "Favorites"
 msgstr "즐겨찾기"
 
-#: app/src/gpui/shell.rs:7810
+#: app/src/gpui/shell.rs:8097
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Customize Mailboxes"
 msgstr "메일함 표시"
 
-#: app/src/gpui/shell.rs:7820 app/src/gpui/shell.rs:28216
+#: app/src/gpui/shell.rs:8107 app/src/gpui/shell.rs:34384
 msgid "Restore Defaults"
 msgstr "기본값 복원"
 
-#: app/src/gpui/shell.rs:7841 app/src/gpui/shell.rs:18485
-#: app/src/gpui/shell.rs:27472 app/src/gpui/shell.rs:27848
-#: app/src/gpui/shell.rs:28066 app/src/gpui/shell.rs:28230
-#: app/src/gpui/shell.rs:29362 app/src/gpui/shell.rs:30069
-#: app/src/gpui/shell.rs:32672 app/src/gpui/shell.rs:32754
-#: app/src/gpui/shell.rs:32782 app/src/gpui/shell.rs:32870
-#: app/src/gpui/shell.rs:32959 app/src/gpui/shell.rs:33178
-#: app/src/gpui/shell.rs:33243 app/src/gpui/shell.rs:33293
-#: app/src/gpui/shell.rs:34003 app/src/gpui/shell.rs:34048
-#: app/src/gpui/shell.rs:34405 app/src/gpui/shell.rs:34910
-#: app/src/gpui/shell.rs:35986 app/src/gpui/shell.rs:36143
-#: app/src/gpui/shell.rs:37694
+#: app/src/gpui/shell.rs:8128 app/src/gpui/shell.rs:18857
+#: app/src/gpui/shell.rs:29320 app/src/gpui/shell.rs:29388
+#: app/src/gpui/shell.rs:29419 app/src/gpui/shell.rs:29436
+#: app/src/gpui/shell.rs:29455 app/src/gpui/shell.rs:33640
+#: app/src/gpui/shell.rs:34016 app/src/gpui/shell.rs:34234
+#: app/src/gpui/shell.rs:34398 app/src/gpui/shell.rs:35530
+#: app/src/gpui/shell.rs:36237 app/src/gpui/shell.rs:38840
+#: app/src/gpui/shell.rs:38922 app/src/gpui/shell.rs:38950
+#: app/src/gpui/shell.rs:39038 app/src/gpui/shell.rs:39127
+#: app/src/gpui/shell.rs:39346 app/src/gpui/shell.rs:39411
+#: app/src/gpui/shell.rs:39461 app/src/gpui/shell.rs:40171
+#: app/src/gpui/shell.rs:40216 app/src/gpui/shell.rs:40943
+#: app/src/gpui/shell.rs:42019 app/src/gpui/shell.rs:42176
+#: app/src/gpui/shell.rs:43727
 msgid "Cancel"
 msgstr "취소"
 
-#: app/src/gpui/shell.rs:7856 app/src/gpui/shell.rs:18497
-#: app/src/gpui/shell.rs:28078 app/src/gpui/shell.rs:28242
-#: app/src/gpui/shell.rs:29378 app/src/gpui/shell.rs:32746
-#: app/src/gpui/shell.rs:33191 app/src/gpui/shell.rs:34002
-#: app/src/gpui/shell.rs:34105
+#: app/src/gpui/shell.rs:8143 app/src/gpui/shell.rs:18870
+#: app/src/gpui/shell.rs:28857 app/src/gpui/shell.rs:34246
+#: app/src/gpui/shell.rs:34410 app/src/gpui/shell.rs:35546
+#: app/src/gpui/shell.rs:38914 app/src/gpui/shell.rs:39359
+#: app/src/gpui/shell.rs:40170 app/src/gpui/shell.rs:40273
 msgid "Save"
 msgstr "저장"
 
-#: app/src/gpui/shell.rs:7908 app/src/gpui/shell.rs:7999
-#: app/src/gpui/shell.rs:8081
+#: app/src/gpui/shell.rs:8195 app/src/gpui/shell.rs:8286
+#: app/src/gpui/shell.rs:8368
 #, fuzzy
 #| msgid "Show Mailboxes"
 msgid "Show {mailbox}"
 msgstr "메일함 표시"
 
-#: app/src/gpui/shell.rs:7938 app/src/gpui/shell.rs:8029
-#: app/src/gpui/shell.rs:8116 app/src/gpui/shell.rs:8314
+#: app/src/gpui/shell.rs:8225 app/src/gpui/shell.rs:8316
+#: app/src/gpui/shell.rs:8403 app/src/gpui/shell.rs:8601
 msgid "Move {button} Up"
 msgstr "{button} 위로 이동"
 
-#: app/src/gpui/shell.rs:7954 app/src/gpui/shell.rs:8046
-#: app/src/gpui/shell.rs:8135 app/src/gpui/shell.rs:8332
+#: app/src/gpui/shell.rs:8241 app/src/gpui/shell.rs:8333
+#: app/src/gpui/shell.rs:8422 app/src/gpui/shell.rs:8619
 msgid "Move {button} Down"
 msgstr "{button} 아래로 이동"
 
-#: app/src/gpui/shell.rs:7971
+#: app/src/gpui/shell.rs:8258
 #, fuzzy
 #| msgid ""
 #| "Choose buttons, then drag them or use the arrows to change their order."
@@ -2002,213 +2007,215 @@ msgid ""
 "Choose the rows under Mailboxes, then use the arrows to change their order."
 msgstr "버튼을 선택한 후 끌거나 화살표를 사용하여 순서를 변경하세요."
 
-#: app/src/gpui/shell.rs:8237 app/src/gpui/shell.rs:8238
+#: app/src/gpui/shell.rs:8524 app/src/gpui/shell.rs:8525
 #, fuzzy
 #| msgid "Favorites"
 msgid "Add to Favorites"
 msgstr "즐겨찾기"
 
-#: app/src/gpui/shell.rs:8280
+#: app/src/gpui/shell.rs:8567
 msgid "Name for {mailbox} in Favorites"
 msgstr ""
 
-#: app/src/gpui/shell.rs:8293 app/src/gpui/shell.rs:8294
+#: app/src/gpui/shell.rs:8580 app/src/gpui/shell.rs:8581
 #, fuzzy
 #| msgid "Remove from VIPs"
 msgid "Remove from Favorites"
 msgstr "VIP에서 제거"
 
-#: app/src/gpui/shell.rs:8372
+#: app/src/gpui/shell.rs:8659
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Available Mailboxes"
 msgstr "스마트 메일함"
 
-#: app/src/gpui/shell.rs:8547
+#: app/src/gpui/shell.rs:8834
 msgid "Checking for mail"
 msgstr "메일 확인 중"
 
-#: app/src/gpui/shell.rs:8862 app/src/gpui/shell.rs:9576
-#: app/src/gpui/shell.rs:9588 app/src/gpui/shell.rs:10003
-#: app/src/gpui/shell.rs:19719
+#: app/src/gpui/shell.rs:9149 app/src/gpui/shell.rs:9868
+#: app/src/gpui/shell.rs:9880 app/src/gpui/shell.rs:10295
+#: app/src/gpui/shell.rs:20031
 msgid "That account is not connected"
 msgstr "해당 계정이 연결되지 않았습니다"
 
-#: app/src/gpui/shell.rs:9532 app/src/gpui/shell.rs:9617
-#: app/src/gpui/shell.rs:39105 app/src/gpui/shell.rs:39465
+#: app/src/gpui/shell.rs:9824 app/src/gpui/shell.rs:9909
+#: app/src/gpui/shell.rs:45138 app/src/gpui/shell.rs:45498
 msgid "Saved {file}"
 msgstr "{file}을(를) 저장했습니다"
 
-#: app/src/gpui/shell.rs:9537 app/src/gpui/shell.rs:39107
+#: app/src/gpui/shell.rs:9829 app/src/gpui/shell.rs:45140
 msgid "Could not export the mail: {reason}"
 msgstr "메일을 내보낼 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:9566 app/src/gpui/shell.rs:9746
+#: app/src/gpui/shell.rs:9858 app/src/gpui/shell.rs:10038
 msgid "Downloading {file}…"
 msgstr "{file} 다운로드 중…"
 
-#: app/src/gpui/shell.rs:9597 app/src/gpui/shell.rs:9623
-#: app/src/gpui/shell.rs:39469
+#: app/src/gpui/shell.rs:9889 app/src/gpui/shell.rs:9915
+#: app/src/gpui/shell.rs:45502
 msgid "Could not save {file}: {reason}"
 msgstr "{file}을(를) 저장할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:9656
+#: app/src/gpui/shell.rs:9948
 msgid "Saving {count} attachment…"
 msgid_plural "Saving {count} attachments…"
 msgstr[0] "첨부 파일 {count}개 저장 중…"
 
-#: app/src/gpui/shell.rs:9706
+#: app/src/gpui/shell.rs:9998
 msgid "Saved {count} attachment to {folder}"
 msgid_plural "Saved {count} attachments to {folder}"
 msgstr[0] "첨부 파일 {count}개를 {folder}에 저장했습니다"
 
-#: app/src/gpui/shell.rs:9713
+#: app/src/gpui/shell.rs:10005
 msgid "Saved {count} to {folder}. Could not save {files}"
 msgstr "{count}개를 {folder}에 저장했습니다. {files}을(를) 저장할 수 없습니다"
 
-#: app/src/gpui/shell.rs:9766 app/src/gpui/shell.rs:9909
+#: app/src/gpui/shell.rs:10058 app/src/gpui/shell.rs:10201
 msgid "Could not open {file}: {reason}"
 msgstr "{file}을(를) 열 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:9786 app/src/gpui/shell.rs:9901
+#: app/src/gpui/shell.rs:10078 app/src/gpui/shell.rs:10193
 msgid "Could not open {file}"
 msgstr "{file}을(를) 열 수 없습니다"
 
-#: app/src/gpui/shell.rs:9923
+#: app/src/gpui/shell.rs:10215
 #, fuzzy
 #| msgid "{detail} {files}"
 msgid "Mail file"
 msgstr "{detail} {files}"
 
-#: app/src/gpui/shell.rs:9961
+#: app/src/gpui/shell.rs:10253
 msgid "Conversation"
 msgstr "대화"
 
-#: app/src/gpui/shell.rs:10488 app/src/gpui/shell.rs:24612
+#: app/src/gpui/shell.rs:10780 app/src/gpui/shell.rs:21826
+#: app/src/gpui/shell.rs:30051 app/src/gpui/shell.rs:30708
 msgid "Options for {account}"
 msgstr "{account} 옵션"
 
-#: app/src/gpui/shell.rs:10559
+#: app/src/gpui/shell.rs:10851 app/src/gpui/shell.rs:29841
 msgid "Rename…"
 msgstr "이름 변경…"
 
-#: app/src/gpui/shell.rs:10599 app/src/gpui/shell.rs:18370
-#: app/src/gpui/shell.rs:18403
+#: app/src/gpui/shell.rs:10891 app/src/gpui/shell.rs:18742
+#: app/src/gpui/shell.rs:18775 app/src/gpui/shell.rs:29836
 msgid "Color"
 msgstr "색"
 
-#: app/src/gpui/shell.rs:10606
+#: app/src/gpui/shell.rs:10898
 msgid "Move Up"
 msgstr "위로 이동"
 
-#: app/src/gpui/shell.rs:10607
+#: app/src/gpui/shell.rs:10899
 msgid "Move Down"
 msgstr "아래로 이동"
 
-#: app/src/gpui/shell.rs:10629 app/src/gpui/shell.rs:29956
+#: app/src/gpui/shell.rs:10921 app/src/gpui/shell.rs:29850
+#: app/src/gpui/shell.rs:36124
 msgid "Delete…"
 msgstr "삭제…"
 
-#: app/src/gpui/shell.rs:10670
+#: app/src/gpui/shell.rs:10962
 msgid "Automatic Reply…"
 msgstr "자동 회신…"
 
-#: app/src/gpui/shell.rs:10682 app/src/gpui/shell.rs:24843
+#: app/src/gpui/shell.rs:10974 app/src/gpui/shell.rs:30939
 msgid "Rules…"
 msgstr "규칙…"
 
-#: app/src/gpui/shell.rs:10692 app/src/gpui/shell.rs:24925
+#: app/src/gpui/shell.rs:10984 app/src/gpui/shell.rs:31021
 msgid "Hide My Email…"
 msgstr "이메일 가리기…"
 
-#: app/src/gpui/shell.rs:10724 app/src/gpui/shell.rs:10756
-#: app/src/gpui/shell.rs:26840
+#: app/src/gpui/shell.rs:11016 app/src/gpui/shell.rs:11048
+#: app/src/gpui/shell.rs:33008
 msgid "Name, or Parent/Name to nest it"
 msgstr "이름, 하위 항목은 상위/이름으로 입력"
 
-#: app/src/gpui/shell.rs:10812
+#: app/src/gpui/shell.rs:11104
 msgid "Created “{name}”"
 msgstr "“{name}”을(를) 만들었습니다"
 
-#: app/src/gpui/shell.rs:10874
+#: app/src/gpui/shell.rs:11166 app/src/gpui/shell.rs:27213
 msgid "Could not change the color: {reason}"
 msgstr "색을 변경할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:10900
+#: app/src/gpui/shell.rs:11192
 msgid "Deleted “{name}”"
 msgstr "“{name}”을(를) 삭제했습니다"
 
-#: app/src/gpui/shell.rs:11130 app/src/gpui/shell.rs:11152
+#: app/src/gpui/shell.rs:11422 app/src/gpui/shell.rs:11444
 #, fuzzy
 #| msgid "Could not build the message: {reason}"
 msgid "Could not check sent messages: {reason}"
 msgstr "메시지를 만들 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:11406 app/src/gpui/shell.rs:11436
+#: app/src/gpui/shell.rs:11698 app/src/gpui/shell.rs:11728
 msgid "Undo will run when this finishes"
 msgstr "이 작업이 끝나면 실행 취소합니다"
 
-#: app/src/gpui/shell.rs:11467
+#: app/src/gpui/shell.rs:11759
 msgid "Nothing to undo"
 msgstr "실행 취소할 작업 없음"
 
-#: app/src/gpui/shell.rs:11474
+#: app/src/gpui/shell.rs:11766
 msgid "{action} undone"
 msgstr "{action} 실행을 취소했습니다"
 
-#: app/src/gpui/shell.rs:11647
+#: app/src/gpui/shell.rs:11939
 msgid "Penguin Mail shows the new language after a restart"
 msgstr "Penguin Mail을 다시 시작하면 새 언어를 적용합니다"
 
-#: app/src/gpui/shell.rs:11838 app/src/gpui/shell.rs:39036
+#: app/src/gpui/shell.rs:12130 app/src/gpui/shell.rs:45069
 msgid "Find in the conversation"
 msgstr "대화에서 찾기"
 
-#: app/src/gpui/shell.rs:11931 app/src/gpui/shell.rs:23602
-#: app/src/gpui/shell.rs:24097
+#: app/src/gpui/shell.rs:12223 app/src/gpui/shell.rs:25342
+#: app/src/gpui/shell.rs:25837
 msgid "The displayed address points to a different site."
 msgstr "표시된 주소가 다른 사이트로 연결됩니다."
 
-#: app/src/gpui/shell.rs:11934 app/src/gpui/shell.rs:23605
-#: app/src/gpui/shell.rs:24100
+#: app/src/gpui/shell.rs:12226 app/src/gpui/shell.rs:25345
+#: app/src/gpui/shell.rs:25840
 msgid "This address contains a username that can disguise the destination."
 msgstr "목적지를 숨길 수 있는 사용자 이름이 이 주소에 포함되어 있습니다."
 
-#: app/src/gpui/shell.rs:11937 app/src/gpui/shell.rs:23608
-#: app/src/gpui/shell.rs:24103
+#: app/src/gpui/shell.rs:12229 app/src/gpui/shell.rs:25348
+#: app/src/gpui/shell.rs:25843
 msgid "This link contains hidden or direction-changing characters."
 msgstr "이 링크에 숨겨진 문자나 방향 전환 문자가 있습니다."
 
-#: app/src/gpui/shell.rs:12290
+#: app/src/gpui/shell.rs:12582
 msgid "Give the template a name"
 msgstr "템플릿 이름을 입력하세요"
 
-#: app/src/gpui/shell.rs:12373 app/src/gpui/shell.rs:32405
+#: app/src/gpui/shell.rs:12665 app/src/gpui/shell.rs:38573
 msgid "Search preferences"
 msgstr "환경설정 검색"
 
-#: app/src/gpui/shell.rs:12466 app/src/gpui/shell.rs:12511
-#: app/src/gpui/shell.rs:12815 app/src/gpui/shell.rs:28647
-#: app/src/gpui/shell.rs:29472 app/src/gpui/shell.rs:29577
+#: app/src/gpui/shell.rs:12758 app/src/gpui/shell.rs:12803
+#: app/src/gpui/shell.rs:13107 app/src/gpui/shell.rs:34815
+#: app/src/gpui/shell.rs:35640 app/src/gpui/shell.rs:35745
 msgid "No Accounts Yet"
 msgstr "아직 계정 없음"
 
-#: app/src/gpui/shell.rs:12469 app/src/gpui/shell.rs:12514
-#: app/src/gpui/shell.rs:12818 app/src/gpui/shell.rs:28653
-#: app/src/gpui/shell.rs:29478 app/src/gpui/shell.rs:29583
+#: app/src/gpui/shell.rs:12761 app/src/gpui/shell.rs:12806
+#: app/src/gpui/shell.rs:13110 app/src/gpui/shell.rs:34821
+#: app/src/gpui/shell.rs:35646 app/src/gpui/shell.rs:35751
 msgid "Add an account to choose a sender and write signatures."
 msgstr "계정을 추가하여 발신자를 선택하고 서명을 작성하세요."
 
-#: app/src/gpui/shell.rs:12476 app/src/gpui/shell.rs:29504
-#: app/src/gpui/shell.rs:29530 app/src/gpui/shell.rs:29539
+#: app/src/gpui/shell.rs:12768 app/src/gpui/shell.rs:35672
+#: app/src/gpui/shell.rs:35698 app/src/gpui/shell.rs:35707
 msgid "Default Account"
 msgstr "기본 계정"
 
-#: app/src/gpui/shell.rs:12483 app/src/gpui/shell.rs:29510
+#: app/src/gpui/shell.rs:12775 app/src/gpui/shell.rs:35678
 msgid "Use Default Account for All Tasks"
 msgstr "모든 작업에 기본 계정 사용"
 
-#: app/src/gpui/shell.rs:12488 app/src/gpui/shell.rs:29561
+#: app/src/gpui/shell.rs:12780 app/src/gpui/shell.rs:35729
 msgid ""
 "Automatic follows this task's context. Use Default Account follows the "
 "choice above."
@@ -2216,83 +2223,84 @@ msgstr ""
 "자동은 작업의 상황에 맞는 계정을 사용합니다. 기본 계정 사용은 위의 선택을 따"
 "릅니다."
 
-#: app/src/gpui/shell.rs:12491 app/src/gpui/shell.rs:29520
+#: app/src/gpui/shell.rs:12783 app/src/gpui/shell.rs:35688
 #, fuzzy
 #| msgid "New message"
 msgid "New messages"
 msgstr "새 메시지"
 
-#: app/src/gpui/shell.rs:12492 app/src/gpui/shell.rs:29521
+#: app/src/gpui/shell.rs:12784 app/src/gpui/shell.rs:35689
 msgid "Replies"
 msgstr "답장"
 
-#: app/src/gpui/shell.rs:12493 app/src/gpui/shell.rs:29522
+#: app/src/gpui/shell.rs:12785 app/src/gpui/shell.rs:35690
 msgid "Forwards"
 msgstr "전달"
 
-#: app/src/gpui/shell.rs:12495 app/src/gpui/shell.rs:29524
+#: app/src/gpui/shell.rs:12787 app/src/gpui/shell.rs:35692
 #, fuzzy
 #| msgid "Startup"
 msgid "On startup"
 msgstr "시작"
 
-#: app/src/gpui/shell.rs:12522 app/src/gpui/shell.rs:12533
-#: app/src/gpui/shell.rs:29645 app/src/gpui/shell.rs:29745
+#: app/src/gpui/shell.rs:12814 app/src/gpui/shell.rs:12825
+#: app/src/gpui/shell.rs:35813 app/src/gpui/shell.rs:35913
 msgid "Signature"
 msgstr "서명"
 
-#: app/src/gpui/shell.rs:12545 app/src/gpui/shell.rs:29671
+#: app/src/gpui/shell.rs:12837 app/src/gpui/shell.rs:35839
 msgid "Import from Gmail"
 msgstr "Gmail에서 가져오기"
 
-#: app/src/gpui/shell.rs:12554 app/src/gpui/shell.rs:12563
-#: app/src/gpui/shell.rs:29773
+#: app/src/gpui/shell.rs:12846 app/src/gpui/shell.rs:12855
+#: app/src/gpui/shell.rs:35941
 msgid "Spelling"
 msgstr "맞춤법"
 
-#: app/src/gpui/shell.rs:12570 app/src/gpui/shell.rs:12580
-#: app/src/gpui/shell.rs:12589 app/src/gpui/shell.rs:29874
-#: app/src/gpui/shell.rs:35594
+#: app/src/gpui/shell.rs:12862 app/src/gpui/shell.rs:12872
+#: app/src/gpui/shell.rs:12881 app/src/gpui/shell.rs:36042
+#: app/src/gpui/shell.rs:41627
 msgid "Templates"
 msgstr "템플릿"
 
-#: app/src/gpui/shell.rs:12588 app/src/gpui/shell.rs:29881
+#: app/src/gpui/shell.rs:12880 app/src/gpui/shell.rs:36049
 msgid "Add Template"
 msgstr "템플릿 추가"
 
-#: app/src/gpui/shell.rs:12597 app/src/gpui/shell.rs:29983
+#: app/src/gpui/shell.rs:12889 app/src/gpui/shell.rs:36151
 msgid "Addresses You Send From"
 msgstr "보내는 주소"
 
-#: app/src/gpui/shell.rs:12622 app/src/gpui/shell.rs:30096
+#: app/src/gpui/shell.rs:12914 app/src/gpui/shell.rs:36264
 #, fuzzy
 #| msgid "Add Address"
 msgid "Add Address…"
 msgstr "주소 추가"
 
-#: app/src/gpui/shell.rs:12632 app/src/gpui/shell.rs:28905
+#: app/src/gpui/shell.rs:12924 app/src/gpui/shell.rs:35073
 msgid "Space on the Server"
 msgstr "서버 저장 공간"
 
-#: app/src/gpui/shell.rs:12648 app/src/gpui/shell.rs:29009
+#: app/src/gpui/shell.rs:12940 app/src/gpui/shell.rs:30069
+#: app/src/gpui/shell.rs:35177
 msgid "Remove Account…"
 msgstr "계정 제거…"
 
-#: app/src/gpui/shell.rs:12656 app/src/gpui/shell.rs:29031
+#: app/src/gpui/shell.rs:12948 app/src/gpui/shell.rs:35199
 msgid "Show Only Subscribed Folders"
 msgstr ""
 
-#: app/src/gpui/shell.rs:12659
+#: app/src/gpui/shell.rs:12951
 msgid ""
 "Folders you do not subscribe to stay out of the sidebar. Choose them in "
 "Manage Folders, in the account's menu."
 msgstr ""
 
-#: app/src/gpui/shell.rs:12672
+#: app/src/gpui/shell.rs:12964
 msgid "Calendar, Contacts and Rules Servers"
 msgstr "캘린더, 연락처 및 규칙 서버"
 
-#: app/src/gpui/shell.rs:12675
+#: app/src/gpui/shell.rs:12967
 msgid ""
 "Penguin Mail looks for these when you add an account, and signs in with the "
 "account's password, or the app password you gave for its calendar."
@@ -2300,334 +2308,334 @@ msgstr ""
 "Penguin Mail은 계정을 추가할 때 이 서버를 찾고 계정 비밀번호나 캘린더용 앱 비"
 "밀번호로 로그인합니다."
 
-#: app/src/gpui/shell.rs:12706 app/src/gpui/shell.rs:29206
-#: app/src/gpui/shell.rs:29208 app/src/gpui/shell.rs:31095
-#: app/src/gpui/shell.rs:32687
+#: app/src/gpui/shell.rs:12998 app/src/gpui/shell.rs:35374
+#: app/src/gpui/shell.rs:35376 app/src/gpui/shell.rs:37263
+#: app/src/gpui/shell.rs:38855
 msgid "Add Shared Mailbox"
 msgstr "공유 사서함 추가"
 
-#: app/src/gpui/shell.rs:12708 app/src/gpui/shell.rs:29226
+#: app/src/gpui/shell.rs:13000 app/src/gpui/shell.rs:35394
 msgid "Open a shared mailbox using this account's sign-in."
 msgstr "이 계정의 로그인으로 공유 사서함을 엽니다."
 
-#: app/src/gpui/shell.rs:12727 app/src/gpui/shell.rs:28349
+#: app/src/gpui/shell.rs:13019 app/src/gpui/shell.rs:34517
 msgid "Group Messages into Conversations"
 msgstr "메시지를 대화로 묶기"
 
-#: app/src/gpui/shell.rs:12729 app/src/gpui/shell.rs:28351
+#: app/src/gpui/shell.rs:13021 app/src/gpui/shell.rs:34519
 msgid "Show a thread's replies together instead of one row per message"
 msgstr "메시지별로 한 행씩 표시하는 대신 같은 대화의 답장을 함께 표시합니다"
 
-#: app/src/gpui/shell.rs:12733 app/src/gpui/shell.rs:28366
+#: app/src/gpui/shell.rs:13025 app/src/gpui/shell.rs:34534
 msgid "Group Inbox into Categories"
 msgstr "받은편지함을 카테고리별로 묶기"
 
-#: app/src/gpui/shell.rs:12735 app/src/gpui/shell.rs:28368
+#: app/src/gpui/shell.rs:13027 app/src/gpui/shell.rs:34536
 msgid ""
 "Sort the inbox into Primary, Updates, Promotions, and Social, as Gmail does"
 msgstr "Gmail처럼 받은편지함을 기본, 업데이트, 프로모션, 소셜로 분류합니다"
 
-#: app/src/gpui/shell.rs:12739 app/src/gpui/shell.rs:28383
+#: app/src/gpui/shell.rs:13031 app/src/gpui/shell.rs:34551
 #, fuzzy
 #| msgid "Check for mail"
 msgid "Pull to Check for Mail"
 msgstr "메일 확인"
 
-#: app/src/gpui/shell.rs:12741 app/src/gpui/shell.rs:28385
+#: app/src/gpui/shell.rs:13033 app/src/gpui/shell.rs:34553
 msgid "Slowly pull past the top of the message list with a touchpad"
 msgstr ""
 
-#: app/src/gpui/shell.rs:12745 app/src/gpui/shell.rs:28415
+#: app/src/gpui/shell.rs:13037 app/src/gpui/shell.rs:34583
 msgid "Open the Inbox On"
 msgstr "처음 열 카테고리"
 
-#: app/src/gpui/shell.rs:12746 app/src/gpui/shell.rs:28416
+#: app/src/gpui/shell.rs:13038 app/src/gpui/shell.rs:34584
 msgid "Which category the window starts on"
 msgstr "창을 열 때 표시할 받은편지함 카테고리"
 
-#: app/src/gpui/shell.rs:12749 app/src/gpui/shell.rs:28423
+#: app/src/gpui/shell.rs:13041 app/src/gpui/shell.rs:34591
 msgid "Suggest Follow-Ups"
 msgstr "후속 조치 추천"
 
-#: app/src/gpui/shell.rs:12751 app/src/gpui/shell.rs:28425
+#: app/src/gpui/shell.rs:13043 app/src/gpui/shell.rs:34593
 msgid "List mail you sent that has had no reply for three days"
 msgstr "보낸 지 3일이 지나도 회신이 없는 메일을 표시합니다"
 
-#: app/src/gpui/shell.rs:12756 app/src/gpui/shell.rs:28463
+#: app/src/gpui/shell.rs:13048 app/src/gpui/shell.rs:34631
 msgid "Follow Navigation After Removing Mail"
 msgstr "메일 제거 후 탐색 방향 따르기"
 
-#: app/src/gpui/shell.rs:12758 app/src/gpui/shell.rs:28465
+#: app/src/gpui/shell.rs:13050 app/src/gpui/shell.rs:34633
 msgid ""
 "After deleting, archiving, or moving mail, select the neighbor in the "
 "direction you last moved"
 msgstr ""
 "메일을 삭제, 보관 또는 이동한 후 마지막으로 이동한 방향의 이웃 메일 선택"
 
-#: app/src/gpui/shell.rs:12762 app/src/gpui/shell.rs:28500
+#: app/src/gpui/shell.rs:13054 app/src/gpui/shell.rs:34668
 msgid "Remote Images"
 msgstr "외부 이미지"
 
-#: app/src/gpui/shell.rs:12764 app/src/gpui/shell.rs:28502
+#: app/src/gpui/shell.rs:13056 app/src/gpui/shell.rs:34670
 msgid "Loading them can tell senders when you read their mail"
 msgstr "불러오면 발신자가 메일을 읽은 시간을 알 수 있습니다"
 
-#: app/src/gpui/shell.rs:12771 app/src/gpui/shell.rs:28508
+#: app/src/gpui/shell.rs:13063 app/src/gpui/shell.rs:34676
 msgid "Nobody yet"
 msgstr "아직 없음"
 
-#: app/src/gpui/shell.rs:12773 app/src/gpui/shell.rs:28510
+#: app/src/gpui/shell.rs:13065 app/src/gpui/shell.rs:34678
 msgid "{count} sender"
 msgid_plural "{count} senders"
 msgstr[0] "발신자 {count}명"
 
-#: app/src/gpui/shell.rs:12782 app/src/gpui/shell.rs:12791
-#: app/src/gpui/shell.rs:28534 app/src/gpui/shell.rs:28552
+#: app/src/gpui/shell.rs:13074 app/src/gpui/shell.rs:13083
+#: app/src/gpui/shell.rs:34702 app/src/gpui/shell.rs:34720
 msgid "Senders Who May Load Images"
 msgstr "이미지 로드를 허용한 발신자"
 
-#: app/src/gpui/shell.rs:12793 app/src/gpui/shell.rs:28564
+#: app/src/gpui/shell.rs:13085 app/src/gpui/shell.rs:34732
 msgid "Anyone at this domain"
 msgstr "이 도메인의 모든 발신자"
 
-#: app/src/gpui/shell.rs:12794 app/src/gpui/shell.rs:28565
+#: app/src/gpui/shell.rs:13086 app/src/gpui/shell.rs:34733
 msgid "This address"
 msgstr "이 주소"
 
-#: app/src/gpui/shell.rs:12803 app/src/gpui/shell.rs:28634
+#: app/src/gpui/shell.rs:13095 app/src/gpui/shell.rs:34802
 msgid "Read Receipts"
 msgstr "수신 확인"
 
-#: app/src/gpui/shell.rs:12806 app/src/gpui/shell.rs:28636
+#: app/src/gpui/shell.rs:13098 app/src/gpui/shell.rs:34804
 msgid "When a sender asks to know you read their message"
 msgstr "발신자가 메시지를 읽었는지 확인을 요청할 때"
 
-#: app/src/gpui/shell.rs:12824 app/src/gpui/shell.rs:28685
+#: app/src/gpui/shell.rs:13116 app/src/gpui/shell.rs:34853
 msgid "New Messages Start As"
 msgstr "새 메시지 작성 형식"
 
-#: app/src/gpui/shell.rs:12826 app/src/gpui/shell.rs:28687
+#: app/src/gpui/shell.rs:13118 app/src/gpui/shell.rs:34855
 msgid "Rich text styles the words themselves; Markdown shows its marks"
 msgstr ""
 "서식 있는 텍스트는 글자에 서식을 적용하고 Markdown은 서식 기호를 표시합니다"
 
-#: app/src/gpui/shell.rs:12830 app/src/gpui/shell.rs:22543
-#: app/src/gpui/shell.rs:28710
+#: app/src/gpui/shell.rs:13122 app/src/gpui/shell.rs:24283
+#: app/src/gpui/shell.rs:34878
 msgid "Undo Send"
 msgstr "보내기 취소"
 
-#: app/src/gpui/shell.rs:12832 app/src/gpui/shell.rs:28712
+#: app/src/gpui/shell.rs:13124 app/src/gpui/shell.rs:34880
 msgid "How long you can take a message back after sending it"
 msgstr "메시지를 보낸 후 취소할 수 있는 시간"
 
-#: app/src/gpui/shell.rs:12836 app/src/gpui/shell.rs:28720
+#: app/src/gpui/shell.rs:13128 app/src/gpui/shell.rs:34888
 msgid "Check for Missing Attachments"
 msgstr "첨부 파일 누락 확인"
 
-#: app/src/gpui/shell.rs:12838 app/src/gpui/shell.rs:28722
+#: app/src/gpui/shell.rs:13130 app/src/gpui/shell.rs:34890
 msgid "Ask before sending a message that promises a file and carries none"
 msgstr "파일을 첨부했다고 썼지만 첨부 파일이 없는 메시지를 보내기 전에 확인"
 
-#: app/src/gpui/shell.rs:12850 app/src/gpui/shell.rs:30136
+#: app/src/gpui/shell.rs:13142 app/src/gpui/shell.rs:36304
 msgid "Notify About New Mail"
 msgstr "새 메일 알림"
 
-#: app/src/gpui/shell.rs:12857 app/src/gpui/shell.rs:30152
+#: app/src/gpui/shell.rs:13149 app/src/gpui/shell.rs:36320
 msgid "Only for VIPs"
 msgstr "VIP만"
 
-#: app/src/gpui/shell.rs:12859 app/src/gpui/shell.rs:30153
+#: app/src/gpui/shell.rs:13151 app/src/gpui/shell.rs:36321
 msgid "Stay quiet about mail from everyone else"
 msgstr "다른 사람의 메일은 알리지 않습니다"
 
-#: app/src/gpui/shell.rs:12864 app/src/gpui/shell.rs:30169
+#: app/src/gpui/shell.rs:13156 app/src/gpui/shell.rs:36337
 msgid "Show Sender and Subject"
 msgstr "발신자와 제목 표시"
 
-#: app/src/gpui/shell.rs:12866 app/src/gpui/shell.rs:30170
+#: app/src/gpui/shell.rs:13158 app/src/gpui/shell.rs:36338
 msgid "Turn off to see only how much mail arrived"
 msgstr "끄면 도착한 메일 수만 표시합니다"
 
-#: app/src/gpui/shell.rs:12872 app/src/gpui/shell.rs:30188
+#: app/src/gpui/shell.rs:13164 app/src/gpui/shell.rs:36356
 #, fuzzy
 #| msgid "Subject"
 msgid "Bold Subject"
 msgstr "제목"
 
-#: app/src/gpui/shell.rs:12879 app/src/gpui/shell.rs:30205
+#: app/src/gpui/shell.rs:13171 app/src/gpui/shell.rs:36373
 #, fuzzy
 #| msgid "Message Preview"
 msgid "Show Message Preview"
 msgstr "메시지 미리 보기"
 
-#: app/src/gpui/shell.rs:12882 app/src/gpui/shell.rs:30207
+#: app/src/gpui/shell.rs:13174 app/src/gpui/shell.rs:36375
 #, fuzzy
 #| msgid "Lines of message text below the subject"
 msgid "Include a short extract of the message below the subject"
 msgstr "제목 아래에 표시할 메시지 본문 줄 수"
 
-#: app/src/gpui/shell.rs:12888 app/src/gpui/shell.rs:30253
+#: app/src/gpui/shell.rs:13180 app/src/gpui/shell.rs:36421
 #, fuzzy
 #| msgid "Message Preview"
 msgid "Message Preview Length"
 msgstr "메시지 미리 보기"
 
-#: app/src/gpui/shell.rs:12891 app/src/gpui/shell.rs:30255
+#: app/src/gpui/shell.rs:13183 app/src/gpui/shell.rs:36423
 msgid "The desktop may show fewer characters to fit the notification"
 msgstr ""
 
-#: app/src/gpui/shell.rs:12897 app/src/gpui/shell.rs:12908
-#: app/src/gpui/shell.rs:30261
+#: app/src/gpui/shell.rs:13189 app/src/gpui/shell.rs:13200
+#: app/src/gpui/shell.rs:36429
 msgid "Buttons"
 msgstr "버튼"
 
-#: app/src/gpui/shell.rs:12900 app/src/gpui/shell.rs:30268
+#: app/src/gpui/shell.rs:13192 app/src/gpui/shell.rs:36436
 msgid "What a notification offers besides opening the conversation"
 msgstr "대화 열기 외에 알림에서 제공할 작업"
 
-#: app/src/gpui/shell.rs:12919 app/src/gpui/shell.rs:30326
+#: app/src/gpui/shell.rs:13211 app/src/gpui/shell.rs:36494
 msgid "Event Reminders"
 msgstr "일정 알림"
 
-#: app/src/gpui/shell.rs:12922 app/src/gpui/shell.rs:30328
+#: app/src/gpui/shell.rs:13214 app/src/gpui/shell.rs:36496
 msgid ""
 "A notification before each event, at the times the event or its calendar sets"
 msgstr "일정 또는 캘린더에 설정된 시간에 일정 시작을 알립니다"
 
-#: app/src/gpui/shell.rs:12928 app/src/gpui/shell.rs:30347
-#: app/src/gpui/shell.rs:30365
+#: app/src/gpui/shell.rs:13220 app/src/gpui/shell.rs:36515
+#: app/src/gpui/shell.rs:36533
 msgid "Week Starts On"
 msgstr "한 주의 시작 요일"
 
-#: app/src/gpui/shell.rs:12931 app/src/gpui/shell.rs:30367
+#: app/src/gpui/shell.rs:13223 app/src/gpui/shell.rs:36535
 msgid "Automatic follows the locale's own first day of the week"
 msgstr "자동을 선택하면 지역 설정의 주 시작 요일을 따릅니다"
 
-#: app/src/gpui/shell.rs:12937 app/src/gpui/shell.rs:30373
-#: app/src/gpui/shell.rs:30391
+#: app/src/gpui/shell.rs:13229 app/src/gpui/shell.rs:36541
+#: app/src/gpui/shell.rs:36559
 msgid "Time Format"
 msgstr "시간 형식"
 
-#: app/src/gpui/shell.rs:12939 app/src/gpui/shell.rs:30392
+#: app/src/gpui/shell.rs:13231 app/src/gpui/shell.rs:36560
 msgid "Automatic follows the system clock format"
 msgstr "자동은 시스템 시간 형식을 따릅니다"
 
-#: app/src/gpui/shell.rs:12944 app/src/gpui/shell.rs:12955
-#: app/src/gpui/shell.rs:30410 app/src/gpui/shell.rs:30430
+#: app/src/gpui/shell.rs:13236 app/src/gpui/shell.rs:13247
+#: app/src/gpui/shell.rs:36578 app/src/gpui/shell.rs:36598
 msgid "Working Hours"
 msgstr "근무 시간"
 
-#: app/src/gpui/shell.rs:12950 app/src/gpui/shell.rs:30545
+#: app/src/gpui/shell.rs:13242 app/src/gpui/shell.rs:36713
 msgid "Days"
 msgstr "일"
 
-#: app/src/gpui/shell.rs:12950 app/src/gpui/shell.rs:30538
+#: app/src/gpui/shell.rs:13242 app/src/gpui/shell.rs:36706
 msgid "Hours"
 msgstr "시간"
 
-#: app/src/gpui/shell.rs:12997 app/src/gpui/shell.rs:29110
-#: app/src/gpui/shell.rs:30614
+#: app/src/gpui/shell.rs:13289 app/src/gpui/shell.rs:35278
+#: app/src/gpui/shell.rs:36782
 msgid "Not allowed when you signed in"
 msgstr "로그인할 때 허용하지 않음"
 
-#: app/src/gpui/shell.rs:13006 app/src/gpui/shell.rs:30683
+#: app/src/gpui/shell.rs:13298 app/src/gpui/shell.rs:36851
 msgid "GNOME Online Accounts"
 msgstr "GNOME 온라인 계정"
 
-#: app/src/gpui/shell.rs:13010 app/src/gpui/shell.rs:30715
+#: app/src/gpui/shell.rs:13302 app/src/gpui/shell.rs:36883
 msgctxt "an account in Online Accounts"
 msgid "Added"
 msgstr "추가됨"
 
-#: app/src/gpui/shell.rs:13014 app/src/gpui/shell.rs:30719
+#: app/src/gpui/shell.rs:13306 app/src/gpui/shell.rs:36887
 msgctxt "an account in Online Accounts"
 msgid "Not added"
 msgstr "추가되지 않음"
 
-#: app/src/gpui/shell.rs:13023 app/src/gpui/shell.rs:30776
+#: app/src/gpui/shell.rs:13315 app/src/gpui/shell.rs:36944
 msgid "Style"
 msgstr "스타일"
 
-#: app/src/gpui/shell.rs:13024 app/src/gpui/shell.rs:25496
-#: app/src/gpui/shell.rs:30794
+#: app/src/gpui/shell.rs:13316 app/src/gpui/shell.rs:31592
+#: app/src/gpui/shell.rs:36962
 msgid "Text Size"
 msgstr "텍스트 크기"
 
-#: app/src/gpui/shell.rs:13026 app/src/gpui/shell.rs:30816
+#: app/src/gpui/shell.rs:13318 app/src/gpui/shell.rs:36984
 msgid "Message Preview"
 msgstr "메시지 미리 보기"
 
-#: app/src/gpui/shell.rs:13027 app/src/gpui/shell.rs:30817
+#: app/src/gpui/shell.rs:13319 app/src/gpui/shell.rs:36985
 msgid "Lines of message text below the subject"
 msgstr "제목 아래에 표시할 메시지 본문 줄 수"
 
-#: app/src/gpui/shell.rs:13030 app/src/gpui/shell.rs:30820
+#: app/src/gpui/shell.rs:13322 app/src/gpui/shell.rs:36988
 msgid "Bold Unread Messages"
 msgstr "읽지 않은 메시지 굵게"
 
-#: app/src/gpui/shell.rs:13032 app/src/gpui/shell.rs:30822
+#: app/src/gpui/shell.rs:13324 app/src/gpui/shell.rs:36990
 msgid "Use heavier text for unread senders, subjects, and dates"
 msgstr "읽지 않은 메시지의 보낸 사람, 제목, 날짜를 더 굵게 표시합니다"
 
-#: app/src/gpui/shell.rs:13036 app/src/gpui/shell.rs:30838
+#: app/src/gpui/shell.rs:13328 app/src/gpui/shell.rs:37006
 msgid "Always Bold Senders"
 msgstr "보낸 사람 항상 굵게"
 
-#: app/src/gpui/shell.rs:13038 app/src/gpui/shell.rs:30840
+#: app/src/gpui/shell.rs:13330 app/src/gpui/shell.rs:37008
 msgid "Use heavier sender text for both read and unread messages"
 msgstr "읽은 메시지와 읽지 않은 메시지 모두 보낸 사람을 더 굵게 표시합니다"
 
-#: app/src/gpui/shell.rs:13042 app/src/gpui/shell.rs:30856
+#: app/src/gpui/shell.rs:13334 app/src/gpui/shell.rs:37024
 msgid "Show Avatars"
 msgstr "아바타 표시"
 
-#: app/src/gpui/shell.rs:13044 app/src/gpui/shell.rs:30858
+#: app/src/gpui/shell.rs:13336 app/src/gpui/shell.rs:37026
 msgid "Show contact pictures or initials in the message list"
 msgstr "메시지 목록에 연락처 사진이나 이니셜을 표시합니다"
 
-#: app/src/gpui/shell.rs:13054 app/src/gpui/shell.rs:30876
+#: app/src/gpui/shell.rs:13346 app/src/gpui/shell.rs:37044
 msgid "Draw Messages Without the GPU"
 msgstr "GPU 없이 메시지 그리기"
 
-#: app/src/gpui/shell.rs:13057 app/src/gpui/shell.rs:30878
+#: app/src/gpui/shell.rs:13349 app/src/gpui/shell.rs:37046
 msgid ""
 "Turn on when messages show blank or garbled. Takes effect after a restart"
 msgstr "메시지가 비어 있거나 깨져 보일 때 켜세요. 다시 시작한 후 적용됩니다"
 
-#: app/src/gpui/shell.rs:13063 app/src/gpui/shell.rs:30922
+#: app/src/gpui/shell.rs:13355 app/src/gpui/shell.rs:37090
 msgid "Language"
 msgstr "언어"
 
-#: app/src/gpui/shell.rs:13066 app/src/gpui/shell.rs:30924
+#: app/src/gpui/shell.rs:13358 app/src/gpui/shell.rs:37092
 msgid "Penguin Mail shows a new language after a restart"
 msgstr "Penguin Mail을 다시 시작하면 새 언어를 적용합니다"
 
-#: app/src/gpui/shell.rs:13074 app/src/gpui/shell.rs:28752
-#: app/src/gpui/shell.rs:28775
+#: app/src/gpui/shell.rs:13366 app/src/gpui/shell.rs:34920
+#: app/src/gpui/shell.rs:34943
 msgid "Start in the Tray at Login"
 msgstr "로그인 시 트레이에서 시작"
 
-#: app/src/gpui/shell.rs:13105 app/src/gpui/shell.rs:30988
+#: app/src/gpui/shell.rs:13397 app/src/gpui/shell.rs:37156
 msgid "Check for New Mail"
 msgstr "새 메일 확인"
 
-#: app/src/gpui/shell.rs:13107 app/src/gpui/shell.rs:31019
+#: app/src/gpui/shell.rs:13399 app/src/gpui/shell.rs:37187
 msgid "Keep Mail on This Computer For"
 msgstr "이 컴퓨터의 메일 보관 기간"
 
-#: app/src/gpui/shell.rs:13111 app/src/gpui/shell.rs:31044
+#: app/src/gpui/shell.rs:13403 app/src/gpui/shell.rs:37212
 msgid "Message Cache"
 msgstr "메시지 캐시"
 
-#: app/src/gpui/shell.rs:13112 app/src/gpui/shell.rs:31045
+#: app/src/gpui/shell.rs:13404 app/src/gpui/shell.rs:37213
 msgid "Message text kept for opening offline"
 msgstr "오프라인에서 열 수 있도록 보관하는 메시지 본문"
 
-#: app/src/gpui/shell.rs:13115 app/src/gpui/shell.rs:31078
+#: app/src/gpui/shell.rs:13407 app/src/gpui/shell.rs:37246
 msgid "Download Recent Inbox Messages"
 msgstr "받은편지함의 최근 메시지 다운로드"
 
-#: app/src/gpui/shell.rs:13117 app/src/gpui/shell.rs:31080
+#: app/src/gpui/shell.rs:13409 app/src/gpui/shell.rs:37248
 msgid ""
 "Download message text in each account for faster opening and offline "
 "reading. Attachments and remote images aren't downloaded."
@@ -2635,77 +2643,77 @@ msgstr ""
 "각 계정의 메시지 본문을 다운로드하여 더 빨리 열고 오프라인에서도 읽을 수 있"
 "게 합니다. 첨부 파일과 원격 이미지는 다운로드하지 않습니다."
 
-#: app/src/gpui/shell.rs:13130 app/src/gpui/shell.rs:28842
+#: app/src/gpui/shell.rs:13422 app/src/gpui/shell.rs:35010
 msgid "Your OpenPGP Keys"
 msgstr "내 OpenPGP 키"
 
-#: app/src/gpui/shell.rs:13139 app/src/gpui/shell.rs:28858
+#: app/src/gpui/shell.rs:13431 app/src/gpui/shell.rs:35026
 msgid "Your S/MIME Certificates"
 msgstr "내 S/MIME 인증서"
 
-#: app/src/gpui/shell.rs:13146 app/src/gpui/shell.rs:28865
+#: app/src/gpui/shell.rs:13438 app/src/gpui/shell.rs:35033
 msgid "Sign My Messages by Default"
 msgstr "기본적으로 내 메시지에 서명"
 
-#: app/src/gpui/shell.rs:13147 app/src/gpui/shell.rs:28871
+#: app/src/gpui/shell.rs:13439 app/src/gpui/shell.rs:35039
 msgid "New messages open with Sign turned on"
 msgstr "새 메시지를 열 때 서명 켜기"
 
-#: app/src/gpui/shell.rs:13150 app/src/gpui/shell.rs:28882
+#: app/src/gpui/shell.rs:13442 app/src/gpui/shell.rs:35050
 msgid "Encrypt When I Can"
 msgstr "가능하면 암호화"
 
-#: app/src/gpui/shell.rs:13152 app/src/gpui/shell.rs:28889
+#: app/src/gpui/shell.rs:13444 app/src/gpui/shell.rs:35057
 msgid "Turn Encrypt on as soon as every recipient has a key or a certificate"
 msgstr "모든 수신자에게 키 또는 인증서가 있으면 암호화 켜기"
 
-#: app/src/gpui/shell.rs:13276
+#: app/src/gpui/shell.rs:13568
 msgid "That time does not exist on this clock"
 msgstr ""
 
-#: app/src/gpui/shell.rs:13305
+#: app/src/gpui/shell.rs:13597
 msgid "Will remind you {when}"
 msgstr "{when}에 알려드립니다"
 
-#: app/src/gpui/shell.rs:13428 app/src/gpui/shell.rs:25270
-#: app/src/gpui/shell.rs:36576 app/src/gpui/shell.rs:39299
+#: app/src/gpui/shell.rs:13720 app/src/gpui/shell.rs:31366
+#: app/src/gpui/shell.rs:42609 app/src/gpui/shell.rs:45332
 msgid "Reply"
 msgstr "답장"
 
-#: app/src/gpui/shell.rs:13429 app/src/gpui/shell.rs:25273
-#: app/src/gpui/shell.rs:36577 app/src/gpui/shell.rs:39302
+#: app/src/gpui/shell.rs:13721 app/src/gpui/shell.rs:31369
+#: app/src/gpui/shell.rs:42610 app/src/gpui/shell.rs:45335
 msgid "Reply All"
 msgstr "전체 답장"
 
-#: app/src/gpui/shell.rs:13430 app/src/gpui/shell.rs:25278
-#: app/src/gpui/shell.rs:36578 app/src/gpui/shell.rs:39307
+#: app/src/gpui/shell.rs:13722 app/src/gpui/shell.rs:31374
+#: app/src/gpui/shell.rs:42611 app/src/gpui/shell.rs:45340
 msgid "Forward"
 msgstr "전달"
 
-#: app/src/gpui/shell.rs:13639
+#: app/src/gpui/shell.rs:13931
 msgid "Read receipt sent"
 msgstr "수신 확인을 보냈습니다"
 
-#: app/src/gpui/shell.rs:13651
+#: app/src/gpui/shell.rs:13943
 msgid "The receipt was not sent, and you can try again: {reason}"
 msgstr "수신 확인을 보내지 못했습니다. 다시 시도할 수 있습니다: {reason}"
 
-#: app/src/gpui/shell.rs:13660
+#: app/src/gpui/shell.rs:13952
 msgid ""
 "The receipt may have gone out, so Penguin Mail will not send it again: "
 "{reason}"
 msgstr "수신 확인이 이미 발송되었을 수 있어 다시 보내지 않습니다: {reason}"
 
-#: app/src/gpui/shell.rs:13902 app/src/gpui/shell.rs:13961
-#: app/src/gpui/shell.rs:35879
+#: app/src/gpui/shell.rs:14194 app/src/gpui/shell.rs:14253
+#: app/src/gpui/shell.rs:41912
 msgid "this list"
 msgstr "이 목록"
 
-#: app/src/gpui/shell.rs:13993 app/src/gpui/shell.rs:14014
+#: app/src/gpui/shell.rs:14285 app/src/gpui/shell.rs:14306
 msgid "Unsubscribed from {sender}"
 msgstr "{sender}의 구독을 해지했습니다"
 
-#: app/src/gpui/shell.rs:14021
+#: app/src/gpui/shell.rs:14313
 msgid ""
 "The request to leave {sender} waits in the Outbox. It goes out as soon as it "
 "can."
@@ -2713,233 +2721,235 @@ msgstr ""
 "{sender}의 구독 해지 요청이 보낼편지함에서 대기 중입니다. 가능한 즉시 보냅니"
 "다."
 
-#: app/src/gpui/shell.rs:14029 app/src/gpui/shell.rs:14046
+#: app/src/gpui/shell.rs:14321 app/src/gpui/shell.rs:14338
 msgid "Could not unsubscribe from {sender}: {reason}"
 msgstr "{sender}의 구독을 해지할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:14043
+#: app/src/gpui/shell.rs:14335
 msgid "The page needs you to finish it"
 msgstr "페이지에서 직접 완료해야 합니다"
 
-#: app/src/gpui/shell.rs:14078
+#: app/src/gpui/shell.rs:14370
 msgid "This invitation names no event, so there is nothing to answer"
 msgstr "이 초대에는 일정이 없어 응답할 수 없습니다"
 
-#: app/src/gpui/shell.rs:14111
+#: app/src/gpui/shell.rs:14403
 msgid "This invitation names no organizer, so there is nobody to reply to"
 msgstr "이 초대에는 주최자가 없어 답장을 보낼 수 없습니다"
 
-#: app/src/gpui/shell.rs:14147
+#: app/src/gpui/shell.rs:14439
 msgid "Could not send your reply: {reason}"
 msgstr "답장을 보낼 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:14223 app/src/gpui/shell.rs:19157
+#: app/src/gpui/shell.rs:14515 app/src/gpui/shell.rs:19452
 msgid "Add a note"
 msgstr "메모 추가"
 
-#: app/src/gpui/shell.rs:14368 app/src/gpui/shell.rs:21035
+#: app/src/gpui/shell.rs:14660 app/src/gpui/shell.rs:21347
 msgid ""
 "Nothing in this file can be added, since its events have no id or start time"
 msgstr "일정에 ID나 시작 시간이 없어 추가할 수 없습니다"
 
-#: app/src/gpui/shell.rs:14380 app/src/gpui/shell.rs:21045
+#: app/src/gpui/shell.rs:14672 app/src/gpui/shell.rs:21357
 msgid "Some events were left out, since they have no id or start time"
 msgstr "일부 일정에 ID나 시작 시간이 없어 제외했습니다"
 
-#: app/src/gpui/shell.rs:14398 app/src/gpui/shell.rs:21057
+#: app/src/gpui/shell.rs:14690 app/src/gpui/shell.rs:21369
 msgid "Could not add to your calendar: {reason}"
 msgstr "캘린더에 추가할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:14432
+#: app/src/gpui/shell.rs:14724
 msgid "Could not save the invitation: {reason}"
 msgstr "초대를 저장할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:14568 app/src/gpui/shell.rs:14615
+#: app/src/gpui/shell.rs:14860 app/src/gpui/shell.rs:14907
 msgid "This invitation names no organizer, so there is nobody to ask"
 msgstr "이 초대에는 주최자가 없어 요청할 수 없습니다"
 
-#: app/src/gpui/shell.rs:14574
+#: app/src/gpui/shell.rs:14866
 msgid "Proposed a new time to {organizer}"
 msgstr "{organizer}에게 새 시간을 제안했습니다"
 
-#: app/src/gpui/shell.rs:14577
+#: app/src/gpui/shell.rs:14869
 msgid "Proposed a new time"
 msgstr "새 시간을 제안했습니다"
 
-#: app/src/gpui/shell.rs:14581 app/src/gpui/shell.rs:14620
+#: app/src/gpui/shell.rs:14873 app/src/gpui/shell.rs:14912
 msgid "New time proposed. The organizer decides."
 msgstr "새 시간을 제안했습니다. 주최자가 결정합니다."
 
-#: app/src/gpui/shell.rs:14585 app/src/gpui/shell.rs:14624
+#: app/src/gpui/shell.rs:14877 app/src/gpui/shell.rs:14916
 msgid "Could not send your proposal: {reason}"
 msgstr "제안을 보낼 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:14766 app/src/gpui/shell.rs:34471
+#: app/src/gpui/shell.rs:15058 app/src/gpui/shell.rs:40498
 msgid "{count} events"
 msgid_plural "{count} events"
 msgstr[0] "일정 {count}개"
 
-#: app/src/gpui/shell.rs:14771 app/src/gpui/shell.rs:14952
-#: app/src/gpui/shell.rs:34477 app/src/gpui/shell.rs:34589
+#: app/src/gpui/shell.rs:15063 app/src/gpui/shell.rs:15244
+#: app/src/gpui/shell.rs:40504 app/src/gpui/shell.rs:40616
 msgid "Untitled event"
 msgstr "제목 없는 일정"
 
-#: app/src/gpui/shell.rs:14816 app/src/gpui/shell.rs:34513
+#: app/src/gpui/shell.rs:15108 app/src/gpui/shell.rs:40540
 msgid "You"
 msgstr "나"
 
-#: app/src/gpui/shell.rs:14867 app/src/gpui/shell.rs:34558
+#: app/src/gpui/shell.rs:15159 app/src/gpui/shell.rs:40585
 msgid "No reply yet"
 msgstr "아직 회신 없음"
 
-#: app/src/gpui/shell.rs:14993 app/src/gpui/shell.rs:38620
+#: app/src/gpui/shell.rs:15285 app/src/gpui/shell.rs:44653
 msgid "Note with your answer"
 msgstr "응답에 메모 추가"
 
-#: app/src/gpui/shell.rs:15019
+#: app/src/gpui/shell.rs:15311
 msgid "Add a Note"
 msgstr "메모 추가"
 
-#: app/src/gpui/shell.rs:15037 app/src/gpui/shell.rs:34363
+#: app/src/gpui/shell.rs:15329
 msgid "This Event"
 msgstr "이 일정"
 
-#: app/src/gpui/shell.rs:15038 app/src/gpui/shell.rs:34373
+#: app/src/gpui/shell.rs:15330
 msgid "All Events"
 msgstr "모든 일정"
 
-#: app/src/gpui/shell.rs:15076 app/src/gpui/shell.rs:34634
+#: app/src/gpui/shell.rs:15368 app/src/gpui/shell.rs:40661
 msgid "Calendar to add to"
 msgstr "추가할 캘린더"
 
-#: app/src/gpui/shell.rs:15077 app/src/gpui/shell.rs:34635
+#: app/src/gpui/shell.rs:15369 app/src/gpui/shell.rs:40662
 msgid "The calendar the events go on"
 msgstr "일정을 추가할 캘린더"
 
-#: app/src/gpui/shell.rs:15127 app/src/gpui/shell.rs:34842
-#: app/src/gpui/shell.rs:38631 app/src/gpui/shell.rs:38651
+#: app/src/gpui/shell.rs:15419 app/src/gpui/shell.rs:40869
+#: app/src/gpui/shell.rs:44664 app/src/gpui/shell.rs:44684
 msgid "Propose New Time"
 msgstr "새 시간 제안"
 
-#: app/src/gpui/shell.rs:15160
+#: app/src/gpui/shell.rs:15452
 msgid "Penguin Mail needs permission to show this event in Calendar."
 msgstr "이 일정을 캘린더에 표시하려면 권한이 필요합니다."
 
-#: app/src/gpui/shell.rs:15229 app/src/gpui/shell.rs:25550
-#: app/src/gpui/shell.rs:36579
+#: app/src/gpui/shell.rs:15521 app/src/gpui/shell.rs:31646
+#: app/src/gpui/shell.rs:42612
 msgid "Edit Draft"
 msgstr "임시보관 메일 편집"
 
-#: app/src/gpui/shell.rs:15253 app/src/gpui/shell.rs:15280
-#: app/src/gpui/shell.rs:24753 app/src/gpui/shell.rs:25216
-#: app/src/gpui/shell.rs:34222
+#: app/src/gpui/shell.rs:15545 app/src/gpui/shell.rs:15572
+#: app/src/gpui/shell.rs:30849 app/src/gpui/shell.rs:31312
+#: app/src/gpui/shell.rs:40390
 msgid "New Message"
 msgstr "새 메시지"
 
-#: app/src/gpui/shell.rs:15256 app/src/gpui/shell.rs:15283
+#: app/src/gpui/shell.rs:15548 app/src/gpui/shell.rs:15575
 #, fuzzy
 #| msgid "Add an account to reply or forward"
 msgid "Add an account to write from"
 msgstr "답장하거나 전달하려면 계정을 추가하세요"
 
-#: app/src/gpui/shell.rs:15303
+#: app/src/gpui/shell.rs:15595
 msgid "Added {person} to VIPs"
 msgstr "{person}을(를) VIP에 추가했습니다"
 
-#: app/src/gpui/shell.rs:15309
+#: app/src/gpui/shell.rs:15601
 msgid "Removed {person} from VIPs"
 msgstr "{person}을(를) VIP에서 제거했습니다"
 
-#: app/src/gpui/shell.rs:15504
+#: app/src/gpui/shell.rs:15796
 msgid "Sending from {address}"
 msgstr "{address}에서 보내기"
 
-#: app/src/gpui/shell.rs:15888 app/src/gpui/shell.rs:15920
+#: app/src/gpui/shell.rs:16180 app/src/gpui/shell.rs:16212
 msgid "Markdown formatted"
 msgstr "Markdown 서식 적용됨"
 
-#: app/src/gpui/shell.rs:16014
+#: app/src/gpui/shell.rs:16306
 msgid "Text"
 msgstr "텍스트"
 
-#: app/src/gpui/shell.rs:16288
+#: app/src/gpui/shell.rs:16539
 #, fuzzy
 #| msgid "The list did not give one address to write to."
 msgid "There is no calendar here you may write to."
 msgstr "메일링 리스트에서 보낼 주소를 제공하지 않았습니다."
 
-#: app/src/gpui/shell.rs:16900
+#: app/src/gpui/shell.rs:17265
 msgid "Attach File"
 msgstr "파일 첨부"
 
-#: app/src/gpui/shell.rs:16917
+#: app/src/gpui/shell.rs:17282
 msgid "Penguin Mail can attach only a file saved on this computer."
 msgstr "이 컴퓨터에 저장된 파일만 첨부할 수 있습니다."
 
-#: app/src/gpui/shell.rs:16987
+#: app/src/gpui/shell.rs:17352
 msgid "Could not attach {file}: {reason}"
 msgstr "{file}을(를) 첨부할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:17081 app/src/gpui/shell.rs:17328
+#: app/src/gpui/shell.rs:17446 app/src/gpui/shell.rs:17700
+#: app/src/gpui/shell.rs:28720
 msgid "Title"
 msgstr "제목"
 
-#: app/src/gpui/shell.rs:17192 app/src/gpui/shell.rs:17841
+#: app/src/gpui/shell.rs:17564 app/src/gpui/shell.rs:18213
 msgid "Add guests"
 msgstr "참석자 추가"
 
-#: app/src/gpui/shell.rs:17221 app/src/gpui/shell.rs:18244
-#: app/src/gpui/shell.rs:32367 app/src/gpui/shell.rs:32368
+#: app/src/gpui/shell.rs:17593 app/src/gpui/shell.rs:18616
+#: app/src/gpui/shell.rs:22417 app/src/gpui/shell.rs:38535
+#: app/src/gpui/shell.rs:38536
 msgid "Search"
 msgstr "검색"
 
-#: app/src/gpui/shell.rs:17351 app/src/gpui/shell.rs:17371
+#: app/src/gpui/shell.rs:17723 app/src/gpui/shell.rs:17743
 msgid "Type"
 msgstr "유형"
 
-#: app/src/gpui/shell.rs:17395 app/src/gpui/shell.rs:17424
+#: app/src/gpui/shell.rs:17767 app/src/gpui/shell.rs:17796
 msgid "Decline"
 msgstr "거절"
 
-#: app/src/gpui/shell.rs:17418
+#: app/src/gpui/shell.rs:17790
 msgid "Meetings"
 msgstr "회의"
 
-#: app/src/gpui/shell.rs:17429 app/src/gpui/shell.rs:33963
-#: app/src/gpui/shell.rs:38896
+#: app/src/gpui/shell.rs:17801 app/src/gpui/shell.rs:40131
+#: app/src/gpui/shell.rs:44929
 msgid "Message"
 msgstr "메시지"
 
-#: app/src/gpui/shell.rs:17448 app/src/gpui/shell.rs:17453
+#: app/src/gpui/shell.rs:17820 app/src/gpui/shell.rs:17825
 msgid "All day"
 msgstr "종일"
 
-#: app/src/gpui/shell.rs:17558 app/src/gpui/shell.rs:30499
-#: app/src/gpui/shell.rs:34852
+#: app/src/gpui/shell.rs:17930 app/src/gpui/shell.rs:36667
+#: app/src/gpui/shell.rs:40879
 msgid "Starts"
 msgstr "시작"
 
-#: app/src/gpui/shell.rs:17562
+#: app/src/gpui/shell.rs:17934
 msgid "Start date"
 msgstr "시작 날짜"
 
-#: app/src/gpui/shell.rs:17570 app/src/gpui/shell.rs:30506
+#: app/src/gpui/shell.rs:17942 app/src/gpui/shell.rs:36674
 msgid "Ends"
 msgstr "종료"
 
-#: app/src/gpui/shell.rs:17574
+#: app/src/gpui/shell.rs:17946
 msgid "End date"
 msgstr "종료 날짜"
 
-#: app/src/gpui/shell.rs:17580 app/src/gpui/shell.rs:17584
+#: app/src/gpui/shell.rs:17952 app/src/gpui/shell.rs:17956
 msgid "Start time"
 msgstr "시작 시간"
 
-#: app/src/gpui/shell.rs:17589 app/src/gpui/shell.rs:17593
+#: app/src/gpui/shell.rs:17961 app/src/gpui/shell.rs:17965
 msgid "End time"
 msgstr "종료 시간"
 
-#: app/src/gpui/shell.rs:17613
+#: app/src/gpui/shell.rs:17985
 msgid ""
 "{organizer} organizes this event, so its time, place and guests stay as they "
 "set them."
@@ -2947,267 +2957,278 @@ msgstr ""
 "{organizer}님이 주최하는 일정이므로 시간, 장소, 참석자는 주최자가 설정한 상태"
 "로 유지합니다."
 
-#: app/src/gpui/shell.rs:17643 app/src/gpui/shell.rs:17680
+#: app/src/gpui/shell.rs:18015 app/src/gpui/shell.rs:18052
 msgid "Repeats"
 msgstr "반복"
 
-#: app/src/gpui/shell.rs:17665
+#: app/src/gpui/shell.rs:18037
 msgid "Custom…"
 msgstr "사용자 지정…"
 
-#: app/src/gpui/shell.rs:17713 app/src/gpui/shell.rs:17730
-#: app/src/gpui/shell.rs:36931 app/src/gpui/shell.rs:37101
+#: app/src/gpui/shell.rs:18085 app/src/gpui/shell.rs:18102
+#: app/src/gpui/shell.rs:42964 app/src/gpui/shell.rs:43134
 msgid "{name}, {address}"
 msgstr "{name}, {address}"
 
-#: app/src/gpui/shell.rs:17767
+#: app/src/gpui/shell.rs:18139
 msgid "Place"
 msgstr "장소"
 
-#: app/src/gpui/shell.rs:17780 app/src/gpui/shell.rs:34291
+#: app/src/gpui/shell.rs:18152
 msgid "Guests"
 msgstr "참석자"
 
-#: app/src/gpui/shell.rs:17784
+#: app/src/gpui/shell.rs:18156
 msgid "{address} · {answer}"
 msgstr "{address} · {answer}"
 
-#: app/src/gpui/shell.rs:17815
+#: app/src/gpui/shell.rs:18187
 msgid "Remove {guest}"
 msgstr "{guest} 제거"
 
-#: app/src/gpui/shell.rs:17858
+#: app/src/gpui/shell.rs:18230
 msgid "Not an address: {text}"
 msgstr "이메일 주소가 아닙니다: {text}"
 
-#: app/src/gpui/shell.rs:17881
+#: app/src/gpui/shell.rs:18253
 msgid "Reminders"
 msgstr "알림"
 
-#: app/src/gpui/shell.rs:17941 app/src/gpui/shell.rs:17942
+#: app/src/gpui/shell.rs:18313 app/src/gpui/shell.rs:18314
 msgid "Remove reminder"
 msgstr "알림 제거"
 
-#: app/src/gpui/shell.rs:17961
+#: app/src/gpui/shell.rs:18333
 msgid "Add Reminder"
 msgstr "알림 추가"
 
-#: app/src/gpui/shell.rs:17980
+#: app/src/gpui/shell.rs:18352
 msgid "Notes"
 msgstr "메모"
 
-#: app/src/gpui/shell.rs:17992
+#: app/src/gpui/shell.rs:18364
 msgid "Attachments"
 msgstr "첨부 파일"
 
-#: app/src/gpui/shell.rs:18000 app/src/gpui/shell.rs:18001
+#: app/src/gpui/shell.rs:18372 app/src/gpui/shell.rs:18373
 msgid "Attach File…"
 msgstr "파일 첨부…"
 
-#: app/src/gpui/shell.rs:18030
+#: app/src/gpui/shell.rs:18402
 msgid "Open {file} in the browser"
 msgstr "브라우저에서 {file} 열기"
 
-#: app/src/gpui/shell.rs:18039 app/src/gpui/shell.rs:38471
+#: app/src/gpui/shell.rs:18411 app/src/gpui/shell.rs:44504
 msgid "Open in Browser"
 msgstr "브라우저에서 열기"
 
-#: app/src/gpui/shell.rs:18069
+#: app/src/gpui/shell.rs:18441
 msgid "Grant access to upload {file}"
 msgstr "{file} 업로드 권한 부여"
 
-#: app/src/gpui/shell.rs:18076 app/src/gpui/shell.rs:23966
-#: app/src/gpui/shell.rs:27041 app/src/gpui/shell.rs:29116
-#: app/src/gpui/shell.rs:30659 app/src/gpui/shell.rs:33844
-#: app/src/gpui/shell.rs:36092
+#: app/src/gpui/shell.rs:18448 app/src/gpui/shell.rs:21907
+#: app/src/gpui/shell.rs:25706 app/src/gpui/shell.rs:33209
+#: app/src/gpui/shell.rs:35284 app/src/gpui/shell.rs:36827
+#: app/src/gpui/shell.rs:40012 app/src/gpui/shell.rs:42125
 msgid "Grant Access"
 msgstr "접근 권한 부여"
 
-#: app/src/gpui/shell.rs:18088
+#: app/src/gpui/shell.rs:18460
 msgid "Share {file} with the guests"
 msgstr "{file}을(를) 참석자에게 공유"
 
-#: app/src/gpui/shell.rs:18095
+#: app/src/gpui/shell.rs:18467
 msgid "Share with guests"
 msgstr "참석자에게 공유"
 
-#: app/src/gpui/shell.rs:18106
+#: app/src/gpui/shell.rs:18478
 msgid "Remove {file}"
 msgstr "{file} 제거"
 
-#: app/src/gpui/shell.rs:18124
+#: app/src/gpui/shell.rs:18496
 msgid "Uploading {file}"
 msgstr "{file} 업로드 중"
 
-#: app/src/gpui/shell.rs:18127
+#: app/src/gpui/shell.rs:18499
 msgid "Cancel upload of {file}"
 msgstr "{file} 업로드 취소"
 
-#: app/src/gpui/shell.rs:18154
+#: app/src/gpui/shell.rs:18526
 msgid "Cancel Upload"
 msgstr "업로드 취소"
 
-#: app/src/gpui/shell.rs:18169 app/src/gpui/shell.rs:35628
+#: app/src/gpui/shell.rs:18541 app/src/gpui/shell.rs:41661
 msgid "More"
 msgstr "더 보기"
 
-#: app/src/gpui/shell.rs:18210 app/src/gpui/shell.rs:18216
+#: app/src/gpui/shell.rs:18582 app/src/gpui/shell.rs:18588
 msgid "Time zone"
 msgstr "시간대"
 
-#: app/src/gpui/shell.rs:18289 app/src/gpui/shell.rs:18294
+#: app/src/gpui/shell.rs:18661 app/src/gpui/shell.rs:18666
 msgid "Show as busy"
 msgstr "바쁨으로 표시"
 
-#: app/src/gpui/shell.rs:18318 app/src/gpui/shell.rs:18323
+#: app/src/gpui/shell.rs:18690 app/src/gpui/shell.rs:18695
 msgid "Private"
 msgstr "비공개"
 
-#: app/src/gpui/shell.rs:18337
+#: app/src/gpui/shell.rs:18709
 msgid "Only people who can change this calendar see the details"
 msgstr "이 캘린더를 변경할 수 있는 사람만 세부 정보를 봅니다"
 
-#: app/src/gpui/shell.rs:18358 app/src/gpui/shell.rs:18363
-#: app/src/gpui/shell.rs:18373
+#: app/src/gpui/shell.rs:18730 app/src/gpui/shell.rs:18735
+#: app/src/gpui/shell.rs:18745
 msgid "Calendar color"
 msgstr "캘린더 색"
 
-#: app/src/gpui/shell.rs:18434 app/src/gpui/shell.rs:18439
+#: app/src/gpui/shell.rs:18806 app/src/gpui/shell.rs:18811
 msgid "Add Google Meet"
 msgstr "Google Meet 추가"
 
-#: app/src/gpui/shell.rs:18461 app/src/gpui/shell.rs:21341
+#: app/src/gpui/shell.rs:18833 app/src/gpui/shell.rs:22406
 msgid "New Event"
 msgstr "새 일정"
 
-#: app/src/gpui/shell.rs:18462
+#: app/src/gpui/shell.rs:18834
 msgid "Edit Event"
 msgstr "일정 편집"
 
-#: app/src/gpui/shell.rs:18584
+#: app/src/gpui/shell.rs:18958
 msgid "Unit"
 msgstr "단위"
 
-#: app/src/gpui/shell.rs:18610
+#: app/src/gpui/shell.rs:18984
 msgid "Every"
 msgstr "반복 간격"
 
-#: app/src/gpui/shell.rs:18625
+#: app/src/gpui/shell.rs:18999
 msgid "On"
 msgstr "반복 요일"
 
-#: app/src/gpui/shell.rs:18650
+#: app/src/gpui/shell.rs:19024
 msgid "Stops"
 msgstr "반복 종료"
 
-#: app/src/gpui/shell.rs:18653
+#: app/src/gpui/shell.rs:19027
 msgid "Never"
 msgstr "없음"
 
-#: app/src/gpui/shell.rs:18654
+#: app/src/gpui/shell.rs:19028
 msgid "On a date"
 msgstr "지정 날짜"
 
-#: app/src/gpui/shell.rs:18655
+#: app/src/gpui/shell.rs:19029
 msgid "After"
 msgstr "횟수 지정"
 
-#: app/src/gpui/shell.rs:18695
+#: app/src/gpui/shell.rs:19069
 msgid "End date of the repeat"
 msgstr "반복 종료 날짜"
 
-#: app/src/gpui/shell.rs:18720
+#: app/src/gpui/shell.rs:19094
 msgid "time"
 msgid_plural "times"
 msgstr[0] "회"
 
-#: app/src/gpui/shell.rs:18743
+#: app/src/gpui/shell.rs:19117
 msgid "Custom Repeat"
 msgstr "사용자 지정 반복"
 
-#: app/src/gpui/shell.rs:18768 app/src/gpui/shell.rs:27499
+#: app/src/gpui/shell.rs:19142 app/src/gpui/shell.rs:33667
 msgid "Done"
 msgstr "완료"
 
-#: app/src/gpui/shell.rs:19034
-#, fuzzy
-#| msgid "The servers you gave."
-msgid "The event was saved."
-msgstr "직접 입력한 서버입니다."
+#: app/src/gpui/shell.rs:19328 app/src/gpui/shell.rs:19345
+#: app/src/gpui/shell.rs:27086
+msgid "Could not save the event: {reason}"
+msgstr "일정을 저장할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:19251
+#: app/src/gpui/shell.rs:19364
+msgid "Removed “{title}” from your calendar"
+msgstr "캘린더에서 \"{title}\" 제거됨"
+
+#: app/src/gpui/shell.rs:19365
+msgid "Deleted “{title}”"
+msgstr "\"{title}\" 삭제됨"
+
+#: app/src/gpui/shell.rs:19377
+msgid "Could not delete the event: {reason}"
+msgstr "일정을 삭제할 수 없습니다: {reason}"
+
+#: app/src/gpui/shell.rs:19563
 msgid "Could not send your answer: {reason}"
 msgstr "응답을 보낼 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:19478
+#: app/src/gpui/shell.rs:19790
 msgid "The reply people get while you are away"
 msgstr "자리를 비운 동안 보낼 답장"
 
-#: app/src/gpui/shell.rs:19603
+#: app/src/gpui/shell.rs:19915
 msgid "Automatic reply is on"
 msgstr "자동 회신이 켜져 있습니다"
 
-#: app/src/gpui/shell.rs:19605
+#: app/src/gpui/shell.rs:19917
 msgid "Automatic reply is off"
 msgstr "자동 회신이 꺼져 있습니다"
 
-#: app/src/gpui/shell.rs:19613
+#: app/src/gpui/shell.rs:19925
 msgid "Could not save: {reason}"
 msgstr "저장할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:19732
+#: app/src/gpui/shell.rs:20044
 msgid "Blocked {sender}"
 msgstr "{sender}을(를) 차단했습니다"
 
-#: app/src/gpui/shell.rs:19762
+#: app/src/gpui/shell.rs:20074
 msgid "Could not block the sender: {reason}"
 msgstr "발신자를 차단할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:19805
+#: app/src/gpui/shell.rs:20117
 msgid "Mail from {sender} now goes to {category}"
 msgstr "앞으로 {sender}의 메일을 {category}(으)로 분류합니다"
 
-#: app/src/gpui/shell.rs:19813
+#: app/src/gpui/shell.rs:20125
 msgid "Moved mail from {sender} to {category}"
 msgstr "{sender}의 메일을 {category}(으)로 이동했습니다"
 
-#: app/src/gpui/shell.rs:19826
+#: app/src/gpui/shell.rs:20138
 msgid ""
 "Moved mail from {sender} to {category}, but could not sort new mail: {reason}"
 msgstr ""
 "{sender}의 메일을 {category}(으)로 이동했지만 새 메일을 분류할 수 없습니다: "
 "{reason}"
 
-#: app/src/gpui/shell.rs:19859
+#: app/src/gpui/shell.rs:20171
 #, fuzzy
 #| msgid "Search models"
 msgid "Search People"
 msgstr "모델 검색"
 
-#: app/src/gpui/shell.rs:19936
+#: app/src/gpui/shell.rs:20248
 #, fuzzy
 #| msgid "Not answered yet"
 msgid "No contacts here yet"
 msgstr "아직 응답하지 않음"
 
-#: app/src/gpui/shell.rs:19973 app/src/gpui/shell.rs:21180
+#: app/src/gpui/shell.rs:20285 app/src/gpui/shell.rs:21492
 msgid "People"
 msgstr ""
 
-#: app/src/gpui/shell.rs:20120
+#: app/src/gpui/shell.rs:20432
 msgid "Could not read the masked addresses: {reason}"
 msgstr "가려진 주소를 읽을 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:20185
+#: app/src/gpui/shell.rs:20497
 msgid "It is on your clipboard. Mail sent to it arrives in your inbox."
 msgstr ""
 "클립보드에 복사했습니다. 이 주소로 보낸 메일은 받은편지함에 도착합니다."
 
-#: app/src/gpui/shell.rs:20194 app/src/gpui/shell.rs:20234
+#: app/src/gpui/shell.rs:20506 app/src/gpui/shell.rs:20546
 msgid "Could not create the address: {reason}"
 msgstr "주소를 만들 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:20215
+#: app/src/gpui/shell.rs:20527
 msgid ""
 "It is on your clipboard. Mail sent to it gets the Hide My Email label in "
 "Gmail."
@@ -3215,247 +3236,331 @@ msgstr ""
 "클립보드에 복사했습니다. 이 주소로 보낸 메일에는 Gmail에서 이메일 가리기 라벨"
 "을 적용합니다."
 
-#: app/src/gpui/shell.rs:20270 app/src/gpui/shell.rs:20321
+#: app/src/gpui/shell.rs:20582 app/src/gpui/shell.rs:20633
 msgid "Mail to this address reaches you again"
 msgstr "이 주소로 보낸 메일을 다시 받습니다"
 
-#: app/src/gpui/shell.rs:20272
+#: app/src/gpui/shell.rs:20584
 msgid "Mail to this address now goes to the Trash"
 msgstr "이 주소로 보낸 메일을 이제 휴지통으로 보냅니다"
 
-#: app/src/gpui/shell.rs:20288 app/src/gpui/shell.rs:20329
+#: app/src/gpui/shell.rs:20600 app/src/gpui/shell.rs:20641
 msgid "Could not change the address: {reason}"
 msgstr "주소를 변경할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:20323
+#: app/src/gpui/shell.rs:20635
 msgid "Mail to this address is now dropped"
 msgstr "이 주소로 보낸 메일을 이제 버립니다"
 
-#: app/src/gpui/shell.rs:20370 app/src/gpui/shell.rs:20388
+#: app/src/gpui/shell.rs:20682 app/src/gpui/shell.rs:20700
 msgid "Address deleted"
 msgstr "주소 삭제됨"
 
-#: app/src/gpui/shell.rs:20373 app/src/gpui/shell.rs:20402
+#: app/src/gpui/shell.rs:20685 app/src/gpui/shell.rs:20714
 msgid "Could not delete the address: {reason}"
 msgstr "주소를 삭제할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:20503 app/src/gpui/shell.rs:25776
-#: app/src/gpui/shell.rs:33011 app/src/gpui/shell.rs:35355
-#: app/src/gpui/shell.rs:39276
+#: app/src/gpui/shell.rs:20815 app/src/gpui/shell.rs:31872
+#: app/src/gpui/shell.rs:39179 app/src/gpui/shell.rs:41388
+#: app/src/gpui/shell.rs:45309
 msgid "From"
 msgstr "보낸 사람"
 
-#: app/src/gpui/shell.rs:20504 app/src/gpui/shell.rs:33012
-#: app/src/gpui/shell.rs:35006 app/src/gpui/shell.rs:39277
+#: app/src/gpui/shell.rs:20816 app/src/gpui/shell.rs:39180
+#: app/src/gpui/shell.rs:41039 app/src/gpui/shell.rs:45310
 msgid "To"
 msgstr "받는 사람"
 
-#: app/src/gpui/shell.rs:20505 app/src/gpui/shell.rs:25777
-#: app/src/gpui/shell.rs:31244 app/src/gpui/shell.rs:33013
-#: app/src/gpui/shell.rs:33947 app/src/gpui/shell.rs:35081
-#: app/src/gpui/shell.rs:39278
+#: app/src/gpui/shell.rs:20817 app/src/gpui/shell.rs:31873
+#: app/src/gpui/shell.rs:37412 app/src/gpui/shell.rs:39181
+#: app/src/gpui/shell.rs:40115 app/src/gpui/shell.rs:41114
+#: app/src/gpui/shell.rs:45311
 msgid "Subject"
 msgstr "제목"
 
-#: app/src/gpui/shell.rs:20506 app/src/gpui/shell.rs:33015
+#: app/src/gpui/shell.rs:20818 app/src/gpui/shell.rs:39183
 msgid "Has the Words"
 msgstr "포함하는 단어"
 
-#: app/src/gpui/shell.rs:20507 app/src/gpui/shell.rs:33020
+#: app/src/gpui/shell.rs:20819 app/src/gpui/shell.rs:39188
 msgid "Doesn't Have"
 msgstr "포함하지 않는 단어"
 
-#: app/src/gpui/shell.rs:20657
+#: app/src/gpui/shell.rs:20969
 msgid "Rule saved"
 msgstr "규칙을 저장했습니다"
 
-#: app/src/gpui/shell.rs:20658
+#: app/src/gpui/shell.rs:20970
 msgid "Rule added"
 msgstr "규칙을 추가했습니다"
 
-#: app/src/gpui/shell.rs:20669
+#: app/src/gpui/shell.rs:20981
 msgid "Saved, but Gmail kept the old rule too, so both run now: {reason}"
 msgstr ""
 "저장했지만 Gmail이 기존 규칙도 유지하여 두 규칙이 모두 실행됩니다: {reason}"
 
-#: app/src/gpui/shell.rs:20691 app/src/gpui/shell.rs:20730
+#: app/src/gpui/shell.rs:21003 app/src/gpui/shell.rs:21042
 msgid "Could not save the rule: {reason}"
 msgstr "규칙을 저장할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:20694
+#: app/src/gpui/shell.rs:21006
 msgid "Could not add the rule: {reason}"
 msgstr "규칙을 추가할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:20754
+#: app/src/gpui/shell.rs:21066
 msgid "Rule deleted"
 msgstr "규칙을 삭제했습니다"
 
-#: app/src/gpui/shell.rs:20760
+#: app/src/gpui/shell.rs:21072
 msgid "Could not delete the rule: {reason}"
 msgstr "규칙을 삭제할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:20792
+#: app/src/gpui/shell.rs:21104
 #, fuzzy
 #| msgid "Search models"
 msgid "Search folders"
 msgstr "모델 검색"
 
-#: app/src/gpui/shell.rs:20897
+#: app/src/gpui/shell.rs:21209
 #, fuzzy
 #| msgid "Could not change the color: {reason}"
 msgid "Could not change the subscription: {reason}"
 msgstr "색을 변경할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:21052
+#: app/src/gpui/shell.rs:21364
 msgid ""
 "Penguin Mail has no permission to use this calendar. Allow it in Preferences."
 msgstr "이 캘린더를 사용할 권한이 없습니다. 환경설정에서 허용하세요."
 
-#: app/src/gpui/shell.rs:21092
+#: app/src/gpui/shell.rs:21404
 msgid "No app on this desktop opens calendar files"
 msgstr "이 데스크톱에 캘린더 파일을 여는 앱이 없습니다"
 
-#: app/src/gpui/shell.rs:21094
+#: app/src/gpui/shell.rs:21406
 #, fuzzy
 #| msgid "Could not make the calendar: {reason}"
 msgid "Could not keep the calendar file: {reason}"
 msgstr "캘린더를 만들 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:21124
+#: app/src/gpui/shell.rs:21436
 msgid "Could Not Open This File"
 msgstr "파일을 열 수 없습니다"
 
-#: app/src/gpui/shell.rs:21129
+#: app/src/gpui/shell.rs:21441
 msgid "No Events in This File"
 msgstr "파일에 일정 없음"
 
-#: app/src/gpui/shell.rs:21130
+#: app/src/gpui/shell.rs:21442
 msgid "Penguin Mail found no event to add in it."
 msgstr "추가할 일정을 찾지 못했습니다."
 
-#: app/src/gpui/shell.rs:21206
-msgid "Calendars"
-msgstr "캘린더"
+#: app/src/gpui/shell.rs:21573
+msgid "%B %Y"
+msgstr "%Y년 %-m월"
 
-#: app/src/gpui/shell.rs:21242
-msgid "hidden"
-msgstr ""
+#: app/src/gpui/shell.rs:21591 app/src/gpui/shell.rs:29159
+msgid "Previous Month"
+msgstr "이전 달"
 
-#: app/src/gpui/shell.rs:21256
+#: app/src/gpui/shell.rs:21601 app/src/gpui/shell.rs:29181
+msgid "Next Month"
+msgstr "다음 달"
+
+#: app/src/gpui/shell.rs:21707
+msgid "Waiting for your answer"
+msgstr "응답 대기 중"
+
+#: app/src/gpui/shell.rs:21759
+msgid "Open mail"
+msgstr "메일 열기"
+
+#: app/src/gpui/shell.rs:21882
+msgid "Grant Access to show shared calendars"
+msgstr "공유 캘린더를 표시하려면 접근 권한을 부여하세요"
+
+#: app/src/gpui/shell.rs:21892
+msgid "Penguin Mail cannot see this account's calendars"
+msgstr "이 계정의 캘린더를 볼 수 없습니다"
+
+#: app/src/gpui/shell.rs:21900 app/src/gpui/shell.rs:35286
+#: app/src/gpui/shell.rs:36818
+msgid "Grant Access for {account}"
+msgstr "{account}에 접근 권한 부여"
+
+#: app/src/gpui/shell.rs:21961
+msgid "Sign in again to {account}"
+msgstr "{account}에 다시 로그인"
+
+#: app/src/gpui/shell.rs:21968
+msgid "Sign In Again"
+msgstr "다시 로그인"
+
+#: app/src/gpui/shell.rs:21994
+msgid "Add Calendar"
+msgstr "캘린더 추가"
+
+#: app/src/gpui/shell.rs:22010
+msgid "{count} hidden calendar"
+msgid_plural "{count} hidden calendars"
+msgstr[0] "숨긴 캘린더 {count}개"
+
+#: app/src/gpui/shell.rs:22033
+msgid "Hidden Calendars"
+msgstr "숨긴 캘린더"
+
+#: app/src/gpui/shell.rs:22052
 #, fuzzy
 #| msgid "Calendar File"
 msgid "Open Calendar File…"
 msgstr "캘린더 파일"
 
-#: app/src/gpui/shell.rs:21350
+#: app/src/gpui/shell.rs:22169 app/src/gpui/shell.rs:27642
+msgid "{title}, {kind}"
+msgstr "{title}, {kind}"
+
+#: app/src/gpui/shell.rs:22179 app/src/gpui/shell.rs:27652
+#: app/src/gpui/shell.rs:28958
+msgid "{title}, {when}, {calendar}"
+msgstr "{title}, {when}, {calendar}"
+
+#: app/src/gpui/shell.rs:22399
+msgid "New Event (N)"
+msgstr "새 일정(N)"
+
+#: app/src/gpui/shell.rs:22401
+msgid "None of your calendars take new events"
+msgstr "새 일정을 추가할 수 있는 캘린더가 없습니다"
+
+#: app/src/gpui/shell.rs:22418
+msgid "Search the Calendar (Ctrl+F)"
+msgstr "캘린더 검색(Ctrl+F)"
+
+#: app/src/gpui/shell.rs:22424
 msgid "Month"
 msgstr "월"
 
-#: app/src/gpui/shell.rs:21359
+#: app/src/gpui/shell.rs:22425
 msgid "Week"
 msgstr "주"
 
-#: app/src/gpui/shell.rs:21368 app/src/gpui/shell.rs:34851
+#: app/src/gpui/shell.rs:22426 app/src/gpui/shell.rs:40878
 msgid "Day"
 msgstr "일"
 
-#: app/src/gpui/shell.rs:21377
+#: app/src/gpui/shell.rs:22427
 msgid "Agenda"
 msgstr "일정 목록"
 
-#: app/src/gpui/shell.rs:21698
+#: app/src/gpui/shell.rs:22500 app/src/gpui/shell.rs:26637
+msgid "Search the Calendar"
+msgstr "캘린더 검색"
+
+#: app/src/gpui/shell.rs:22544
 #, fuzzy
 #| msgid "Listing the calendars"
 msgid "Nothing on the calendar"
 msgstr "캘린더 목록 불러오는 중"
 
-#: app/src/gpui/shell.rs:21989
+#: app/src/gpui/shell.rs:22912
+msgid "All-day"
+msgstr "종일"
+
+#: app/src/gpui/shell.rs:23565 app/src/gpui/shell.rs:23575
+#: app/src/gpui/shell.rs:31557 app/src/gpui/shell.rs:31810
+msgid "Undo"
+msgstr "실행 취소"
+
+#: app/src/gpui/shell.rs:23586 app/src/gpui/shell.rs:31819
+msgid "Restart"
+msgstr "다시 시작"
+
+#: app/src/gpui/shell.rs:23729
 #, fuzzy
 #| msgid "Picture"
 msgid "Pictures"
 msgstr "이미지"
 
-#: app/src/gpui/shell.rs:22004
+#: app/src/gpui/shell.rs:23744
 #, fuzzy
 #| msgid "Picture"
 msgid "picture"
 msgstr "이미지"
 
-#: app/src/gpui/shell.rs:22131
+#: app/src/gpui/shell.rs:23871
 msgid "Choose a sender and enter a permitted address suffix."
 msgstr "발신자를 선택하고 허용된 주소 접미사를 입력하세요."
 
-#: app/src/gpui/shell.rs:22218
+#: app/src/gpui/shell.rs:23958
 msgid "Draft saved"
 msgstr "임시보관 메일 저장됨"
 
-#: app/src/gpui/shell.rs:22841
+#: app/src/gpui/shell.rs:24581
 msgid "Copied {address}"
 msgstr "{address}을(를) 복사했습니다"
 
-#: app/src/gpui/shell.rs:22850
+#: app/src/gpui/shell.rs:24590
 #, fuzzy
 #| msgid "Copied {address}"
 msgid "Copied {id}"
 msgstr "{address}을(를) 복사했습니다"
 
-#: app/src/gpui/shell.rs:23032
+#: app/src/gpui/shell.rs:24772
 msgid "VIP"
 msgstr "VIP"
 
-#: app/src/gpui/shell.rs:23043
+#: app/src/gpui/shell.rs:24783
 msgid "Muted"
 msgstr "알림 끔"
 
-#: app/src/gpui/shell.rs:23086
+#: app/src/gpui/shell.rs:24826
 msgid "On the server"
 msgstr "서버에서"
 
-#: app/src/gpui/shell.rs:23106
+#: app/src/gpui/shell.rs:24846
 msgid "Invitation"
 msgstr "초대"
 
-#: app/src/gpui/shell.rs:23132
+#: app/src/gpui/shell.rs:24872
 msgid "On the server, {lines}"
 msgstr "서버에 있음, {lines}"
 
-#: app/src/gpui/shell.rs:23372
+#: app/src/gpui/shell.rs:25112
 msgid "Delete This Conversation Forever?"
 msgstr "이 대화를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:23374
+#: app/src/gpui/shell.rs:25114
 msgid "Delete {count} Conversation Forever?"
 msgid_plural "Delete {count} Conversations Forever?"
 msgstr[0] "대화 {count}개를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:23379
+#: app/src/gpui/shell.rs:25119
 msgid "Delete This Message Forever?"
 msgstr "이 메시지를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:23381
+#: app/src/gpui/shell.rs:25121
 msgid "Delete {count} Message Forever?"
 msgid_plural "Delete {count} Messages Forever?"
 msgstr[0] "메시지 {count}개를 영구 삭제할까요?"
 
-#: app/src/gpui/shell.rs:23404
+#: app/src/gpui/shell.rs:25144
 msgid "{provider} deletes it from every device and cannot bring it back."
 msgstr "{provider}이(가) 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:23408
+#: app/src/gpui/shell.rs:25148
 msgid "{provider} deletes them from every device and cannot bring them back."
 msgstr "{provider}이(가) 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:23411
+#: app/src/gpui/shell.rs:25151
 msgid "The server deletes it from every device and cannot bring it back."
 msgstr "서버가 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:23413
+#: app/src/gpui/shell.rs:25153
 msgid ""
 "Each account's server deletes them from every device and cannot bring them "
 "back."
 msgstr "각 계정의 서버가 모든 기기에서 삭제하며 복원할 수 없습니다."
 
-#: app/src/gpui/shell.rs:23421
+#: app/src/gpui/shell.rs:25161
 msgid ""
 "Mail in {accounts} stays in the Trash, since its server cannot delete mail "
 "for good."
@@ -3465,348 +3570,547 @@ msgid_plural ""
 msgstr[0] ""
 "{accounts}의 서버가 메일을 영구 삭제할 수 없어 해당 메일은 휴지통에 남습니다."
 
-#: app/src/gpui/shell.rs:23432
+#: app/src/gpui/shell.rs:25172
 msgid "Delete Forever"
 msgstr "영구 삭제"
 
-#: app/src/gpui/shell.rs:23483
+#: app/src/gpui/shell.rs:25223
 msgid "from"
 msgstr "보낸 사람"
 
-#: app/src/gpui/shell.rs:23484
+#: app/src/gpui/shell.rs:25224
 msgid "to"
 msgstr "받는 사람"
 
-#: app/src/gpui/shell.rs:23498
+#: app/src/gpui/shell.rs:25238
 msgid "delivered-to"
 msgstr "배달 주소"
 
-#: app/src/gpui/shell.rs:23499
+#: app/src/gpui/shell.rs:25239
 msgid "cc"
 msgstr "참조"
 
-#: app/src/gpui/shell.rs:23500
+#: app/src/gpui/shell.rs:25240
 msgid "date"
 msgstr "날짜"
 
-#: app/src/gpui/shell.rs:23501
+#: app/src/gpui/shell.rs:25241
 msgid "subject"
 msgstr "제목"
 
-#: app/src/gpui/shell.rs:23503
+#: app/src/gpui/shell.rs:25243
 msgid "mailed-by"
 msgstr "발송 서버"
 
-#: app/src/gpui/shell.rs:23506
+#: app/src/gpui/shell.rs:25246
 msgid "signed-by"
 msgstr "서명 도메인"
 
-#: app/src/gpui/shell.rs:23510
+#: app/src/gpui/shell.rs:25250
 msgid "security"
 msgstr "보안"
 
-#: app/src/gpui/shell.rs:23512
+#: app/src/gpui/shell.rs:25252
 msgid "Standard encryption (TLS)"
 msgstr "표준 암호화(TLS)"
 
-#: app/src/gpui/shell.rs:23513
+#: app/src/gpui/shell.rs:25253
 msgid "Not encrypted in transit"
 msgstr "전송 중 암호화되지 않음"
 
-#: app/src/gpui/shell.rs:23871
+#: app/src/gpui/shell.rs:25611
 msgid "Show trimmed content"
 msgstr "생략한 내용 표시"
 
-#: app/src/gpui/shell.rs:23910
+#: app/src/gpui/shell.rs:25650
 msgid "Checked"
 msgstr "확인됨"
 
-#: app/src/gpui/shell.rs:23911
+#: app/src/gpui/shell.rs:25651
 msgid "Warning"
 msgstr "경고"
 
-#: app/src/gpui/shell.rs:23912
+#: app/src/gpui/shell.rs:25652
 msgid "Not checked"
 msgstr "확인하지 않음"
 
-#: app/src/gpui/shell.rs:23964 app/src/gpui/shell.rs:34701
+#: app/src/gpui/shell.rs:25704 app/src/gpui/shell.rs:40728
 msgid "Show in Calendar"
 msgstr "캘린더에 표시"
 
-#: app/src/gpui/shell.rs:23965 app/src/gpui/shell.rs:34720
+#: app/src/gpui/shell.rs:25705 app/src/gpui/shell.rs:40747
 msgid "Add to Calendar"
 msgstr "캘린더에 추가"
 
-#: app/src/gpui/shell.rs:24282
+#: app/src/gpui/shell.rs:26539
+msgid "Moved “{title}”"
+msgstr "\"{title}\" 이동됨"
+
+#: app/src/gpui/shell.rs:26540
+msgid "Could not move the event: {reason}"
+msgstr "일정을 이동할 수 없습니다: {reason}"
+
+#: app/src/gpui/shell.rs:26933
+msgid "Add title"
+msgstr "제목 추가"
+
+#: app/src/gpui/shell.rs:27196
+msgid "Could not change the calendar list: {reason}"
+msgstr "캘린더 목록을 변경할 수 없습니다: {reason}"
+
+#: app/src/gpui/shell.rs:27334 app/src/gpui/shell.rs:34171
+#: app/src/gpui/shell.rs:37399
+msgid "Name"
+msgstr "이름"
+
+#: app/src/gpui/shell.rs:27427
+msgid "Could not rename the calendar: {reason}"
+msgstr "캘린더 이름을 변경할 수 없습니다: {reason}"
+
+#: app/src/gpui/shell.rs:27453
+msgid "Could not make the calendar: {reason}"
+msgstr "캘린더를 만들 수 없습니다: {reason}"
+
+#: app/src/gpui/shell.rs:27473
+msgid "Subscribed. The events arrive once Google Calendar reads the address."
+msgstr "구독했습니다. Google Calendar에서 주소를 읽으면 일정이 표시됩니다."
+
+#: app/src/gpui/shell.rs:27475
+msgid "Could not subscribe: {reason}"
+msgstr "구독할 수 없습니다: {reason}"
+
+#: app/src/gpui/shell.rs:27488
+msgid "Deleted “{calendar}”"
+msgstr "\"{calendar}\" 삭제됨"
+
+#: app/src/gpui/shell.rs:27494
+msgid "Could not delete the calendar: {reason}"
+msgstr "캘린더를 삭제할 수 없습니다: {reason}"
+
+#: app/src/gpui/shell.rs:27510
+msgid "Could not unsubscribe: {reason}"
+msgstr "구독을 해지할 수 없습니다: {reason}"
+
+#: app/src/gpui/shell.rs:27539
+msgid "Could not add the holidays: {reason}"
+msgstr "공휴일을 추가할 수 없습니다: {reason}"
+
+#: app/src/gpui/shell.rs:28683
+msgid "Calendar: {name}"
+msgstr "캘린더: {name}"
+
+#: app/src/gpui/shell.rs:28848
+msgid "More Details"
+msgstr "세부 정보"
+
+#: app/src/gpui/shell.rs:29311
+msgid "Rename Calendar"
+msgstr "캘린더 이름 변경"
+
+#: app/src/gpui/shell.rs:29316 app/src/gpui/shell.rs:29375
+msgid "Calendar name"
+msgstr "캘린더 이름"
+
+#: app/src/gpui/shell.rs:29319 app/src/gpui/shell.rs:33048
+msgid "Rename"
+msgstr "이름 변경"
+
+#: app/src/gpui/shell.rs:29383
+msgid "New Calendar"
+msgstr "새 캘린더"
+
+#: app/src/gpui/shell.rs:29387 app/src/gpui/shell.rs:33026
+#: app/src/gpui/shell.rs:33050 app/src/gpui/shell.rs:33654
+#: app/src/gpui/shell.rs:38915 app/src/gpui/shell.rs:39360
+msgid "Create"
+msgstr "만들기"
+
+#: app/src/gpui/shell.rs:29399
+msgid ""
+"Enter the address of a published calendar, starting with https or webcal. "
+"Google Calendar fetches it from then on and shows it on every device. You "
+"can read it but not change it."
+msgstr ""
+"https 또는 webcal로 시작하는 공개 캘린더 주소를 입력하세요. Google Calendar에"
+"서 내용을 가져와 모든 기기에 표시합니다. 읽을 수 있지만 변경할 수는 없습니다."
+
+#: app/src/gpui/shell.rs:29407
+msgid "Calendar address"
+msgstr "캘린더 주소"
+
+#: app/src/gpui/shell.rs:29414
+msgid "Subscribe to Calendar"
+msgstr "캘린더 구독"
+
+#: app/src/gpui/shell.rs:29418
+msgid "Subscribe"
+msgstr "구독"
+
+#: app/src/gpui/shell.rs:29425
+msgid "Delete “{calendar}”?"
+msgstr "\"{calendar}\"을(를) 삭제할까요?"
+
+#: app/src/gpui/shell.rs:29434 app/src/gpui/shell.rs:33139
+#: app/src/gpui/shell.rs:33245 app/src/gpui/shell.rs:34134
+#: app/src/gpui/shell.rs:38965 app/src/gpui/shell.rs:39623
+#: app/src/gpui/shell.rs:44343
+msgid "Delete"
+msgstr "삭제"
+
+#: app/src/gpui/shell.rs:29441
+msgid "Unsubscribe from “{calendar}”?"
+msgstr "\"{calendar}\" 구독을 해지할까요?"
+
+#: app/src/gpui/shell.rs:29448
+msgid ""
+"It leaves your calendar list in Google Calendar on every device. You can "
+"subscribe to it again later."
+msgstr ""
+"모든 기기의 Google Calendar 목록에서 제거합니다. 나중에 다시 구독할 수 있습니"
+"다."
+
+#: app/src/gpui/shell.rs:29453 app/src/gpui/shell.rs:31847
+#: app/src/gpui/shell.rs:42033
+msgid "Unsubscribe"
+msgstr "구독 해지"
+
+#: app/src/gpui/shell.rs:29483
+msgid "Added"
+msgstr "추가됨"
+
+#: app/src/gpui/shell.rs:29493
+msgid "Add holidays in {region}"
+msgstr "{region} 공휴일 추가"
+
+#: app/src/gpui/shell.rs:29500
+msgid "Add"
+msgstr "추가"
+
+#: app/src/gpui/shell.rs:29526
+msgid "Holiday Calendars"
+msgstr "공휴일 캘린더"
+
+#: app/src/gpui/shell.rs:29536
+msgid "Public holidays from Google Calendar, added to {account}."
+msgstr "{account}에 추가하는 Google Calendar 공휴일입니다."
+
+#: app/src/gpui/shell.rs:29548 app/src/gpui/shell.rs:31783
+#: app/src/gpui/shell.rs:33609 app/src/gpui/shell.rs:33740
+#: app/src/gpui/shell.rs:33805 app/src/gpui/shell.rs:38978
+#: app/src/gpui/shell.rs:39154 app/src/gpui/shell.rs:39690
+#: app/src/gpui/shell.rs:39850 app/src/gpui/shell.rs:39908
+#: app/src/gpui/shell.rs:39948 app/src/gpui/shell.rs:39973
+#: app/src/gpui/shell.rs:40431 app/src/gpui/shell.rs:40464
+#: app/src/gpui/shell.rs:40715 app/src/gpui/shell.rs:43693
+msgid "Close"
+msgstr "닫기"
+
+#: app/src/gpui/shell.rs:29632
+msgid "Keep Old Time saves your other changes at the time the event had."
+msgstr ""
+"기존 시간 유지를 선택하면 원래 시간을 유지하고 다른 변경 사항을 저장합니다."
+
+#: app/src/gpui/shell.rs:29637
+msgid "The guests get a cancellation by mail."
+msgstr "참석자에게 이메일로 취소 안내를 보냅니다."
+
+#: app/src/gpui/shell.rs:29639
+msgid "The guests get an update by mail."
+msgstr "참석자에게 이메일로 변경 안내를 보냅니다."
+
+#: app/src/gpui/shell.rs:29644
+msgid "The new guests get their invitation, and the others get an update."
+msgstr "새 참석자에게는 초대장을, 기존 참석자에게는 변경 사항을 보냅니다."
+
+#: app/src/gpui/shell.rs:29681
+msgid "Send an update to the guests"
+msgstr "참석자에게 변경 안내 보내기"
+
+#: app/src/gpui/shell.rs:29762 app/src/gpui/shell.rs:30154
+msgid "Options for {calendar}"
+msgstr "{calendar} 옵션"
+
+#: app/src/gpui/shell.rs:29770
+msgid "Hide from the List"
+msgstr "목록에서 숨기기"
+
+#: app/src/gpui/shell.rs:29817
+msgid "Original Color"
+msgstr "원래 색"
+
+#: app/src/gpui/shell.rs:29859 app/src/gpui/shell.rs:31849
+msgid "Unsubscribe…"
+msgstr "구독 해지…"
+
+#: app/src/gpui/shell.rs:29929
+msgid "New Calendar…"
+msgstr "새 캘린더…"
+
+#: app/src/gpui/shell.rs:29930
+msgid "Subscribe to Calendar…"
+msgstr "캘린더 구독…"
+
+#: app/src/gpui/shell.rs:29931
+msgid "Holiday Calendars…"
+msgstr "공휴일 캘린더…"
+
+#: app/src/gpui/shell.rs:29996
+msgid "Show {calendar}"
+msgstr "{calendar} 표시"
+
+#: app/src/gpui/shell.rs:30058
+msgid "Sign In Again…"
+msgstr "다시 로그인…"
+
+#: app/src/gpui/shell.rs:30194
+#, fuzzy
+#| msgid "{calendar} ({account})"
+msgid "{calendar}, {detail}"
+msgstr "{calendar} ({account})"
+
+#: app/src/gpui/shell.rs:30378
 #, fuzzy
 #| msgid "Open Gmail Filters"
 msgid "Open Mail File…"
 msgstr "Gmail 필터 열기"
 
-#: app/src/gpui/shell.rs:24491 app/src/gpui/shell.rs:33579
+#: app/src/gpui/shell.rs:30587 app/src/gpui/shell.rs:39747
 #, fuzzy
 #| msgid "Show the calendar"
 msgid "Show the folders in {folder}"
 msgstr "캘린더 표시"
 
-#: app/src/gpui/shell.rs:24495 app/src/gpui/shell.rs:33575
+#: app/src/gpui/shell.rs:30591 app/src/gpui/shell.rs:39743
 msgid "Hide the folders in {folder}"
 msgstr ""
 
-#: app/src/gpui/shell.rs:24621
+#: app/src/gpui/shell.rs:30717
 msgid "Account options"
 msgstr "계정 옵션"
 
-#: app/src/gpui/shell.rs:24719
+#: app/src/gpui/shell.rs:30815
 #, fuzzy
 #| msgid "Message"
 msgid "Messages"
 msgstr "메시지"
 
-#: app/src/gpui/shell.rs:24799
+#: app/src/gpui/shell.rs:30895
 #, fuzzy
 #| msgid "More"
 msgid "More…"
 msgstr "더 보기"
 
-#: app/src/gpui/shell.rs:24852
+#: app/src/gpui/shell.rs:30948
 #, fuzzy
 #| msgid "Smart Mailboxes"
 msgid "Smart Mailboxes…"
 msgstr "스마트 메일함"
 
-#: app/src/gpui/shell.rs:24860
+#: app/src/gpui/shell.rs:30956
 #, fuzzy
 #| msgid "Customize Toolbar…"
 msgid "Customize Mailboxes…"
 msgstr "도구 모음 사용자 지정…"
 
-#: app/src/gpui/shell.rs:24868
+#: app/src/gpui/shell.rs:30964
 msgid "Customize Toolbar…"
 msgstr "도구 모음 사용자 지정…"
 
-#: app/src/gpui/shell.rs:24876
+#: app/src/gpui/shell.rs:30972
 #, fuzzy
 #| msgid "New Folder…"
 msgid "Manage Folders…"
 msgstr "새 폴더…"
 
-#: app/src/gpui/shell.rs:24885
+#: app/src/gpui/shell.rs:30981
 #, fuzzy
 #| msgid "Automatic Reply…"
 msgid "Auto Reply…"
 msgstr "자동 회신…"
 
-#: app/src/gpui/shell.rs:24894
+#: app/src/gpui/shell.rs:30990
 msgid "About Penguin Mail"
 msgstr "Penguin Mail 정보"
 
-#: app/src/gpui/shell.rs:24903 app/src/gpui/shell.rs:27621
+#: app/src/gpui/shell.rs:30999 app/src/gpui/shell.rs:33789
 msgid "Keyboard Shortcuts"
 msgstr "키보드 단축키"
 
-#: app/src/gpui/shell.rs:24915
+#: app/src/gpui/shell.rs:31011
 #, fuzzy
 #| msgid "Preferences"
 msgid "Preferences…"
 msgstr "환경설정"
 
-#: app/src/gpui/shell.rs:25003
+#: app/src/gpui/shell.rs:31099
 msgid "Review Storage"
 msgstr "저장 공간 확인"
 
-#: app/src/gpui/shell.rs:25023
+#: app/src/gpui/shell.rs:31119
 msgid "Hide Until Next Launch"
 msgstr "다음 실행까지 숨기기"
 
-#: app/src/gpui/shell.rs:25025
+#: app/src/gpui/shell.rs:31121
 msgid "Hide Storage Warning Until Next Launch"
 msgstr "다음 실행까지 저장 공간 경고 숨기기"
 
-#: app/src/gpui/shell.rs:25125
+#: app/src/gpui/shell.rs:31221
 msgid "Unread Only"
 msgstr "읽지 않음만"
 
-#: app/src/gpui/shell.rs:25132
+#: app/src/gpui/shell.rs:31228
 msgid "Flagged Only"
 msgstr "깃발 표시만"
 
-#: app/src/gpui/shell.rs:25139
+#: app/src/gpui/shell.rs:31235
 msgid "With Attachments"
 msgstr "첨부 파일 있음"
 
-#: app/src/gpui/shell.rs:25202 app/src/gpui/shell.rs:38420
+#: app/src/gpui/shell.rs:31298 app/src/gpui/shell.rs:44453
 msgid "Show more"
 msgstr "더 보기"
 
-#: app/src/gpui/shell.rs:25245
+#: app/src/gpui/shell.rs:31341
 #, fuzzy
 #| msgid "Reading"
 msgid "Reader"
 msgstr "읽기"
 
-#: app/src/gpui/shell.rs:25311 app/src/gpui/shell.rs:36580
+#: app/src/gpui/shell.rs:31407 app/src/gpui/shell.rs:42613
 msgid "Archive"
 msgstr "보관"
 
-#: app/src/gpui/shell.rs:25318
+#: app/src/gpui/shell.rs:31414
 msgid "Cancel Reminder"
 msgstr "알림 취소"
 
-#: app/src/gpui/shell.rs:25319 app/src/gpui/shell.rs:36154
-#: app/src/gpui/shell.rs:36581
+#: app/src/gpui/shell.rs:31415 app/src/gpui/shell.rs:42187
+#: app/src/gpui/shell.rs:42614
 msgid "Move to Trash"
 msgstr "휴지통으로 이동"
 
-#: app/src/gpui/shell.rs:25335 app/src/gpui/shell.rs:36641
+#: app/src/gpui/shell.rs:31431 app/src/gpui/shell.rs:42674
 msgid "Not Junk"
 msgstr "스팸 아님"
 
-#: app/src/gpui/shell.rs:25336 app/src/gpui/shell.rs:36582
-#: app/src/gpui/shell.rs:36642
+#: app/src/gpui/shell.rs:31432 app/src/gpui/shell.rs:42615
+#: app/src/gpui/shell.rs:42675
 msgid "Junk"
 msgstr "스팸"
 
-#: app/src/gpui/shell.rs:25378
+#: app/src/gpui/shell.rs:31474
 msgid "Choose a Time…"
 msgstr "시간 선택…"
 
-#: app/src/gpui/shell.rs:25392
+#: app/src/gpui/shell.rs:31488
 msgid "Mark as Unread"
 msgstr "읽지 않음으로 표시"
 
-#: app/src/gpui/shell.rs:25410
+#: app/src/gpui/shell.rs:31506
 msgid "Unflag"
 msgstr "깃발 해제"
 
-#: app/src/gpui/shell.rs:25412 app/src/gpui/shell.rs:36584
+#: app/src/gpui/shell.rs:31508 app/src/gpui/shell.rs:42617
 msgid "Flag"
 msgstr "깃발 표시"
 
-#: app/src/gpui/shell.rs:25451 app/src/gpui/shell.rs:36586
+#: app/src/gpui/shell.rs:31547 app/src/gpui/shell.rs:42619
 msgid "Tags"
 msgstr "태그"
 
-#: app/src/gpui/shell.rs:25461 app/src/gpui/shell.rs:25714
-msgid "Undo"
-msgstr "실행 취소"
-
-#: app/src/gpui/shell.rs:25469
+#: app/src/gpui/shell.rs:31565
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:25477 app/src/gpui/shell.rs:39659
-#: app/src/gpui/shell.rs:39660 app/src/gpui/shell.rs:41342
-#: app/src/gpui/shell.rs:41344
+#: app/src/gpui/shell.rs:31573 app/src/gpui/shell.rs:45692
+#: app/src/gpui/shell.rs:45693 app/src/gpui/shell.rs:47375
+#: app/src/gpui/shell.rs:47377
 msgid "Message Source"
 msgstr "메시지 원문"
 
-#: app/src/gpui/shell.rs:25485 app/src/gpui/shell.rs:36587
-#: app/src/gpui/shell.rs:36709 app/src/gpui/shell.rs:39378
+#: app/src/gpui/shell.rs:31581 app/src/gpui/shell.rs:42620
+#: app/src/gpui/shell.rs:42742 app/src/gpui/shell.rs:45411
 msgid "Print…"
 msgstr "인쇄…"
 
-#: app/src/gpui/shell.rs:25530 app/src/gpui/shell.rs:25847
+#: app/src/gpui/shell.rs:31626 app/src/gpui/shell.rs:31943
 msgid "More Actions"
 msgstr "추가 작업"
 
-#: app/src/gpui/shell.rs:25565 app/src/gpui/shell.rs:36736
+#: app/src/gpui/shell.rs:31661 app/src/gpui/shell.rs:42769
 msgid "Block Sender…"
 msgstr "발신자 차단…"
 
-#: app/src/gpui/shell.rs:25572 app/src/gpui/shell.rs:36745
+#: app/src/gpui/shell.rs:31668 app/src/gpui/shell.rs:42778
 msgid "Open a message from the sender to block"
 msgstr "차단할 발신자의 메시지를 여세요"
 
-#: app/src/gpui/shell.rs:25586 app/src/gpui/shell.rs:36764
+#: app/src/gpui/shell.rs:31682 app/src/gpui/shell.rs:42797
 msgid "Categorize Sender"
 msgstr "발신자 분류"
 
-#: app/src/gpui/shell.rs:25647
+#: app/src/gpui/shell.rs:31743
 msgid "Pictures from the network are held back."
 msgstr ""
 
-#: app/src/gpui/shell.rs:25655
+#: app/src/gpui/shell.rs:31751
 msgid "Load Images"
 msgstr "이미지 불러오기"
 
-#: app/src/gpui/shell.rs:25677 app/src/gpui/shell.rs:37646
+#: app/src/gpui/shell.rs:31773 app/src/gpui/shell.rs:43679
 msgid "Previous Match"
 msgstr "이전 일치 항목"
 
-#: app/src/gpui/shell.rs:25682 app/src/gpui/shell.rs:37654
+#: app/src/gpui/shell.rs:31778 app/src/gpui/shell.rs:43687
 msgid "Next Match"
 msgstr "다음 일치 항목"
 
-#: app/src/gpui/shell.rs:25687 app/src/gpui/shell.rs:27441
-#: app/src/gpui/shell.rs:27572 app/src/gpui/shell.rs:27637
-#: app/src/gpui/shell.rs:32810 app/src/gpui/shell.rs:32986
-#: app/src/gpui/shell.rs:33522 app/src/gpui/shell.rs:33682
-#: app/src/gpui/shell.rs:33740 app/src/gpui/shell.rs:33780
-#: app/src/gpui/shell.rs:33805 app/src/gpui/shell.rs:34263
-#: app/src/gpui/shell.rs:34437 app/src/gpui/shell.rs:34688
-#: app/src/gpui/shell.rs:37660
-msgid "Close"
-msgstr "닫기"
-
-#: app/src/gpui/shell.rs:25723
-msgid "Restart"
-msgstr "다시 시작"
-
-#: app/src/gpui/shell.rs:25746
+#: app/src/gpui/shell.rs:31842
 msgid "This message is from a mailing list"
 msgstr "메일링 리스트에서 보낸 메시지입니다"
 
-#: app/src/gpui/shell.rs:25751 app/src/gpui/shell.rs:36000
-msgid "Unsubscribe"
-msgstr "구독 해지"
-
-#: app/src/gpui/shell.rs:25753
-msgid "Unsubscribe…"
-msgstr "구독 해지…"
-
-#: app/src/gpui/shell.rs:25771
+#: app/src/gpui/shell.rs:31867
 msgid "No Preview"
 msgstr "미리 보기 없음"
 
-#: app/src/gpui/shell.rs:25772
+#: app/src/gpui/shell.rs:31868
 #, fuzzy
 #| msgid "No Conversation Selected"
 msgid "No thread selected"
 msgstr "선택한 대화 없음"
 
-#: app/src/gpui/shell.rs:25892
+#: app/src/gpui/shell.rs:31988
 msgid "Clear Flag"
 msgstr "깃발 지우기"
 
-#: app/src/gpui/shell.rs:26115
+#: app/src/gpui/shell.rs:32211
 msgid "Details"
 msgstr "세부 정보"
 
-#: app/src/gpui/shell.rs:26243
+#: app/src/gpui/shell.rs:32339
 msgid "{count} attachment"
 msgid_plural "{count} attachments"
 msgstr[0] "첨부 파일 {count}개"
 
-#: app/src/gpui/shell.rs:26360 app/src/gpui/shell.rs:39441
-#: app/src/gpui/shell.rs:39609
+#: app/src/gpui/shell.rs:32456 app/src/gpui/shell.rs:45474
+#: app/src/gpui/shell.rs:45642
 msgid "Save As…"
 msgstr "다른 이름으로 저장…"
 
-#: app/src/gpui/shell.rs:26385
+#: app/src/gpui/shell.rs:32481
 msgid "Save All ({count})"
 msgid_plural "Save All ({count})"
 msgstr[0] "모두 저장({count})"
 
-#: app/src/gpui/shell.rs:26509
+#: app/src/gpui/shell.rs:32620
 msgid "Mailbox sidebar width"
 msgstr "메일함 사이드바 너비"
 
-#: app/src/gpui/shell.rs:26510
+#: app/src/gpui/shell.rs:32621
 msgid "Message list width"
 msgstr "메시지 목록 너비"
 
-#: app/src/gpui/shell.rs:26518
+#: app/src/gpui/shell.rs:32629
 msgid ""
 "Drag to resize, or use Left and Right. Home and End choose the smallest and "
 "largest widths."
@@ -3814,53 +4118,37 @@ msgstr ""
 "끌어서 크기를 조절하거나 왼쪽·오른쪽 키를 사용하세요. Home과 End는 각각 가장 "
 "좁은 너비와 가장 넓은 너비를 선택합니다."
 
-#: app/src/gpui/shell.rs:26858 app/src/gpui/shell.rs:26882
-#: app/src/gpui/shell.rs:27486 app/src/gpui/shell.rs:32747
-#: app/src/gpui/shell.rs:33192
-msgid "Create"
-msgstr "만들기"
-
-#: app/src/gpui/shell.rs:26880
-msgid "Rename"
-msgstr "이름 변경"
-
-#: app/src/gpui/shell.rs:26926
+#: app/src/gpui/shell.rs:33094
 msgid "Add a Link"
 msgstr "링크 추가"
 
-#: app/src/gpui/shell.rs:26928
+#: app/src/gpui/shell.rs:33096
 msgid "Add Link"
 msgstr "링크 추가"
 
-#: app/src/gpui/shell.rs:26962
+#: app/src/gpui/shell.rs:33130
 msgid "Delete “{name}”?"
 msgstr "“{name}”을(를) 삭제할까요?"
 
-#: app/src/gpui/shell.rs:26971 app/src/gpui/shell.rs:27077
-#: app/src/gpui/shell.rs:27966 app/src/gpui/shell.rs:32797
-#: app/src/gpui/shell.rs:33455 app/src/gpui/shell.rs:38310
-msgid "Delete"
-msgstr "삭제"
-
-#: app/src/gpui/shell.rs:26995 app/src/gpui/shell.rs:27000
+#: app/src/gpui/shell.rs:33163 app/src/gpui/shell.rs:33168
 msgid "Where Did You Use It?"
 msgstr "어디에 사용했나요?"
 
-#: app/src/gpui/shell.rs:26997
+#: app/src/gpui/shell.rs:33165
 msgid "Website"
 msgstr "웹사이트"
 
-#: app/src/gpui/shell.rs:27029 app/src/gpui/shell.rs:32712
-#: app/src/gpui/shell.rs:33834 app/src/gpui/shell.rs:34094
-#: app/src/gpui/shell.rs:36080
+#: app/src/gpui/shell.rs:33197 app/src/gpui/shell.rs:38880
+#: app/src/gpui/shell.rs:40002 app/src/gpui/shell.rs:40262
+#: app/src/gpui/shell.rs:42113
 msgid "Not Now"
 msgstr "나중에"
 
-#: app/src/gpui/shell.rs:27057
+#: app/src/gpui/shell.rs:33225
 msgid "{address} stops working, and mail sent to it is dropped."
 msgstr "{address}를 더 이상 사용할 수 없으며 이 주소로 보낸 메일을 버립니다."
 
-#: app/src/gpui/shell.rs:27062
+#: app/src/gpui/shell.rs:33230
 msgid ""
 "Mail sent to {address} arrives in your inbox again, without the Hide My "
 "Email label. To stop that mail, turn the address off instead."
@@ -3868,48 +4156,48 @@ msgstr ""
 "{address}로 보낸 메일이 이메일 가리기 라벨 없이 받은편지함에 다시 도착합니"
 "다. 메일을 차단하려면 대신 주소를 끄세요."
 
-#: app/src/gpui/shell.rs:27073
+#: app/src/gpui/shell.rs:33241
 msgid "Delete Address?"
 msgstr "주소를 삭제할까요?"
 
-#: app/src/gpui/shell.rs:27109
+#: app/src/gpui/shell.rs:33277
 msgid "Hide My Email"
 msgstr "이메일 가리기"
 
-#: app/src/gpui/shell.rs:27110 app/src/gpui/shell.rs:27453
-#: app/src/gpui/shell.rs:27454
+#: app/src/gpui/shell.rs:33278 app/src/gpui/shell.rs:33621
+#: app/src/gpui/shell.rs:33622
 msgid "Create Address"
 msgstr "주소 만들기"
 
-#: app/src/gpui/shell.rs:27111
+#: app/src/gpui/shell.rs:33279
 msgid "Address Created"
 msgstr "주소 생성됨"
 
-#: app/src/gpui/shell.rs:27126
+#: app/src/gpui/shell.rs:33294
 msgid "Your New Address"
 msgstr "새 주소"
 
-#: app/src/gpui/shell.rs:27136
+#: app/src/gpui/shell.rs:33304
 msgid "Copy"
 msgstr "복사"
 
-#: app/src/gpui/shell.rs:27142 app/src/gpui/shell.rs:27297
-#: app/src/gpui/shell.rs:27368
+#: app/src/gpui/shell.rs:33310 app/src/gpui/shell.rs:33465
+#: app/src/gpui/shell.rs:33536
 msgid "Address copied"
 msgstr "주소를 복사했습니다"
 
-#: app/src/gpui/shell.rs:27161
+#: app/src/gpui/shell.rs:33329
 msgid "Account"
 msgstr "계정"
 
-#: app/src/gpui/shell.rs:27188
+#: app/src/gpui/shell.rs:33356
 msgid ""
 "Your provider makes a new address that delivers to you. Give it to one site "
 "only."
 msgstr ""
 "제공업체에서 내게 전달하는 새 주소를 만듭니다. 한 사이트에만 알려주세요."
 
-#: app/src/gpui/shell.rs:27193
+#: app/src/gpui/shell.rs:33361
 msgid ""
 "You get a new address that ends in your own, such as "
 "name+kite.fern482@gmail.com. Give it to one site only."
@@ -3917,55 +4205,55 @@ msgstr ""
 "name+kite.fern482@gmail.com처럼 내 주소로 끝나는 새 주소를 만듭니다. 한 사이"
 "트에만 알려주세요."
 
-#: app/src/gpui/shell.rs:27228
+#: app/src/gpui/shell.rs:33396
 msgid "Loading masked addresses…"
 msgstr "가려진 주소 불러오는 중…"
 
-#: app/src/gpui/shell.rs:27238
+#: app/src/gpui/shell.rs:33406
 msgid "No addresses yet"
 msgstr "아직 주소 없음"
 
-#: app/src/gpui/shell.rs:27241
+#: app/src/gpui/shell.rs:33409
 msgid "Create one with the + button."
 msgstr "+ 버튼으로 주소를 만드세요."
 
-#: app/src/gpui/shell.rs:27253
+#: app/src/gpui/shell.rs:33421
 msgid "Off: mail goes to the Trash"
 msgstr "꺼짐: 메일을 휴지통으로 이동"
 
-#: app/src/gpui/shell.rs:27292 app/src/gpui/shell.rs:27363
+#: app/src/gpui/shell.rs:33460 app/src/gpui/shell.rs:33531
 msgid "Copy Address"
 msgstr "주소 복사"
 
-#: app/src/gpui/shell.rs:27304 app/src/gpui/shell.rs:27375
+#: app/src/gpui/shell.rs:33472 app/src/gpui/shell.rs:33543
 msgid "Receive mail at {address}"
 msgstr "{address}에서 메일 받기"
 
-#: app/src/gpui/shell.rs:27307 app/src/gpui/shell.rs:27378
+#: app/src/gpui/shell.rs:33475 app/src/gpui/shell.rs:33546
 msgid "Receive Mail"
 msgstr "메일 받기"
 
-#: app/src/gpui/shell.rs:27318 app/src/gpui/shell.rs:27394
+#: app/src/gpui/shell.rs:33486 app/src/gpui/shell.rs:33562
 msgid "Delete Address"
 msgstr "주소 삭제"
 
-#: app/src/gpui/shell.rs:27320 app/src/gpui/shell.rs:27396
+#: app/src/gpui/shell.rs:33488 app/src/gpui/shell.rs:33564
 msgid "Delete {address}"
 msgstr "{address} 삭제"
 
-#: app/src/gpui/shell.rs:27532
+#: app/src/gpui/shell.rs:33700
 msgid "Donate"
 msgstr "기부"
 
-#: app/src/gpui/shell.rs:27550
+#: app/src/gpui/shell.rs:33718
 msgid "Version {version}"
 msgstr "버전 {version}"
 
-#: app/src/gpui/shell.rs:27559
+#: app/src/gpui/shell.rs:33727
 msgid "Mail and calendar for Linux. Your mail stays on your computer."
 msgstr "Linux용 메일과 캘린더. 메일을 내 컴퓨터에 보관합니다."
 
-#: app/src/gpui/shell.rs:27822
+#: app/src/gpui/shell.rs:33990
 msgid ""
 "The conversation leaves the inbox now and comes back at this time, marked "
 "unread."
@@ -3973,72 +4261,68 @@ msgstr ""
 "지금 받은편지함에서 대화를 치우고 지정한 시간에 읽지 않은 상태로 다시 표시합"
 "니다."
 
-#: app/src/gpui/shell.rs:27890
+#: app/src/gpui/shell.rs:34058
 #, fuzzy
 #| msgid "Reading smart mailboxes"
 msgid "No smart mailboxes yet."
 msgstr "스마트 메일함 읽는 중"
 
-#: app/src/gpui/shell.rs:27916 app/src/gpui/shell.rs:33440
-#: app/src/gpui/shell.rs:38289 app/src/gpui/shell.rs:38290
+#: app/src/gpui/shell.rs:34084 app/src/gpui/shell.rs:39608
+#: app/src/gpui/shell.rs:44322 app/src/gpui/shell.rs:44323
 msgid "Edit"
 msgstr "편집"
 
-#: app/src/gpui/shell.rs:27984
+#: app/src/gpui/shell.rs:34152
 msgid "Smart Mailboxes"
 msgstr "스마트 메일함"
 
-#: app/src/gpui/shell.rs:27993
+#: app/src/gpui/shell.rs:34161
 #, fuzzy
 #| msgid "Remove Condition"
 msgid "Name and conditions"
 msgstr "조건 제거"
 
-#: app/src/gpui/shell.rs:28003 app/src/gpui/shell.rs:31231
-msgid "Name"
-msgstr "이름"
-
-#: app/src/gpui/shell.rs:28053
+#: app/src/gpui/shell.rs:34221
 msgid "Match every condition, not any one"
 msgstr ""
 
-#: app/src/gpui/shell.rs:28118
+#: app/src/gpui/shell.rs:34286
 msgid "Drag to Reorder Buttons"
 msgstr "끌어서 버튼 순서 변경"
 
-#: app/src/gpui/shell.rs:28193
+#: app/src/gpui/shell.rs:34361
 msgid "Customize Toolbar"
 msgstr "도구 모음 사용자 지정"
 
-#: app/src/gpui/shell.rs:28202
+#: app/src/gpui/shell.rs:34370
 msgid "Choose buttons, then drag them or use the arrows to change their order."
 msgstr "버튼을 선택한 후 끌거나 화살표를 사용하여 순서를 변경하세요."
 
-#: app/src/gpui/shell.rs:28341
+#: app/src/gpui/shell.rs:34509
 msgid "Inbox"
 msgstr "받은편지함"
 
-#: app/src/gpui/shell.rs:28477
+#: app/src/gpui/shell.rs:34645
 msgid "Images and Receipts"
 msgstr "이미지 및 수신 확인"
 
-#: app/src/gpui/shell.rs:28568
+#: app/src/gpui/shell.rs:34736
 msgid "Stop loading images from {sender}"
 msgstr "{sender}의 이미지 로드 중지"
 
-#: app/src/gpui/shell.rs:28602
+#: app/src/gpui/shell.rs:34770
 msgid "Stop Loading Images from This Sender"
 msgstr "이 발신자의 이미지 로드 중지"
 
-#: app/src/gpui/shell.rs:28662
+#: app/src/gpui/shell.rs:34830
 msgid "New Messages"
 msgstr "새 메시지"
 
-#: app/src/gpui/shell.rs:28760
+#: app/src/gpui/shell.rs:34928
 msgid "Not available in demo mode"
 msgstr "데모 모드에서는 사용할 수 없음"
 
-#: app/src/gpui/shell.rs:28806
+#: app/src/gpui/shell.rs:34974
 msgid ""
 "Penguin Mail signs and encrypts through {programs}, which holds your keys "
 "and asks for your passphrase itself."
@@ -4049,7 +4333,7 @@ msgstr[0] ""
 "Penguin Mail은 키를 보관하고 암호를 직접 요청하는 {programs}을 통해 서명하고 "
 "암호화합니다."
 
-#: app/src/gpui/shell.rs:28815
+#: app/src/gpui/shell.rs:34983
 msgid ""
 "Penguin Mail signs and encrypts through GnuPG, which holds your keys and "
 "asks for your passphrase itself."
@@ -4057,94 +4341,90 @@ msgstr ""
 "Penguin Mail은 키를 보관하고 암호를 직접 요청하는 GnuPG를 통해 서명하고 암호"
 "화합니다."
 
-#: app/src/gpui/shell.rs:28823
+#: app/src/gpui/shell.rs:34991
 msgid "Signing and Encryption"
 msgstr "서명 및 암호화"
 
-#: app/src/gpui/shell.rs:28838
+#: app/src/gpui/shell.rs:35006
 msgid "Asking gpg…"
 msgstr "gpg에 요청 중…"
 
-#: app/src/gpui/shell.rs:28854
+#: app/src/gpui/shell.rs:35022
 msgid "Asking gpgsm…"
 msgstr "gpgsm에 요청 중…"
 
-#: app/src/gpui/shell.rs:28915
+#: app/src/gpui/shell.rs:35083
 msgid "Full"
 msgstr "가득 참"
 
-#: app/src/gpui/shell.rs:28924
+#: app/src/gpui/shell.rs:35092
 msgid "The server has not reported its storage usage."
 msgstr "서버에서 저장 공간 사용량을 보고하지 않았습니다."
 
-#: app/src/gpui/shell.rs:28925
+#: app/src/gpui/shell.rs:35093
 #, fuzzy
 #| msgid "Asking for the model list…"
 msgid "Asking the server how full it is…"
 msgstr "모델 목록 요청 중…"
 
-#: app/src/gpui/shell.rs:28954
+#: app/src/gpui/shell.rs:35122
 msgid "Drag to Reorder Accounts"
 msgstr "끌어서 계정 순서 변경"
 
-#: app/src/gpui/shell.rs:29063 app/src/gpui/shell.rs:29183
+#: app/src/gpui/shell.rs:35231 app/src/gpui/shell.rs:35351
 msgid "Shared mailboxes support mail only."
 msgstr "공유 사서함은 메일만 지원합니다."
 
-#: app/src/gpui/shell.rs:29118 app/src/gpui/shell.rs:30650
-msgid "Grant Access for {account}"
-msgstr "{account}에 접근 권한 부여"
-
-#: app/src/gpui/shell.rs:29173
+#: app/src/gpui/shell.rs:35341
 msgid "Shared Mailbox"
 msgstr "공유 사서함"
 
-#: app/src/gpui/shell.rs:29178
+#: app/src/gpui/shell.rs:35346
 msgid "Signed in through {account}"
 msgstr "{account}을(를) 통해 로그인됨"
 
-#: app/src/gpui/shell.rs:29268
+#: app/src/gpui/shell.rs:35436
 msgid "Not Available"
 msgstr "사용할 수 없음"
 
-#: app/src/gpui/shell.rs:29300
+#: app/src/gpui/shell.rs:35468
 msgid "Penguin Mail signs in to these with {account}'s password."
 msgstr "{account}의 비밀번호로 이 서버에 로그인합니다."
 
-#: app/src/gpui/shell.rs:29311
+#: app/src/gpui/shell.rs:35479
 msgid "Calendar and Contacts Servers"
 msgstr "캘린더 및 연락처 서버"
 
-#: app/src/gpui/shell.rs:29457
+#: app/src/gpui/shell.rs:35625
 msgid "Add Account…"
 msgstr "계정 추가…"
 
-#: app/src/gpui/shell.rs:29493 app/src/gpui/shell.rs:29501
+#: app/src/gpui/shell.rs:35661 app/src/gpui/shell.rs:35669
 #, fuzzy
 #| msgid "Account"
 msgid "First Account"
 msgstr "계정"
 
-#: app/src/gpui/shell.rs:29529 app/src/gpui/shell.rs:29534
+#: app/src/gpui/shell.rs:35697 app/src/gpui/shell.rs:35702
 msgid "Automatic"
 msgstr "자동"
 
-#: app/src/gpui/shell.rs:29605 app/src/gpui/shell.rs:29618
-#: app/src/gpui/shell.rs:29697 app/src/gpui/shell.rs:29712
+#: app/src/gpui/shell.rs:35773 app/src/gpui/shell.rs:35786
+#: app/src/gpui/shell.rs:35865 app/src/gpui/shell.rs:35880
 msgid "Use Account Signature"
 msgstr "계정 서명 사용"
 
-#: app/src/gpui/shell.rs:29608 app/src/gpui/shell.rs:29622
-#: app/src/gpui/shell.rs:29700 app/src/gpui/shell.rs:29716
+#: app/src/gpui/shell.rs:35776 app/src/gpui/shell.rs:35790
+#: app/src/gpui/shell.rs:35868 app/src/gpui/shell.rs:35884
 msgid "Custom Signature"
 msgstr "사용자 지정 서명"
 
-#: app/src/gpui/shell.rs:29610 app/src/gpui/shell.rs:29625
-#: app/src/gpui/shell.rs:29703 app/src/gpui/shell.rs:29719
+#: app/src/gpui/shell.rs:35778 app/src/gpui/shell.rs:35793
+#: app/src/gpui/shell.rs:35871 app/src/gpui/shell.rs:35887
 msgid "No signature"
 msgstr "서명 없음"
 
-#: app/src/gpui/shell.rs:29781
+#: app/src/gpui/shell.rs:35949
 msgid ""
 "No dictionaries are installed, so Penguin Mail is not checking spelling. "
 "Install a Hunspell dictionary, such as hunspell-en-us or hunspell-pt-pt, and "
@@ -4153,21 +4433,21 @@ msgstr ""
 "설치된 사전이 없어 Penguin Mail이 맞춤법을 검사하지 않습니다. hunspell-en-us "
 "또는 hunspell-pt-pt 같은 Hunspell 사전을 설치한 후 작성 창을 다시 여세요."
 
-#: app/src/gpui/shell.rs:29795
+#: app/src/gpui/shell.rs:35963
 msgid ""
 "The language each account checks spelling in. Dictionaries installed: "
 "{languages}."
 msgstr "각 계정의 맞춤법 검사 언어입니다. 설치된 사전: {languages}."
 
-#: app/src/gpui/shell.rs:29815
+#: app/src/gpui/shell.rs:35983
 msgid "System: {language}"
 msgstr "시스템: {language}"
 
-#: app/src/gpui/shell.rs:29827
+#: app/src/gpui/shell.rs:35995
 msgid "All Installed Languages"
 msgstr "설치된 모든 언어"
 
-#: app/src/gpui/shell.rs:29889
+#: app/src/gpui/shell.rs:36057
 msgid ""
 "Saved bodies the composer's Templates menu drops into a message. Markdown "
 "works, and {{first_name}}, {{name}}, {{email}}, {{subject}} and {{date}} "
@@ -4177,44 +4457,44 @@ msgstr ""
 "용할 수 있으며, 사용 시 {{first_name}}, {{name}}, {{email}}, {{subject}}, "
 "{{date}}를 채웁니다."
 
-#: app/src/gpui/shell.rs:29941
+#: app/src/gpui/shell.rs:36109
 msgid "Edit {template}"
 msgstr "{template} 편집"
 
-#: app/src/gpui/shell.rs:29958
+#: app/src/gpui/shell.rs:36126
 msgid "Delete {template}"
 msgstr "{template} 삭제"
 
-#: app/src/gpui/shell.rs:30081
+#: app/src/gpui/shell.rs:36249
 msgid "Add Address"
 msgstr "주소 추가"
 
-#: app/src/gpui/shell.rs:30108
+#: app/src/gpui/shell.rs:36276
 #, fuzzy
 #| msgid "Add Address"
 msgid "Address"
 msgstr "주소 추가"
 
-#: app/src/gpui/shell.rs:30113
+#: app/src/gpui/shell.rs:36281
 #, fuzzy
 #| msgid "API Key (Optional)"
 msgid "Name (optional)"
 msgstr "API 키(선택 사항)"
 
-#: app/src/gpui/shell.rs:30319
+#: app/src/gpui/shell.rs:36487
 msgid ""
 "Penguin Mail shows each account's meetings and reminds you before they start."
 msgstr "Penguin Mail은 각 계정의 회의를 표시하고 시작 전에 알려줍니다."
 
-#: app/src/gpui/shell.rs:30503
+#: app/src/gpui/shell.rs:36671
 msgid "–"
 msgstr "–"
 
-#: app/src/gpui/shell.rs:30514
+#: app/src/gpui/shell.rs:36682
 msgid "%a"
 msgstr "%a"
 
-#: app/src/gpui/shell.rs:30689
+#: app/src/gpui/shell.rs:36857
 msgid ""
 "Add an account to GNOME Online Accounts to see its meetings in GNOME "
 "Calendar and the clock too."
@@ -4222,68 +4502,68 @@ msgstr ""
 "GNOME 온라인 계정에 계정을 추가하면 GNOME 캘린더와 시계에서도 회의를 볼 수 있"
 "습니다."
 
-#: app/src/gpui/shell.rs:30729
+#: app/src/gpui/shell.rs:36897
 msgid "Add {account} to GNOME Online Accounts"
 msgstr "{account}을(를) GNOME 온라인 계정에 추가"
 
-#: app/src/gpui/shell.rs:30735
+#: app/src/gpui/shell.rs:36903
 msgid "Add to Online Accounts…"
 msgstr "온라인 계정에 추가…"
 
-#: app/src/gpui/shell.rs:30898 app/src/gpui/shell.rs:30903
-#: app/src/gpui/shell.rs:30906
+#: app/src/gpui/shell.rs:37066 app/src/gpui/shell.rs:37071
+#: app/src/gpui/shell.rs:37074
 msgid "Follow System"
 msgstr "시스템 설정 따르기"
 
-#: app/src/gpui/shell.rs:30931
+#: app/src/gpui/shell.rs:37099
 msgid "Checking"
 msgstr "확인"
 
-#: app/src/gpui/shell.rs:30997
+#: app/src/gpui/shell.rs:37165
 msgid "Storage"
 msgstr "저장 공간"
 
-#: app/src/gpui/shell.rs:31054
+#: app/src/gpui/shell.rs:37222
 msgid "Off"
 msgstr "끄기"
 
-#: app/src/gpui/shell.rs:31055
+#: app/src/gpui/shell.rs:37223
 msgid "100 messages"
 msgstr "메시지 100개"
 
-#: app/src/gpui/shell.rs:31056
+#: app/src/gpui/shell.rs:37224
 msgid "300 messages"
 msgstr "메시지 300개"
 
-#: app/src/gpui/shell.rs:31057
+#: app/src/gpui/shell.rs:37225
 msgid "1,000 messages"
 msgstr "메시지 1,000개"
 
-#: app/src/gpui/shell.rs:31091
+#: app/src/gpui/shell.rs:37259
 msgid "Edit Template"
 msgstr "템플릿 편집"
 
-#: app/src/gpui/shell.rs:31092
+#: app/src/gpui/shell.rs:37260
 msgid "New Template"
 msgstr "새 템플릿"
 
-#: app/src/gpui/shell.rs:31097
+#: app/src/gpui/shell.rs:37265
 msgid "Add your Google Calendar and contacts?"
 msgstr "Google 캘린더와 연락처를 추가할까요?"
 
-#: app/src/gpui/shell.rs:31099
+#: app/src/gpui/shell.rs:37267
 msgid "Delete {name}?"
 msgstr "{name}을(를) 삭제할까요?"
 
-#: app/src/gpui/shell.rs:31103
+#: app/src/gpui/shell.rs:37271
 msgid "Add Account"
 msgstr "계정 추가"
 
-#: app/src/gpui/shell.rs:31109
+#: app/src/gpui/shell.rs:37277
 msgid "Preferences"
 msgstr "환경설정"
 
-#: app/src/gpui/shell.rs:31138
+#: app/src/gpui/shell.rs:37306
 msgid ""
 "Enter the shared mailbox address. Sign in as {account} to allow access. Your "
 "administrator must have granted you Full Access to the mailbox."
@@ -4291,7 +4571,7 @@ msgstr ""
 "공유 사서함 주소를 입력하세요. 접근을 허용하려면 {account}(으)로 로그인하세"
 "요. 관리자가 사서함에 대한 모든 액세스 권한을 부여했어야 합니다."
 
-#: app/src/gpui/shell.rs:31183
+#: app/src/gpui/shell.rs:37351
 msgid ""
 "Penguin Mail asks Google for your calendar, your contacts and the files it "
 "adds to Drive. Google will show its own screen. Your mail is already set up."
@@ -4299,7 +4579,7 @@ msgstr ""
 "Penguin Mail이 Google에 캘린더, 연락처, 그리고 Drive에 추가하는 파일을 요청합"
 "니다. Google이 자체 화면을 표시합니다. 메일은 이미 설정되어 있습니다."
 
-#: app/src/gpui/shell.rs:31191
+#: app/src/gpui/shell.rs:37359
 msgid ""
 "Google may say \"Google hasn't verified this app\". Click Advanced, then Go "
 "to Penguin Mail (unsafe)."
@@ -4307,7 +4587,7 @@ msgstr ""
 "Google에 \"Google에서 확인하지 않은 앱\"이라고 표시될 수 있습니다. 고급을 클"
 "릭한 다음 Penguin Mail(안전하지 않음)으로 이동을 클릭하세요."
 
-#: app/src/gpui/shell.rs:31219
+#: app/src/gpui/shell.rs:37387
 msgid ""
 "The subject is optional. A template with one gives it to a message that has "
 "none."
@@ -4315,37 +4595,37 @@ msgstr ""
 "제목은 선택 사항입니다. 제목이 있는 템플릿을 사용하면 제목이 없는 메시지에 해"
 "당 제목을 넣습니다."
 
-#: app/src/gpui/shell.rs:31257 app/src/gpui/shell.rs:31262
+#: app/src/gpui/shell.rs:37425 app/src/gpui/shell.rs:37430
 msgid "Body"
 msgstr "본문"
 
-#: app/src/gpui/shell.rs:31278
+#: app/src/gpui/shell.rs:37446
 msgid "This computer keeps the only copy."
 msgstr "이 컴퓨터에만 사본이 있습니다."
 
-#: app/src/gpui/shell.rs:31497
+#: app/src/gpui/shell.rs:37665
 msgid "Add an account"
 msgstr "계정 추가"
 
-#: app/src/gpui/shell.rs:31506
+#: app/src/gpui/shell.rs:37674
 msgid "Choose where your mail lives."
 msgstr "메일 제공업체를 선택하세요."
 
-#: app/src/gpui/shell.rs:31582
+#: app/src/gpui/shell.rs:37750
 msgid "Recommended"
 msgstr "권장"
 
-#: app/src/gpui/shell.rs:31616 app/src/gpui/shell.rs:32863
+#: app/src/gpui/shell.rs:37784 app/src/gpui/shell.rs:39031
 #, fuzzy
 #| msgid "Looking Up…"
 msgid "Looking…"
 msgstr "조회 중…"
 
-#: app/src/gpui/shell.rs:31641
+#: app/src/gpui/shell.rs:37809
 msgid "Sign in with an app password"
 msgstr "앱 비밀번호로 로그인"
 
-#: app/src/gpui/shell.rs:31651
+#: app/src/gpui/shell.rs:37819
 msgid ""
 "Google gives each app its own password. You make one in your Google account "
 "and paste it here. Your Google password stays with Google."
@@ -4353,15 +4633,15 @@ msgstr ""
 "Google은 앱마다 고유한 비밀번호를 줍니다. Google 계정에서 만들어 여기에 붙여"
 "넣으세요. Google 비밀번호는 Google에만 남습니다."
 
-#: app/src/gpui/shell.rs:31662
+#: app/src/gpui/shell.rs:37830
 msgid "Turn on 2-Step Verification, if it isn't on yet."
 msgstr "2단계 인증이 아직 켜져 있지 않다면 켜세요."
 
-#: app/src/gpui/shell.rs:31667
+#: app/src/gpui/shell.rs:37835
 msgid "Make an app password. Name it Penguin Mail."
 msgstr "앱 비밀번호를 만들고 이름을 Penguin Mail로 지정하세요."
 
-#: app/src/gpui/shell.rs:31671
+#: app/src/gpui/shell.rs:37839
 msgid ""
 "Copy the 16 letters Google shows and paste them below. Google shows them "
 "only once."
@@ -4369,132 +4649,132 @@ msgstr ""
 "Google이 보여 주는 16자를 복사해 아래에 붙여넣으세요. Google은 한 번만 보여 "
 "줍니다."
 
-#: app/src/gpui/shell.rs:31694
+#: app/src/gpui/shell.rs:37862
 msgid "Open 2-Step Verification"
 msgstr "2단계 인증 열기"
 
-#: app/src/gpui/shell.rs:31709 app/src/gpui/shell.rs:31750
+#: app/src/gpui/shell.rs:37877 app/src/gpui/shell.rs:37918
 msgid "Your email address"
 msgstr "내 이메일 주소"
 
-#: app/src/gpui/shell.rs:31723
+#: app/src/gpui/shell.rs:37891
 msgid "App password"
 msgstr "앱 비밀번호"
 
-#: app/src/gpui/shell.rs:31863
+#: app/src/gpui/shell.rs:38031
 msgid "Use This Address"
 msgstr "이 주소 사용"
 
-#: app/src/gpui/shell.rs:31924
+#: app/src/gpui/shell.rs:38092
 #, fuzzy
 #| msgid "Incoming User Name"
 msgid "Incoming server"
 msgstr "수신 사용자 이름"
 
-#: app/src/gpui/shell.rs:31955
+#: app/src/gpui/shell.rs:38123
 #, fuzzy
 #| msgid "Outgoing User Name"
 msgid "Outgoing server"
 msgstr "발신 사용자 이름"
 
-#: app/src/gpui/shell.rs:32079
+#: app/src/gpui/shell.rs:38247
 msgid "Sign In With Browser"
 msgstr "브라우저로 로그인"
 
-#: app/src/gpui/shell.rs:32099
+#: app/src/gpui/shell.rs:38267
 msgid "Sign In With a Token"
 msgstr "토큰으로 로그인"
 
-#: app/src/gpui/shell.rs:32198
+#: app/src/gpui/shell.rs:38366
 msgid "Use IMAP Instead"
 msgstr "대신 IMAP 사용"
 
-#: app/src/gpui/shell.rs:32440
+#: app/src/gpui/shell.rs:38608
 msgid "No Results Found"
 msgstr "검색 결과 없음"
 
-#: app/src/gpui/shell.rs:32447
+#: app/src/gpui/shell.rs:38615
 msgid "Try a different search"
 msgstr "다른 검색어를 입력하세요"
 
-#: app/src/gpui/shell.rs:32645
+#: app/src/gpui/shell.rs:38813
 msgid ""
 "Both windows read this file, so a change here shows in the GTK window too."
 msgstr ""
 
-#: app/src/gpui/shell.rs:32728
+#: app/src/gpui/shell.rs:38896
 msgid "Continue to Google"
 msgstr "Google로 계속"
 
-#: app/src/gpui/shell.rs:32862
+#: app/src/gpui/shell.rs:39030
 msgid "Sign In"
 msgstr "로그인"
 
-#: app/src/gpui/shell.rs:32864
+#: app/src/gpui/shell.rs:39032
 msgid "Continue"
 msgstr "계속"
 
-#: app/src/gpui/shell.rs:32893
+#: app/src/gpui/shell.rs:39061
 #, fuzzy
 #| msgid "Server Settings"
 msgid "Server Settings…"
 msgstr "서버 설정"
 
-#: app/src/gpui/shell.rs:33028
+#: app/src/gpui/shell.rs:39196
 msgid "Has an Attachment"
 msgstr "첨부 파일 있음"
 
-#: app/src/gpui/shell.rs:33029
+#: app/src/gpui/shell.rs:39197
 msgid "Skip the Inbox"
 msgstr "받은편지함 건너뛰기"
 
-#: app/src/gpui/shell.rs:33031
+#: app/src/gpui/shell.rs:39199
 msgid "Star It"
 msgstr "별표 표시"
 
-#: app/src/gpui/shell.rs:33036
+#: app/src/gpui/shell.rs:39204
 msgid "Never Send to Spam"
 msgstr "스팸으로 보내지 않음"
 
-#: app/src/gpui/shell.rs:33042
+#: app/src/gpui/shell.rs:39210
 msgid "Delete It"
 msgstr "삭제"
 
-#: app/src/gpui/shell.rs:33088
+#: app/src/gpui/shell.rs:39256
 msgid "Apply Label"
 msgstr "라벨 적용"
 
-#: app/src/gpui/shell.rs:33089
+#: app/src/gpui/shell.rs:39257
 msgid "Don't Apply a Label"
 msgstr "라벨 적용 안 함"
 
-#: app/src/gpui/shell.rs:33092
+#: app/src/gpui/shell.rs:39260
 msgid "Move to Folder"
 msgstr "폴더로 이동"
 
-#: app/src/gpui/shell.rs:33093
+#: app/src/gpui/shell.rs:39261
 msgid "Don't Move"
 msgstr "이동 안 함"
 
-#: app/src/gpui/shell.rs:33145
+#: app/src/gpui/shell.rs:39313
 msgid "This rule also does things this form can't show. Saving keeps them."
 msgstr ""
 "이 규칙에는 이 양식에서 표시할 수 없는 작업도 있습니다. 저장해도 해당 작업을 "
 "유지합니다."
 
-#: app/src/gpui/shell.rs:33151
+#: app/src/gpui/shell.rs:39319
 msgid "Edit Rule"
 msgstr "규칙 편집"
 
-#: app/src/gpui/shell.rs:33152 app/src/gpui/shell.rs:33317
+#: app/src/gpui/shell.rs:39320 app/src/gpui/shell.rs:39485
 msgid "New Rule"
 msgstr "새 규칙"
 
-#: app/src/gpui/shell.rs:33226 app/src/gpui/shell.rs:33277
+#: app/src/gpui/shell.rs:39394 app/src/gpui/shell.rs:39445
 msgid "Replace “{script}”?"
 msgstr "“{script}”을(를) 대체할까요?"
 
-#: app/src/gpui/shell.rs:33234 app/src/gpui/shell.rs:33285
+#: app/src/gpui/shell.rs:39402 app/src/gpui/shell.rs:39453
 msgid ""
 "{provider} runs one set of rules at a time, and it runs “{script}” now. "
 "Penguin Mail's rules would take its place; “{script}” stays on the server, "
@@ -4504,137 +4784,137 @@ msgstr ""
 "중입니다. Penguin Mail의 규칙으로 대체하면 “{script}”은(는) 서버에 꺼진 상태"
 "로 남습니다."
 
-#: app/src/gpui/shell.rs:33240 app/src/gpui/shell.rs:33291
+#: app/src/gpui/shell.rs:39408 app/src/gpui/shell.rs:39459
 msgid "Replace"
 msgstr "대체"
 
-#: app/src/gpui/shell.rs:33339
+#: app/src/gpui/shell.rs:39507
 msgid "Could Not Load the Rules"
 msgstr "규칙을 불러올 수 없음"
 
-#: app/src/gpui/shell.rs:33347
+#: app/src/gpui/shell.rs:39515
 #, fuzzy
 #| msgid "Reading the page…"
 msgid "Reading the rules…"
 msgstr "페이지 읽는 중…"
 
-#: app/src/gpui/shell.rs:33358
+#: app/src/gpui/shell.rs:39526
 msgid "No Rules"
 msgstr "규칙 없음"
 
-#: app/src/gpui/shell.rs:33406
+#: app/src/gpui/shell.rs:39574
 msgid "Made elsewhere. Change it where you made it."
 msgstr "다른 곳에서 만들었습니다. 만든 곳에서 변경하세요."
 
-#: app/src/gpui/shell.rs:33417
+#: app/src/gpui/shell.rs:39585
 msgid "On this computer, while Penguin Mail is open"
 msgstr "Penguin Mail이 열려 있는 동안 이 컴퓨터에서"
 
-#: app/src/gpui/shell.rs:33425
+#: app/src/gpui/shell.rs:39593
 msgid "Off: its folder is not on this server"
 msgstr "꺼짐: 이 서버에 폴더가 없음"
 
-#: app/src/gpui/shell.rs:33458
+#: app/src/gpui/shell.rs:39626
 msgid "Delete the rule for {mail}"
 msgstr "{mail}에 대한 규칙 삭제"
 
-#: app/src/gpui/shell.rs:33476
+#: app/src/gpui/shell.rs:39644
 msgid "Rules Written Elsewhere"
 msgstr "다른 곳에서 작성한 규칙"
 
-#: app/src/gpui/shell.rs:33481
+#: app/src/gpui/shell.rs:39649
 msgid ""
 "Penguin Mail keeps these as they are. Change them where they were written."
 msgstr "Penguin Mail은 이 규칙을 그대로 유지합니다. 작성한 곳에서 변경하세요."
 
-#: app/src/gpui/shell.rs:33513
+#: app/src/gpui/shell.rs:39681
 msgid "Rules for {account}"
 msgstr "{account}의 규칙"
 
-#: app/src/gpui/shell.rs:33517
+#: app/src/gpui/shell.rs:39685
 msgid "Rules"
 msgstr "규칙"
 
-#: app/src/gpui/shell.rs:33542
+#: app/src/gpui/shell.rs:39710
 #, fuzzy
 #| msgid "Rules for {account}"
 msgid "Folders of {account}"
 msgstr "{account}의 규칙"
 
-#: app/src/gpui/shell.rs:33545
+#: app/src/gpui/shell.rs:39713
 #, fuzzy
 #| msgid "New Folder"
 msgid "Folders"
 msgstr "새 폴더"
 
-#: app/src/gpui/shell.rs:33552 app/src/gpui/shell.rs:33737
+#: app/src/gpui/shell.rs:39720 app/src/gpui/shell.rs:39905
 msgid "Loading…"
 msgstr "불러오는 중…"
 
-#: app/src/gpui/shell.rs:33556
+#: app/src/gpui/shell.rs:39724
 #, fuzzy
 #| msgid "Could Not Load the Rules"
 msgid "Could Not List the Folders"
 msgstr "규칙을 불러올 수 없음"
 
-#: app/src/gpui/shell.rs:33562
+#: app/src/gpui/shell.rs:39730
 #, fuzzy
 #| msgid "No Matching Mail"
 msgid "No Matching Folders"
 msgstr "일치하는 메일 없음"
 
-#: app/src/gpui/shell.rs:33617
+#: app/src/gpui/shell.rs:39785
 msgid "{folder}, always shown"
 msgstr ""
 
-#: app/src/gpui/shell.rs:33666
+#: app/src/gpui/shell.rs:39834
 msgid ""
 "The sidebar shows the folders you subscribe to. Inbox and the folders mail "
 "is filed into always show."
 msgstr ""
 
-#: app/src/gpui/shell.rs:33733 app/src/gpui/shell.rs:33756
-#: app/src/gpui/shell.rs:33998
+#: app/src/gpui/shell.rs:39901 app/src/gpui/shell.rs:39924
+#: app/src/gpui/shell.rs:40166
 msgid "Automatic Reply"
 msgstr "자동 회신"
 
-#: app/src/gpui/shell.rs:33798
+#: app/src/gpui/shell.rs:39966
 msgid "Could Not Load the Automatic Reply"
 msgstr "자동 회신을 불러올 수 없음"
 
-#: app/src/gpui/shell.rs:33830
+#: app/src/gpui/shell.rs:39998
 msgid "Allow Automatic Replies"
 msgstr "자동 회신 허용"
 
-#: app/src/gpui/shell.rs:33892
+#: app/src/gpui/shell.rs:40060
 msgid "Send Automatic Replies"
 msgstr "자동 회신 보내기"
 
-#: app/src/gpui/shell.rs:33916
+#: app/src/gpui/shell.rs:40084
 msgid "Only Between These Dates"
 msgstr "지정한 기간에만"
 
-#: app/src/gpui/shell.rs:33933
+#: app/src/gpui/shell.rs:40101
 msgid "First Day"
 msgstr "시작일"
 
-#: app/src/gpui/shell.rs:33939
+#: app/src/gpui/shell.rs:40107
 msgid "Last Day"
 msgstr "종료일"
 
-#: app/src/gpui/shell.rs:33955
+#: app/src/gpui/shell.rs:40123
 msgid "The same reply goes to people inside and outside your organization."
 msgstr "조직 내부와 외부의 사람들에게 같은 답장을 보냅니다."
 
-#: app/src/gpui/shell.rs:33972
+#: app/src/gpui/shell.rs:40140
 msgid "Only Reply to My Contacts"
 msgstr "내 연락처에만 답장"
 
-#: app/src/gpui/shell.rs:34030
+#: app/src/gpui/shell.rs:40198
 msgid "Block {sender}?"
 msgstr "{sender}을(를) 차단할까요?"
 
-#: app/src/gpui/shell.rs:34038
+#: app/src/gpui/shell.rs:40206
 msgid ""
 "New mail from {email} goes straight to the Trash. This conversation moves "
 "there now. Remove the rule under Rules to unblock."
@@ -4642,87 +4922,47 @@ msgstr ""
 "{email}의 새 메일을 바로 휴지통으로 보냅니다. 이 대화도 지금 휴지통으로 이동"
 "합니다. 차단을 해제하려면 규칙에서 해당 규칙을 제거하세요."
 
-#: app/src/gpui/shell.rs:34044
+#: app/src/gpui/shell.rs:40212
 msgid "Block"
 msgstr "차단"
 
-#: app/src/gpui/shell.rs:34084
+#: app/src/gpui/shell.rs:40252
 msgid "Save them now, or turn the offer down and never hear of them again."
 msgstr ""
 
-#: app/src/gpui/shell.rs:34166
+#: app/src/gpui/shell.rs:40334
 msgid "Email"
 msgstr "이메일"
 
-#: app/src/gpui/shell.rs:34168
+#: app/src/gpui/shell.rs:40336
 msgid "Other email"
 msgstr "다른 이메일"
 
-#: app/src/gpui/shell.rs:34201
+#: app/src/gpui/shell.rs:40369
 msgid "Phone"
 msgstr "전화"
 
-#: app/src/gpui/shell.rs:34208
+#: app/src/gpui/shell.rs:40376
 msgid "Remove from VIPs"
 msgstr "VIP에서 제거"
 
-#: app/src/gpui/shell.rs:34209
+#: app/src/gpui/shell.rs:40377
 msgid "Add to VIPs"
 msgstr "VIP에 추가"
 
-#: app/src/gpui/shell.rs:34244
+#: app/src/gpui/shell.rs:40412
 msgid "All Their Mail"
 msgstr "이 사람이 보낸 모든 메일"
 
-#: app/src/gpui/shell.rs:34261
+#: app/src/gpui/shell.rs:40429
 msgid "Contact"
 msgstr "연락처"
 
-#: app/src/gpui/shell.rs:34282
-msgid "Tell the guests about this change?"
-msgstr ""
-
-#: app/src/gpui/shell.rs:34295
-#, fuzzy
-#| msgid "Guests"
-msgid "Tell Guests"
-msgstr "참석자"
-
-#: app/src/gpui/shell.rs:34296
-#, fuzzy
-#| msgid "Keep Old Time"
-msgid "Keep Quiet"
-msgstr "기존 시간 유지"
-
-#: app/src/gpui/shell.rs:34330
-msgid "Answer a repeating event"
-msgstr "반복 일정 응답"
-
-#: app/src/gpui/shell.rs:34331
-#, fuzzy
-#| msgid "What changes"
-msgid "Which events change?"
-msgstr "바뀌는 내용"
-
-#: app/src/gpui/shell.rs:34340
-msgid "This event only"
-msgstr "이 일정만"
-
-#: app/src/gpui/shell.rs:34345
-msgid "All events"
-msgstr "모든 일정"
-
-#: app/src/gpui/shell.rs:34368
-#, fuzzy
-#| msgid "This and following events"
-msgid "This and Following"
-msgstr "이 일정 및 이후 일정"
-
-#: app/src/gpui/shell.rs:34425 app/src/gpui/shell.rs:34734
+#: app/src/gpui/shell.rs:40452 app/src/gpui/shell.rs:40761
 msgid "Calendar File"
 msgstr "캘린더 파일"
 
-#: app/src/gpui/shell.rs:34675
+#: app/src/gpui/shell.rs:40702
 msgid ""
 "No account here has a calendar Penguin Mail can add to. Add an account with "
 "a calendar, or turn one on in Preferences, under Calendar, then open the "
@@ -4731,192 +4971,192 @@ msgstr ""
 "일정을 추가할 수 있는 캘린더가 있는 계정이 없습니다. 캘린더가 있는 계정을 추"
 "가하거나 환경설정의 캘린더에서 활성화한 후 파일을 다시 여세요."
 
-#: app/src/gpui/shell.rs:34755 app/src/gpui/shell.rs:34791
+#: app/src/gpui/shell.rs:40782 app/src/gpui/shell.rs:40818
 msgid "Nobody"
 msgstr "없음"
 
-#: app/src/gpui/shell.rs:34796
+#: app/src/gpui/shell.rs:40823
 msgid "The organizer decides. {organizer} hears what you suggest."
 msgstr "주최자가 결정합니다. {organizer}에게 제안을 알립니다."
 
-#: app/src/gpui/shell.rs:34854
+#: app/src/gpui/shell.rs:40881
 msgid "Propose"
 msgstr "제안"
 
-#: app/src/gpui/shell.rs:34891
+#: app/src/gpui/shell.rs:40924
 msgid "Send Without Encryption?"
 msgstr "암호화 없이 보낼까요?"
 
-#: app/src/gpui/shell.rs:34897
+#: app/src/gpui/shell.rs:40930
 msgid "This message was to go out encrypted, and it cannot be. {reason}"
 msgstr ""
 "이 메시지는 암호화하여 보내도록 설정했으나 암호화할 수 없습니다. {reason}"
 
-#: app/src/gpui/shell.rs:34922
+#: app/src/gpui/shell.rs:40955
 msgid "Send Readable"
 msgstr "암호화 없이 보내기"
 
-#: app/src/gpui/shell.rs:34960
+#: app/src/gpui/shell.rs:40993
 msgid "Attachment Missing?"
 msgstr "첨부 파일이 빠졌나요?"
 
-#: app/src/gpui/shell.rs:34966
+#: app/src/gpui/shell.rs:40999
 msgid "The message says “{sentence}” and carries no file."
 msgstr "메시지에 \"{sentence}\" 문구가 있지만 첨부 파일이 없습니다."
 
-#: app/src/gpui/shell.rs:34972
+#: app/src/gpui/shell.rs:41005
 msgid "Send Anyway"
 msgstr "그대로 보내기"
 
-#: app/src/gpui/shell.rs:34973
+#: app/src/gpui/shell.rs:41006
 msgid "Add Attachment"
 msgstr "첨부 파일 추가"
 
-#: app/src/gpui/shell.rs:35033 app/src/gpui/shell.rs:35397
+#: app/src/gpui/shell.rs:41066 app/src/gpui/shell.rs:41430
 msgid "Cc"
 msgstr "참조"
 
-#: app/src/gpui/shell.rs:35060 app/src/gpui/shell.rs:35416
+#: app/src/gpui/shell.rs:41093 app/src/gpui/shell.rs:41449
 msgid "Bcc"
 msgstr "숨은참조"
 
-#: app/src/gpui/shell.rs:35146
+#: app/src/gpui/shell.rs:41179
 msgid "+suffix or .suffix"
 msgstr "+suffix 또는 .suffix"
 
-#: app/src/gpui/shell.rs:35361
+#: app/src/gpui/shell.rs:41394
 msgid "Address Suffix"
 msgstr "주소 접미사"
 
-#: app/src/gpui/shell.rs:35375
+#: app/src/gpui/shell.rs:41408
 msgid "New Masked Address"
 msgstr "새 가려진 주소"
 
-#: app/src/gpui/shell.rs:35454
+#: app/src/gpui/shell.rs:41487
 msgid "Bold"
 msgstr ""
 
-#: app/src/gpui/shell.rs:35455
+#: app/src/gpui/shell.rs:41488
 #, fuzzy
 #| msgid "Italian"
 msgid "Italic"
 msgstr "이탈리아어"
 
-#: app/src/gpui/shell.rs:35456
+#: app/src/gpui/shell.rs:41489
 #, fuzzy
 #| msgid "Strikethrough (Ctrl+Shift+X)"
 msgid "Strikethrough"
 msgstr "취소선(Ctrl+Shift+X)"
 
-#: app/src/gpui/shell.rs:35457
+#: app/src/gpui/shell.rs:41490
 msgid "Code"
 msgstr ""
 
-#: app/src/gpui/shell.rs:35458
+#: app/src/gpui/shell.rs:41491
 #, fuzzy
 #| msgid "Delete it"
 msgid "Bulleted List"
 msgstr "삭제"
 
-#: app/src/gpui/shell.rs:35459
+#: app/src/gpui/shell.rs:41492
 #, fuzzy
 #| msgid "Number of times"
 msgid "Numbered List"
 msgstr "반복 횟수"
 
-#: app/src/gpui/shell.rs:35460
+#: app/src/gpui/shell.rs:41493
 msgid "Quote"
 msgstr ""
 
-#: app/src/gpui/shell.rs:35482
+#: app/src/gpui/shell.rs:41515
 #, fuzzy
 #| msgid "Add Link"
 msgid "Link"
 msgstr "링크 추가"
 
-#: app/src/gpui/shell.rs:35498
+#: app/src/gpui/shell.rs:41531
 msgid "More Formatting"
 msgstr "서식 더 보기"
 
-#: app/src/gpui/shell.rs:35501
+#: app/src/gpui/shell.rs:41534
 msgid "Paragraph"
 msgstr "문단"
 
-#: app/src/gpui/shell.rs:35502
+#: app/src/gpui/shell.rs:41535
 msgid "Heading 1"
 msgstr "제목 1"
 
-#: app/src/gpui/shell.rs:35503
+#: app/src/gpui/shell.rs:41536
 msgid "Heading 2"
 msgstr "제목 2"
 
-#: app/src/gpui/shell.rs:35504
+#: app/src/gpui/shell.rs:41537
 msgid "Heading 3"
 msgstr "제목 3"
 
-#: app/src/gpui/shell.rs:35505
+#: app/src/gpui/shell.rs:41538
 msgid "Code Block"
 msgstr "코드 블록"
 
-#: app/src/gpui/shell.rs:35518
+#: app/src/gpui/shell.rs:41551
 msgid "Turn Markdown into Formatting"
 msgstr "Markdown을 서식으로 변환"
 
-#: app/src/gpui/shell.rs:35528
+#: app/src/gpui/shell.rs:41561
 msgid "Clear Formatting"
 msgstr "서식 지우기"
 
-#: app/src/gpui/shell.rs:35538
+#: app/src/gpui/shell.rs:41571
 msgid "Write in Markdown"
 msgstr "Markdown으로 작성"
 
-#: app/src/gpui/shell.rs:35577
+#: app/src/gpui/shell.rs:41610
 msgid "Attach Files…"
 msgstr "파일 첨부…"
 
-#: app/src/gpui/shell.rs:35584
+#: app/src/gpui/shell.rs:41617
 #, fuzzy
 #| msgid "Describe Picture…"
 msgid "Insert Picture…"
 msgstr "이미지 설명…"
 
-#: app/src/gpui/shell.rs:35598
+#: app/src/gpui/shell.rs:41631
 #, fuzzy
 #| msgid "No addresses yet"
 msgid "No saved replies yet"
 msgstr "아직 주소 없음"
 
-#: app/src/gpui/shell.rs:35633
+#: app/src/gpui/shell.rs:41666
 msgid "Sign"
 msgstr "서명"
 
-#: app/src/gpui/shell.rs:35647
+#: app/src/gpui/shell.rs:41680
 msgid "Encrypt"
 msgstr "암호화"
 
-#: app/src/gpui/shell.rs:35666
+#: app/src/gpui/shell.rs:41699
 msgid "Request Read Receipt"
 msgstr "수신 확인 요청"
 
-#: app/src/gpui/shell.rs:35686
+#: app/src/gpui/shell.rs:41719
 #, fuzzy
 #| msgid "Open {file}, {size}"
 msgid "Open {file}"
 msgstr "{file} 열기, {size}"
 
-#: app/src/gpui/shell.rs:35736
+#: app/src/gpui/shell.rs:41769
 msgid "Save Draft"
 msgstr "임시보관 메일 저장"
 
-#: app/src/gpui/shell.rs:35851
+#: app/src/gpui/shell.rs:41884
 msgid "Send"
 msgstr "보내기"
 
-#: app/src/gpui/shell.rs:35891
+#: app/src/gpui/shell.rs:41924
 msgid "Load Unsubscribe Pages?"
 msgstr "구독 취소 페이지를 로드할까요?"
 
-#: app/src/gpui/shell.rs:35900
+#: app/src/gpui/shell.rs:41933
 msgid ""
 "Loading these pages contacts their servers and runs their scripts. The "
 "sender may learn that you opened the link, and opening it may unsubscribe "
@@ -4926,264 +5166,264 @@ msgstr ""
 "를 열었다는 사실을 알 수 있으며, 링크를 열면 구독이 취소될 수도 있습니다. 양"
 "식을 제출하기 전에 다시 확인합니다."
 
-#: app/src/gpui/shell.rs:35915
+#: app/src/gpui/shell.rs:41948
 msgid "Load Pages"
 msgstr "페이지 로드"
 
-#: app/src/gpui/shell.rs:35935
+#: app/src/gpui/shell.rs:41968
 msgid "Reading the page…"
 msgstr "페이지 읽는 중…"
 
-#: app/src/gpui/shell.rs:35942
+#: app/src/gpui/shell.rs:41975
 msgid "ask the sender to take you off the list"
 msgstr "발신자에게 목록에서 삭제하도록 요청"
 
-#: app/src/gpui/shell.rs:35951
+#: app/src/gpui/shell.rs:41984
 msgid "send this request from {address}"
 msgstr "{address}에서 이 요청 보내기"
 
-#: app/src/gpui/shell.rs:35974
+#: app/src/gpui/shell.rs:42007
 msgid "Unsubscribe from {sender}?"
 msgstr "{sender}의 구독을 해지할까요?"
 
-#: app/src/gpui/shell.rs:36116
+#: app/src/gpui/shell.rs:42149
 #, fuzzy
 #| msgid "Moved {count} message to Trash"
 #| msgid_plural "Moved {count} messages to Trash"
 msgid "Also Move Sent Messages to Trash?"
 msgstr "메시지 {count}개를 휴지통으로 이동했습니다"
 
-#: app/src/gpui/shell.rs:36122
+#: app/src/gpui/shell.rs:42155
 msgid ""
 "Sent messages keep these conversations in “{mailbox}”. Move the matching "
 "sent messages to Trash too? You can undo this action."
 msgstr ""
 
-#: app/src/gpui/shell.rs:36132
+#: app/src/gpui/shell.rs:42165
 msgid "Don't Ask Again for This Smart Mailbox"
 msgstr ""
 
-#: app/src/gpui/shell.rs:36293
+#: app/src/gpui/shell.rs:42326
 msgid "No Suggestions"
 msgstr "추천 단어 없음"
 
-#: app/src/gpui/shell.rs:36305
+#: app/src/gpui/shell.rs:42338
 msgid "Add to Dictionary"
 msgstr "사전에 추가"
 
-#: app/src/gpui/shell.rs:36306
+#: app/src/gpui/shell.rs:42339
 msgid "Ignore"
 msgstr "무시"
 
-#: app/src/gpui/shell.rs:36498
+#: app/src/gpui/shell.rs:42531
 msgid "Organizing"
 msgstr "정리"
 
-#: app/src/gpui/shell.rs:36550
+#: app/src/gpui/shell.rs:42583
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Google signs you in on its own page, which opens in your browser."
 msgstr "브라우저에서 {provider}의 페이지를 열어 로그인을 완료하세요."
 
-#: app/src/gpui/shell.rs:36553
+#: app/src/gpui/shell.rs:42586
 #, fuzzy
 #| msgid "Finish signing in on {provider}'s page in your browser."
 msgid "Microsoft signs you in on its own page, which opens in your browser."
 msgstr "브라우저에서 {provider}의 페이지를 열어 로그인을 완료하세요."
 
-#: app/src/gpui/shell.rs:36583 app/src/gpui/shell.rs:36667
+#: app/src/gpui/shell.rs:42616 app/src/gpui/shell.rs:42700
 msgid "Mark Read or Unread"
 msgstr "읽음 또는 읽지 않음으로 표시"
 
-#: app/src/gpui/shell.rs:36585
+#: app/src/gpui/shell.rs:42618
 msgid "Labels or Move to Folder"
 msgstr "라벨 또는 폴더로 이동"
 
-#: app/src/gpui/shell.rs:36588 app/src/gpui/shell.rs:36719
-#: app/src/gpui/shell.rs:39387
+#: app/src/gpui/shell.rs:42621 app/src/gpui/shell.rs:42752
+#: app/src/gpui/shell.rs:45420
 msgid "View Source"
 msgstr "원본 보기"
 
-#: app/src/gpui/shell.rs:36657
+#: app/src/gpui/shell.rs:42690
 msgid "Flag or Unflag"
 msgstr "깃발 표시 또는 해제"
 
-#: app/src/gpui/shell.rs:36694
+#: app/src/gpui/shell.rs:42727
 msgid "Tags…"
 msgstr "태그…"
 
-#: app/src/gpui/shell.rs:36891 app/src/gpui/shell.rs:37069
+#: app/src/gpui/shell.rs:42924 app/src/gpui/shell.rs:43102
 #, fuzzy
 #| msgid "No Suggestions"
 msgid "Recipient Suggestions"
 msgstr "추천 단어 없음"
 
-#: app/src/gpui/shell.rs:36937 app/src/gpui/shell.rs:37107
+#: app/src/gpui/shell.rs:42970 app/src/gpui/shell.rs:43140
 msgid "{person}, {source}"
 msgstr "{person}, {source}"
 
-#: app/src/gpui/shell.rs:37373
+#: app/src/gpui/shell.rs:43406
 msgid "Select mail from one account to tag it."
 msgstr "태그를 지정하려면 한 계정의 메일을 선택하세요."
 
-#: app/src/gpui/shell.rs:37378
+#: app/src/gpui/shell.rs:43411
 msgid "This account has no tags yet. Make one in Outlook."
 msgstr "이 계정에는 아직 태그가 없습니다. Outlook에서 만드세요."
 
-#: app/src/gpui/shell.rs:37445
+#: app/src/gpui/shell.rs:43478
 msgid "Open a message from the sender first"
 msgstr "먼저 해당 발신자의 메시지를 여세요"
 
-#: app/src/gpui/shell.rs:37521
+#: app/src/gpui/shell.rs:43554
 #, fuzzy
 #| msgid "read contacts"
 msgid "Important Contacts"
 msgstr "연락처 읽기"
 
-#: app/src/gpui/shell.rs:37522
+#: app/src/gpui/shell.rs:43555
 #, fuzzy
 #| msgid "Flag Color"
 msgid "Flag Colours"
 msgstr "깃발 색상"
 
-#: app/src/gpui/shell.rs:37702
+#: app/src/gpui/shell.rs:43735
 msgid "From {sender}"
 msgstr "{sender}의 이미지"
 
-#: app/src/gpui/shell.rs:37713
+#: app/src/gpui/shell.rs:43746
 msgid "From Anyone at {domain}"
 msgstr "{domain}의 모든 발신자 이미지"
 
-#: app/src/gpui/shell.rs:37722
+#: app/src/gpui/shell.rs:43755
 msgid "Always Load Images?"
 msgstr "항상 이미지를 불러올까요?"
 
-#: app/src/gpui/shell.rs:37725
+#: app/src/gpui/shell.rs:43758
 msgid "Loading a remote image tells the sender when you opened their mail."
 msgstr "외부 이미지를 불러오면 발신자가 메일을 연 시간을 알 수 있습니다."
 
-#: app/src/gpui/shell.rs:37868
+#: app/src/gpui/shell.rs:43901
 msgid "Import…"
 msgstr "가져오기…"
 
-#: app/src/gpui/shell.rs:38079
+#: app/src/gpui/shell.rs:44112
 msgid "Added to your calendar"
 msgstr "캘린더에 추가됨"
 
-#: app/src/gpui/shell.rs:38081
+#: app/src/gpui/shell.rs:44114
 msgid "Added {count} events to your calendar"
 msgid_plural "Added {count} events to your calendar"
 msgstr[0] "캘린더에 일정 {count}개 추가됨"
 
-#: app/src/gpui/shell.rs:38086
+#: app/src/gpui/shell.rs:44119
 msgid "Added to {calendar}"
 msgstr "{calendar}에 추가됨"
 
-#: app/src/gpui/shell.rs:38088
+#: app/src/gpui/shell.rs:44121
 msgid "Added {count} events to {calendar}"
 msgid_plural "Added {count} events to {calendar}"
 msgstr[0] "{calendar}에 일정 {count}개 추가됨"
 
-#: app/src/gpui/shell.rs:38212
+#: app/src/gpui/shell.rs:44245
 msgid "{when}, {zone}"
 msgstr "{when}, {zone}"
 
-#: app/src/gpui/shell.rs:38311
+#: app/src/gpui/shell.rs:44344
 msgid "Remove from My Calendar"
 msgstr "내 캘린더에서 제거"
 
-#: app/src/gpui/shell.rs:38421
+#: app/src/gpui/shell.rs:44454
 msgid "Show more of the notes"
 msgstr "메모 더 보기"
 
-#: app/src/gpui/shell.rs:38524
+#: app/src/gpui/shell.rs:44557
 msgid "Show all"
 msgstr "모두 표시"
 
-#: app/src/gpui/shell.rs:38525
+#: app/src/gpui/shell.rs:44558
 msgid "Show all guests"
 msgstr "모든 참석자 표시"
 
-#: app/src/gpui/shell.rs:38562
+#: app/src/gpui/shell.rs:44595
 msgid "Not answered yet"
 msgstr "아직 응답하지 않음"
 
-#: app/src/gpui/shell.rs:38570
+#: app/src/gpui/shell.rs:44603
 msgid "Answer"
 msgstr "응답"
 
-#: app/src/gpui/shell.rs:38606
+#: app/src/gpui/shell.rs:44639
 msgid ""
 "This calendar's server sends no replies, so the organizer will not hear your "
 "answer."
 msgstr "이 캘린더 서버는 회신을 보내지 않아 주최자가 응답을 받지 못합니다."
 
-#: app/src/gpui/shell.rs:38668 app/src/gpui/shell.rs:38669
-#: app/src/gpui/shell.rs:38689
+#: app/src/gpui/shell.rs:44701 app/src/gpui/shell.rs:44702
+#: app/src/gpui/shell.rs:44722
 msgid "Open the invitation in Mail"
 msgstr "메일에서 초대 열기"
 
-#: app/src/gpui/shell.rs:38716
+#: app/src/gpui/shell.rs:44749
 #, fuzzy
 #| msgid "Attachments"
 msgid "attachment"
 msgstr "첨부 파일"
 
-#: app/src/gpui/shell.rs:39089
+#: app/src/gpui/shell.rs:45122
 msgid "Export Mail"
 msgstr "메일 내보내기"
 
-#: app/src/gpui/shell.rs:39195
+#: app/src/gpui/shell.rs:45228
 msgid "This message has no sender to remember."
 msgstr "이 메시지에는 기억할 발신자가 없습니다."
 
-#: app/src/gpui/shell.rs:39216
+#: app/src/gpui/shell.rs:45249
 msgid "Images from anyone at {domain} will load from now on"
 msgstr "앞으로 {domain}의 모든 발신자 이미지를 불러옵니다"
 
-#: app/src/gpui/shell.rs:39220
+#: app/src/gpui/shell.rs:45253
 msgid "Images from {sender} will load from now on"
 msgstr "앞으로 {sender}의 이미지를 불러옵니다"
 
-#: app/src/gpui/shell.rs:39224
+#: app/src/gpui/shell.rs:45257
 msgid "Could not remember that sender: {reason}"
 msgstr "해당 발신자를 기억할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:39279
+#: app/src/gpui/shell.rs:45312
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "기간"
 
-#: app/src/gpui/shell.rs:39343 app/src/gpui/shell.rs:39349
+#: app/src/gpui/shell.rs:45376 app/src/gpui/shell.rs:45382
 msgid "Add an account to reply or forward"
 msgstr "답장하거나 전달하려면 계정을 추가하세요"
 
-#: app/src/gpui/shell.rs:39369
+#: app/src/gpui/shell.rs:45402
 msgid "Find…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:39396
+#: app/src/gpui/shell.rs:45429
 msgid "Export…"
 msgstr "내보내기…"
 
-#: app/src/gpui/shell.rs:39405
+#: app/src/gpui/shell.rs:45438
 msgid "Always Load Images…"
 msgstr "이미지 항상 불러오기…"
 
-#: app/src/gpui/shell.rs:39623
+#: app/src/gpui/shell.rs:45656
 msgid "Open in Another Program"
 msgstr "다른 프로그램에서 열기"
 
-#: app/src/gpui/shell.rs:39648
+#: app/src/gpui/shell.rs:45681
 msgid "{file}, preview"
 msgstr "{file}, 미리보기"
 
-#: app/src/gpui/shell.rs:39801
+#: app/src/gpui/shell.rs:45834
 msgid "gpg holds no key for {addresses}."
 msgstr "gpg에 {addresses}의 키가 없습니다."
 
-#: app/src/gpui/shell.rs:40345 app/src/gpui/shell.rs:40359
+#: app/src/gpui/shell.rs:46378 app/src/gpui/shell.rs:46392
 msgid "The mail is already there"
 msgstr "메일이 이미 해당 위치에 있습니다"
 
@@ -7564,11 +7804,6 @@ msgstr ""
 "Nextcloud 등의 CalDAV 서버입니다. 2단계 로그인을 사용한다면 Penguin Mail용 "
 "앱 비밀번호를 만드세요."
 
-#: app/src/ui/add_account.rs:1842 app/src/ui/calendar/sidebar.rs:1460
-#: app/src/ui/calendar/sidebar.rs:1471
-msgid "Add Calendar"
-msgstr "캘린더 추가"
-
 #: app/src/ui/add_account.rs:1854
 msgid "Add a Calendar"
 msgstr "캘린더 추가"
@@ -7606,10 +7841,6 @@ msgstr "비밀번호를 전송하지 않았습니다."
 #: app/src/ui/add_account.rs:3603
 msgid "Looking Up…"
 msgstr "조회 중…"
-
-#: app/src/ui/add_account.rs:3711 app/src/ui/calendar/sidebar.rs:1279
-msgid "Sign In Again"
-msgstr "다시 로그인"
 
 #: app/src/ui/add_account.rs:3953 app/src/ui/add_account.rs:4329
 msgid "Sign in with {provider} in your browser"
@@ -7673,14 +7904,6 @@ msgstr "서버에서 메시지를 구별할 수 없어 안전하게 다운로드
 #: app/src/ui/add_account/routes.rs:349
 msgid "Filters, aliases and the automatic reply aren't available this way."
 msgstr "이 방법에서는 필터, 별칭, 자동 답장을 사용할 수 없습니다."
-
-#: app/src/ui/calendar/agenda.rs:462 app/src/ui/calendar/block.rs:652
-msgid "{title}, {kind}"
-msgstr "{title}, {kind}"
-
-#: app/src/ui/calendar/agenda.rs:469
-msgid "{title}, {when}, {calendar}"
-msgstr "{title}, {when}, {calendar}"
 
 #: app/src/ui/calendar/agenda.rs:588
 msgid "Nothing earlier on this computer"
@@ -7966,135 +8189,17 @@ msgstr[0] ""
 msgid "A calendar of your own on {account}, on every device."
 msgstr "모든 기기에서 사용할 {account}의 내 캘린더입니다."
 
-#: app/src/ui/calendar/manage.rs:154
-msgid "Could not change the calendar list: {reason}"
-msgstr "캘린더 목록을 변경할 수 없습니다: {reason}"
-
-#: app/src/ui/calendar/manage.rs:280
-msgid "Rename Calendar"
-msgstr "캘린더 이름 변경"
-
-#: app/src/ui/calendar/manage.rs:285 app/src/ui/calendar/manage.rs:408
-msgid "Calendar name"
-msgstr "캘린더 이름"
-
-#: app/src/ui/calendar/manage.rs:310
-msgid "Could not rename the calendar: {reason}"
-msgstr "캘린더 이름을 변경할 수 없습니다: {reason}"
-
-#: app/src/ui/calendar/manage.rs:334
-msgid "Delete “{calendar}”?"
-msgstr "\"{calendar}\"을(를) 삭제할까요?"
-
-#: app/src/ui/calendar/manage.rs:346
-msgid "Deleted “{calendar}”"
-msgstr "\"{calendar}\" 삭제됨"
-
-#: app/src/ui/calendar/manage.rs:353
-msgid "Could not delete the calendar: {reason}"
-msgstr "캘린더를 삭제할 수 없습니다: {reason}"
-
-#: app/src/ui/calendar/manage.rs:371
-msgid "Unsubscribe from “{calendar}”?"
-msgstr "\"{calendar}\" 구독을 해지할까요?"
-
-#: app/src/ui/calendar/manage.rs:375
-msgid ""
-"It leaves your calendar list in Google Calendar on every device. You can "
-"subscribe to it again later."
-msgstr ""
-"모든 기기의 Google Calendar 목록에서 제거합니다. 나중에 다시 구독할 수 있습니"
-"다."
-
-#: app/src/ui/calendar/manage.rs:388
-msgid "Could not unsubscribe: {reason}"
-msgstr "구독을 해지할 수 없습니다: {reason}"
-
-#: app/src/ui/calendar/manage.rs:401
-msgid "New Calendar"
-msgstr "새 캘린더"
-
-#: app/src/ui/calendar/manage.rs:463
-msgid "Could not make the calendar: {reason}"
-msgstr "캘린더를 만들 수 없습니다: {reason}"
-
-#: app/src/ui/calendar/manage.rs:474
-msgid "Subscribe to Calendar"
-msgstr "캘린더 구독"
-
-#: app/src/ui/calendar/manage.rs:476
-msgid ""
-"Enter the address of a published calendar, starting with https or webcal. "
-"Google Calendar fetches it from then on and shows it on every device. You "
-"can read it but not change it."
-msgstr ""
-"https 또는 webcal로 시작하는 공개 캘린더 주소를 입력하세요. Google Calendar에"
-"서 내용을 가져와 모든 기기에 표시합니다. 읽을 수 있지만 변경할 수는 없습니다."
-
-#: app/src/ui/calendar/manage.rs:486
-msgid "Calendar address"
-msgstr "캘린더 주소"
-
-#: app/src/ui/calendar/manage.rs:490
-msgid "Subscribe"
-msgstr "구독"
-
-#: app/src/ui/calendar/manage.rs:513
-msgid "Subscribed. The events arrive once Google Calendar reads the address."
-msgstr "구독했습니다. Google Calendar에서 주소를 읽으면 일정이 표시됩니다."
-
-#: app/src/ui/calendar/manage.rs:515
-msgid "Could not subscribe: {reason}"
-msgstr "구독할 수 없습니다: {reason}"
-
-#: app/src/ui/calendar/manage.rs:528
-msgid "Public holidays from Google Calendar, added to {account}."
-msgstr "{account}에 추가하는 Google Calendar 공휴일입니다."
-
-#: app/src/ui/calendar/manage.rs:541
-msgid "Holiday Calendars"
-msgstr "공휴일 캘린더"
-
-#: app/src/ui/calendar/manage.rs:556
-msgid "Added"
-msgstr "추가됨"
-
-#: app/src/ui/calendar/manage.rs:568
-msgid "Add"
-msgstr "추가"
-
-#: app/src/ui/calendar/manage.rs:574
-msgid "Add holidays in {region}"
-msgstr "{region} 공휴일 추가"
-
-#: app/src/ui/calendar/manage.rs:592
-msgid "Could not add the holidays: {reason}"
-msgstr "공휴일을 추가할 수 없습니다: {reason}"
-
 #: app/src/ui/calendar/mod.rs:330 app/src/ui/calendar/mod.rs:350
 msgid "View"
 msgstr "보기"
-
-#: app/src/ui/calendar/mod.rs:365 app/src/ui/calendar/mod.rs:373
-#: app/src/ui/calendar/mod.rs:2401
-msgid "New Event (N)"
-msgstr "새 일정(N)"
 
 #: app/src/ui/calendar/mod.rs:370
 msgid "New Focus Time or Out of Office"
 msgstr "새 집중 시간 또는 부재중"
 
-#: app/src/ui/calendar/mod.rs:379 app/src/ui/calendar/mod.rs:381
-msgid "Search the Calendar (Ctrl+F)"
-msgstr "캘린더 검색(Ctrl+F)"
-
 #: app/src/ui/calendar/mod.rs:384 app/src/ui/calendar/mod.rs:387
 msgid "Show Calendars"
 msgstr "캘린더 표시"
-
-#: app/src/ui/calendar/mod.rs:418 app/src/ui/calendar/mod.rs:420
-msgid "Search the Calendar"
-msgstr "캘린더 검색"
 
 #: app/src/ui/calendar/mod.rs:487 app/src/ui/calendar/ports.rs:471
 msgid "Loading older events"
@@ -8104,37 +8209,9 @@ msgstr "이전 일정 불러오는 중"
 msgid "Go to date"
 msgstr "날짜로 이동"
 
-#: app/src/ui/calendar/mod.rs:1357
-msgid "Moved “{title}”"
-msgstr "\"{title}\" 이동됨"
-
-#: app/src/ui/calendar/mod.rs:1358
-msgid "Could not move the event: {reason}"
-msgstr "일정을 이동할 수 없습니다: {reason}"
-
 #: app/src/ui/calendar/mod.rs:1489
 msgid "All-day events"
 msgstr "종일 일정"
-
-#: app/src/ui/calendar/mod.rs:1491
-msgid "All-day"
-msgstr "종일"
-
-#: app/src/ui/calendar/mod.rs:2119
-msgid "Removed “{title}” from your calendar"
-msgstr "캘린더에서 \"{title}\" 제거됨"
-
-#: app/src/ui/calendar/mod.rs:2120
-msgid "Deleted “{title}”"
-msgstr "\"{title}\" 삭제됨"
-
-#: app/src/ui/calendar/mod.rs:2133
-msgid "Could not delete the event: {reason}"
-msgstr "일정을 삭제할 수 없습니다: {reason}"
-
-#: app/src/ui/calendar/mod.rs:2405
-msgid "None of your calendars take new events"
-msgstr "새 일정을 추가할 수 있는 캘린더가 없습니다"
 
 #: app/src/ui/calendar/mod.rs:2416 app/src/ui/calendar/quick.rs:54
 #: app/src/ui/calendar/words.rs:838
@@ -8148,10 +8225,6 @@ msgstr "집중 시간"
 #: app/src/ui/calendar/mod.rs:2418 app/src/ui/calendar/quick.rs:56
 msgid "Out of Office"
 msgstr "부재중"
-
-#: app/src/ui/calendar/mod.rs:2787
-msgid "Could not save the event: {reason}"
-msgstr "일정을 저장할 수 없습니다: {reason}"
 
 #: app/src/ui/calendar/next.rs:92
 msgid "{title} · {start}"
@@ -8197,25 +8270,9 @@ msgstr "오프라인에서는 이전 일정을 불러올 수 없습니다"
 msgid "{name}, {account}"
 msgstr "{name}, {account}"
 
-#: app/src/ui/calendar/quick.rs:186
-msgid "Add title"
-msgstr "제목 추가"
-
-#: app/src/ui/calendar/quick.rs:221
-msgid "More Details"
-msgstr "세부 정보"
-
-#: app/src/ui/calendar/quick.rs:441
-msgid "Calendar: {name}"
-msgstr "캘린더: {name}"
-
 #: app/src/ui/calendar/range.rs:112 app/src/ui/calendar/words.rs:35
 msgid "%A %-d"
 msgstr "%-d일 %A"
-
-#: app/src/ui/calendar/range.rs:115 app/src/ui/calendar/sidebar.rs:954
-msgid "%B %Y"
-msgstr "%Y년 %-m월"
 
 #: app/src/ui/calendar/range.rs:123 app/src/ui/calendar/range.rs:154
 msgid "%B"
@@ -8237,9 +8294,17 @@ msgstr "%Y년"
 msgid "W{week}"
 msgstr "{week}주"
 
+#: app/src/ui/calendar/scope.rs:81
+msgid "This event only"
+msgstr "이 일정만"
+
 #: app/src/ui/calendar/scope.rs:82
 msgid "This and following events"
 msgstr "이 일정 및 이후 일정"
+
+#: app/src/ui/calendar/scope.rs:83
+msgid "All events"
+msgstr "모든 일정"
 
 #: app/src/ui/calendar/scope.rs:95
 msgid "Keep Old Time"
@@ -8256,10 +8321,6 @@ msgstr "보내지 않기"
 #: app/src/ui/calendar/scope.rs:127
 msgid "Send a cancellation to the guests"
 msgstr "참석자에게 취소 안내 보내기"
-
-#: app/src/ui/calendar/scope.rs:129 app/src/ui/calendar/scope.rs:329
-msgid "Send an update to the guests"
-msgstr "참석자에게 변경 안내 보내기"
 
 #: app/src/ui/calendar/scope.rs:254
 msgid "Move “{title}”?"
@@ -8289,22 +8350,9 @@ msgstr "반복 일정 변경"
 msgid "Answer “{title}”?"
 msgstr "\"{title}\"에 응답할까요?"
 
-#: app/src/ui/calendar/scope.rs:278
-msgid "Keep Old Time saves your other changes at the time the event had."
-msgstr ""
-"기존 시간 유지를 선택하면 원래 시간을 유지하고 다른 변경 사항을 저장합니다."
-
-#: app/src/ui/calendar/scope.rs:283
-msgid "The guests get a cancellation by mail."
-msgstr "참석자에게 이메일로 취소 안내를 보냅니다."
-
-#: app/src/ui/calendar/scope.rs:285
-msgid "The guests get an update by mail."
-msgstr "참석자에게 이메일로 변경 안내를 보냅니다."
-
-#: app/src/ui/calendar/scope.rs:290
-msgid "The new guests get their invitation, and the others get an update."
-msgstr "새 참석자에게는 초대장을, 기존 참석자에게는 변경 사항을 보냅니다."
+#: app/src/ui/calendar/scope.rs:261
+msgid "Answer a repeating event"
+msgstr "반복 일정 응답"
 
 #: app/src/ui/calendar/shown.rs:112
 msgid "Next Day"
@@ -8322,30 +8370,6 @@ msgstr "다음 주"
 msgid "Previous Week"
 msgstr "이전 주"
 
-#: app/src/ui/calendar/shown.rs:114 app/src/ui/calendar/sidebar.rs:598
-msgid "Next Month"
-msgstr "다음 달"
-
-#: app/src/ui/calendar/shown.rs:114 app/src/ui/calendar/sidebar.rs:597
-msgid "Previous Month"
-msgstr "이전 달"
-
-#: app/src/ui/calendar/sidebar.rs:690
-msgid "Waiting for your answer"
-msgstr "응답 대기 중"
-
-#: app/src/ui/calendar/sidebar.rs:851
-msgid "Open mail"
-msgstr "메일 열기"
-
-#: app/src/ui/calendar/sidebar.rs:998
-msgid "Grant Access to show shared calendars"
-msgstr "공유 캘린더를 표시하려면 접근 권한을 부여하세요"
-
-#: app/src/ui/calendar/sidebar.rs:1004
-msgid "Penguin Mail cannot see this account's calendars"
-msgstr "이 계정의 캘린더를 볼 수 없습니다"
-
 #: app/src/ui/calendar/sidebar.rs:1110
 msgid "Show or hide this account's calendars"
 msgstr "이 계정의 캘린더 표시 또는 숨기기"
@@ -8354,54 +8378,9 @@ msgstr "이 계정의 캘린더 표시 또는 숨기기"
 msgid "Calendar options"
 msgstr "캘린더 옵션"
 
-#: app/src/ui/calendar/sidebar.rs:1195
-msgid "Options for {calendar}"
-msgstr "{calendar} 옵션"
-
-#: app/src/ui/calendar/sidebar.rs:1288
-msgid "Sign in again to {account}"
-msgstr "{account}에 다시 로그인"
-
-#: app/src/ui/calendar/sidebar.rs:1301 app/src/ui/sidebar.rs:2544
-msgid "Sign In Again…"
-msgstr "다시 로그인…"
-
 #: app/src/ui/calendar/sidebar.rs:1416
 msgid "{address}. You can only read this calendar"
 msgstr "{address}. 읽기 전용 캘린더입니다"
-
-#: app/src/ui/calendar/sidebar.rs:1440
-msgid "New Calendar…"
-msgstr "새 캘린더…"
-
-#: app/src/ui/calendar/sidebar.rs:1441
-msgid "Subscribe to Calendar…"
-msgstr "캘린더 구독…"
-
-#: app/src/ui/calendar/sidebar.rs:1442
-msgid "Holiday Calendars…"
-msgstr "공휴일 캘린더…"
-
-#: app/src/ui/calendar/sidebar.rs:1490
-msgid "Hide from the List"
-msgstr "목록에서 숨기기"
-
-#: app/src/ui/calendar/sidebar.rs:1503
-msgid "Original Color"
-msgstr "원래 색"
-
-#: app/src/ui/calendar/sidebar.rs:1546
-msgid "Show {calendar}"
-msgstr "{calendar} 표시"
-
-#: app/src/ui/calendar/sidebar.rs:1564
-msgid "Hidden Calendars"
-msgstr "숨긴 캘린더"
-
-#: app/src/ui/calendar/sidebar.rs:1584
-msgid "{count} hidden calendar"
-msgid_plural "{count} hidden calendars"
-msgstr[0] "숨긴 캘린더 {count}개"
 
 #: app/src/ui/calendar/time_grid.rs:321
 msgid "{count} more event"
@@ -9771,6 +9750,10 @@ msgstr "메일"
 #: app/src/ui/sidebar.rs:3122
 msgid "99+"
 msgstr "99+"
+
+#: app/src/ui/sidebar.rs:899
+msgid "Calendars"
+msgstr "캘린더"
 
 #: app/src/ui/sidebar.rs:1532
 msgid "Holds folders, not mail"
@@ -12203,6 +12186,31 @@ msgstr "스팸 아님으로 표시"
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "{folder}(으)로 이동"
+
+#, fuzzy
+#~| msgid "The servers you gave."
+#~ msgid "The event was saved."
+#~ msgstr "직접 입력한 서버입니다."
+
+#, fuzzy
+#~| msgid "Guests"
+#~ msgid "Tell Guests"
+#~ msgstr "참석자"
+
+#, fuzzy
+#~| msgid "Keep Old Time"
+#~ msgid "Keep Quiet"
+#~ msgstr "기존 시간 유지"
+
+#, fuzzy
+#~| msgid "What changes"
+#~ msgid "Which events change?"
+#~ msgstr "바뀌는 내용"
+
+#, fuzzy
+#~| msgid "This and following events"
+#~ msgid "This and Following"
+#~ msgstr "이 일정 및 이후 일정"
 
 #, fuzzy
 #~| msgid "First Day"

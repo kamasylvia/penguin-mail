@@ -1,0 +1,20 @@
+# Timed drag: Lunch with Ana (Tue 15 Dec 13:00-14:00) dragged right
+# into Wednesday's column at the same time. The guest question is
+# answered with \"Don't send\"; the card's new column and the Undo
+# toast are the proof. Run with
+# scripts/drive-gpui-linux.sh scripts/check-gpui-calendar-time-drag-linux.txt <shots>.
+wait 12000
+resize 1200 800
+wait 3000
+click 410 56
+wait 3000
+key w
+wait 2000
+shot timed-before
+drag 616 759 741 759
+wait 3000
+shot timed-drag-question
+click 525 173
+wait 3000
+shot timed-drag-done
+quit

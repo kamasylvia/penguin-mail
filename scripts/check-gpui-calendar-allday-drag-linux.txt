@@ -1,0 +1,20 @@
+# All-day drag: Ana's birthday (Mon 14 Dec, all-day row) dragged one
+# column right. The series question is answered with \"This event only\".
+# Coordinates are content points on the demo's 1200x800 window for the
+# week holding Thu 17 Dec 2026. Run with
+# scripts/drive-gpui-linux.sh scripts/check-gpui-calendar-allday-drag-linux.txt <shots>.
+wait 12000
+resize 1200 800
+wait 3000
+click 410 56
+wait 3000
+key w
+wait 2000
+shot allday-before
+drag 490 143 615 143
+wait 3000
+shot allday-drag-question
+click 445 173
+wait 3000
+shot allday-drag-done
+quit

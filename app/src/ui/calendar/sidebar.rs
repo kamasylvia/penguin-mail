@@ -316,7 +316,7 @@ pub fn waiting_accounts(accounts: &[(Account, Offers, Withheld)]) -> Vec<Account
 /// The first day, on or before `day`, of the week
 /// [`crate::locale_time::week_start_weekday`] starts: the mini month's
 /// own copy of `range::week_start_of` (private there).
-fn week_start_of(day: NaiveDate) -> NaiveDate {
+pub(crate) fn week_start_of(day: NaiveDate) -> NaiveDate {
     mailrs_domain::calendar::week::week_start_on_or_before(
         day,
         crate::locale_time::week_start_weekday(),
@@ -327,7 +327,7 @@ fn week_start_of(day: NaiveDate) -> NaiveDate {
 /// the mini month's arrows. Counted from the month shown, not from the
 /// grid's first cell, which sits in the month before whenever the 1st is
 /// not a Monday.
-fn adjacent_month(month: NaiveDate, step: i32) -> NaiveDate {
+pub(crate) fn adjacent_month(month: NaiveDate, step: i32) -> NaiveDate {
     let first = month.with_day(1).unwrap_or(month);
     let moved = match step >= 0 {
         true => first.checked_add_months(chrono::Months::new(step.unsigned_abs())),
@@ -339,7 +339,7 @@ fn adjacent_month(month: NaiveDate, step: i32) -> NaiveDate {
 /// How many weeks the mini month shows for the month starting on
 /// `first`: only those holding one of its days, as the mockup draws
 /// September 2026 in five rows.
-fn weeks_shown(first: NaiveDate) -> usize {
+pub(crate) fn weeks_shown(first: NaiveDate) -> usize {
     let last = adjacent_month(first, 1) - Days::new(1);
     let days = (last - week_start_of(first)).num_days() as usize + 1;
     days.div_ceil(7)
@@ -348,7 +348,7 @@ fn weeks_shown(first: NaiveDate) -> usize {
 /// "M", "T", "W", … for the mini month's weekday row, starting on
 /// [`crate::locale_time::week_start_weekday`], from a known Monday so
 /// the locale's own weekday names decide the letter.
-fn weekday_initials() -> Vec<String> {
+pub(crate) fn weekday_initials() -> Vec<String> {
     let monday = NaiveDate::from_ymd_opt(2024, 1, 1).expect("2024-01-01 is a Monday");
     mailrs_domain::calendar::week::week_columns(crate::locale_time::week_start_weekday())
         .into_iter()

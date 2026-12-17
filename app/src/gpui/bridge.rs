@@ -2043,26 +2043,38 @@ impl Bridge {
         .await
     }
 
-    /// Writes a new event through the calendar copy, the way an editor
-    /// save does: nothing to ask when the event has no guests.
-    pub async fn create_event(
+    /// What the window asks the person before `change` is written, and
+    /// the choice the copy takes when nothing needs asking, the way GTK's
+    /// window asks through `CalendarCopy::ask_before`.
+    pub fn calendar_ask(
         &self,
         account_id: AccountId,
-        event: mailrs_domain::calendar::Event,
-        notify: mailrs_domain::calendar::Notify,
-    ) -> Result<()> {
-        use mailrs_sync::calendar_copy::event_change::{Choice, EventChange, Undo};
+        change: &mailrs_sync::calendar_copy::event_change::EventChange,
+    ) -> Result<mailrs_sync::calendar_copy::event_change::Ask> {
+        let copy = self.core.calendar_copy();
+        copy.ask_before(account_id, change)
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// Writes an event change through the copy with the choice the person
+    /// made: `Undo::Offer` holds it for its toast and answers the held
+    /// change; `Undo::Skip` queues it at once.
+    pub async fn calendar_change(
+        &self,
+        account_id: AccountId,
+        change: mailrs_sync::calendar_copy::event_change::EventChange,
+        choice: mailrs_sync::calendar_copy::event_change::Choice,
+        undo: mailrs_sync::calendar_copy::event_change::Undo,
+    ) -> Result<Option<mailrs_sync::calendar_copy::Held>> {
+        use mailrs_sync::Permitted;
+        use mailrs_sync::calendar_copy::event_change::Changed;
         let core = Arc::clone(&self.core);
         let copy = core.calendar_copy();
         core.call(async move {
-            let change = EventChange::New(event);
-            let choice = Choice {
-                scope: None,
-                notify,
-            };
-            match copy.change(account_id, change, choice, Undo::Skip).await {
-                Ok(mailrs_sync::Permitted::Done(_)) => Ok(()),
-                Ok(mailrs_sync::Permitted::NeedsPermission) => {
+            match copy.change(account_id, change, choice, undo).await {
+                Ok(Permitted::Done(Changed::Held(held))) => Ok(Some(held)),
+                Ok(Permitted::Done(Changed::Queued(_))) => Ok(None),
+                Ok(Permitted::NeedsPermission) => {
                     anyhow::bail!("the account has not given permission to write its calendar")
                 }
                 Err(err) => Err(anyhow::anyhow!(err)),
@@ -2071,33 +2083,141 @@ impl Bridge {
         .await
     }
 
-    /// Writes an edit to an event through the calendar copy, the way the
-    /// editor's save does. The same ask rule as a new event applies.
-    pub async fn edit_event(
+    /// Queues a held change when its Undo toast closes, the way GTK's
+    /// toast dismissal commits it.
+    pub async fn calendar_commit(
         &self,
-        account_id: AccountId,
-        occurrence: mailrs_domain::calendar::Occurrence,
-        edited: mailrs_domain::calendar::Event,
-        how: mailrs_sync::calendar_copy::event_change::Edit,
-        scope: Option<mailrs_domain::calendar::series::RepeatScope>,
-        notify: mailrs_domain::calendar::Notify,
+        held: mailrs_sync::calendar_copy::Held,
     ) -> Result<()> {
-        use mailrs_sync::calendar_copy::event_change::{Choice, EventChange, Undo};
         let core = Arc::clone(&self.core);
         let copy = core.calendar_copy();
         core.call(async move {
-            let change = EventChange::Edit {
-                occurrence,
-                edited,
-                how,
-            };
-            // The window already asked what the copy would: which
-            // occurrences, and whether the guests hear of it.
-            let choice = Choice { scope, notify };
-            match copy.change(account_id, change, choice, Undo::Skip).await {
-                Ok(mailrs_sync::Permitted::Done(_)) => Ok(()),
-                Ok(mailrs_sync::Permitted::NeedsPermission) => {
-                    anyhow::bail!("the account has not given permission to write its calendar")
+            copy.commit(held)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Queues a held change on the way out of the window, blocking on the
+    /// store as GTK's `commit_all_now` does.
+    pub fn calendar_commit_now(&self, held: mailrs_sync::calendar_copy::Held) {
+        let copy = self.core.calendar_copy();
+        if let Err(err) = self.core.runtime().block_on(copy.commit(held)) {
+            tracing::warn!(%err, "could not queue a calendar change on the way out");
+        }
+    }
+
+    /// Takes a held change back on Undo.
+    pub async fn calendar_revert(
+        &self,
+        held: mailrs_sync::calendar_copy::Held,
+    ) -> Result<()> {
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            copy.revert(held)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Whether `held` is still the change waiting on its Undo toast.
+    pub fn calendar_still_held(&self, held: &mailrs_sync::calendar_copy::Held) -> bool {
+        self.core.calendar_copy().still_waiting(held)
+    }
+
+    /// Each account's calendars in the sidebar's order, with the ids the
+    /// person took off the list, the way GTK's sidebar reads `listed`.
+    pub async fn calendar_lists(
+        &self,
+        accounts: Vec<AccountId>,
+    ) -> Result<Vec<mailrs_sync::calendar_copy::Listed>> {
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            copy.listed(&accounts)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// The invitations still waiting for the account's answer, for the
+    /// calendar sidebar's "Waiting for your answer" list.
+    pub async fn calendar_waiting(
+        &self,
+        accounts: Vec<AccountId>,
+        now: mailrs_domain::EpochMillis,
+    ) -> Result<Vec<mailrs_sync::Waiting>> {
+        let core = Arc::clone(&self.core);
+        let invitations = core.invitations();
+        core.call(async move {
+            invitations
+                .waiting_for_answer(&accounts, now)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// The events on the shown calendars that mention `text`, soonest
+    /// first, up to GTK's search limit.
+    pub async fn calendar_search(
+        &self,
+        accounts: Vec<AccountId>,
+        text: String,
+        from: mailrs_domain::EpochMillis,
+    ) -> Result<Vec<mailrs_domain::calendar::Occurrence>> {
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            copy.search(
+                &accounts,
+                &text,
+                from,
+                mailrs_store::calendar::CalendarScope::Shown,
+                crate::ui::calendar::SEARCH_LIMIT,
+            )
+            .await
+            .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// How many events the copy holds on a calendar, a series counted
+    /// once, for the question before the calendar is deleted.
+    pub async fn calendar_event_count(
+        &self,
+        account_id: AccountId,
+        calendar: String,
+    ) -> Result<usize> {
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            copy.event_count(account_id, &calendar)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+        })
+        .await
+    }
+
+    /// Makes a calendar the account owns, named `name` in `color`.
+    pub async fn calendar_new(
+        &self,
+        account_id: AccountId,
+        name: String,
+        color: String,
+    ) -> Result<()> {
+        use mailrs_sync::Permitted;
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            match copy.new_calendar(account_id, &name, &color).await {
+                Ok(Permitted::Done(_)) => Ok(()),
+                Ok(Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to manage its calendars")
                 }
                 Err(err) => Err(anyhow::anyhow!(err)),
             }
@@ -2105,27 +2225,151 @@ impl Bridge {
         .await
     }
 
-    /// Takes an event off its calendar, telling the guests when the
-    /// person says so, the way GTK's detail view does.
-    pub async fn remove_event(
+    /// Gives one of the account's calendars a new name.
+    pub async fn calendar_rename(
         &self,
         account_id: AccountId,
-        occurrence: mailrs_domain::calendar::Occurrence,
-        scope: Option<mailrs_domain::calendar::series::RepeatScope>,
-        notify: mailrs_domain::calendar::Notify,
+        calendar: String,
+        name: String,
     ) -> Result<()> {
-        use mailrs_sync::calendar_copy::event_change::{Choice, EventChange, Undo};
+        use mailrs_sync::Permitted;
         let core = Arc::clone(&self.core);
         let copy = core.calendar_copy();
         core.call(async move {
-            let change = EventChange::Remove(occurrence);
-            // The window already asked what the copy would: which
-            // occurrences, and whether the guests hear of it.
-            let choice = Choice { scope, notify };
-            match copy.change(account_id, change, choice, Undo::Skip).await {
-                Ok(mailrs_sync::Permitted::Done(_)) => Ok(()),
-                Ok(mailrs_sync::Permitted::NeedsPermission) => {
-                    anyhow::bail!("the account has not given permission to write its calendar")
+            match copy.rename_calendar(account_id, &calendar, &name).await {
+                Ok(Permitted::Done(())) => Ok(()),
+                Ok(Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to manage its calendars")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
+    /// Deletes a calendar the account owns, with every event on it.
+    pub async fn calendar_delete(
+        &self,
+        account_id: AccountId,
+        calendar: String,
+    ) -> Result<()> {
+        use mailrs_sync::Permitted;
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            match copy.delete_calendar(account_id, &calendar).await {
+                Ok(Permitted::Done(())) => Ok(()),
+                Ok(Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to manage its calendars")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
+    /// Takes a calendar the account does not own off its list.
+    pub async fn calendar_unsubscribe(
+        &self,
+        account_id: AccountId,
+        calendar: String,
+    ) -> Result<()> {
+        use mailrs_sync::Permitted;
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            match copy.unsubscribe(account_id, &calendar).await {
+                Ok(Permitted::Done(())) => Ok(()),
+                Ok(Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to manage its calendars")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
+    /// Colours a calendar, or gives it back the provider's colour with
+    /// `None`.
+    pub async fn calendar_recolor(
+        &self,
+        account_id: AccountId,
+        calendar: String,
+        color: Option<String>,
+    ) -> Result<()> {
+        use mailrs_sync::Permitted;
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            match copy.recolor_calendar(account_id, &calendar, color).await {
+                Ok(Permitted::Done(())) => Ok(()),
+                Ok(Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to manage its calendars")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
+    /// Takes a calendar off the sidebar's list, or puts it back.
+    pub async fn calendar_set_listed(
+        &self,
+        account_id: AccountId,
+        calendar: String,
+        listed: bool,
+    ) -> Result<()> {
+        use mailrs_sync::Permitted;
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            match copy.list_calendar(account_id, &calendar, listed).await {
+                Ok(Permitted::Done(())) => Ok(()),
+                Ok(Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to manage its calendars")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
+    /// Subscribes the account to the calendar published at `typed`.
+    pub async fn calendar_subscribe(
+        &self,
+        account_id: AccountId,
+        typed: String,
+    ) -> Result<()> {
+        use mailrs_sync::Permitted;
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            match copy.subscribe(account_id, &typed).await {
+                Ok(Permitted::Done(_)) => Ok(()),
+                Ok(Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to manage its calendars")
+                }
+                Err(err) => Err(anyhow::anyhow!(err)),
+            }
+        })
+        .await
+    }
+
+    /// Adds a public holiday calendar to the account's list.
+    pub async fn calendar_add_holiday(
+        &self,
+        account_id: AccountId,
+        id: String,
+        name: String,
+    ) -> Result<()> {
+        use mailrs_sync::Permitted;
+        let core = Arc::clone(&self.core);
+        let copy = core.calendar_copy();
+        core.call(async move {
+            match copy.add_public(account_id, &id, &name).await {
+                Ok(Permitted::Done(())) => Ok(()),
+                Ok(Permitted::NeedsPermission) => {
+                    anyhow::bail!("the account has not given permission to manage its calendars")
                 }
                 Err(err) => Err(anyhow::anyhow!(err)),
             }
@@ -2423,9 +2667,19 @@ impl Bridge {
     /// Sends the account's queued calendar changes now, for an answer the
     /// calendar view queued, the way GTK's `push_calendar` does.
     pub fn push_calendar(&self, account_id: AccountId) {
-        if self.core.network() {
-            self.core.calendar_copy().send_soon(account_id);
+        if !self.core.network() {
+            return;
         }
+        let copy = self.core.calendar_copy();
+        self.core.spawn(async move {
+            if let Err(err) = copy.send(account_id).await {
+                tracing::warn!(
+                    account = account_id,
+                    %err,
+                    "could not send a calendar change made here"
+                );
+            }
+        });
     }
 
     /// Whether an answer to an invitation on this account reaches its

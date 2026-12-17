@@ -1,0 +1,63 @@
+# Calendar keys: Tab to an event and Return opens it; double-click
+# opens the editor; click + Escape + Return opens Lunch with Ana;
+# Shift+Down nudges it and asks once. Left, Right and T step the
+# period, and the mini month's arrows step its month. X keysym names
+# are the drive script's Linux key names. Run with
+# scripts/drive-gpui-linux.sh scripts/check-gpui-calendar-keys-linux.txt <shots>.
+wait 12000
+resize 1200 800
+wait 3000
+click 410 56
+wait 3000
+key w
+wait 2000
+shot keys-before
+key Tab
+wait 500
+key Tab
+wait 500
+key Return
+wait 3000
+shot keys-tab-enter
+key Escape
+wait 1500
+dclick 616 759
+wait 3000
+shot keys-doubleclick-editor
+key Escape
+wait 1500
+click 616 759
+wait 2000
+key Escape
+wait 1000
+key Return
+wait 3000
+shot keys-enter-editor
+key Escape
+wait 1500
+click 616 759
+wait 2000
+key Escape
+wait 1000
+key Down shift
+wait 3000
+shot keys-nudge-question
+click 525 173
+wait 3000
+shot keys-nudge-done
+key Right
+wait 2000
+shot keys-next-week
+key Left
+wait 2000
+shot keys-prev-week
+key t
+wait 2000
+shot keys-today
+click 204 36
+wait 2000
+shot keys-mini-next
+click 168 36
+wait 2000
+shot keys-mini-prev
+quit

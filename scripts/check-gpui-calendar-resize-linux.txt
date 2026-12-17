@@ -1,0 +1,22 @@
+# Timed resize: the bottom edge of Lunch with Ana (Tue 15 Dec
+# 13:00-14:00) dragged a little down, ending it a quarter hour later.
+# The guest question is answered with \"Don't send\". Run with
+# scripts/drive-gpui-linux.sh scripts/check-gpui-calendar-resize-linux.txt <shots>.
+wait 12000
+resize 1200 800
+wait 3000
+click 410 56
+wait 3000
+key w
+wait 2000
+shot resize-before
+drag 616 776 616 795
+wait 3000
+shot resize-question
+click 525 173
+wait 3000
+shot resize-done
+click 1152 768
+wait 3000
+shot resize-undone
+quit

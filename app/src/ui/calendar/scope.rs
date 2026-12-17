@@ -76,7 +76,7 @@ fn scope_id(scope: RepeatScope) -> &'static str {
     }
 }
 
-fn scope_label(scope: RepeatScope) -> String {
+pub(crate) fn scope_label(scope: RepeatScope) -> String {
     match scope {
         RepeatScope::This => gettext("This event only"),
         RepeatScope::Following => gettext("This and following events"),
@@ -249,7 +249,7 @@ pub fn answer(
 
 /// The heading: the event's title for a one-off event, the repeat
 /// question's own words for a series.
-fn heading(question: &Question, title: &str) -> String {
+pub(crate) fn heading(question: &Question, title: &str) -> String {
     match (question.action, question.scopes.is_empty()) {
         (Action::Move, true) => fill(&gettext("Move “{title}”?"), &[("title", title)]),
         (Action::Delete, true) => fill(&gettext("Delete “{title}”?"), &[("title", title)]),

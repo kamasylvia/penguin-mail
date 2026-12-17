@@ -28,10 +28,10 @@ use crate::permission::Permission;
 use crate::ui::confirm::{Tone, confirm};
 
 /// The colour a new calendar starts in: Blue, the fifth label colour.
-const FIRST_COLOR: usize = 5;
+pub(crate) const FIRST_COLOR: usize = 5;
 
 /// The line under "Delete “Work”?", which says what goes with it.
-pub fn delete_body(events: usize) -> String {
+pub(crate) fn delete_body(events: usize) -> String {
     match events {
         0 => gettext("The calendar is deleted on every device. This cannot be undone."),
         n => fill_plural(

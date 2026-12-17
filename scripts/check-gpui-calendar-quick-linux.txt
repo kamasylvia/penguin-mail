@@ -1,0 +1,30 @@
+# Quick create two ways on the Week grid's empty Sunday column: drag
+# across 10:30-11:30, type a title and Escape; then N, type a title
+# and Enter to save. The popovers and the saved card are the proof.
+# Run with scripts/drive-gpui-linux.sh
+# scripts/check-gpui-calendar-quick-linux.txt <shots>.
+wait 12000
+resize 1200 800
+wait 3000
+click 410 56
+wait 3000
+key w
+wait 2000
+shot quick-before
+drag 365 627 365 671
+wait 2000
+shot quick-drag
+type Quickdrag
+wait 1000
+shot quick-drag-title
+key Escape
+wait 1000
+key n
+wait 2000
+shot quick-n
+type Quickkey
+wait 1000
+key Return
+wait 3000
+shot quick-key-done
+quit

@@ -24,7 +24,7 @@ pub mod holding;
 pub mod holidays;
 pub mod kinds;
 pub mod layout;
-mod manage;
+pub(crate) mod manage;
 pub mod month;
 pub mod next;
 pub(crate) mod pager;
@@ -78,7 +78,7 @@ use sidebar::{CalendarSidebar, ListChange};
 use time_grid::{AllDayStrip, GUTTER, TimeGrid};
 
 /// The most results a search lists.
-const SEARCH_LIMIT: usize = 50;
+pub(crate) const SEARCH_LIMIT: usize = 50;
 
 /// The window's side of the view: what the view cannot do on its own.
 pub struct Hooks {

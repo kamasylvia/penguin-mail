@@ -4,6 +4,7 @@
 
 mod body;
 mod bridge;
+mod calendar;
 mod contacts;
 mod editor;
 mod month;
@@ -76,6 +77,18 @@ pub fn run(
         .with_assets(IconAssets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            cx.bind_keys([
+                gpui_kit::KeyBinding::new(
+                    "tab",
+                    shell::CalendarFocusNext,
+                    Some("Calendar"),
+                ),
+                gpui_kit::KeyBinding::new(
+                    "shift-tab",
+                    shell::CalendarFocusPrev,
+                    Some("Calendar"),
+                ),
+            ]);
             let settings = bridge.settings();
             crate::locale_time::set_week_start_setting(settings.week_start);
             crate::clock_format::set_preference(settings.calendar_clock);

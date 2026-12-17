@@ -96,8 +96,16 @@ use super::bridge::{Bridge, InvitationLook, Keyring, OpenedBody, ReaderBody, Sen
 use super::find::{count_matches, find_text, Find, FindPlace};
 use crate::ui::key_import::{self, Kind, Report};
 use crate::ui::sidebar::tree;
+use crate::ui::calendar::range::ViewKind;
+use crate::ui::calendar::{drag, layout, shown, sidebar, words};
+use mailrs_sync::calendar_copy::event_change::{
+    Action as ChangeAction, Ask as ChangeAsk, Choice as ChangeChoice, Edit as ChangeEdit,
+    EventChange, Facts as ChangeFacts, Question as ChangeQuestion, Undo as ChangeUndo,
+};
+use mailrs_sync::calendar_copy::Held;
 
 gpui_kit::actions!(spell_menu, [IgnoreSpelling]);
+gpui_kit::actions!(calendar_keys, [CalendarFocusNext, CalendarFocusPrev]);
 
 /// How long an installed update waits for sync or Undo Send before it
 /// looks again, as GTK's window does.
@@ -374,6 +382,66 @@ pub struct MailShell {
     /// The calendars the sidebar lists in calendar mode, with their
     /// accounts.
     calendar_list: Vec<(mailrs_domain::AccountId, mailrs_domain::calendar::Calendar)>,
+    /// The ids each account took off the calendar list, per account.
+    calendar_unlisted: Vec<(mailrs_domain::AccountId, Vec<String>)>,
+    /// Lower-case addresses of the accounts whose calendars sit folded.
+    calendar_folded: std::collections::HashSet<String>,
+    /// Invitations waiting for an answer, for the sidebar.
+    calendar_waiting: Vec<mailrs_sync::Waiting>,
+    /// Bumped for every calendar read, so an older answer drops.
+    calendar_serial: u64,
+    /// Whether the calendar search bar shows, its field, its query and
+    /// what the query found.
+    calendar_search_open: bool,
+    calendar_search_input: Option<Entity<InputState>>,
+    calendar_search_query: String,
+    calendar_search_results: Option<Vec<mailrs_domain::calendar::Occurrence>>,
+    calendar_search_serial: u64,
+    /// The quick-create popover a click on empty time or N opens.
+    calendar_quick: Option<CalendarQuick>,
+    /// The one confirmation a calendar change or answer waits on.
+    calendar_question: Option<CalendarQuestion>,
+    /// The press or drag in progress in the calendar grids.
+    calendar_gesture: Option<CalendarGesture>,
+    /// The time last clicked on empty grid, for New Event and N.
+    calendar_cursor: Option<mailrs_domain::EpochMillis>,
+    /// Where a drag, nudge or held write put an occurrence on screen.
+    calendar_preview: Option<CalendarPreview>,
+    /// The event the calendar's keys act on.
+    calendar_focus: Option<OpenedKey>,
+    /// A run of keyboard nudges waiting for the keyboard to rest.
+    calendar_nudge: Option<CalendarNudge>,
+    /// The held change its Undo toast offers.
+    calendar_undo: Option<CalendarUndo>,
+    /// The calendar menu open over a row or the sidebar's foot.
+    calendar_menu: Option<RowMenu>,
+    /// The calendar dialog open (rename, new, delete and the rest).
+    calendar_dialog: Option<CalendarDialog>,
+    /// Where the grids last painted, in window coordinates.
+    calendar_geometry: Rc<RefCell<CalendarGeometry>>,
+    /// Horizontal touch scroll gathered so far, for the swipe.
+    calendar_swipe: (f32, f32),
+    /// Whether the last calendar sync failed, and when one last
+    /// succeeded, for the sidebar's offline line.
+    calendar_sync_failed: bool,
+    calendar_last_synced: Option<chrono::NaiveTime>,
+    /// The month the Go to date popup shows while it is up.
+    calendar_goto: Option<chrono::NaiveDate>,
+    /// Where the Today button last painted, for Go to date's popup.
+    calendar_today_bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
+    /// The undo toast's own serial, so its timer knows its own toast.
+    calendar_toast_serial: u64,
+    /// The serial of the newest keyboard-nudge run.
+    calendar_nudge_serial: u64,
+    /// The more-events popover a crowded day's "+N" opens.
+    calendar_more: Option<CalendarMore>,
+    /// The time grid's own scroll, for quick create to reveal its slot.
+    calendar_hours_scroll: ScrollHandle,
+    /// Whether a calendar refresh this window started still runs.
+    calendar_refreshing: bool,
+    /// Set when a field or dialog closed and the calendar's keys owe
+    /// the page their focus back.
+    calendar_refocus: bool,
     /// The event whose details a click opened, if any.
     open_event: Option<OpenedEvent>,
     /// The event editor, while it is open.
@@ -401,8 +469,6 @@ pub struct MailShell {
     /// The reply the server gave, waiting for a frame with the window to
     /// fill the editor's fields.
     pending_vacation: Option<mailrs_sync::AutomaticReply>,
-    /// A calendar write waiting on whether the guests hear of it.
-    pending_write: Option<PendingWrite>,
     /// The folder subscriptions dialog, while it is open.
     folders: Option<FoldersPage>,
     /// The rules dialog, while it is open.
@@ -547,9 +613,7 @@ pub struct MailShell {
     rule_waited_asked: std::collections::HashSet<mailrs_domain::AccountId>,
     /// The hidden addresses dialog, while it is open.
     hidden_page: Option<HiddenPage>,
-    /// An edit or delete of one occurrence of a series, waiting for
-    /// which occurrences it covers.
-    scope_question: Option<ScopeAsk>,
+    /// The one question a calendar change or answer waits on.
     /// Unread counts by mailbox, read with each sidebar build.
     counts: Counts,
     /// What each account's server last said about its storage, read on
@@ -889,38 +953,20 @@ enum CalendarStep {
     Today,
 }
 
-/// A calendar write waiting for the person to say whether the guests
-/// hear of it.
-#[derive(Clone)]
-enum PendingWrite {
-    New {
-        account_id: mailrs_domain::AccountId,
-        event: mailrs_domain::calendar::Event,
-    },
-    Edit {
-        account_id: mailrs_domain::AccountId,
-        occurrence: mailrs_domain::calendar::Occurrence,
-        edited: mailrs_domain::calendar::Event,
-        how: mailrs_sync::calendar_copy::event_change::Edit,
-        scope: Option<mailrs_domain::calendar::series::RepeatScope>,
-    },
-    Delete {
-        account_id: mailrs_domain::AccountId,
-        occurrence: mailrs_domain::calendar::Occurrence,
-        scope: Option<mailrs_domain::calendar::series::RepeatScope>,
-    },
+/// What a calendar confirmation asks, worded from its question, and what
+/// the answer writes.
+struct CalendarQuestion {
+    question: ChangeQuestion,
+    heading: String,
+
+    when: Option<String>,
+    picked_scope: Option<mailrs_domain::calendar::series::RepeatScope>,
+    send: bool,
+    what: QuestionWhat,
 }
 
-/// What the series question covers: an edit, a delete, or an answer.
-enum ScopeAsk {
-    Edit {
-        occurrence: mailrs_domain::calendar::Occurrence,
-        edited: Box<mailrs_domain::calendar::Event>,
-        how: mailrs_sync::calendar_copy::event_change::Edit,
-    },
-    Delete {
-        occurrence: mailrs_domain::calendar::Occurrence,
-    },
+enum QuestionWhat {
+    Change(Box<CalendarChange>),
     Answer {
         occurrence: mailrs_domain::calendar::Occurrence,
         answer: mailrs_domain::invitation::Answer,
@@ -928,17 +974,171 @@ enum ScopeAsk {
     },
 }
 
-impl PendingWrite {
-    /// Whether anyone but the account hears of it. A guest's own delete
-    /// takes only their copy and never asks the other guests.
-    fn guests(&self) -> bool {
-        let event = match self {
-            PendingWrite::New { event, .. } => event,
-            PendingWrite::Edit { edited, .. } => edited,
-            PendingWrite::Delete { occurrence, .. } => &occurrence.event,
-        };
-        !event.limited() && event.guests.iter().any(|guest| !guest.me)
-    }
+/// One event change ready for the copy: the change, the one to write
+/// instead when the person keeps the old time, the words its
+/// confirmation and toast use, and how it is undone.
+#[derive(Clone)]
+struct CalendarChange {
+    account_id: AccountId,
+    change: EventChange,
+    kept_time: Option<EventChange>,
+    title: String,
+    when: Option<String>,
+    undo: ChangeUndo,
+    said: String,
+    failed: String,
+    remember_account: Option<String>,
+}
+
+/// The quick-create popover a click on empty time or N opens.
+struct CalendarQuick {
+    account_id: AccountId,
+    calendar: mailrs_domain::calendar::Calendar,
+    start: mailrs_domain::EpochMillis,
+    end: mailrs_domain::EpochMillis,
+    picked: usize,
+    kind: crate::ui::calendar::draft::TypeChoice,
+    title: Entity<InputState>,
+    choices: Vec<(AccountId, String, mailrs_domain::calendar::Calendar)>,
+    types: Vec<Option<Vec<crate::ui::calendar::draft::TypeChoice>>>,
+    declines: Vec<bool>,
+    at: Bounds<Pixels>,
+    right: bool,
+    choosing: bool,
+}
+
+/// What a drag or a press in the calendar began on.
+#[derive(Clone)]
+enum CalendarTarget {
+    MonthCard {
+        occurrence: mailrs_domain::calendar::Occurrence,
+        key: OpenedKey,
+        instance: String,
+        from_cell: usize,
+    },
+    MonthCell {
+        day: chrono::NaiveDate,
+    },
+
+    GridCard {
+        occurrence: mailrs_domain::calendar::Occurrence,
+        key: OpenedKey,
+        instance: String,
+        handle: drag::Handle,
+        grab: drag::Grab,
+        origin_column: usize,
+    },
+    GridEmpty {
+        column: usize,
+        from: mailrs_domain::EpochMillis,
+    },
+    StripCard {
+        occurrence: mailrs_domain::calendar::Occurrence,
+        key: OpenedKey,
+        instance: String,
+        edge: Option<drag::Edge>,
+        press_column: usize,
+    },
+    AgendaRow {
+        occurrence: mailrs_domain::calendar::Occurrence,
+        key: OpenedKey,
+        instance: String,
+    },
+    SearchRow {
+        occurrence: mailrs_domain::calendar::Occurrence,
+    },
+}
+
+/// A press and, once it passes the drag threshold, the drag it became.
+struct CalendarGesture {
+    press: gpui_kit::Point<gpui_kit::Pixels>,
+    click_count: usize,
+    started: bool,
+    target: CalendarTarget,
+    landing: Option<drag::Landing>,
+    selection: Option<(mailrs_domain::EpochMillis, mailrs_domain::EpochMillis)>,
+    over_strip: Option<usize>,
+    column: usize,
+}
+
+/// Where a drag, nudge or held write left an occurrence on screen until
+/// the copy's answer lands.
+#[derive(Clone)]
+struct CalendarPreview {
+    key: OpenedKey,
+    landing: drag::Landing,
+}
+
+/// The events a crowded day did not have room to draw, shown in the
+/// popover a cell's "+N" opens.
+#[derive(Clone)]
+struct CalendarMore {
+    occurrences: Vec<mailrs_domain::calendar::Occurrence>,
+    at: Bounds<Pixels>,
+}
+
+/// A run of keyboard nudges on one card, waiting for the keyboard to
+/// rest before asking about the total move.
+struct CalendarNudge {
+    occurrence: mailrs_domain::calendar::Occurrence,
+    run: drag::Nudges,
+    serial: u64,
+}
+
+/// The held change the ten-second Undo toast offers.
+struct CalendarUndo {
+    held: Held,
+    account_id: AccountId,
+    said: String,
+    serial: u64,
+}
+
+/// The calendars' small dialogs.
+enum CalendarDialog {
+    Rename {
+        account_id: AccountId,
+        calendar: String,
+        name: Entity<InputState>,
+    },
+    New {
+        account_id: AccountId,
+        name: Entity<InputState>,
+        color: String,
+    },
+    Subscribe {
+        account_id: AccountId,
+        address: Entity<InputState>,
+    },
+    Delete {
+        account_id: AccountId,
+        calendar: String,
+        name: String,
+        events: usize,
+    },
+    Unsubscribe {
+        account_id: AccountId,
+        calendar: String,
+        name: String,
+    },
+    Holidays {
+        account_id: AccountId,
+    },
+}
+
+/// Where the calendar's grids painted, in window coordinates, so a
+/// press or drag can find the day column, hour and card under it.
+#[derive(Default, Clone)]
+struct CalendarGeometry {
+    /// The 24-hour columns' content area, as the scrolled grid places it.
+    grid: Option<Bounds<Pixels>>,
+    /// The scrolled window's visible area over the hours.
+    grid_view: Option<Bounds<Pixels>>,
+    /// The all-day row's content area.
+    strip: Option<Bounds<Pixels>>,
+    /// The month grid's six-week body.
+    month: Option<Bounds<Pixels>>,
+    /// Each rendered event card by its instance name.
+    cards: std::collections::HashMap<String, Bounds<Pixels>>,
 }
 
 /// Which page of the hidden addresses dialog is showing.
@@ -1097,14 +1297,54 @@ struct ContactsPage {
     list: Vec<mailrs_store::address_book::Contact>,
 }
 
-/// Which grid the calendar page shows: the month, or the agenda's list of
-/// the days ahead.
+/// Which grid the calendar page shows: the month, the week, the day, or
+/// the agenda's list of the days ahead.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CalendarKind {
     Month,
     Week,
     Day,
     Agenda,
+}
+
+impl CalendarKind {
+    /// The range view this grid draws: the agenda keeps Month's range
+    /// for its title and the mini month.
+    fn range_view(self) -> ViewKind {
+        match self {
+            CalendarKind::Month | CalendarKind::Agenda => ViewKind::Month,
+            CalendarKind::Week => ViewKind::Week,
+            CalendarKind::Day => ViewKind::Day,
+        }
+    }
+
+    /// The view kind the settings file keeps for this grid.
+    fn view(self) -> ViewKind {
+        match self {
+            CalendarKind::Month => ViewKind::Month,
+            CalendarKind::Week => ViewKind::Week,
+            CalendarKind::Day => ViewKind::Day,
+            CalendarKind::Agenda => ViewKind::Agenda,
+        }
+    }
+
+    fn from_view(view: ViewKind) -> CalendarKind {
+        match view {
+            ViewKind::Month => CalendarKind::Month,
+            ViewKind::Week => CalendarKind::Week,
+            ViewKind::Day => CalendarKind::Day,
+            ViewKind::Agenda => CalendarKind::Agenda,
+        }
+    }
+
+    fn showing(self) -> crate::ui::calendar::shown::Showing {
+        match self {
+            CalendarKind::Month => crate::ui::calendar::shown::Showing::Month,
+            CalendarKind::Week => crate::ui::calendar::shown::Showing::Week,
+            CalendarKind::Day => crate::ui::calendar::shown::Showing::Day,
+            CalendarKind::Agenda => crate::ui::calendar::shown::Showing::Agenda,
+        }
+    }
 }
 
 /// One Preferences page, in the sidebar's order.
@@ -1243,15 +1483,19 @@ impl PrefEntry {
     }
 }
 
-/// The calendar page's month, the occurrences read for its range, and
-/// whether a read is under way.
+/// The calendar page's day and grid, the occurrences read for the day's
+/// range and the mini month, and the occurrence to open once they land.
 struct CalendarPage {
     kind: CalendarKind,
+    /// The day the view sits on; every range is the one around it.
+    day: chrono::NaiveDate,
     range: crate::ui::calendar::range::Range,
     occurrences: Vec<mailrs_domain::calendar::Occurrence>,
-    /// The occurrence a reminder's Open Event asked for, opened once the
+    /// Occurrences over the mini month's range for its busy dots.
+    mini: Vec<mailrs_domain::calendar::Occurrence>,
+    /// The occurrence a reminder, card or search asked to open once the
     /// read for its range lands.
-    focus: Option<mailrs_store::event_reminders::Key>,
+    focus: Option<OpenedKey>,
 }
 
 /// The editor's draft and its text fields. The draft carries every
@@ -1469,6 +1713,9 @@ struct OpenedEvent {
     /// The trigger the popover points at, `None` until a grid draws the
     /// occurrence or a reminder asks for the first block.
     instance: Option<String>,
+    /// Where a "+N more" row opens the popover when no grid card draws
+    /// the occurrence, so it still has something to point at.
+    anchor: Option<Bounds<Pixels>>,
     /// Whether the card sat low enough that the popover opens above it.
     above: bool,
     note: Option<Entity<InputState>>,
@@ -3236,6 +3483,8 @@ impl MailShell {
         let (heights, measured) = async_channel::unbounded::<(usize, f32)>();
         #[cfg(target_os = "macos")]
         let (hovers, hovered) = async_channel::unbounded::<(usize, String)>();
+        let folded_calendars: std::collections::HashSet<String> =
+            bridge.settings().folded_calendar_accounts.into_iter().collect();
         let mut shell = MailShell {
             updater: Updater::for_this_copy(bridge.demo()),
             bridge,
@@ -3244,6 +3493,33 @@ impl MailShell {
             calendar_open: false,
             space_restored: false,
             calendar_list: Vec::new(),
+            calendar_unlisted: Vec::new(),
+            calendar_folded: folded_calendars,
+            calendar_waiting: Vec::new(),
+            calendar_serial: 0,
+            calendar_search_open: false,
+            calendar_search_input: None,
+            calendar_search_query: String::new(),
+            calendar_search_results: None,
+            calendar_search_serial: 0,
+            calendar_quick: None,
+            calendar_question: None,
+            calendar_gesture: None,
+            calendar_cursor: None,
+            calendar_preview: None,
+            calendar_focus: None,
+            calendar_nudge: None,
+            calendar_undo: None,
+            calendar_menu: None,
+            calendar_dialog: None,
+            calendar_geometry: Rc::new(RefCell::new(CalendarGeometry::default())),
+            calendar_swipe: (0.0, 0.0),
+            calendar_sync_failed: false,
+            calendar_last_synced: None,
+            calendar_goto: None,
+            calendar_today_bounds: Rc::new(RefCell::new(None)),
+            calendar_toast_serial: 0,
+            calendar_nudge_serial: 0,
             open_event: None,
             event_form: None,
             ics_preview: None,
@@ -3255,7 +3531,10 @@ impl MailShell {
             block_question: None,
             vacation: None,
             pending_vacation: None,
-            pending_write: None,
+            calendar_more: None,
+            calendar_hours_scroll: ScrollHandle::new(),
+            calendar_refreshing: false,
+            calendar_refocus: false,
             folders: None,
             rules_page: None,
             preferences: false,
@@ -3315,7 +3594,6 @@ impl MailShell {
             rule_waited: None,
             rule_waited_asked: std::collections::HashSet::new(),
             hidden_page: None,
-            scope_question: None,
             counts: Counts::default(),
             storage_used: std::collections::HashMap::new(),
             storage_levels: std::collections::HashMap::new(),
@@ -4438,13 +4716,16 @@ impl MailShell {
                 #[cfg(target_os = "macos")]
                 this.views.clear();
                 if this.calendar.is_none() {
+                    let today = chrono::Local::now().date_naive();
                     this.calendar = Some(CalendarPage {
                         kind: CalendarKind::Month,
+                        day: today,
                         range: crate::ui::calendar::range::Range::around(
                             crate::ui::calendar::range::ViewKind::Month,
-                            chrono::Local::now().date_naive(),
+                            today,
                         ),
                         occurrences: Vec::new(),
+                        mini: Vec::new(),
                         focus: None,
                     });
                 }
@@ -4452,11 +4733,17 @@ impl MailShell {
                 this.remember_space(crate::settings::Space::Calendar);
                 if let Some(page) = this.calendar.as_mut() {
                     page.kind = CalendarKind::Day;
+                    page.day = day;
                     page.range = crate::ui::calendar::range::Range::around(
                         crate::ui::calendar::range::ViewKind::Day,
                         day,
                     );
-                    page.focus = Some(key);
+                    page.focus = Some(OpenedKey {
+                        account_id: key.account_id,
+                        calendar: key.calendar,
+                        event: key.event,
+                        start: key.start,
+                    });
                 }
                 this.load_calendar(cx);
                 cx.notify();
@@ -8957,13 +9244,18 @@ impl MailShell {
                     this.space_restored = true;
                     if restore_calendar {
                         if this.calendar.is_none() {
+                            let today = chrono::Local::now().date_naive();
+                            let kind =
+                                CalendarKind::from_view(this.bridge.settings().calendar_view);
                             this.calendar = Some(CalendarPage {
-                                kind: CalendarKind::Month,
+                                kind,
+                                day: today,
                                 range: crate::ui::calendar::range::Range::around(
-                                    crate::ui::calendar::range::ViewKind::Month,
-                                    chrono::Local::now().date_naive(),
+                                    kind.range_view(),
+                                    today,
                                 ),
                                 occurrences: Vec::new(),
+                                mini: Vec::new(),
                                 focus: None,
                             });
                         }
@@ -14268,13 +14560,16 @@ impl MailShell {
         self.views.clear();
         cx.activate(true);
         if self.calendar.is_none() {
+            let today = chrono::Local::now().date_naive();
             self.calendar = Some(CalendarPage {
                 kind: CalendarKind::Month,
+                day: today,
                 range: crate::ui::calendar::range::Range::around(
                     crate::ui::calendar::range::ViewKind::Month,
-                    chrono::Local::now().date_naive(),
+                    today,
                 ),
                 occurrences: Vec::new(),
+                mini: Vec::new(),
                 focus: None,
             });
         }
@@ -14283,19 +14578,16 @@ impl MailShell {
         let day = crate::ui::calendar::run::date_of(spot.start, all_day);
         if let Some(page) = self.calendar.as_mut() {
             page.kind = CalendarKind::Day;
+            page.day = day;
             page.range = crate::ui::calendar::range::Range::around(
                 crate::ui::calendar::range::ViewKind::Day,
                 day,
             );
-            // The page matches a focus on the account, calendar, event and
-            // start alone, so the minutes a reminder uses say nothing
-            // here.
-            page.focus = Some(Key {
+            page.focus = Some(OpenedKey {
                 account_id: spot.account_id,
                 calendar: spot.calendar,
                 event: spot.id,
                 start: spot.start,
-                minutes: 0,
             });
         }
         self.load_calendar(cx);
@@ -16063,15 +16355,15 @@ impl MailShell {
         cx.notify();
     }
 
-    /// Opens the calendar page on the month today sits in, or closes it
-    /// and goes back to mail.
+    /// Opens the calendar page on the view and day it last showed, or on
+    /// the month today sits in, and closes it again to go back to mail.
     fn toggle_calendar(&mut self, cx: &mut Context<Self>) {
         // The reader's pages are drawn by the system's web views, which
         // sit above everything the shell paints; leaving them up would
         // float a conversation over the calendar.
         #[cfg(target_os = "macos")]
         self.views.clear();
-        self.open_event = None;
+        self.close_calendar_popovers();
         if self.calendar_open {
             self.calendar_open = false;
             self.remember_space(crate::settings::Space::Mail);
@@ -16079,13 +16371,14 @@ impl MailShell {
             self.calendar_open = true;
             self.remember_space(crate::settings::Space::Calendar);
             if self.calendar.is_none() {
+                let today = chrono::Local::now().date_naive();
+                let kind = CalendarKind::from_view(self.bridge.settings().calendar_view);
                 self.calendar = Some(CalendarPage {
-                    kind: CalendarKind::Month,
-                    range: crate::ui::calendar::range::Range::around(
-                        crate::ui::calendar::range::ViewKind::Month,
-                        chrono::Local::now().date_naive(),
-                    ),
+                    kind,
+                    day: today,
+                    range: crate::ui::calendar::range::Range::around(kind.range_view(), today),
                     occurrences: Vec::new(),
+                    mini: Vec::new(),
                     focus: None,
                 });
             }
@@ -16103,14 +16396,27 @@ impl MailShell {
         }
     }
 
-    /// Shows one day of the calendar, which the month's crowded cells
-    /// open.
+    /// Moves the calendar page to the range around `day`, keeping the
+    /// grid it shows, and reads the days it lands on.
+    fn go_to_calendar_day(&mut self, day: chrono::NaiveDate, cx: &mut Context<Self>) {
+        self.close_calendar_popovers();
+        let Some(page) = self.calendar.as_mut() else {
+            return;
+        };
+        page.day = day;
+        page.range = crate::ui::calendar::range::Range::around(page.kind.range_view(), day);
+        self.load_calendar(cx);
+        cx.notify();
+    }
+
+    /// Shows one day of the calendar, which a month day heading opens.
     fn open_calendar_day(&mut self, day: chrono::NaiveDate, cx: &mut Context<Self>) {
-        self.open_event = None;
+        self.close_calendar_popovers();
         let Some(page) = self.calendar.as_mut() else {
             return;
         };
         page.kind = CalendarKind::Day;
+        page.day = day;
         page.range = crate::ui::calendar::range::Range::around(
             crate::ui::calendar::range::ViewKind::Day,
             day,
@@ -16119,61 +16425,160 @@ impl MailShell {
         cx.notify();
     }
 
-    /// Switches the page between the month grid and the agenda, reading
-    /// the days it now shows.
+    /// Switches the page to another grid, keeping the day it sits on,
+    /// and saves the choice where GTK reads it.
     fn set_calendar_kind(&mut self, kind: CalendarKind, cx: &mut Context<Self>) {
-        self.open_event = None;
+        self.close_calendar_popovers();
         let Some(page) = self.calendar.as_mut() else {
             return;
         };
+        let day = page.day;
         page.kind = kind;
-        let around = match kind {
-            CalendarKind::Month | CalendarKind::Agenda => {
-                crate::ui::calendar::range::ViewKind::Month
-            }
-            CalendarKind::Week => crate::ui::calendar::range::ViewKind::Week,
-            CalendarKind::Day => crate::ui::calendar::range::ViewKind::Day,
-        };
-        page.range = crate::ui::calendar::range::Range::around(
-            around,
-            chrono::Local::now().date_naive(),
-        );
+        page.range = crate::ui::calendar::range::Range::around(kind.range_view(), day);
+        let _ = self
+            .bridge
+            .change_settings(crate::settings::Change::CalendarView(kind.view()));
         self.load_calendar(cx);
         cx.notify();
     }
 
-    /// Steps the calendar a month either way, or back to today, and reads
-    /// the range it lands on.
+    /// Steps the calendar a day, week or month either way, or back to
+    /// today, and reads the range it lands on.
     fn step_calendar(&mut self, step: CalendarStep, cx: &mut Context<Self>) {
-        self.open_event = None;
+        self.close_calendar_popovers();
         let Some(page) = self.calendar.as_mut() else {
             return;
         };
-        page.range = match step {
-            CalendarStep::Next => page.range.next(),
-            CalendarStep::Previous => page.range.previous(),
-            CalendarStep::Today => {
-                let around = match page.kind {
-                    CalendarKind::Month | CalendarKind::Agenda => {
-                        crate::ui::calendar::range::ViewKind::Month
-                    }
-                    CalendarKind::Week => crate::ui::calendar::range::ViewKind::Week,
-                    CalendarKind::Day => crate::ui::calendar::range::ViewKind::Day,
-                };
-                crate::ui::calendar::range::Range::around(
-                    around,
-                    chrono::Local::now().date_naive(),
-                )
+        page.day = match step {
+            CalendarStep::Today => chrono::Local::now().date_naive(),
+            CalendarStep::Next => {
+                crate::ui::calendar::shown::stepped(page.kind.range_view(), page.day, 1)
+            }
+            CalendarStep::Previous => {
+                crate::ui::calendar::shown::stepped(page.kind.range_view(), page.day, -1)
             }
         };
+        page.range = crate::ui::calendar::range::Range::around(page.kind.range_view(), page.day);
         self.load_calendar(cx);
         cx.notify();
     }
 
-    /// Opens the editor: on today at nine to ten for a new event, or on
-    /// the occurrence `editing` names.
-    fn open_new_event(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_event_form(None, None, window, cx);
+    /// Opens the editor at the slot the New Event button names: after
+    /// the focused event, else at the time last clicked, else near now,
+    /// else 09:00 on the range's first day.
+    fn open_new_event(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        let (start, end) = self.calendar_slot();
+        self.open_new_event_span(start, end, cx);
+    }
+
+    /// The span N and the New Event button start from.
+    fn calendar_slot(&self) -> (mailrs_domain::EpochMillis, mailrs_domain::EpochMillis) {
+        use crate::ui::calendar::{drag, layout};
+        let Some(page) = self.calendar.as_ref() else {
+            let now = chrono::Local::now().timestamp_millis();
+            let start = now.div_euclid(900_000) * 900_000;
+            return (start, start + 3_600_000);
+        };
+        let span = page.range.span(&chrono::Local);
+        let morning = layout::instant_at(page.range.first, 9.0, &chrono::Local);
+        let focused = self.calendar_focus.as_ref().and_then(|key| {
+            page.occurrences
+                .iter()
+                .find(|o| event_key(o) == *key)
+                .map(|o| (o.start, o.end))
+        });
+        drag::new_slot(
+            focused,
+            self.calendar_cursor,
+            mailrs_sync::now_millis(),
+            span,
+            morning,
+        )
+    }
+
+    /// The draft for a new event from `start` to `end` on the calendar
+    /// the settings prefer, or `None` when no calendar takes new events.
+    fn fresh_calendar_draft(
+        &self,
+        start: mailrs_domain::EpochMillis,
+        end: mailrs_domain::EpochMillis,
+    ) -> Option<crate::ui::calendar::draft::Draft> {
+        let settings = self.bridge.settings();
+        let writable = self.writable_calendars();
+        let offered =
+            crate::ui::calendar::draft::without_hidden(writable, &self.hidden_calendars());
+        let (account_id, calendar) = crate::ui::calendar::draft::preferred_calendar(
+            &offered,
+            settings.preferred_account(crate::settings::AccountUse::Calendar),
+            settings.last_calendar_account.as_deref(),
+        )?;
+        Some(crate::ui::calendar::draft::Draft::new(
+            account_id,
+            &calendar,
+            start,
+            end,
+            crate::ui::calendar::draft::local_zone(),
+        ))
+    }
+
+    /// Opens the editor on a new event from `start` to `end`, saying in
+    /// the error line when no calendar takes it.
+    fn open_new_event_span(
+        &mut self,
+        start: mailrs_domain::EpochMillis,
+        end: mailrs_domain::EpochMillis,
+        cx: &mut Context<Self>,
+    ) {
+        match self.fresh_calendar_draft(start, end) {
+            Some(draft) => {
+                self.open_event = None;
+                self.calendar_quick = None;
+                self.event_form = Some(EventForm::opening(draft));
+            }
+            None => {
+                self.error = Some(gettext("There is no calendar here you may write to."));
+            }
+        }
+        cx.notify();
+    }
+
+    /// Opens the editor on `occurrence`, reading the series' rules first
+    /// when the occurrence belongs to one.
+    fn open_occurrence_editor(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::ui::calendar::draft::Draft;
+        self.open_event = None;
+        let view_zone = crate::ui::calendar::draft::local_zone();
+        if let Some(series_id) = occurrence.event.series.clone() {
+            // A changed occurrence carries no rules of its own; the
+            // series row holds them.
+            let bridge = Arc::clone(&self.bridge);
+            let account_id = occurrence.account_id;
+            let calendar = occurrence.event.calendar.clone();
+            cx.spawn(async move |this, cx| {
+                let rules = bridge
+                    .calendar_event(account_id, calendar, series_id)
+                    .await
+                    .ok()
+                    .flatten()
+                    .map(|event| event.rules)
+                    .unwrap_or_default();
+                let draft = Draft::open(&occurrence, &rules, view_zone);
+                let _ = this.update(cx, |this, cx| {
+                    this.event_form = Some(EventForm::opening(draft));
+                    cx.notify();
+                });
+            })
+            .detach();
+        } else {
+            let rules = occurrence.event.rules.clone();
+            let draft = Draft::open(&occurrence, &rules, view_zone);
+            self.event_form = Some(EventForm::opening(draft));
+        }
+        cx.notify();
     }
 
     /// The calendars a new event may go on, in the sidebar's account
@@ -16234,71 +16639,31 @@ impl MailShell {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        use crate::ui::calendar::draft::Draft;
-        self.open_event = None;
-        let view_zone = crate::ui::calendar::draft::local_zone();
         if let Some(index) = editing {
-            let Some(occurrence) = self
+            if let Some(occurrence) = self
                 .calendar
                 .as_ref()
                 .and_then(|page| page.occurrences.get(index))
                 .cloned()
-            else {
-                return;
-            };
-            if let Some(series_id) = occurrence.event.series.clone() {
-                // A changed occurrence carries no rules of its own; the
-                // series row holds them.
-                let bridge = Arc::clone(&self.bridge);
-                let account_id = occurrence.account_id;
-                let calendar = occurrence.event.calendar.clone();
-                cx.spawn(async move |this, cx| {
-                    let rules = bridge
-                        .calendar_event(account_id, calendar, series_id)
-                        .await
-                        .ok()
-                        .flatten()
-                        .map(|event| event.rules)
-                        .unwrap_or_default();
-                    let draft = Draft::open(&occurrence, &rules, view_zone);
-                    let _ = this.update(cx, |this, cx| {
-                        this.event_form = Some(EventForm::opening(draft));
-                        cx.notify();
-                    });
-                })
-                .detach();
-            } else {
-                let rules = occurrence.event.rules.clone();
-                let draft = Draft::open(&occurrence, &rules, view_zone);
-                self.event_form = Some(EventForm::opening(draft));
+            {
+                self.open_occurrence_editor(occurrence, cx);
             }
-            cx.notify();
             return;
         }
-        let today = on_day.unwrap_or_else(|| chrono::Local::now().date_naive());
-        let settings = self.bridge.settings();
-        let writable = self.writable_calendars();
-        let offered =
-            crate::ui::calendar::draft::without_hidden(writable, &self.hidden_calendars());
-        let Some((account_id, calendar)) = crate::ui::calendar::draft::preferred_calendar(
-            &offered,
-            settings.preferred_account(crate::settings::AccountUse::Calendar),
-            settings.last_calendar_account.as_deref(),
-        ) else {
-            self.error = Some(gettext("There is no calendar here you may write to."));
-            cx.notify();
-            return;
+        let (start, end) = match on_day {
+            Some(day) => {
+                let zone = crate::ui::calendar::draft::local_zone();
+                let at = |hour: u32, minute: u32| {
+                    day.and_hms_opt(hour, minute, 0)
+                        .and_then(|time| zone.from_local_datetime(&time).earliest())
+                        .map(|at| at.timestamp_millis())
+                        .unwrap_or(0)
+                };
+                (at(9, 0), at(10, 0))
+            }
+            None => self.calendar_slot(),
         };
-        let at = |hour: u32, minute: u32| {
-            today
-                .and_hms_opt(hour, minute, 0)
-                .and_then(|time| view_zone.from_local_datetime(&time).earliest())
-                .map(|at| at.timestamp_millis())
-                .unwrap_or(0)
-        };
-        let draft = Draft::new(account_id, &calendar, at(9, 0), at(10, 0), view_zone);
-        self.event_form = Some(EventForm::opening(draft));
-        cx.notify();
+        self.open_new_event_span(start, end, cx);
     }
 
     /// Reads the editor's day and time fields into the draft's span,
@@ -17089,7 +17454,14 @@ impl MailShell {
                 }
             })
             .detach();
-            form.title = Some(input);
+            form.title = Some(input.clone());
+            if crate::ui::calendar::draft::may_change(
+                draft.base.as_ref(),
+                crate::ui::calendar::draft::Part::Title,
+            ) {
+                let handle = input.read(cx).focus_handle(cx);
+                window.focus(&handle, cx);
+            }
         }
         if form.place.is_none() {
             let input = event_input(window, cx, &draft.place, "");
@@ -18486,6 +18858,7 @@ impl MailShell {
                                 .on_click(move |_, _, cx| {
                                     let _ = cancel.update(cx, |this, cx| {
                                         this.event_form = None;
+                                        this.calendar_refocus = true;
                                         cx.notify();
                                     });
                                 }),
@@ -18532,6 +18905,7 @@ impl MailShell {
                             return;
                         }
                         this.event_form = None;
+                        this.calendar_refocus = true;
                         cx.notify();
                     });
                     close
@@ -18902,190 +19276,110 @@ impl MailShell {
         let Some(form) = self.event_form.take() else {
             return;
         };
+        self.calendar_refocus = true;
         let trigger = mailrs_sync::calendar_copy::new_event_id();
         let edited = form.draft.to_event(&trigger, &trigger);
-        match (form.draft.occurrence.clone(), form.draft.before()) {
+        let title = form
+            .draft
+            .base
+            .as_ref()
+            .map(|event| event.title.clone())
+            .unwrap_or_else(|| edited.title.clone());
+        let account_email = self
+            .accounts
+            .iter()
+            .find(|account| account.id == form.draft.account_id)
+            .map(|account| account.email.clone());
+        let change = match (form.draft.occurrence.clone(), form.draft.before()) {
             (Some(occurrence), Some(before)) => {
                 let rest = form.draft.without_move();
-                let how = mailrs_sync::calendar_copy::event_change::Edit {
+                let how = ChangeEdit {
                     moves: form.draft.moved(),
                     seen: crate::ui::calendar::draft::reaches_guests(&before, &form.draft),
                     more_than_time: rest != before,
                     rest_seen: crate::ui::calendar::draft::reaches_guests(&before, &rest),
                     rule_changed: form.draft.rule_changed(),
                 };
-                if mailrs_domain::calendar::series::in_series(&occurrence.event)
-                    || how.rule_changed
-                {
-                    self.scope_question = Some(ScopeAsk::Edit {
-                        occurrence,
-                        edited: Box::new(edited),
+                let kept = rest.to_event(&trigger, &trigger);
+                let when = form.draft.moved().then(|| {
+                    crate::ui::calendar::words::span_words(
+                        form.draft.start,
+                        form.draft.end,
+                        form.draft.all_day,
+                        &crate::ui::calendar::draft::local_zone(),
+                    )
+                });
+                CalendarChange {
+                    account_id: form.draft.account_id,
+                    change: EventChange::Edit {
+                        occurrence: occurrence.clone(),
+                        edited,
                         how,
-                    });
-                } else {
-                    self.start_write(
-                        PendingWrite::Edit {
-                            account_id: occurrence.account_id,
-                            occurrence,
-                            edited,
-                            how,
-                            scope: None,
-                        },
-                        cx,
-                    );
+                    },
+                    kept_time: Some(EventChange::Edit {
+                        occurrence,
+                        edited: kept,
+                        how,
+                    }),
+                    title,
+                    when,
+                    undo: ChangeUndo::Skip,
+                    said: String::new(),
+                    failed: gettext("Could not save the event: {reason}"),
+                    remember_account: None,
                 }
             }
             _ => {
-                if form.draft.is_new()
-                    && let Some(email) = self
-                        .accounts
-                        .iter()
-                        .find(|account| account.id == form.draft.account_id)
-                        .map(|account| account.email.clone())
-                {
-                    let _ = self
-                        .bridge
-                        .change_settings(crate::settings::Change::LastCalendarAccount(email));
+                let remember = match form.draft.is_new() {
+                    true => account_email,
+                    false => None,
+                };
+                CalendarChange {
+                    account_id: form.draft.account_id,
+                    change: EventChange::New(edited),
+                    kept_time: None,
+                    title,
+                    when: None,
+                    undo: ChangeUndo::Skip,
+                    said: String::new(),
+                    failed: gettext("Could not save the event: {reason}"),
+                    remember_account: remember,
                 }
-                self.start_write(
-                    PendingWrite::New {
-                        account_id: form.draft.account_id,
-                        event: edited,
-                    },
-                    cx,
-                );
             }
-        }
+        };
+        self.ask_calendar_change(change, cx);
         cx.notify();
     }
 
-    /// Sends a calendar write on its way: straight through when nobody
-    /// but the account hears of it, through a question when guests do.
-    fn start_write(&mut self, write: PendingWrite, cx: &mut Context<Self>) {
-        if write.guests() {
-            self.pending_write = Some(write);
-            cx.notify();
-            return;
-        }
-        self.write_pending(write, mailrs_domain::calendar::Notify::Nobody, cx);
-    }
-
-    /// Deletes an occurrence: a series asks which occurrences first,
-    /// a meeting whether the guests hear of it, through the same
-    /// questions an edit goes through.
+    /// Deletes an occurrence and offers Undo: the copy's question asks
+    /// which occurrences of a series and whether the guests hear of it.
     fn start_delete(
         &mut self,
         occurrence: mailrs_domain::calendar::Occurrence,
         cx: &mut Context<Self>,
     ) {
-        if !occurrence.event.rules.is_empty() {
-            self.scope_question = Some(ScopeAsk::Delete { occurrence });
-            cx.notify();
-            return;
-        }
-        self.start_write(
-            PendingWrite::Delete {
-                account_id: occurrence.account_id,
-                occurrence,
-                scope: None,
+        self.open_event = None;
+        let title = occurrence.event.title.clone();
+        let said = match crate::ui::calendar::draft::limited(&occurrence.event) {
+            true => gettext("Removed “{title}” from your calendar"),
+            false => gettext("Deleted “{title}”"),
+        };
+        let account_id = occurrence.account_id;
+        self.ask_calendar_change(
+            CalendarChange {
+                account_id,
+                change: EventChange::Remove(occurrence),
+                kept_time: None,
+                title,
+                when: None,
+                undo: ChangeUndo::Offer,
+                said,
+                failed: gettext("Could not delete the event: {reason}"),
+                remember_account: None,
             },
             cx,
         );
-    }
-
-    /// Writes `write` with the notify the person chose.
-    fn write_pending(
-        &mut self,
-        write: PendingWrite,
-        notify: mailrs_domain::calendar::Notify,
-        cx: &mut Context<Self>,
-    ) {
-        let bridge = Arc::clone(&self.bridge);
-        let account_id = match &write {
-            PendingWrite::New { account_id, .. }
-            | PendingWrite::Edit { account_id, .. }
-            | PendingWrite::Delete { account_id, .. } => *account_id,
-        };
-        cx.spawn(async move |this, cx| {
-            let written = match write {
-                PendingWrite::New { account_id, event } => {
-                    bridge.create_event(account_id, event, notify).await
-                }
-                PendingWrite::Edit {
-                    account_id,
-                    occurrence,
-                    edited,
-                    how,
-                    scope,
-                } => {
-                    bridge
-                        .edit_event(account_id, occurrence, edited, how, scope, notify)
-                        .await
-                }
-                PendingWrite::Delete {
-                    account_id,
-                    occurrence,
-                    scope,
-                } => bridge.remove_event(account_id, occurrence, scope, notify).await,
-            };
-            let _ = this.update(cx, |this, cx| {
-                match written {
-                    Ok(()) => {
-                        this.toast = Some(gettext("The event was saved."));
-                        this.load_calendar(cx);
-                    }
-                    Err(err) => {
-                        if !ask_for_denied(this, account_id, &err, cx) {
-                            this.error = Some(err.to_string());
-                        }
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
         cx.notify();
-    }
-
-    /// Writes the series edit the question was about, covering the
-    /// occurrences the person chose.
-    fn save_edited_scope(
-        &mut self,
-        scope: mailrs_domain::calendar::series::RepeatScope,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(asked) = self.scope_question.take() else {
-            return;
-        };
-        match asked {
-            ScopeAsk::Edit {
-                occurrence,
-                edited,
-                how,
-            } => self.start_write(
-                PendingWrite::Edit {
-                    account_id: occurrence.account_id,
-                    occurrence,
-                    edited: *edited,
-                    how,
-                    scope: Some(scope),
-                },
-                cx,
-            ),
-            ScopeAsk::Delete { occurrence } => self.start_write(
-                PendingWrite::Delete {
-                    account_id: occurrence.account_id,
-                    occurrence,
-                    scope: Some(scope),
-                },
-                cx,
-            ),
-            ScopeAsk::Answer {
-                occurrence,
-                answer,
-                note,
-            } => self.send_calendar_answer(occurrence, answer, scope, note, cx),
-        }
     }
 
     /// Opens the popover of the occurrence at `index`, the entry a reminder
@@ -19119,6 +19413,7 @@ impl MailShell {
         self.open_event = Some(OpenedEvent {
             key: key.clone(),
             instance,
+            anchor: None,
             above,
             note: None,
             notes_expanded: false,
@@ -19197,7 +19492,13 @@ impl MailShell {
         cx: &mut Context<Self>,
     ) {
         let offered = mailrs_domain::calendar::series::answer_scopes(&occurrence.event);
-        if offered.is_empty() {
+        let question = mailrs_sync::calendar_copy::event_change::question(
+            ChangeAction::Answer,
+            &offered,
+            &[],
+            ChangeFacts::default(),
+        );
+        let Some(question) = question else {
             self.send_calendar_answer(
                 occurrence,
                 answer,
@@ -19206,11 +19507,22 @@ impl MailShell {
                 cx,
             );
             return;
-        }
-        self.scope_question = Some(ScopeAsk::Answer {
-            occurrence,
-            answer,
-            note,
+        };
+        let heading =
+            crate::ui::calendar::scope::heading(&question, &occurrence.event.title);
+        let picked_scope = question.scopes.first().copied();
+        self.calendar_question = Some(CalendarQuestion {
+            question,
+            heading,
+
+            when: None,
+            picked_scope,
+            send: true,
+            what: QuestionWhat::Answer {
+                occurrence,
+                answer,
+                note,
+            },
         });
         cx.notify();
     }
@@ -21191,10 +21503,62 @@ impl MailShell {
             .into_any_element()
     }
 
-    /// The sidebar in calendar mode: each account's calendars, a colour
-    /// dot each, and a tick that shows or hides one.
-    fn calendar_sidebar(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+    /// The sidebar in calendar mode: the mini month, Waiting for your
+    /// answer, and each account's calendar list with its menus.
+    fn calendar_sidebar(
+        &mut self,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
         use gpui_kit::component::scroll::ScrollableElement as _;
+        let Some(page) = self.calendar.as_ref() else {
+            return div().into_any_element();
+        };
+        let selected = page.day;
+        let page_kind = page.kind;
+        let mini = page.mini.clone();
+        let today = chrono::Local::now().date_naive();
+        let colors = cx.theme().colors;
+        let muted = colors.muted_foreground;
+        let accent = colors.accent;
+        let accent_fg = colors.accent_foreground;
+        let border = colors.border;
+        let foreground = colors.foreground;
+        let show_declined = self.bridge.settings().show_declined_events;
+        let first_of_month = selected.with_day(1).unwrap_or(selected);
+        let first_shown = sidebar::week_start_of(first_of_month);
+        let weeks = sidebar::weeks_shown(first_of_month);
+        let band = match page_kind.range_view() {
+            crate::ui::calendar::range::ViewKind::Week => {
+                sidebar::in_view(crate::ui::calendar::range::ViewKind::Week, selected)
+            }
+            _ => None,
+        };
+        let kept: Vec<mailrs_domain::calendar::Occurrence> = mini
+            .iter()
+            .filter(|occurrence| shown::keep(occurrence, show_declined, None))
+            .cloned()
+            .collect();
+        let busy_days = shown::busy_days(
+            &kept,
+            first_shown,
+            (weeks * 7) as u32,
+            &chrono::Local,
+        );
+        let rows = self.calendar_sidebar_accounts();
+        let hidden_count = sidebar::hidden_count(&rows);
+        let offline_text = {
+            let last = self
+                .calendar_last_synced
+                .map(crate::clock_format::time_text);
+            words::offline_line(
+                self.bridge.network(),
+                self.calendar_sync_failed,
+                last.as_deref(),
+            )
+        };
+        let waiting = self.calendar_waiting.clone();
+        let folded_set = self.calendar_folded.clone();
         let mut pane = div()
             .v_flex()
             .flex_1()
@@ -21202,52 +21566,484 @@ impl MailShell {
             .w_full()
             .p_2()
             .gap_1()
-            .overflow_y_scrollbar()
-            .child(UiLabel::new(gettext("Calendars")).id("calendars-heading"));
-        let mut heading: Option<mailrs_domain::AccountId> = None;
-        for (position, (account_id, calendar)) in self.calendar_list.iter().enumerate() {
-            if heading != Some(*account_id) {
-                heading = Some(*account_id);
-                let email = self
+            .overflow_y_scrollbar();
+        // The mini month.
+        let month_title = first_of_month
+            .format_localized(
+                &gettext("%B %Y"),
+                mailrs_domain::translate::date_locale(),
+            )
+            .to_string();
+        let previous_month = sidebar::adjacent_month(first_of_month, -1);
+        let next_month = sidebar::adjacent_month(first_of_month, 1);
+        let mut head = div().h_flex().items_center().w_full().mt_1().gap_1().child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(UiLabel::new(month_title).id("mini-month-title")),
+        );
+        head = head
+            .child(
+                Button::new("mini-month-prev")
+                    .ghost()
+                    .compact()
+                    .label("‹")
+                    .accessibility_label(gettext("Previous Month"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.go_to_calendar_day(previous_month, cx);
+                    })),
+            )
+            .child(
+                Button::new("mini-month-next")
+                    .ghost()
+                    .compact()
+                    .label("›")
+                    .accessibility_label(gettext("Next Month"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.go_to_calendar_day(next_month, cx);
+                    })),
+            );
+        pane = pane.child(head);
+        let mut weekdays = div().h_flex().w_full().gap_0p5();
+        for (at, initial) in sidebar::weekday_initials().into_iter().enumerate() {
+            weekdays = weekdays.child(
+                div().flex_1().flex().justify_center().child(
+                    UiLabel::new(initial)
+                        .id(format!("mini-weekday-{at}"))
+                        .text_size(rems(0.7))
+                        .text_color(muted),
+                ),
+            );
+        }
+        pane = pane.child(weekdays);
+        for row_at in 0..weeks {
+            let mut line = div().h_flex().w_full().gap_0p5();
+            for column in 0..7 {
+                let index = row_at * 7 + column;
+                let date = first_shown + chrono::Days::new(index as u64);
+                let has_events = busy_days.contains(&date);
+                let look = sidebar::day_look(
+                    date,
+                    column,
+                    today,
+                    selected,
+                    first_of_month,
+                    band,
+                );
+                let spoken = words::mini_day_words(date, has_events);
+                let mut day = div()
+                    .id(format!("mini-day-{index}"))
+                    .role(Role::Button)
+                    .aria_label(spoken)
+                    .flex_1()
+                    .h(px(26.))
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_center()
+                    .rounded(gpui_kit::px(4.))
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.go_to_calendar_day(date, cx);
+                    }));
+                if look.in_view {
+                    day = day.bg(colors.muted);
+                }
+                if look.selected {
+                    day = day.border_1().border_color(accent);
+                }
+                let number_colour = if look.outside {
+                    muted
+                } else if look.today {
+                    accent_fg
+                } else {
+                    foreground
+                };
+                let mut number = div()
+                    .size(px(22.))
+                    .rounded_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        UiLabel::new(date.day().to_string())
+                            .id(format!("mini-day-number-{index}"))
+                            .text_size(rems(0.82))
+                            .text_color(number_colour),
+                    );
+                if look.today {
+                    number = number.bg(accent);
+                }
+                day = day.child(number);
+                if has_events {
+                    day = day.child(
+                        div()
+                            .size(px(3.))
+                            .rounded_full()
+                            .bg(accent),
+                    );
+                }
+                line = line.child(day);
+            }
+            pane = pane.child(line);
+        }
+        if let Some(text) = offline_text {
+            pane = pane.child(
+                UiLabel::new(text)
+                    .id("calendar-offline")
+                    .text_size(rems(0.78))
+                    .text_color(muted),
+            );
+        }
+        // Waiting for your answer.
+        if !waiting.is_empty() {
+            let mut section = div()
+                .v_flex()
+                .gap_1()
+                .mt_2()
+                .max_h(px(120.))
+                .overflow_y_scrollbar()
+                .child(
+                    UiLabel::new(gettext("Waiting for your answer"))
+                        .id("waiting-heading")
+                        .text_size(rems(0.85))
+                        .text_color(muted),
+                );
+            for (at, invited) in waiting.iter().enumerate() {
+                let row_waiting = invited.clone();
+                let when =
+                    words::waiting_when_words(invited.start, invited.all_day, &chrono::Local);
+                let detail =
+                    words::waiting_card_detail(invited.start, invited.all_day, &chrono::Local);
+                let mut card = div()
+                    .id(format!("waiting-card-{at}"))
+                    .role(Role::Button)
+                    .aria_label(detail)
+                    .v_flex()
+                    .gap_0p5()
+                    .p_1()
+                    .rounded(gpui_kit::px(6.))
+                    .border_1()
+                    .border_color(border)
+                    .cursor_pointer()
+                    .on_mouse_down(
+                        gpui_kit::MouseButton::Left,
+                        cx.listener(move |this, _, window, cx| {
+                            this.open_calendar_waiting(&row_waiting, window, cx);
+                        }),
+                    )
+                    .child(
+                        UiLabel::new(invited.title.clone())
+                            .id(format!("waiting-title-{at}"))
+                            .text_size(rems(0.85)),
+                    );
+                let mut when_row = div().h_flex().items_center().gap_1().child(
+                    UiLabel::new(when)
+                        .id(format!("waiting-when-{at}"))
+                        .text_size(rems(0.75))
+                        .text_color(muted),
+                );
+                if let Some(thread) = invited.thread_id.clone() {
+                    let account = invited.account_id;
+                    let title = invited.title.clone();
+                    when_row = when_row.child(
+                        div()
+                            .on_mouse_down(
+                                gpui_kit::MouseButton::Left,
+                                |_, _, cx| cx.stop_propagation(),
+                            )
+                            .child(
+                                Button::new(format!("waiting-mail-{at}"))
+                                    .ghost()
+                                    .compact()
+                                    .label(gettext("Open mail"))
+                                    .accessibility_label(words::waiting_mail_name(&title))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.open_invitation_mail(
+                                            account,
+                                            thread.clone(),
+                                            cx,
+                                        );
+                                    })),
+                            ),
+                    );
+                }
+                card = card.child(when_row);
+                section = section.child(card);
+            }
+            pane = pane.child(section);
+        }
+        // The accounts' calendars.
+        for (row_at, row) in rows.iter().enumerate() {
+            if !sidebar::shows_heading(row) {
+                continue;
+            }
+            let folded = folded_set.contains(&row.address.to_lowercase());
+
+            let address_for_toggle = row.address.clone();
+            let chevron = if folded { "▸" } else { "▾" };
+            let mut heading = div().h_flex().items_center().w_full().mt_2().gap_1();
+            heading = heading.child(
+                div().flex_1().min_w_0().child(
+                    Button::new(format!("calendar-account-{row_at}"))
+                        .ghost()
+                        .compact()
+                        .label(format!("{} {chevron}", row.address))
+                        .accessibility_label(row.address.clone())
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            let address = address_for_toggle.clone();
+                            let key = address.to_lowercase();
+                            let now_folded = if this.calendar_folded.contains(&key) {
+                                this.calendar_folded.remove(&key);
+                                false
+                            } else {
+                                this.calendar_folded.insert(key);
+                                true
+                            };
+                            let _ = this.bridge.change_settings(
+                                crate::settings::Change::CalendarAccountFolded {
+                                    email: address,
+                                    folded: now_folded,
+                                },
+                            );
+                            cx.notify();
+                        })),
+                ),
+            );
+            if row.calendar_only()
+                && let Some(account) = self
                     .accounts
                     .iter()
-                    .find(|account| account.id == *account_id)
-                    .map(|account| account.email.clone())
-                    .unwrap_or_default();
-                pane = pane.child(
-                    div().mt_2().px_2().child(
-                        UiLabel::new(email)
-                            .id(format!("calendar-account-{position}"))
-                            .text_size(rems(0.75))
-                            .text_color(cx.theme().colors.muted_foreground),
-                    ),
+                    .find(|account| account.id == row.id)
+                    .cloned()
+            {
+                let menu_bounds: Rc<RefCell<Option<Bounds<Pixels>>>> =
+                    Rc::new(RefCell::new(None));
+                let paint_bounds = Rc::clone(&menu_bounds);
+                let click_bounds = Rc::clone(&menu_bounds);
+                let account_for_click = account.clone();
+                let label = fill(
+                    &gettext("Options for {account}"),
+                    &[("account", &row.address)],
+                );
+                heading = heading.child(
+                    div()
+                        .on_children_prepainted(move |children, _, _| {
+                            if let Some(bounds_at) = children.first() {
+                                *paint_bounds.borrow_mut() = Some(*bounds_at);
+                            }
+                        })
+                        .child(
+                            Button::new(format!("calendar-account-options-{row_at}"))
+                                .ghost()
+                                .compact()
+                                .label("⋯")
+                                .accessibility_label(label)
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    let at = click_bounds
+                                        .borrow()
+                                        .unwrap_or_else(|| {
+                                            gpui_kit::bounds(
+                                                point(px(0.), px(0.)),
+                                                gpui_kit::size(px(1.), px(1.)),
+                                            )
+                                        });
+                                    this.open_calendar_account_menu(
+                                        account_for_click.clone(),
+                                        at,
+                                        window,
+                                        cx,
+                                    );
+                                })),
+                        ),
                 );
             }
-            let color = parse_hex_color(&calendar.color);
-            let dot = div()
-                .size(px(10.))
-                .rounded_full()
-                .bg(gpui_kit::rgb(color));
-            let mut row = div().h_flex().items_center().gap_2().child(dot);
-            let account = *account_id;
-            let id = calendar.id.clone();
-            let shown = calendar.shown;
-            // A plain row like the mail sidebar's: the dot carries the
-            // colour, and a hidden calendar's name goes quiet.
-            let mut button = Button::new(format!("calendar-row-{position}"))
-                .ghost()
-                .compact()
-                .label(match shown {
-                    true => calendar.name.clone(),
-                    false => format!("{} ({})", calendar.name, gettext("hidden")),
-                });
-            if !shown {
-                button = button.text_color(cx.theme().colors.muted_foreground);
+            pane = pane.child(heading);
+            if folded {
+                continue;
             }
-            row = row.child(button.on_click(cx.listener(move |this, _, _, cx| {
-                this.toggle_calendar_shown(account, id.clone(), !shown, cx);
-            })));
-            pane = pane.child(row);
+            match &row.reach {
+                sidebar::CalendarReach::Calendars(calendars)
+                | sidebar::CalendarReach::PrimaryOnly(calendars) => {
+                    for (at, calendar) in calendars.iter().enumerate() {
+                        pane = pane.child(self.calendar_sidebar_row(
+                            row,
+                            calendar,
+                            row_at * 100 + at,
+                            cx,
+                        ));
+                    }
+                    if matches!(&row.reach, sidebar::CalendarReach::PrimaryOnly(_)) {
+                        let account = row.id;
+                        pane = pane.child(
+                            Button::new(format!("calendar-grant-shared-{row_at}"))
+                                .ghost()
+                                .compact()
+                                .label(gettext("Grant Access to show shared calendars"))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.grant_calendar_account(account, cx);
+                                })),
+                        );
+                    }
+                }
+                sidebar::CalendarReach::Withheld => {
+                    pane = pane.child(
+                        UiLabel::new(gettext(
+                            "Penguin Mail cannot see this account's calendars",
+                        ))
+                        .id(format!("calendar-withheld-{row_at}"))
+                        .text_size(rems(0.8))
+                        .text_color(muted),
+                    );
+                    let account = row.id;
+                    let label = fill(
+                        &gettext("Grant Access for {account}"),
+                        &[("account", &row.address)],
+                    );
+                    pane = pane.child(
+                        Button::new(format!("calendar-grant-{row_at}"))
+                            .ghost()
+                            .compact()
+                            .label(gettext("Grant Access"))
+                            .accessibility_label(label)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.grant_calendar_account(account, cx);
+                            })),
+                    );
+                }
+                sidebar::CalendarReach::NotOffered(reason) => {
+                    pane = pane.child(
+                        UiLabel::new(reason.clone())
+                            .id(format!("calendar-not-offered-{row_at}"))
+                            .text_size(rems(0.8))
+                            .text_color(muted),
+                    );
+                }
+                sidebar::CalendarReach::NotConnected => {
+                    pane = pane.child(
+                        UiLabel::new(gettext("Not connected"))
+                            .id(format!("calendar-not-connected-{row_at}"))
+                            .text_size(rems(0.8))
+                            .text_color(muted),
+                    );
+                    let account = row.id;
+                    let label = fill(
+                        &gettext("Connect the calendar for {account}"),
+                        &[("account", &row.address)],
+                    );
+                    pane = pane.child(
+                        Button::new(format!("calendar-connect-{row_at}"))
+                            .ghost()
+                            .compact()
+                            .label(gettext("Connect"))
+                            .accessibility_label(label)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.grant_calendar_account(account, cx);
+                            })),
+                    );
+                }
+            }
+            if row.calendar_only()
+                && row.state == mailrs_domain::AccountState::NeedsReauth
+                && let Some(account) = self
+                    .accounts
+                    .iter()
+                    .find(|account| account.id == row.id)
+                    .cloned()
+            {
+                pane = pane.child(
+                    UiLabel::new(gettext("The server refused the password"))
+                        .id(format!("calendar-refused-{row_at}"))
+                        .text_size(rems(0.8))
+                        .text_color(muted),
+                );
+                let label = fill(
+                    &gettext("Sign in again to {account}"),
+                    &[("account", &row.address)],
+                );
+                pane = pane.child(
+                    Button::new(format!("calendar-sign-in-{row_at}"))
+                        .ghost()
+                        .compact()
+                        .label(gettext("Sign In Again"))
+                        .accessibility_label(label)
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.sign_in_again_account(account.clone(), window, cx);
+                        })),
+                );
+            }
+        }
+        // Add Calendar and Hidden Calendars.
+        if !sidebar::adding_accounts(&rows).is_empty() {
+            let add_bounds: Rc<RefCell<Option<Bounds<Pixels>>>> =
+                Rc::new(RefCell::new(None));
+            let paint_add = Rc::clone(&add_bounds);
+            let click_add = Rc::clone(&add_bounds);
+            pane = pane.child(
+                div()
+                    .mt_2()
+                    .on_children_prepainted(move |children, _, _| {
+                        if let Some(bounds_at) = children.first() {
+                            *paint_add.borrow_mut() = Some(*bounds_at);
+                        }
+                    })
+                    .child(
+                        Button::new("calendar-add-calendar")
+                            .ghost()
+                            .compact()
+                            .label(gettext("Add Calendar"))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                let at = click_add.borrow().unwrap_or_else(|| {
+                                    gpui_kit::bounds(
+                                        point(px(0.), px(0.)),
+                                        gpui_kit::size(px(1.), px(1.)),
+                                    )
+                                });
+                                this.open_calendar_add_menu(at, window, cx);
+                            })),
+                    ),
+            );
+        }
+        if hidden_count > 0 {
+            let count = hidden_count.to_string();
+            let spoken = fill_plural(
+                "{count} hidden calendar",
+                "{count} hidden calendars",
+                hidden_count,
+                &[("count", &count)],
+            );
+            let hidden_bounds: Rc<RefCell<Option<Bounds<Pixels>>>> =
+                Rc::new(RefCell::new(None));
+            let paint_hidden = Rc::clone(&hidden_bounds);
+            let click_hidden = Rc::clone(&hidden_bounds);
+            pane = pane.child(
+                div()
+                    .mt_1()
+                    .on_children_prepainted(move |children, _, _| {
+                        if let Some(bounds_at) = children.first() {
+                            *paint_hidden.borrow_mut() = Some(*bounds_at);
+                        }
+                    })
+                    .child(
+                        Button::new("calendar-hidden-calendars")
+                            .ghost()
+                            .compact()
+                            .label(format!(
+                                "{} ({hidden_count})",
+                                gettext("Hidden Calendars")
+                            ))
+                            .accessibility_label(spoken)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                let at = click_hidden.borrow().unwrap_or_else(|| {
+                                    gpui_kit::bounds(
+                                        point(px(0.), px(0.)),
+                                        gpui_kit::size(px(1.), px(1.)),
+                                    )
+                                });
+                                this.open_calendar_hidden_menu(at, window, cx);
+                            })),
+                    ),
+            );
         }
         pane = pane.child(
             Button::new("calendar-file")
@@ -21297,557 +22093,135 @@ impl MailShell {
         cx.notify();
     }
 
-    /// The page's month as a grid of six weeks, each day naming what it
-    /// holds and, past three events, how many more.
-    fn calendar_view(&self, window: &Window, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
-        let Some(page) = self.calendar.as_ref() else {
-            return div().into_any_element();
-        };
-        // The calendar's colour, as GTK shows it beside each entry.
-        let colour_of = |index: usize| -> u32 {
-            page.occurrences
-                .get(index)
-                .and_then(|occurrence| {
-                    self.calendar_list
-                        .iter()
-                        .find(|(account, entry)| {
-                            *account == occurrence.account_id
-                                && entry.id == occurrence.event.calendar
-                        })
-                        .map(|(_, entry)| parse_hex_color(&entry.color))
-                })
-                .unwrap_or(0x808080)
-        };
-        use chrono::Datelike as _;
-        use gpui_kit::component::scroll::ScrollableElement as _;
-        let phone_header = crate::ui::narrow_header::header_layout(
-            f32::from(window.viewport_size().width) <= 620.0,
-        );
-        let (bold, dim, week) = page.range.title();
-        let heading = match (phone_header.subtitle, week.is_empty()) {
-            (true, false) => format!("{bold} {dim} {week}"),
-            (true, true) => format!("{bold} {dim}"),
-            (false, _) => bold,
-        };
-        let failure = self.error.clone();
-        let controls = |cx: &mut Context<Self>| -> gpui_kit::AnyElement {
-            div()
-                .h_flex()
-                .flex_wrap()
-                .gap_1()
-                .child(
-                    Button::new("calendar-new-event")
-                        .compact()
-                        .label(gettext("New Event"))
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.open_new_event(window, cx);
-                        })),
-                )
-                .child(
-                    Button::new("calendar-month")
-                        .ghost()
-                        .compact()
-                        .label(gettext("Month"))
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.set_calendar_kind(CalendarKind::Month, cx);
-                        })),
-                )
-                .child(
-                    Button::new("calendar-week")
-                        .ghost()
-                        .compact()
-                        .label(gettext("Week"))
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.set_calendar_kind(CalendarKind::Week, cx);
-                        })),
-                )
-                .child(
-                    Button::new("calendar-day")
-                        .ghost()
-                        .compact()
-                        .label(gettext("Day"))
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.set_calendar_kind(CalendarKind::Day, cx);
-                        })),
-                )
-                .child(
-                    Button::new("calendar-agenda")
-                        .ghost()
-                        .compact()
-                        .label(gettext("Agenda"))
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.set_calendar_kind(CalendarKind::Agenda, cx);
-                        })),
-                )
-                .child(
-                    Button::new("calendar-previous")
-                        .ghost()
-                        .compact()
-                        .label("‹")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.step_calendar(CalendarStep::Previous, cx);
-                        })),
-                )
-                .child(
-                    Button::new("calendar-today")
-                        .ghost()
-                        .compact()
-                        .label(gettext("Today"))
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.step_calendar(CalendarStep::Today, cx);
-                        })),
-                )
-                .child(
-                    Button::new("calendar-next")
-                        .ghost()
-                        .compact()
-                        .label("›")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.step_calendar(CalendarStep::Next, cx);
-                        })),
-                )
-                .into_any_element()
-        };
-        let mut header = div()
-            .v_flex()
-            .gap_1()
-            .child(
-                div()
-                    .h_flex()
-                    .items_center()
-                    .justify_between()
-                    .child(UiLabel::new(heading).id("calendar-title")),
-            );
-        if !phone_header.new_below {
-            header = header.child(controls(cx));
-        }
-        if let Some(message) = failure {
-            header = header.child(UiLabel::new(message).id("calendar-error"));
-        }
-        let this_zone = chrono::Local;
-        let today = chrono::Local::now().date_naive();
-        // Each day's events, in the order the store sorted them.
-        if matches!(page.kind, CalendarKind::Week | CalendarKind::Day) {
-            use crate::ui::calendar::layout;
-            use mailrs_domain::EpochMillis;
-            const HOUR: f32 = 44.0;
-            let days = page.range.days as usize;
-            let midnight = |date: chrono::NaiveDate| {
-                crate::ui::calendar::range::local_midnight(date, &this_zone)
-            };
-            let day_spans: Vec<(EpochMillis, EpochMillis)> = (0..days)
-                .map(|at| {
-                    let date = page.range.first + chrono::Days::new(at as u64);
-                    let next = date.checked_add_days(chrono::Days::new(1)).unwrap_or(date);
-                    (midnight(date), midnight(next))
-                })
-                .collect();
-            let mut headings = div().h_flex().w_full().min_w_0();
-            headings = headings.child(div().w(px(52.)));
-            let today = chrono::Local::now().date_naive();
-            for day in 0..days {
-                let date = page.range.first + chrono::Days::new(day as u64);
-                // Today's column is marked, as GTK's grids mark it.
-                let mark = match date == today {
-                    true => "● ",
-                    false => "",
-                };
-                let heading = UiLabel::new(format!(
-                    "{mark}{} {}",
-                    date.format_localized("%a", mailrs_domain::translate::date_locale()),
-                    date.day()
-                ))
-                .id(format!("time-day-{day}"));
-                headings = headings.child(div().flex_1().min_w_0().child(heading));
-            }
-            // All-day entries ride above the hours, as GTK draws them.
-            let mut all_day = div().h_flex().w_full().min_w_0();
-            all_day = all_day.child(div().w(px(52.)));
-            let mut claimed_focus = false;
-            for (day, &(day_start, day_end)) in day_spans.iter().enumerate() {
-                let mut column = div().v_flex().flex_1().min_w_0().gap_0p5();
-                for (at, occurrence) in page.occurrences.iter().enumerate() {
-                    if !occurrence.event.all_day {
-                        continue;
-                    }
-                    if occurrence.start < day_end && occurrence.end > day_start {
-                        let key = event_key(occurrence);
-                        let instance = format!("all-day-{day}-{at}");
-                        let is_open =
-                            self.popover_open_here(&key, &instance, &mut claimed_focus);
-                        let card = div()
-                            .min_w_0()
-                            .whitespace_nowrap()
-                            .overflow_hidden()
-                            .p_0p5()
-                            .rounded(gpui_kit::px(3.))
-                            .border_1()
-                            .child(
-                                div().min_w_0().truncate().child(
-                                    UiLabel::new(occurrence.event.title.clone())
-                                        .id(format!("time-allday-{day}-{at}")),
-                                ),
-                            )
-                            .into_any_element();
-                        column = column.child(self.event_popover(
-                            card,
-                            occurrence,
-                            &instance,
-                            is_open,
-                            cx,
-                        ));
-                    }
-                }
-                all_day = all_day.child(column);
-            }
-            let mut columns = div().h_flex().w_full().min_w_0().h(px(24.0 * HOUR));
-            let mut gutter = div().v_flex().w(px(52.));
-            for hour in 0..24 {
-                gutter = gutter.child(
-                    div()
-                        .h(px(HOUR))
-                        .child(UiLabel::new(format!("{hour:02}:00")).id(format!("time-hour-{hour}"))),
-                );
-            }
-            columns = columns.child(gutter);
-            for (day, span) in day_spans.iter().enumerate() {
-                let date = page.range.first + chrono::Days::new(day as u64);
-                let midnight_naive = date
-                    .and_hms_opt(0, 0, 0)
-                    .expect("midnight exists");
-                let mut pieces = Vec::new();
-                for (at, occurrence) in page.occurrences.iter().enumerate() {
-                    if occurrence.event.all_day {
-                        continue;
-                    }
-                    let clipped = layout::clip_to_days(
-                        occurrence.start,
-                        occurrence.end,
-                        std::slice::from_ref(span),
-                    );
-                    if let Some((_, start, end)) = clipped.first() {
-                        pieces.push((at, *start, *end));
-                    }
-                }
-                let spans: Vec<(EpochMillis, EpochMillis)> =
-                    pieces.iter().map(|(_, start, end)| (*start, *end)).collect();
-                let (placed, _folded) = layout::lanes(&spans);
-                let lanes = placed.iter().map(|p| p.lanes).max().unwrap_or(1).max(1);
-                let mut lane_columns: Vec<gpui_kit::Div> = (0..lanes)
-                    .map(|_| div().relative().flex_1().min_w_0().h(px(24.0 * HOUR)))
-                    .collect();
-                for position in &placed {
-                    let Some(&(at, start, end)) = pieces.get(position.index) else {
-                        continue;
-                    };
-                    let top = layout::wall_offset(start, midnight_naive, &this_zone) as f32 * HOUR;
-                    let bottom = layout::wall_offset(end, midnight_naive, &this_zone) as f32 * HOUR;
-                    let height = (bottom - top).max(18.0);
-                    let Some(occurrence) = page.occurrences.get(at) else {
-                        continue;
-                    };
-                    let instance = format!("time-{day}-{at}");
-                    let key = event_key(occurrence);
-                    let is_open =
-                        self.popover_open_here(&key, &instance, &mut claimed_focus);
-                    let card = div()
-                        .w_full()
-                        .h_full()
-                        .min_w_0()
-                        .overflow_hidden()
-                        .p_0p5()
-                        .rounded(gpui_kit::px(3.))
-                        .border_1()
-                        .child(
-                            div()
-                                .h_flex()
-                                .items_center()
-                                .gap_1()
-                                .min_w_0()
-                                .child(
-                                    div()
-                                        .size(px(5.))
-                                        .rounded_full()
-                                        .bg(gpui_kit::rgb(colour_of(at))),
-                                )
-                                .child(
-                                    div().flex_1().min_w_0().truncate().child(
-                                        UiLabel::new(occurrence.event.title.clone())
-                                            .id(format!("time-event-{day}-{at}")),
-                                    ),
-                                ),
-                        )
-                        .into_any_element();
-                    let trigger_style = StyleRefinement::default()
-                        .absolute()
-                        .left(px(1.))
-                        .top(px(top))
-                        .w_full()
-                        .h(px(height));
-                    let popup = self
-                        .event_popover(card, occurrence, &instance, is_open, cx)
-                        .trigger_style(trigger_style);
-                    if let Some(column) = lane_columns.get_mut(position.lane) {
-                        *column = std::mem::replace(column, div()).child(popup);
-                    }
-                }
-                let mut day_column = div().h_flex().flex_1().min_w_0();
-                for column in lane_columns {
-                    day_column = day_column.child(column);
-                }
-                columns = columns.child(day_column);
-            }
-            let mut view = div()
-                .v_flex()
-                .flex_1()
-                .min_w_0()
-                .h_full()
-                .gap_2()
-                .child(header)
-                .child(headings)
-                .child(all_day)
-                .child(
-                    div()
-                        .v_flex()
-                        .flex_1()
-                        .min_h_0()
-                        .w_full()
-                        .min_w_0()
-                        .overflow_y_scrollbar()
-                        .child(columns),
-                );
-            if phone_header.new_below {
-                view = view.child(
-                    div()
-                        .h_flex()
-                        .justify_center()
-                        .pt_1()
-                        .child(controls(cx)),
-                );
-            }
-            return view.into_any_element();
-        }
-        if page.kind == CalendarKind::Agenda {
-            let mut list = div().v_flex().gap_1().w_full().min_w_0();
-            let mut day: Option<chrono::NaiveDate> = None;
-            let mut claimed_focus = false;
-            for (at, occurrence) in page.occurrences.iter().enumerate() {
-                let Some(start) = this_zone
-                    .timestamp_millis_opt(occurrence.start)
-                    .single()
-                    .map(|at| at.date_naive())
-                else {
-                    continue;
-                };
-                if day != Some(start) {
-                    day = Some(start);
-                    list = list.child(
-                        UiLabel::new(
-                            start.format_localized("%A %-d %B", mailrs_domain::translate::date_locale())
-                                .to_string(),
-                        )
-                        .id(format!("agenda-day-{at}")),
-                    );
-                }
-                let span = crate::ui::calendar::words::agenda_span_words(occurrence, &this_zone);
-                let instance = format!("agenda-{at}");
-                let key = event_key(occurrence);
-                let is_open =
-                    self.popover_open_here(&key, &instance, &mut claimed_focus);
-                let mut row = div()
-                    .v_flex()
-                    .min_w_0()
-                    .p_1()
-                    .border_1()
-                    .rounded(gpui_kit::px(4.))
-                    .id(format!("agenda-hit-{at}"))
-                    .child(
-                        div()
-                            .h_flex()
-                            .items_center()
-                            .gap_1()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .size(px(6.))
-                                    .rounded_full()
-                                    .bg(gpui_kit::rgb(colour_of(at))),
-                            )
-                            .child(
-                                UiLabel::new(occurrence.event.title.clone())
-                                    .id(format!("agenda-title-{at}")),
-                            ),
-                    )
-                    .child(UiLabel::new(span).id(format!("agenda-span-{at}")));
-                if !occurrence.event.place.is_empty() {
-                    row = row.child(
-                        UiLabel::new(occurrence.event.place.clone())
-                            .id(format!("agenda-place-{at}")),
-                    );
-                }
-                let popup = self.event_popover(
-                    row.into_any_element(),
-                    occurrence,
-                    &instance,
-                    is_open,
-                    cx,
-                );
-                list = list.child(popup);
-            }
-            if page.occurrences.is_empty() {
-                list = list.child(UiLabel::new(gettext("Nothing on the calendar")).id("agenda-empty"));
-            }
-            let mut view = div()
-                .v_flex()
-                .flex_1()
-                .min_w_0()
-                .h_full()
-                .gap_2()
-                .child(header)
-                .child(
-                    div()
-                        .v_flex()
-                        .flex_1()
-                        .min_h_0()
-                        .w_full()
-                        .min_w_0()
-                        .overflow_y_scrollbar()
-                        .child(list),
-                );
-            if phone_header.new_below {
-                view = view.child(
-                    div()
-                        .h_flex()
-                        .justify_center()
-                        .pt_1()
-                        .child(controls(cx)),
-                );
-            }
-            return view.into_any_element();
-        }
-        // Only the month draws this grid; a page that switched to another
-        // view in the same frame waits for the next.
-        if page.kind != CalendarKind::Month {
-            return div().into_any_element();
-        }
+    /// The agenda list (and the search results, which use the same
+    /// rows): date headings over each day's entries.
+    fn calendar_agenda_list(
+        &self,
+        items: &[(OpenedKey, mailrs_domain::calendar::Occurrence)],
+        search: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+
         let colors = cx.theme().colors;
-        // Which days each occurrence shows on, the exclusive midnight end
-        // counted the way the grid draws it.
-        let rows = crate::gpui::month::days_of(
-            page.range.first,
-            page.range.days,
-            &page.occurrences,
-            &this_zone,
-        );
-        let label = |index: usize| {
-            let Some(occurrence) = page.occurrences.get(index) else {
-                return String::new();
-            };
-            match occurrence.event.all_day {
-                true => occurrence.event.title.clone(),
-                false => this_zone
-                    .timestamp_millis_opt(occurrence.start)
-                    .single()
-                    .map(|at| {
-                        format!(
-                            "{} {}",
-                            at.format("%H:%M"),
-                            occurrence.event.title
-                        )
-                    })
-                    .unwrap_or_else(|| occurrence.event.title.clone()),
-            }
-        };
-        let mut weekdays = div().h_flex().gap_1().w_full().min_w_0().id("calendar-weekdays");
-        for at in 0..7 {
-            let day = page.range.first + chrono::Days::new(at);
-            weekdays = weekdays.child(div().flex_1().child(
-                UiLabel::new(
-                    day.format_localized("%a", mailrs_domain::translate::date_locale())
-                        .to_string(),
-                )
-                .id(format!("calendar-weekday-{at}")),
-            ));
-        }
-        let mut grid = div()
-            .grid()
-            .grid_cols(7)
-            .gap_1()
-            .flex_1()
-            .w_full()
-            .min_w_0()
-            .id("calendar-grid");
+        let muted = colors.muted_foreground;
+        let accent = colors.accent;
+        let border = colors.border;
+        let focus = self.calendar_focus.clone();
+        let mut dated: Vec<(
+            chrono::NaiveDate,
+            &(OpenedKey, mailrs_domain::calendar::Occurrence),
+        )> = items
+            .iter()
+            .filter_map(|pair| {
+                let occurrence = &pair.1;
+                let utc = chrono::DateTime::<chrono::Utc>::from_timestamp_millis(
+                    occurrence.start,
+                )?;
+                let date = if occurrence.event.all_day {
+                    utc.date_naive()
+                } else {
+                    utc.with_timezone(&chrono::Local).date_naive()
+                };
+                Some((date, pair))
+            })
+            .collect();
+        dated.sort_by_key(|(date, pair)| {
+            (*date, !pair.1.event.all_day, pair.1.start)
+        });
+        let mut list = div().v_flex().gap_1().w_full().min_w_0();
+        let mut last_day: Option<chrono::NaiveDate> = None;
         let mut claimed_focus = false;
-        let weeks = rows.len().div_ceil(7);
-        for week in 0..weeks {
-            for weekday in 0..7 {
-                let at = week * 7 + weekday;
-                if at >= rows.len() {
-                    continue;
+        for (at, (day, pair)) in dated.into_iter().enumerate() {
+            let (key, occurrence) = pair;
+            if last_day != Some(day) {
+                last_day = Some(day);
+                list = list.child(
+                    UiLabel::new(words::full_date_words(day))
+                        .id(format!("agenda-day-{at}"))
+                        .text_size(rems(0.85))
+                        .text_color(if day == chrono::Local::now().date_naive() {
+                            accent
+                        } else {
+                            muted
+                        }),
+                );
+            }
+            let calendar_name = self
+                .calendar_list
+                .iter()
+                .find(|(account, calendar)| {
+                    *account == occurrence.account_id
+                        && calendar.id == occurrence.event.calendar
+                })
+                .map(|(_, calendar)| calendar.name.clone())
+                .unwrap_or_default();
+            let colour = self.calendar_colour(occurrence);
+            let span = words::agenda_span_words(occurrence, &chrono::Local);
+            let subtitle =
+                words::agenda_subtitle_words(&occurrence.event.place, &calendar_name);
+            let titled = match crate::ui::calendar::kinds::kind_words(
+                &occurrence.event.kind,
+            ) {
+                Some(kind)
+                    if !kind.eq_ignore_ascii_case(occurrence.event.title.trim()) =>
+                {
+                    fill(
+                        &gettext("{title}, {kind}"),
+                        &[
+                            ("title", &occurrence.event.title),
+                            ("kind", &kind),
+                        ],
+                    )
                 }
-                let date = page.range.first + chrono::Days::new(at as u64);
-                let inside = date.month() == crate::gpui::month::grid_month(page.range.first);
-                let mut cell = div()
-                    .v_flex()
-                    .min_w_0()
-                    .h(px(108.))
-                    .overflow_hidden()
-                    .p_1()
-                    .gap_0p5()
-                    .border_1()
-                    .border_color(cx.theme().colors.border)
-                    .rounded(gpui_kit::px(4.));
-                if date == today {
-                    cell = cell.border_2();
-                }
-                let number = date.day().to_string();
-                // A click on the day's number starts an event there, the
-                // way GTK's day double-click does. Today wears the accent
-                // in a circle, as libadwaita's calendar does, and days
-                // outside the month go quiet.
-                let mut number_label = UiLabel::new(number).id(format!("cal-number-label-{at}"));
-                if date == today {
-                    number_label = number_label.text_color(colors.accent_foreground);
-                } else if !inside {
-                    number_label = number_label.text_color(colors.muted_foreground);
-                }
-                let mut number_cell = div()
-                    .id(format!("cal-number-{at}"))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .size(px(22.))
-                    .rounded_full()
-                    .child(number_label);
-                if date == today {
-                    number_cell = number_cell.bg(colors.accent);
-                }
-                let mut column = div()
-                    .v_flex()
-                    .gap_0p5()
-                    .child(number_cell.on_click(cx.listener(
-                        move |this, _, window, cx| {
-                            this.open_event_form(None, Some(date), window, cx);
-                        },
-                    )));
-                for (slot, index) in rows[at].iter().take(3).enumerate() {
-                    let Some(occurrence) = page.occurrences.get(*index) else {
-                        continue;
-                    };
-                    // The calendar's colour, as GTK's month shows it.
-                    let colour = colour_of(*index);
-                    let instance = format!("cal-{at}-{slot}");
-                    let key = event_key(occurrence);
-                    let is_open =
-                        self.popover_open_here(&key, &instance, &mut claimed_focus);
-                    let card = div()
+                _ => occurrence.event.title.clone(),
+            };
+            let spoken = fill(
+                &gettext("{title}, {when}, {calendar}"),
+                &[
+                    ("title", &titled),
+                    ("when", &words::when_words(occurrence, &chrono::Local)),
+                    ("calendar", &calendar_name),
+                ],
+            );
+            let instance = format!("agenda-{at}");
+            let is_open =
+                !search && self.popover_open_here(key, &instance, &mut claimed_focus);
+            let focused = focus.as_ref() == Some(key);
+            let occurrence_press = occurrence.clone();
+            let instance_press = instance.clone();
+            let mut row = div()
+                .v_flex()
+                .min_w_0()
+                .p_1()
+                .border_1()
+                .border_color(if focused && !search { accent } else { border })
+                .rounded(px(4.))
+                .id(format!("agenda-hit-{at}"))
+                .role(Role::Button)
+                .aria_label(spoken)
+                .cursor_pointer()
+                .on_mouse_down(
+                    gpui_kit::MouseButton::Left,
+                    cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                        cx.stop_propagation();
+                        if search {
+                            this.press_search_row(occurrence_press.clone(), event, cx);
+                        } else {
+                            this.press_agenda_row(
+                                occurrence_press.clone(),
+                                instance_press.clone(),
+                                event,
+                                cx,
+                            );
+                        }
+                    }),
+                )
+                .child(
+                    div()
                         .h_flex()
                         .items_center()
                         .gap_1()
                         .min_w_0()
-                        .whitespace_nowrap()
-                        .overflow_hidden()
-                        .id(format!("cal-hit-{at}-{slot}"))
                         .child(
                             div()
                                 .size(px(6.))
@@ -21855,59 +22229,1367 @@ impl MailShell {
                                 .bg(gpui_kit::rgb(colour)),
                         )
                         .child(
-                            div().flex_1().min_w_0().truncate().child(
-                                UiLabel::new(label(*index))
-                                    .id(format!("cal-day-{at}-{slot}")),
-                            ),
-                        )
-                        .into_any_element();
-                    column = column.child(self.event_popover(
-                        card,
-                        occurrence,
-                        &instance,
-                        is_open,
-                        cx,
-                    ));
-                }
-                if rows[at].len() > 3 {
-                    column = column.child(
-                        div()
-                            .id(format!("cal-more-{at}"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.open_calendar_day(date, cx);
-                            }))
-                            .child(UiLabel::new(format!("+{}", rows[at].len() - 3))),
-                    );
-                }
-                grid = grid.child(cell.child(column));
+                            UiLabel::new(occurrence.event.title.clone())
+                                .id(format!("agenda-title-{at}")),
+                        ),
+                )
+                .child(
+                    UiLabel::new(span)
+                        .id(format!("agenda-span-{at}"))
+                        .text_size(rems(0.82))
+                        .text_color(muted),
+                );
+            if !subtitle.is_empty() {
+                row = row.child(
+                    UiLabel::new(subtitle)
+                        .id(format!("agenda-place-{at}"))
+                        .text_size(rems(0.8))
+                        .text_color(muted),
+                );
+            }
+            if search {
+                list = list.child(row);
+            } else {
+                list = list.child(self.event_popover(
+                    row.into_any_element(),
+                    occurrence,
+                    &instance,
+                    is_open,
+                    cx,
+                ));
             }
         }
+        list.into_any_element()
+    }
+
+    /// The "+N more" button of a crowded day or hour: remembers its
+    /// bounds so the popover points at it, and stops the press from
+    /// starting a cell's own gesture underneath.
+    fn calendar_more_button(
+        &self,
+        id: String,
+        hidden: Vec<mailrs_domain::calendar::Occurrence>,
+        aria: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let label = words::more_count_words(hidden.len());
+        let bounds_rc: Rc<RefCell<Option<Bounds<Pixels>>>> =
+            Rc::new(RefCell::new(None));
+        let paint_bounds = Rc::clone(&bounds_rc);
+        let click_bounds = Rc::clone(&bounds_rc);
+        let mut button = Button::new(id).ghost().compact().label(label.clone());
+        if let Some(aria) = aria {
+            button = button.accessibility_label(aria);
+        }
+        div()
+            .on_children_prepainted(move |children, _, _| {
+                if let Some(found) = children.first() {
+                    *paint_bounds.borrow_mut() = Some(*found);
+                }
+            })
+            .child(
+                div()
+                    .on_mouse_down(
+                        gpui_kit::MouseButton::Left,
+                        |_, _, cx| cx.stop_propagation(),
+                    )
+                    .child(button.on_click(cx.listener(
+                        move |this, _, window, cx| {
+                            let at = click_bounds.borrow().unwrap_or_else(|| {
+                                gpui_kit::bounds(
+                                    window.mouse_position(),
+                                    gpui_kit::size(px(1.), px(1.)),
+                                )
+                            });
+                            this.open_calendar_more(at, hidden.clone(), cx);
+                        },
+                    ))),
+            )
+            .into_any_element()
+    }
+
+    /// The calendar page: header, search bar, and the month, week, day,
+    /// agenda or search-results view.
+    fn calendar_view(&self, window: &Window, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        use crate::gpui::calendar as canvas;
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        let Some(page) = self.calendar.as_ref() else {
+            return div().into_any_element();
+        };
+        let kind = page.kind;
+
+        let range = page.range;
+        let (bold, dim, week) = range.title();
+        let today = chrono::Local::now().date_naive();
+        let colors = cx.theme().colors;
+        let muted = colors.muted_foreground;
+        let accent = colors.accent;
+        let border = colors.border;
+        let focus = self.calendar_focus.clone();
+        let display = self.calendar_display();
+        {
+            let mut geometry = self.calendar_geometry.borrow_mut();
+            geometry.grid = None;
+            geometry.grid_view = None;
+            geometry.strip = None;
+            geometry.month = None;
+            geometry.cards.clear();
+        }
+        let width = f32::from(window.viewport_size().width);
+        let phone_header = crate::ui::narrow_header::header_layout(width <= 620.0);
+        let offered = crate::ui::calendar::draft::without_hidden(
+            self.writable_calendars(),
+            &self.calendar_hidden_set(),
+        );
+        let can_create = !offered.is_empty();
+        let today_bounds = Rc::clone(&self.calendar_today_bounds);
+        let arrow_back = if kind == CalendarKind::Agenda {
+            String::new()
+        } else {
+            shown::arrow_names(kind.showing()).0
+        };
+        let arrow_forward = if kind == CalendarKind::Agenda {
+            String::new()
+        } else {
+            shown::arrow_names(kind.showing()).1
+        };
+        let mut nav = div().h_flex().flex_wrap().items_center().gap_1();
+        if kind != CalendarKind::Agenda {
+            nav = nav
+                .child(
+                    Button::new("calendar-previous")
+                        .ghost()
+                        .compact()
+                        .label("‹")
+                        .accessibility_label(arrow_back)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.step_calendar(CalendarStep::Previous, cx);
+                        })),
+                )
+                .child(
+                    div()
+                        .on_children_prepainted(move |children, _, _| {
+                            if let Some(bounds) = children.first() {
+                                *today_bounds.borrow_mut() = Some(*bounds);
+                            }
+                        })
+                        .child(
+                            Button::new("calendar-today")
+                                .ghost()
+                                .compact()
+                                .label(gettext("Today"))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.step_calendar(CalendarStep::Today, cx);
+                                })),
+                        ),
+                )
+                .child(
+                    Button::new("calendar-next")
+                        .ghost()
+                        .compact()
+                        .label("›")
+                        .accessibility_label(arrow_forward)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.step_calendar(CalendarStep::Next, cx);
+                        })),
+                );
+        }
+        let mut controls = div().h_flex().flex_wrap().items_center().gap_1();
+        let new_label = if can_create {
+            gettext("New Event (N)")
+        } else {
+            gettext("None of your calendars take new events")
+        };
+        controls = controls.child(
+            Button::new("calendar-new-event")
+                .compact()
+                .label(gettext("New Event"))
+                .accessibility_label(new_label)
+                .disabled(!can_create)
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.open_new_event(window, cx);
+                })),
+        );
+        controls = controls.child(
+            Button::new("calendar-search")
+                .ghost()
+                .compact()
+                .label(gettext("Search"))
+                .accessibility_label(gettext("Search the Calendar (Ctrl+F)"))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.toggle_calendar_search(window, cx);
+                })),
+        );
+        for (id, label, target) in [
+            ("calendar-month", gettext("Month"), CalendarKind::Month),
+            ("calendar-week", gettext("Week"), CalendarKind::Week),
+            ("calendar-day", gettext("Day"), CalendarKind::Day),
+            ("calendar-agenda", gettext("Agenda"), CalendarKind::Agenda),
+        ] {
+            let mut button = Button::new(id).ghost().compact().label(label);
+            if kind == target {
+                button = button.primary();
+            }
+            controls = controls.child(button.on_click(cx.listener(
+                move |this, _, _, cx| {
+                    this.set_calendar_kind(target, cx);
+                },
+            )));
+        }
+        let mut header = div().v_flex().gap_1().child(
+            div()
+                .h_flex()
+                .items_center()
+                .justify_between()
+                .gap_2()
+                .flex_wrap()
+                .child(
+                    div()
+                        .h_flex()
+                        .items_baseline()
+                        .gap_1()
+                        .flex_wrap()
+                        .child(
+                            UiLabel::new(bold.clone())
+                                .id("calendar-title")
+                                .text_size(rems(match phone_header.small_title {
+                                    true => 1.0,
+                                    false => 1.12,
+                                }))
+                                .font_weight(gpui_kit::FontWeight::EXTRA_BOLD),
+                        )
+                        .child(
+                            UiLabel::new(dim.clone())
+                                .id("calendar-title-dim")
+                                .text_size(rems(1.05))
+                                .text_color(muted),
+                        )
+                        .child(
+                            UiLabel::new(week.clone())
+                                .id("calendar-title-week")
+                                .text_size(rems(0.8))
+                                .text_color(muted),
+                        ),
+                ),
+        );
+        let bottom_controls = if phone_header.new_below {
+            Some((nav, controls))
+        } else {
+            header = header.child(
+                div()
+                    .h_flex()
+                    .items_center()
+                    .flex_wrap()
+                    .gap_2()
+                    .child(nav)
+                    .child(controls),
+            );
+            None
+        };
+        if let Some(message) = self.error.clone() {
+            header = header.child(UiLabel::new(message).id("calendar-error"));
+        }
+        if self.calendar_search_open
+            && let Some(input) = self.calendar_search_input.clone()
+        {
+            header = header.child(
+                div().w_full().flex().justify_center().id("calendar-search-bar").child(
+                    div().w_full().max_w(px(480.)).child(
+                        Input::new(&input)
+                            .cleanable(true)
+                            .aria_label(gettext("Search the Calendar"))
+                            .id("calendar-search-entry"),
+                    ),
+                ),
+            );
+        }
+        let search_active =
+            self.calendar_search_open && !self.calendar_search_query.trim().is_empty();
+        let content = if search_active {
+            let results = self.calendar_search_results.clone().unwrap_or_default();
+            let items: Vec<(
+                OpenedKey,
+                mailrs_domain::calendar::Occurrence,
+            )> = results
+                .into_iter()
+                .map(|occurrence| (event_key(&occurrence), occurrence))
+                .collect();
+            let list = self.calendar_agenda_list(&items, true, cx);
+            div()
+                .id("calendar-results")
+                .v_flex()
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .min_w_0()
+                .overflow_y_scrollbar()
+                .child(list)
+                .into_any_element()
+        } else {
+            match kind {
+                CalendarKind::Agenda => {
+                    let list = self.calendar_agenda_list(&display, false, cx);
+                    let mut body = div()
+                        .id("calendar-agenda")
+                        .v_flex()
+                        .gap_1()
+                        .flex_1()
+                        .min_h_0()
+                        .w_full()
+                        .min_w_0()
+                        .overflow_y_scrollbar()
+                        .child(list);
+                    if display.is_empty() {
+                        body = body.child(
+                            UiLabel::new(gettext("Nothing on the calendar"))
+                                .id("agenda-empty"),
+                        );
+                    }
+                    body.into_any_element()
+                }
+                CalendarKind::Month => {
+                    let month_of = crate::gpui::month::grid_month(range.first);
+                    let occurrences: Vec<mailrs_domain::calendar::Occurrence> =
+                        display.iter().map(|(_, occurrence)| occurrence.clone()).collect();
+                    let rows = crate::gpui::month::days_of(
+                        range.first,
+                        range.days,
+                        &occurrences,
+                        &chrono::Local,
+                    );
+                    let dates: Vec<chrono::NaiveDate> = (0..range.days)
+                        .map(|at| range.first + chrono::Days::new(u64::from(at)))
+                        .collect();
+                    let places = crate::ui::calendar::kinds::workplaces(
+                        &page.occurrences,
+                        &dates,
+                        &chrono::Local,
+                    );
+                    let mut weekdays = div()
+                        .id("calendar-weekdays")
+                        .h_flex()
+                        .gap_1()
+                        .w_full()
+                        .min_w_0();
+                    for at in 0..7u64 {
+                        let date = range.first + chrono::Days::new(at);
+                        weekdays = weekdays.child(
+                            div().flex_1().min_w_0().child(
+                                UiLabel::new(
+                                    date.format_localized(
+                                        "%a",
+                                        mailrs_domain::translate::date_locale(),
+                                    )
+                                    .to_string(),
+                                )
+                                .id(format!("calendar-weekday-{at}"))
+                                .text_size(rems(0.82))
+                                .text_color(muted),
+                            ),
+                        );
+                    }
+                    let mut grid = div()
+                        .grid()
+                        .grid_cols(7)
+                        .gap_1()
+                        .w_full()
+                        .min_w_0()
+                        .id("calendar-grid");
+                    let mut claimed_focus = false;
+                    let label_for =
+                        |occurrence: &mailrs_domain::calendar::Occurrence| {
+                            if occurrence.event.all_day {
+                                occurrence.event.title.clone()
+                            } else {
+                                chrono::Local
+                                    .timestamp_millis_opt(occurrence.start)
+                                    .single()
+                                    .map(|at| {
+                                        format!(
+                                            "{} {}",
+                                            at.format("%H:%M"),
+                                            occurrence.event.title
+                                        )
+                                    })
+                                    .unwrap_or_else(|| occurrence.event.title.clone())
+                            }
+                        };
+                    let weeks = range.days.div_ceil(7) as usize;
+                    for week in 0..weeks {
+                        for weekday in 0..7 {
+                            let at = week * 7 + weekday;
+                            if at >= rows.len() {
+                                continue;
+                            }
+                            let date =
+                                range.first + chrono::Days::new(at as u64);
+                            let inside = date.month() == month_of;
+                            let place = places.get(at).cloned().flatten();
+                            let mut cell = div()
+                                .id(format!("month-cell-{at}"))
+                                .relative()
+                                .v_flex()
+                                .min_w_0()
+                                .h(px(canvas::MONTH_CELL_HEIGHT))
+                                .overflow_hidden()
+                                .p_1()
+                                .gap_0p5()
+                                .border_1()
+                                .border_color(if date == today {
+                                    accent
+                                } else {
+                                    border
+                                })
+                                .rounded(px(4.))
+                                .on_mouse_down(
+                                    gpui_kit::MouseButton::Left,
+                                    cx.listener(
+                                        move |this, event: &MouseDownEvent, _, cx| {
+                                            cx.stop_propagation();
+                                            this.press_month_cell(date, event, cx);
+                                        },
+                                    ),
+                                );
+                            let mut number_label = UiLabel::new(date.day().to_string())
+                                .id(format!("cal-number-label-{at}"));
+                            if date == today {
+                                number_label = number_label
+                                    .text_color(colors.accent_foreground);
+                            } else if !inside {
+                                number_label =
+                                    number_label.text_color(muted);
+                            }
+                            let mut number_cell = div()
+                                .id(format!("cal-number-{at}"))
+                                .role(Role::Button)
+                                .aria_label(words::full_date_words(date))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .size(px(22.))
+                                .rounded_full()
+                                .cursor_pointer()
+                                .child(number_label)
+                                .on_click(cx.listener(
+                                    move |this, _, _, cx| {
+                                        this.open_calendar_day(date, cx);
+                                    },
+                                ));
+                            if date == today {
+                                number_cell = number_cell.bg(accent);
+                            }
+                            let mut heading_row = div()
+                                .h_flex()
+                                .items_center()
+                                .justify_between()
+                                .gap_1()
+                                .child(number_cell);
+                            if let Some(place) = place {
+                                heading_row = heading_row.child(
+                                    UiLabel::new(place)
+                                        .id(format!("cal-place-{at}"))
+                                        .text_size(rems(0.68))
+                                        .text_color(muted),
+                                );
+                            }
+                            cell = cell.child(
+                                div()
+                                    .on_mouse_down(
+                                        gpui_kit::MouseButton::Left,
+                                        |_, _, cx| cx.stop_propagation(),
+                                    )
+                                    .child(heading_row),
+                            );
+                            for (slot, &index) in
+                                rows[at].iter().take(3).enumerate()
+                            {
+                                let Some((key, occurrence)) = display.get(index)
+                                else {
+                                    continue;
+                                };
+                                let colour = self.calendar_colour(occurrence);
+                                let instance = format!("cal-{at}-{slot}");
+                                let is_open = self.popover_open_here(
+                                    key,
+                                    &instance,
+                                    &mut claimed_focus,
+                                );
+                                let focused = focus.as_ref() == Some(key);
+                                let spoken =
+                                    self.calendar_occurrence_label(occurrence);
+                                let occurrence_press = occurrence.clone();
+                                let instance_press = instance.clone();
+                                let instance_cards = instance.clone();
+                                let cards_rc = Rc::clone(&self.calendar_geometry);
+                                let inner = div()
+                                    .h_flex()
+                                    .items_center()
+                                    .gap_1()
+                                    .min_w_0()
+                                    .whitespace_nowrap()
+                                    .overflow_hidden()
+                                    .rounded(px(3.))
+                                    .border_1()
+                                    .border_color(if focused {
+                                        accent
+                                    } else {
+                                        border
+                                    })
+                                    .id(format!("cal-hit-{at}-{slot}"))
+                                    .role(Role::Button)
+                                    .aria_label(spoken)
+                                    .child(
+                                        div()
+                                            .size(px(6.))
+                                            .rounded_full()
+                                            .bg(gpui_kit::rgb(colour)),
+                                    )
+                                    .child(
+                                        div().flex_1().min_w_0().truncate().child(
+                                            UiLabel::new(label_for(occurrence))
+                                                .id(format!("cal-day-{at}-{slot}")),
+                                        ),
+                                    )
+                                    .on_mouse_down(
+                                        gpui_kit::MouseButton::Left,
+                                        cx.listener(
+                                            move |this, event: &MouseDownEvent, _, cx| {
+                                                cx.stop_propagation();
+                                                this.press_month_card(
+                                                    occurrence_press.clone(),
+                                                    instance_press.clone(),
+                                                    event,
+                                                    cx,
+                                                );
+                                            },
+                                        ),
+                                    );
+                                let card = div()
+                                    .on_children_prepainted(move |children, _, _| {
+                                        if let Some(bounds) = children.first() {
+                                            cards_rc.borrow_mut().cards.insert(
+                                                instance_cards.clone(),
+                                                *bounds,
+                                            );
+                                        }
+                                    })
+                                    .child(inner);
+                                cell = cell.child(self.event_popover(
+                                    card.into_any_element(),
+                                    occurrence,
+                                    &instance,
+                                    is_open,
+                                    cx,
+                                ));
+                            }
+                            if rows[at].len() > 3 {
+                                let hidden_count = rows[at].len() - 3;
+                                let more: Vec<
+                                    mailrs_domain::calendar::Occurrence,
+                                > = rows[at][3..]
+                                    .iter()
+                                    .filter_map(|index| {
+                                        display
+                                            .get(*index)
+                                            .map(|(_, occurrence)| {
+                                                occurrence.clone()
+                                            })
+                                    })
+                                    .collect();
+                                cell = cell.child(self.calendar_more_button(
+                                    format!("cal-more-{at}"),
+                                    more,
+                                    Some(words::month_more_words(
+                                        hidden_count,
+                                        date,
+                                    )),
+                                    cx,
+                                ));
+                            }
+                            grid = grid.child(cell);
+                        }
+                    }
+                    let geom_month = Rc::clone(&self.calendar_geometry);
+                    let grid_wrap = div()
+                        .on_children_prepainted(move |children, _, _| {
+                            if let Some(bounds) = children.first() {
+                                geom_month.borrow_mut().month = Some(*bounds);
+                            }
+                        })
+                        .child(grid);
+                    div()
+                        .v_flex()
+                        .flex_1()
+                        .min_h_0()
+                        .w_full()
+                        .min_w_0()
+                        .gap_1()
+                        .overflow_y_scrollbar()
+                        .child(weekdays)
+                        .child(grid_wrap)
+                        .into_any_element()
+                }
+                CalendarKind::Week | CalendarKind::Day => {
+                    let days = range.days as usize;
+                    let dates: Vec<chrono::NaiveDate> = (0..days)
+                        .map(|at| range.first + chrono::Days::new(at as u64))
+                        .collect();
+                    let places = crate::ui::calendar::kinds::workplaces(
+                        &page.occurrences,
+                        &dates,
+                        &chrono::Local,
+                    );
+                    let day_spans: Vec<(
+                        mailrs_domain::EpochMillis,
+                        mailrs_domain::EpochMillis,
+                    )> = dates
+                        .iter()
+                        .map(|date| canvas::day_span(*date, &chrono::Local))
+                        .collect();
+                    let mut headings = div()
+                        .id("time-headings")
+                        .h_flex()
+                        .items_start()
+                        .w_full()
+                        .child(div().w(px(canvas::GUTTER)));
+                    for (at, date) in dates.iter().enumerate() {
+                        let clicked = *date;
+                        let mark = if *date == today { "● " } else { "" };
+                        let label = format!(
+                            "{mark}{} {}",
+                            date.format_localized(
+                                "%a",
+                                mailrs_domain::translate::date_locale(),
+                            ),
+                            date.day()
+                        );
+                        let place = places.get(at).cloned().flatten();
+                        let spoken = crate::ui::calendar::kinds::heading_words(
+                            &words::full_date_words(*date),
+                            place.as_deref(),
+                        );
+                        let mut heading = Button::new(format!("time-day-{at}"))
+                            .ghost()
+                            .compact()
+                            .label(label)
+                            .accessibility_label(spoken)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.open_calendar_day(clicked, cx);
+                            }));
+                        if *date == today {
+                            heading = heading.primary();
+                        }
+                        let mut column = div()
+                            .flex_1()
+                            .min_w_0()
+                            .v_flex()
+                            .items_center()
+                            .child(heading);
+                        if let Some(place) = place {
+                            column = column.child(
+                                UiLabel::new(place)
+                                    .id(format!("time-place-{at}"))
+                                    .text_size(rems(0.7))
+                                    .text_color(muted),
+                            );
+                        }
+                        headings = headings.child(column);
+                    }
+                    let occurrences: Vec<mailrs_domain::calendar::Occurrence> =
+                        display.iter().map(|(_, occurrence)| occurrence.clone()).collect();
+                    let (strip_cards, strip_more, strip_rows) =
+                        canvas::strip_layout(&occurrences, &dates);
+                    let strip_height = canvas::all_day_height(strip_rows);
+                    let mut claimed_focus = false;
+                    let mut strip = div()
+                        .relative()
+                        .flex()
+                        .w_full()
+                        .min_w_0()
+                        .h(px(strip_height))
+                        .child(
+                            div().w(px(canvas::GUTTER)).child(
+                                UiLabel::new(gettext("All-day"))
+                                    .id("all-day-label")
+                                    .text_size(rems(0.78))
+                                    .text_color(muted),
+                            ),
+                        );
+                    let mut days_area = div()
+                        .relative()
+                        .flex_1()
+                        .min_w_0()
+                        .h(px(strip_height));
+                    let day_count = days.max(1) as f32;
+                    for card_info in &strip_cards {
+                        let Some((key, occurrence)) =
+                            display.get(card_info.occurrence)
+                        else {
+                            continue;
+                        };
+                        let instance =
+                            format!("strip-{}", card_info.occurrence);
+                        let is_open = self.popover_open_here(
+                            key,
+                            &instance,
+                            &mut claimed_focus,
+                        );
+                        let focused = focus.as_ref() == Some(key);
+                        let colour = self.calendar_colour(occurrence);
+                        let spoken =
+                            self.calendar_occurrence_label(occurrence);
+                        let occurrence_press = occurrence.clone();
+                        let instance_press = instance.clone();
+                        let instance_cards = instance.clone();
+                        let cards_rc = Rc::clone(&self.calendar_geometry);
+                        let inner = div()
+                            .w_full()
+                            .h_full()
+                            .min_w_0()
+                            .overflow_hidden()
+                            .rounded(px(3.))
+                            .border_1()
+                            .border_color(if focused {
+                                accent
+                            } else {
+                                border
+                            })
+                            .id(format!(
+                                "time-allday-hit-{}-{}",
+                                card_info.start,
+                                card_info.occurrence
+                            ))
+                            .role(Role::Button)
+                            .aria_label(spoken)
+                            .px_0p5()
+                            .child(
+                                div()
+                                    .h_flex()
+                                    .items_center()
+                                    .gap_1()
+                                    .min_w_0()
+                                    .child(
+                                        div()
+                                            .size(px(5.))
+                                            .rounded_full()
+                                            .bg(gpui_kit::rgb(colour)),
+                                    )
+                                    .child(
+                                        div().flex_1().min_w_0().truncate().child(
+                                            UiLabel::new(
+                                                occurrence.event.title.clone(),
+                                            )
+                                            .id(format!(
+                                                "time-allday-{}-{}",
+                                                card_info.start,
+                                                card_info.occurrence
+                                            )),
+                                        ),
+                                    ),
+                            )
+                            .on_mouse_down(
+                                gpui_kit::MouseButton::Left,
+                                cx.listener(
+                                    move |this, event: &MouseDownEvent, _, cx| {
+                                        cx.stop_propagation();
+                                        this.press_strip_card(
+                                            occurrence_press.clone(),
+                                            instance_press.clone(),
+                                            true,
+                                            true,
+                                            event,
+                                            cx,
+                                        );
+                                    },
+                                ),
+                            );
+                        let card = div()
+                            .w_full()
+                            .h_full()
+                            .on_children_prepainted(move |children, _, _| {
+                                if let Some(bounds) = children.first() {
+                                    cards_rc
+                                        .borrow_mut()
+                                        .cards
+                                        .insert(instance_cards.clone(), *bounds);
+                                }
+                            })
+                            .child(inner);
+                        let content = div()
+                            .w_full()
+                            .h_full()
+                            .px(px(3.))
+                            .child(card);
+                        let y = canvas::ALL_DAY_PAD
+                            + card_info.lane as f32 * canvas::ALL_DAY_ROW;
+                        let trigger_style = StyleRefinement::default()
+                            .absolute()
+                            .left(relative(
+                                card_info.start as f32 / day_count,
+                            ))
+                            .w(relative(
+                                (card_info.end - card_info.start) as f32
+                                    / day_count,
+                            ))
+                            .top(px(y))
+                            .h(px(canvas::ALL_DAY_CARD));
+                        days_area = days_area.child(
+                            self.event_popover(
+                                content.into_any_element(),
+                                occurrence,
+                                &instance,
+                                is_open,
+                                cx,
+                            )
+                            .trigger_style(trigger_style),
+                        );
+                    }
+                    for (more_at, group) in strip_more.iter().enumerate() {
+                        let hidden: Vec<
+                            mailrs_domain::calendar::Occurrence,
+                        > = group
+                            .hidden
+                            .iter()
+                            .filter_map(|index| {
+                                display
+                                    .get(*index)
+                                    .map(|(_, occurrence)| occurrence.clone())
+                            })
+                            .collect();
+                        let y = canvas::ALL_DAY_PAD
+                            + (layout::MOST_LANES.max(1) - 1) as f32
+                                * canvas::ALL_DAY_ROW;
+                        days_area = days_area.child(
+                            div()
+                                .absolute()
+                                .left(relative(
+                                    group.start as f32 / day_count,
+                                ))
+                                .w(relative(
+                                    (group.end - group.start) as f32
+                                        / day_count,
+                                ))
+                                .top(px(y))
+                                .h(px(canvas::ALL_DAY_CARD))
+                                .px(px(3.))
+                                .child(self.calendar_more_button(
+                                    format!("time-more-strip-{more_at}"),
+                                    hidden,
+                                    None,
+                                    cx,
+                                )),
+                        );
+                    }
+                    if let Some(column) = self
+                        .calendar_gesture
+                        .as_ref()
+                        .filter(|gesture| gesture.started)
+                        .and_then(|gesture| gesture.over_strip)
+                    {
+                        days_area = days_area.child(
+                            div()
+                                .id("time-strip-ghost")
+                                .absolute()
+                                .left(relative(column as f32 / day_count))
+                                .w(relative(1.0 / day_count))
+                                .top(px(canvas::ALL_DAY_PAD))
+                                .h(px(canvas::ALL_DAY_CARD))
+                                .px(px(3.))
+                                .child(
+                                    div()
+                                        .size_full()
+                                        .rounded(px(3.))
+                                        .border_1()
+                                        .border_color(accent),
+                                ),
+                        );
+                    }
+                    strip = strip.child(days_area);
+                    let geom_strip = Rc::clone(&self.calendar_geometry);
+                    let strip_wrap = div()
+                        .on_children_prepainted(move |children, _, _| {
+                            if let Some(bounds) = children.first() {
+                                geom_strip.borrow_mut().strip = Some(*bounds);
+                            }
+                        })
+                        .child(strip);
+                    let quick_ghost =
+                        self.calendar_quick.as_ref().and_then(|quick| {
+                            if quick.kind
+                                == crate::ui::calendar::draft::TypeChoice::OutOfOffice
+                            {
+                                None
+                            } else {
+                                let draft = self.calendar_quick_draft(
+                                    quick,
+                                    quick.kind,
+                                    "",
+                                );
+                                Some((draft.start, draft.end))
+                            }
+                        });
+                    let drag_selection = self
+                        .calendar_gesture
+                        .as_ref()
+                        .and_then(|gesture| {
+                            if !gesture.started {
+                                return None;
+                            }
+                            match gesture.target {
+                                CalendarTarget::GridEmpty { column, .. } => {
+                                    gesture.selection.map(|selection| {
+                                        (column, selection)
+                                    })
+                                }
+                                _ => None,
+                            }
+                        });
+                    let hour_height = canvas::HOUR;
+                    let grid_height = 24.0 * hour_height;
+                    let mut columns = div()
+                        .h_flex()
+                        .w_full()
+                        .min_w_0()
+                        .h(px(grid_height));
+                    let mut gutter = div().v_flex().w(px(canvas::GUTTER));
+                    for hour in 0..24 {
+                        gutter = gutter.child(
+                            div().h(px(hour_height)).child(
+                                UiLabel::new(format!("{hour:02}:00"))
+                                    .id(format!("time-hour-{hour}"))
+                                    .text_size(rems(0.75))
+                                    .text_color(muted),
+                            ),
+                        );
+                    }
+                    columns = columns.child(gutter);
+                    for (day_index, date) in dates.iter().enumerate() {
+                        let span = day_spans[day_index];
+                        let midnight =
+                            date.and_hms_opt(0, 0, 0).expect("midnight exists");
+                        let mut pieces: Vec<(
+                            usize,
+                            mailrs_domain::EpochMillis,
+                            mailrs_domain::EpochMillis,
+                        )> = Vec::new();
+                        for (at, (_, occurrence)) in display.iter().enumerate() {
+                            if canvas::in_strip(occurrence) {
+                                continue;
+                            }
+                            let clipped = layout::clip_to_days(
+                                occurrence.start,
+                                occurrence.end,
+                                std::slice::from_ref(&span),
+                            );
+                            if let Some((_, start, end)) = clipped.first() {
+                                pieces.push((at, *start, *end));
+                            }
+                        }
+                        let spans: Vec<(
+                            mailrs_domain::EpochMillis,
+                            mailrs_domain::EpochMillis,
+                        )> = pieces
+                            .iter()
+                            .map(|(_, start, end)| (*start, *end))
+                            .collect();
+                        let (placed, folded) = layout::lanes(&spans);
+                        let lanes = placed
+                            .iter()
+                            .map(|placed| placed.lanes)
+                            .max()
+                            .unwrap_or(1)
+                            .max(1);
+                        let mut lane_columns: Vec<gpui_kit::Div> = (0..lanes)
+                            .map(|_| {
+                                div()
+                                    .relative()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .h(px(grid_height))
+                            })
+                            .collect();
+                        for position in &placed {
+                            let Some(&(at, start, end)) =
+                                pieces.get(position.index)
+                            else {
+                                continue;
+                            };
+                            let Some((key, occurrence)) = display.get(at)
+                            else {
+                                continue;
+                            };
+                            let top = layout::wall_offset(
+                                start,
+                                midnight,
+                                &chrono::Local,
+                            ) as f32
+                                * hour_height;
+                            let bottom = layout::wall_offset(
+                                end,
+                                midnight,
+                                &chrono::Local,
+                            ) as f32
+                                * hour_height;
+                            let height = (bottom - top).max(18.0);
+                            let instance = format!("time-{day_index}-{at}");
+                            let is_open = self.popover_open_here(
+                                key,
+                                &instance,
+                                &mut claimed_focus,
+                            );
+                            let focused = focus.as_ref() == Some(key);
+                            let colour = self.calendar_colour(occurrence);
+                            let spoken =
+                                self.calendar_occurrence_label(occurrence);
+                            let occurrence_press = occurrence.clone();
+                            let instance_press = instance.clone();
+                            let instance_cards = instance.clone();
+                            let cards_rc = Rc::clone(&self.calendar_geometry);
+                            let inner = div()
+                                .w_full()
+                                .h_full()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .p_0p5()
+                                .rounded(px(3.))
+                                .border_1()
+                                .border_color(if focused {
+                                    accent
+                                } else {
+                                    border
+                                })
+                                .id(format!("time-hit-{day_index}-{at}"))
+                                .role(Role::Button)
+                                .aria_label(spoken)
+                                .child(
+                                    div()
+                                        .h_flex()
+                                        .items_center()
+                                        .gap_1()
+                                        .min_w_0()
+                                        .child(
+                                            div()
+                                                .size(px(5.))
+                                                .rounded_full()
+                                                .bg(gpui_kit::rgb(colour)),
+                                        )
+                                        .child(
+                                            div().flex_1().min_w_0().truncate().child(
+                                                UiLabel::new(
+                                                    occurrence.event.title.clone(),
+                                                )
+                                                .id(format!(
+                                                    "time-event-{day_index}-{at}"
+                                                )),
+                                            ),
+                                        ),
+                                )
+                                .on_mouse_down(
+                                    gpui_kit::MouseButton::Left,
+                                    cx.listener(
+                                        move |this, event: &MouseDownEvent, _, cx| {
+                                            cx.stop_propagation();
+                                            this.press_grid_card(
+                                                occurrence_press.clone(),
+                                                instance_press.clone(),
+                                                event,
+                                                cx,
+                                            );
+                                        },
+                                    ),
+                                );
+                            let content = div()
+                                .w_full()
+                                .h_full()
+                                .on_children_prepainted(move |children, _, _| {
+                                    if let Some(bounds) = children.first() {
+                                        cards_rc
+                                            .borrow_mut()
+                                            .cards
+                                            .insert(instance_cards.clone(), *bounds);
+                                    }
+                                })
+                                .child(inner);
+                            let trigger_style = StyleRefinement::default()
+                                .absolute()
+                                .left(px(1.))
+                                .top(px(top))
+                                .w_full()
+                                .h(px(height));
+                            let popup = self
+                                .event_popover(
+                                    content.into_any_element(),
+                                    occurrence,
+                                    &instance,
+                                    is_open,
+                                    cx,
+                                )
+                                .trigger_style(trigger_style);
+                            if let Some(column) =
+                                lane_columns.get_mut(position.lane)
+                            {
+                                *column =
+                                    std::mem::replace(column, div()).child(popup);
+                            }
+                        }
+                        let mut folded_buttons: Vec<gpui_kit::AnyElement> =
+                            Vec::new();
+                        for (fold_at, group) in folded.iter().enumerate() {
+                            let hidden: Vec<
+                                mailrs_domain::calendar::Occurrence,
+                            > = group
+                                .hidden
+                                .iter()
+                                .filter_map(|index| {
+                                    pieces.get(*index).and_then(|(at, _, _)| {
+                                        display
+                                            .get(*at)
+                                            .map(|(_, occurrence)| {
+                                                occurrence.clone()
+                                            })
+                                    })
+                                })
+                                .collect();
+                            let top = layout::wall_offset(
+                                group.from,
+                                midnight,
+                                &chrono::Local,
+                            ) as f32
+                                * hour_height;
+                            let bottom = layout::wall_offset(
+                                group.to,
+                                midnight,
+                                &chrono::Local,
+                            ) as f32
+                                * hour_height;
+                            let height = (bottom - top).max(18.0);
+                            folded_buttons.push(
+                                div()
+                                    .absolute()
+                                    .left(px(1.))
+                                    .right(px(1.))
+                                    .top(px(top))
+                                    .h(px(height))
+                                    .child(self.calendar_more_button(
+                                        format!("time-more-{day_index}-{fold_at}"),
+                                        hidden,
+                                        None,
+                                        cx,
+                                    ))
+                                    .into_any_element(),
+                            );
+                        }
+                        let mut ghost_span = None;
+                        if let Some((column, selection)) = drag_selection
+                            && column == day_index
+                        {
+                            ghost_span = Some(selection);
+                        }
+                        if ghost_span.is_none()
+                            && let Some((start, end)) = quick_ghost
+                            && start < span.1
+                            && end > span.0
+                        {
+                            ghost_span = Some((start, end));
+                        }
+                        let date_copy = *date;
+                        let mut day_column = div()
+                            .relative()
+                            .h_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .h(px(grid_height))
+                            .on_mouse_down(
+                                gpui_kit::MouseButton::Left,
+                                cx.listener(
+                                    move |this, event: &MouseDownEvent, _, cx| {
+                                        let Some(grid) =
+                                            this.calendar_geometry.borrow().grid
+                                        else {
+                                            return;
+                                        };
+                                        let hours = canvas::time_hours(
+                                            f32::from(event.position.y)
+                                                - f32::from(grid.origin.y),
+                                        );
+                                        let from = canvas::instant_at(
+                                            date_copy,
+                                            hours,
+                                            &chrono::Local,
+                                        );
+                                        cx.stop_propagation();
+                                        this.press_grid_empty(
+                                            day_index,
+                                            from,
+                                            event,
+                                            cx,
+                                        );
+                                    },
+                                ),
+                            );
+                        if let Some((start, end)) = ghost_span {
+                            let a = start.max(span.0);
+                            let b = end.min(span.1);
+                            if a < b {
+                                let top = layout::wall_offset(
+                                    a,
+                                    midnight,
+                                    &chrono::Local,
+                                ) as f32
+                                    * hour_height;
+                                let bottom = layout::wall_offset(
+                                    b,
+                                    midnight,
+                                    &chrono::Local,
+                                ) as f32
+                                    * hour_height;
+                                day_column = day_column.child(
+                                    div()
+                                        .absolute()
+                                        .left(px(1.))
+                                        .right(px(1.))
+                                        .top(px(top))
+                                        .h(px((bottom - top).max(6.0)))
+                                        .rounded(px(3.))
+                                        .border_1()
+                                        .border_color(accent),
+                                );
+                            }
+                        }
+                        for column in lane_columns {
+                            day_column = day_column.child(column);
+                        }
+                        for button in folded_buttons {
+                            day_column = day_column.child(button);
+                        }
+                        columns = columns.child(day_column);
+                    }
+                    let geom_grid = Rc::clone(&self.calendar_geometry);
+                    let grid_content = div()
+                        .on_children_prepainted(move |children, _, _| {
+                            if let Some(bounds) = children.first() {
+                                geom_grid.borrow_mut().grid = Some(*bounds);
+                            }
+                        })
+                        .child(columns);
+                    let scroller = div()
+                        .relative()
+                        .flex_1()
+                        .min_h_0()
+                        .w_full()
+                        .min_w_0()
+                        .child(
+                            div()
+                                .id("calendar-hours-scroll")
+                                .size_full()
+                                .overflow_y_scroll()
+                                .track_scroll(&self.calendar_hours_scroll)
+                                .child(grid_content),
+                        )
+                        .child(
+                            div()
+                                .absolute()
+                                .top(px(0.))
+                                .right(px(0.))
+                                .bottom(px(0.))
+                                .w(px(10.))
+                                .child(
+                                    gpui_kit::component::scroll::Scrollbar::vertical(
+                                        &self.calendar_hours_scroll,
+                                    ),
+                                ),
+                        );
+                    let geom_view = Rc::clone(&self.calendar_geometry);
+                    let scroller_wrap = div()
+                        .on_children_prepainted(move |children, _, _| {
+                            if let Some(bounds) = children.first() {
+                                geom_view.borrow_mut().grid_view = Some(*bounds);
+                            }
+                        })
+                        .child(scroller);
+                    div()
+                        .v_flex()
+                        .flex_1()
+                        .min_h_0()
+                        .w_full()
+                        .min_w_0()
+                        .gap_1()
+                        .child(headings)
+                        .child(strip_wrap)
+                        .child(scroller_wrap)
+                        .into_any_element()
+                }
+            }
+        };
         let mut view = div()
+            .id("calendar-page")
             .v_flex()
             .flex_1()
+            .min_h_0()
             .min_w_0()
             .h_full()
             .gap_2()
-            .child(header)
-            .child(weekdays)
-            .child(
-                div()
-                    .v_flex()
-                    .flex_1()
-                    .min_h_0()
-                    .w_full()
-                    .min_w_0()
-                    .overflow_y_scrollbar()
-                    .child(grid),
-            );
-        if phone_header.new_below {
+            .on_scroll(cx.listener(|this, event: &ScrollEvent, _, cx| {
+                this.calendar_scrolled(event, cx);
+            }))
+            .child(header);
+        view = view.child(content);
+        if let Some((nav, controls)) = bottom_controls {
             view = view.child(
                 div()
                     .h_flex()
                     .justify_center()
                     .pt_1()
-                    .child(controls(cx)),
+                    .child(nav)
+                    .child(controls),
             );
+        }
+        if let Some(toast) = &self.toast {
+            let mut line = div()
+                .id("calendar-toast")
+                .occlude()
+                .h_flex()
+                .items_center()
+                .justify_between()
+                .gap_2()
+                .p_2()
+                .rounded_md()
+                .border_1()
+                .border_color(border)
+                .child(UiLabel::new(toast.as_str()).id("calendar-toast-line"));
+            if self.calendar_undo_active() {
+                line = line.child(
+                    Button::new("calendar-toast-undo")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Undo"))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.undo_calendar_held(cx);
+                        })),
+                );
+            } else if self.action_toast().is_some() {
+                line = line.child(
+                    Button::new("calendar-toast-undo")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Undo"))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.undo_toast(cx);
+                        })),
+                );
+            }
+            if self.restart_offer {
+                line = line.child(
+                    Button::new("calendar-toast-restart")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Restart"))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.restart_app(cx);
+                        })),
+                );
+            }
+            view = view.child(line);
         }
         view.into_any_element()
     }
@@ -21919,13 +23601,16 @@ impl MailShell {
         let Some(page) = self.calendar.as_ref() else {
             return;
         };
-        let (from, to) = match page.kind {
+        let kind = page.kind;
+        let day = page.day;
+        let wanted = page.range;
+        let (from, to) = match kind {
             CalendarKind::Month | CalendarKind::Week | CalendarKind::Day => {
-                page.range.span(&chrono::Local)
+                wanted.span(&chrono::Local)
             }
             CalendarKind::Agenda => {
                 let (first, last) =
-                    crate::ui::calendar::range::agenda_window(chrono::Local::now().date_naive());
+                    crate::ui::calendar::range::agenda_window(day);
                 (
                     crate::ui::calendar::range::local_midnight(first, &chrono::Local),
                     crate::ui::calendar::range::local_midnight(
@@ -21935,18 +23620,45 @@ impl MailShell {
                 )
             }
         };
-        let wanted = page.range;
+        let mini = crate::ui::calendar::range::Range::around(
+            crate::ui::calendar::range::ViewKind::Month,
+            day,
+        );
+        let (mini_from, mini_to) = mini.span(&chrono::Local);
+        let waiting_accounts: Vec<AccountId> = sidebar::waiting_accounts(
+            &self
+                .accounts
+                .iter()
+                .map(|account| {
+                    (
+                        account.clone(),
+                        self.bridge.offers(account.id),
+                        self.bridge.withheld(account.id),
+                    )
+                })
+                .collect::<Vec<_>>(),
+        );
+        let serial = self.calendar_serial + 1;
+        self.calendar_serial = serial;
         let accounts: Vec<mailrs_domain::AccountId> =
             self.accounts.iter().map(|account| account.id).collect();
         let bridge = Arc::clone(&self.bridge);
+        let now = mailrs_sync::now_millis();
         cx.spawn(async move |this, cx| {
-            let listed = bridge.calendars(accounts.clone()).await;
-            let found = bridge.calendar_occurrences(accounts, from, to).await;
+            let listed = bridge.calendar_lists(accounts.clone()).await;
+            let found = bridge.calendar_occurrences(accounts.clone(), from, to).await;
+            let mini_found = bridge
+                .calendar_occurrences(accounts, mini_from, mini_to)
+                .await;
+            let waiting = bridge.calendar_waiting(waiting_accounts, now).await;
             let _ = this.update(cx, |this, cx| {
-                let Some(page) = this.calendar.as_mut() else {
+                if this.calendar_serial != serial {
+                    return;
+                }
+                let Some(page) = this.calendar.as_ref() else {
                     return;
                 };
-                if page.range != wanted {
+                if page.range != wanted || page.day != day || page.kind != kind {
                     return;
                 }
                 let found = found.unwrap_or_default();
@@ -21955,24 +23667,52 @@ impl MailShell {
                         .iter()
                         .any(|occurrence| event_key(occurrence) == opened.key)
                 });
-                page.occurrences = found;
+                if let Some(page) = this.calendar.as_mut() {
+                    page.occurrences = found;
+                    page.mini = mini_found.unwrap_or_default();
+                }
                 if let Ok(listed) = listed {
-                    this.calendar_list = listed;
+                    let mut list = Vec::new();
+                    let mut unlisted = Vec::new();
+                    for one in listed {
+                        unlisted.push((one.account_id, one.unlisted));
+                        for calendar in one.calendars {
+                            list.push((one.account_id, calendar));
+                        }
+                    }
+                    this.calendar_list = list;
+                    this.calendar_unlisted = unlisted;
+                }
+                if let Ok(waiting) = waiting {
+                    this.calendar_waiting = waiting;
                 }
                 if !keep_open {
                     this.open_event = None;
                 }
-                let focus = page.focus.take();
-                if let Some(key) = focus {
-                    let index = page.occurrences.iter().position(|occurrence| {
-                        occurrence.account_id == key.account_id
-                            && occurrence.event.calendar == key.calendar
-                            && occurrence.event.id == key.event
-                            && occurrence.start == key.start
-                    });
-                    if let Some(index) = index {
-                        this.open_calendar_event(index, cx);
-                    }
+                let focus = this
+                    .calendar
+                    .as_mut()
+                    .and_then(|page| page.focus.take());
+                let focus_gone = this.calendar_focus.as_ref().is_some_and(|key| {
+                    this.calendar.as_ref().is_none_or(|page| {
+                        !page
+                            .occurrences
+                            .iter()
+                            .any(|occurrence| event_key(occurrence) == *key)
+                    })
+                });
+                if focus_gone {
+                    this.calendar_focus = None;
+                }
+                let index = focus.and_then(|key| {
+                    this.calendar.as_ref().and_then(|page| {
+                        page.occurrences
+                            .iter()
+                            .position(|occurrence| event_key(occurrence) == key)
+                    })
+                });
+                if let Some(index) = index {
+                    this.open_calendar_event(index, cx);
                 }
                 cx.notify();
             });
@@ -24152,12 +25892,4364 @@ impl Drop for MailShell {
     /// the GTK shutdown does: a Linux dock keeps the last count it heard.
     fn drop(&mut self) {
         self.dock_badge.hide_now();
+        if let Some(undo) = self.calendar_undo.take() {
+            self.bridge.calendar_commit_now(undo.held);
+        }
         // The icon belongs to this window: closing it takes the tray
         // down, since its menu acts on a window that is no longer there.
         #[cfg(target_os = "linux")]
         if let Some(tray) = self.tray.take() {
             tray.shutdown();
         }
+    }
+}
+
+impl MailShell {
+    /// Clears the calendar's floating layers when the page moves or
+    /// leaves: the event popover, quick create, a drag and its menu.
+    fn close_calendar_popovers(&mut self) {
+        self.open_event = None;
+        self.calendar_quick = None;
+        self.calendar_gesture = None;
+        self.calendar_menu = None;
+        self.calendar_goto = None;
+        self.calendar_more = None;
+        self.calendar_preview = None;
+        self.calendar_gesture = None;
+    }
+
+    /// What the view lets a person do to `o`: the calendar's access and
+    /// what the account offers and its consent withheld.
+    fn calendar_editing(
+        &self,
+        o: &mailrs_domain::calendar::Occurrence,
+    ) -> crate::ui::calendar::draft::Editing {
+        let access = self
+            .calendar_list
+            .iter()
+            .find(|(account, calendar)| {
+                *account == o.account_id && calendar.id == o.event.calendar
+            })
+            .map_or(mailrs_domain::calendar::Access::Reader, |(_, calendar)| {
+                calendar.access
+            });
+        let offers = self.bridge.offers(o.account_id);
+        let withheld = self.bridge.withheld(o.account_id);
+        crate::ui::calendar::draft::editing(
+            &o.event,
+            access,
+            offers.calendar,
+            withheld.calendar,
+        )
+    }
+
+    /// Whether a drag may move `o`.
+    fn calendar_can_move(&self, o: &mailrs_domain::calendar::Occurrence) -> bool {
+        let access = self
+            .calendar_list
+            .iter()
+            .find(|(account, calendar)| {
+                *account == o.account_id && calendar.id == o.event.calendar
+            })
+            .map_or(mailrs_domain::calendar::Access::Reader, |(_, calendar)| {
+                calendar.access
+            });
+        let offers = self.bridge.offers(o.account_id);
+        let withheld = self.bridge.withheld(o.account_id);
+        drag::can_move(o, access, offers.calendar, withheld.calendar)
+    }
+
+    /// The occurrence the calendar's keys act on, from the page's own
+    /// list rather than a preview.
+    fn calendar_focused_occurrence(&self) -> Option<mailrs_domain::calendar::Occurrence> {
+        let key = self.calendar_focus.as_ref()?;
+        self.calendar.as_ref()?.occurrences.iter().find_map(|o| {
+            (event_key(o) == *key).then(|| o.clone())
+        })
+    }
+
+    /// Shows the popover for `occurrence`, anchored to `instance` or to
+    /// the first block the grid draws for it.
+    fn open_calendar_popover_at(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        instance: Option<String>,
+        above: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let key = event_key(&occurrence);
+        self.calendar_focus = Some(key.clone());
+        if self
+            .open_event
+            .as_ref()
+            .is_some_and(|opened| opened.key == key && opened.instance == instance)
+        {
+            return;
+        }
+        self.show_calendar_event_popover(
+            key,
+            instance,
+            above,
+            occurrence.account_id,
+            occurrence.event.uid.clone(),
+            cx,
+        );
+    }
+
+    /// A click on a card: the popover shows, or hides when its own card
+    /// is clicked again.
+    fn toggle_calendar_popover_at(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        instance: String,
+        above: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let key = event_key(&occurrence);
+        self.calendar_focus = Some(key.clone());
+        if self.open_event.as_ref().is_some_and(|opened| {
+            opened.key == key && opened.instance.as_deref() == Some(instance.as_str())
+        }) {
+            self.open_event = None;
+            cx.notify();
+            return;
+        }
+        self.show_calendar_event_popover(
+            key,
+            Some(instance),
+            above,
+            occurrence.account_id,
+            occurrence.event.uid.clone(),
+            cx,
+        );
+    }
+
+    /// A double click, Enter or the popover's Edit: the editor for an
+    /// event the account may change, the permission question when the
+    /// account withheld it, else the popover.
+    fn calendar_edit_or_show(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        instance: Option<String>,
+        above: bool,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::ui::calendar::draft::Editing;
+        match self.calendar_editing(&occurrence) {
+            Editing::Whole | Editing::Guest => {
+                self.open_event = None;
+                self.calendar_quick = None;
+                self.open_occurrence_editor(occurrence, cx);
+            }
+            Editing::NeedsPermission => {
+                self.ask_permission(
+                    occurrence.account_id,
+                    crate::permission::Permission::Calendar,
+                    crate::permission::Occasion::Needed,
+                    cx,
+                );
+            }
+            Editing::None => {
+                self.open_calendar_popover_at(occurrence, instance, above, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    /// Asks the copy what to confirm before writing `change`, then puts
+    /// that question up or writes the change straight through.
+    fn ask_calendar_change(&mut self, change: CalendarChange, cx: &mut Context<Self>) {
+        match self.bridge.calendar_ask(change.account_id, &change.change) {
+            Ok(ChangeAsk::Settled(choice)) => {
+                self.submit_calendar_change(change, choice, cx);
+            }
+            Ok(ChangeAsk::Question(question)) => {
+                let heading = crate::ui::calendar::scope::heading(&question, &change.title);
+                let picked_scope = question.scopes.first().copied();
+                let when = change.when.clone();
+                self.calendar_question = Some(CalendarQuestion {
+                    question,
+                    heading,
+
+                    when,
+                    picked_scope,
+                    send: true,
+                    what: QuestionWhat::Change(Box::new(change)),
+                });
+                cx.notify();
+            }
+            Err(err) => {
+                self.calendar_preview = None;
+                self.show_toast(with_reason(&change.failed, &err, &[]));
+                cx.notify();
+            }
+        }
+    }
+
+    /// Answers the calendar question with one response button.
+    fn answer_calendar_question(&mut self, response: &str, cx: &mut Context<Self>) {
+        let Some(ask) = self.calendar_question.take() else {
+            return;
+        };
+        self.calendar_refocus = true;
+        let answer =
+            crate::ui::calendar::scope::answer(&ask.question, response, ask.picked_scope, ask.send);
+        match ask.what {
+            QuestionWhat::Change(change) => {
+                let Some(answer) = answer else {
+                    self.calendar_preview = None;
+                    cx.notify();
+                    return;
+                };
+                let change = if answer.keep_time {
+                    match change.kept_time.clone() {
+                        Some(kept) => CalendarChange {
+                            change: kept,
+                            ..*change
+                        },
+                        None => *change,
+                    }
+                } else {
+                    *change
+                };
+                self.submit_calendar_change(change, answer.choice(), cx);
+            }
+            QuestionWhat::Answer {
+                occurrence,
+                answer: given,
+                note,
+            } => {
+                let Some(answer) = answer else {
+                    cx.notify();
+                    return;
+                };
+                let scope = answer
+                    .scope
+                    .unwrap_or(mailrs_domain::calendar::series::RepeatScope::All);
+                self.send_calendar_answer(occurrence, given, scope, note, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    /// Writes one change through the copy and handles what it answers.
+    fn submit_calendar_change(
+        &mut self,
+        change: CalendarChange,
+        choice: ChangeChoice,
+        cx: &mut Context<Self>,
+    ) {
+        let account_id = change.account_id;
+        let undo = change.undo;
+        let title = change.title.clone();
+        let said = change.said.clone();
+        let failed = change.failed.clone();
+        let remember = change.remember_account.clone();
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let written = bridge
+                .calendar_change(account_id, change.change, choice, undo)
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match written {
+                    Ok(held) => {
+                        this.calendar_preview = None;
+                        if let Some(email) = remember {
+                            let _ = this.bridge.change_settings(
+                                crate::settings::Change::LastCalendarAccount(email),
+                            );
+                        }
+                        this.load_calendar(cx);
+                        match held {
+                            Some(held) if undo == ChangeUndo::Offer => {
+                                let said = fill(&said, &[("title", &title)]);
+                                this.offer_calendar_undo(held, account_id, said, cx);
+                            }
+                            _ => {
+                                if undo == ChangeUndo::Skip {
+                                    bridge.push_calendar(account_id);
+                                }
+                            }
+                        }
+                    }
+                    Err(err) => {
+                        this.calendar_preview = None;
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            this.show_toast(with_reason(&failed, &err, &[]));
+                        }
+                        this.load_calendar(cx);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Puts up the ten-second toast that offers Undo for a held change.
+    fn offer_calendar_undo(
+        &mut self,
+        held: Held,
+        account_id: AccountId,
+        said: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.commit_calendar_undo(cx);
+        let serial = self.calendar_toast_serial + 1;
+        self.calendar_toast_serial = serial;
+        self.calendar_undo = Some(CalendarUndo {
+            held: held.clone(),
+            account_id,
+            said: said.clone(),
+            serial,
+        });
+        self.toast = Some(said.clone());
+        self.seen_toast = None;
+        self.action_toast = None;
+        self.restart_offer = false;
+        let bridge = Arc::clone(&self.bridge);
+        let timed_said = said.clone();
+        cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(Duration::from_secs(10))
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if this
+                    .calendar_undo
+                    .as_ref()
+                    .is_some_and(|undo| undo.serial == serial)
+                {
+                    this.commit_calendar_undo(cx);
+                    if this.toast.as_deref() == Some(timed_said.as_str()) {
+                        this.clear_toast();
+                    }
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+        let watched_said = said;
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(500))
+                    .await;
+                let keep = this
+                    .update(cx, |this, cx| {
+                        let Some(undo) = this.calendar_undo.as_ref() else {
+                            return false;
+                        };
+                        if undo.serial != serial {
+                            return false;
+                        }
+                        if bridge.calendar_still_held(&undo.held) {
+                            return true;
+                        }
+                        this.calendar_undo = None;
+                        if this.toast.as_deref() == Some(watched_said.as_str()) {
+                            this.clear_toast();
+                        }
+                        cx.notify();
+                        false
+                    })
+                    .unwrap_or(false);
+                if !keep {
+                    break;
+                }
+            }
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Queues the held change when its Undo toast closes any other way.
+    fn commit_calendar_undo(&mut self, cx: &mut Context<Self>) {
+        let Some(undo) = self.calendar_undo.take() else {
+            return;
+        };
+        let bridge = Arc::clone(&self.bridge);
+        let account_id = undo.account_id;
+        cx.spawn(async move |_this, _cx| {
+            if let Ok(()) = bridge.calendar_commit(undo.held).await {
+                bridge.push_calendar(account_id);
+            }
+        })
+        .detach();
+    }
+
+    /// Undo on the toast or Ctrl+Z while the toast is still up.
+    fn undo_calendar_held(&mut self, cx: &mut Context<Self>) {
+        let Some(undo) = self.calendar_undo.take() else {
+            return;
+        };
+        if self.toast.as_deref() == Some(undo.said.as_str()) {
+            self.clear_toast();
+        }
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let reverted = bridge.calendar_revert(undo.held).await;
+            let _ = this.update(cx, |this, cx| {
+                if let Err(err) = reverted {
+                    this.show_toast(words::undo_failed(&err));
+                }
+                this.load_calendar(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Whether the calendar's own Undo toast is the one on screen.
+    fn calendar_undo_active(&self) -> bool {
+        self.calendar_undo
+            .as_ref()
+            .is_some_and(|undo| self.toast.as_deref() == Some(undo.said.as_str()))
+    }
+
+    /// The Delete key on the event the calendar has focused.
+    fn delete_focused_calendar_event(&mut self, cx: &mut Context<Self>) {
+        use crate::ui::calendar::draft::Editing;
+        let Some(occurrence) = self.calendar_focused_occurrence() else {
+            return;
+        };
+        match self.calendar_editing(&occurrence) {
+            Editing::Whole | Editing::Guest => self.start_delete(occurrence, cx),
+            Editing::NeedsPermission => self.ask_permission(
+                occurrence.account_id,
+                crate::permission::Permission::Calendar,
+                crate::permission::Occasion::Needed,
+                cx,
+            ),
+            Editing::None => {}
+        }
+    }
+
+    /// Moves the focused card on screen at once and asks once the
+    /// keyboard has rested for a second.
+    fn nudge_calendar_focused(
+        &mut self,
+        action: drag::GridKey,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(page) = self.calendar.as_ref() else {
+            return false;
+        };
+        if !matches!(page.kind, CalendarKind::Week | CalendarKind::Day) {
+            return false;
+        }
+        let Some(occurrence) = self.calendar_focused_occurrence() else {
+            return false;
+        };
+        if crate::gpui::calendar::in_strip(&occurrence) {
+            return false;
+        }
+        if !self.calendar_can_move(&occurrence) {
+            return false;
+        }
+        let key = event_key(&occurrence);
+        let different = self.calendar_nudge.as_ref().is_some_and(|nudge| {
+            event_key(&nudge.occurrence) != key
+        });
+        if different {
+            self.finish_calendar_nudges(cx);
+        }
+        let now = mailrs_sync::now_millis();
+        let span = self
+            .calendar_nudge
+            .as_ref()
+            .filter(|nudge| event_key(&nudge.occurrence) == key)
+            .map_or((occurrence.start, occurrence.end), |nudge| nudge.run.to);
+        let to = crate::gpui::calendar::nudged_span(&occurrence, action, span);
+        match self.calendar_nudge.as_mut() {
+            Some(nudge) if event_key(&nudge.occurrence) == key => {
+                nudge.run.press(to, now);
+            }
+            _ => {
+                self.calendar_nudge_serial += 1;
+                let serial = self.calendar_nudge_serial;
+                let mut run = drag::Nudges::start((occurrence.start, occurrence.end), now);
+                run.press(to, now);
+                self.calendar_nudge = Some(CalendarNudge {
+                    occurrence: occurrence.clone(),
+                    run,
+                    serial,
+                });
+            }
+        }
+        if to != (occurrence.start, occurrence.end) {
+            self.calendar_preview = Some(CalendarPreview {
+                key: key.clone(),
+                landing: drag::Landing {
+                    start: to.0,
+                    end: to.1,
+                    all_day: false,
+                },
+            });
+        } else if self
+            .calendar_preview
+            .as_ref()
+            .is_some_and(|preview| preview.key == key)
+        {
+            self.calendar_preview = None;
+        }
+        let serial = self
+            .calendar_nudge
+            .as_ref()
+            .map(|nudge| nudge.serial)
+            .unwrap_or(0);
+        let wait = self
+            .calendar_nudge
+            .as_ref()
+            .map(|nudge| nudge.run.wait(now))
+            .unwrap_or(0)
+            .max(0) as u64;
+        self.schedule_calendar_nudge(serial, wait, cx);
+        cx.notify();
+        true
+    }
+
+    /// Waits out the keyboard's rest before asking about a nudge run.
+    fn schedule_calendar_nudge(
+        &mut self,
+        serial: u64,
+        wait: u64,
+        cx: &mut Context<Self>,
+    ) {
+        cx.spawn(async move |this, cx| {
+            let mut delay = wait.max(1);
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(delay))
+                    .await;
+                let mut next = None;
+                let done = this
+                    .update(cx, |this, cx| {
+                        let Some(nudge) = this.calendar_nudge.as_ref() else {
+                            return true;
+                        };
+                        if nudge.serial != serial {
+                            return true;
+                        }
+                        let left = nudge.run.wait(mailrs_sync::now_millis());
+                        if left <= 0 {
+                            this.finish_calendar_nudges(cx);
+                            true
+                        } else {
+                            next = Some(left as u64);
+                            false
+                        }
+                    })
+                    .unwrap_or(true);
+                if done {
+                    break;
+                }
+                delay = next.unwrap_or(50).max(1);
+            }
+        })
+        .detach();
+    }
+
+    /// Hands a finished run of nudges to the move question, or puts the
+    /// card back when the run ended where it began.
+    fn finish_calendar_nudges(&mut self, cx: &mut Context<Self>) {
+        let Some(nudge) = self.calendar_nudge.take() else {
+            return;
+        };
+        let key = event_key(&nudge.occurrence);
+        if !nudge.run.moved() {
+            if self
+                .calendar_preview
+                .as_ref()
+                .is_some_and(|preview| preview.key == key)
+            {
+                self.calendar_preview = None;
+            }
+            cx.notify();
+            return;
+        }
+        let (start, end) = nudge.run.to;
+        self.move_calendar_occurrence(
+            nudge.occurrence,
+            drag::Landing {
+                start,
+                end,
+                all_day: false,
+            },
+            cx,
+        );
+    }
+
+    /// Moves `occurrence` to `landing` through the copy: it keeps the
+    /// preview on screen until the write lands or a question cancels.
+    fn move_calendar_occurrence(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        landing: drag::Landing,
+        cx: &mut Context<Self>,
+    ) {
+        let key = event_key(&occurrence);
+        self.calendar_preview = Some(CalendarPreview {
+            key,
+            landing,
+        });
+        self.calendar_gesture = None;
+        let bridge = Arc::clone(&self.bridge);
+        let account_id = occurrence.account_id;
+        let title = occurrence.event.title.clone();
+        let when = words::landing_words(
+            landing.start,
+            landing.end,
+            landing.all_day,
+            &crate::ui::calendar::draft::local_zone(),
+        );
+        cx.spawn(async move |this, cx| {
+            let rules = match occurrence.event.series.clone() {
+                Some(series) => bridge
+                    .calendar_event(account_id, occurrence.event.calendar.clone(), series)
+                    .await
+                    .ok()
+                    .flatten()
+                    .map(|event| event.rules)
+                    .unwrap_or_default(),
+                None => occurrence.event.rules.clone(),
+            };
+            let mut draft = crate::ui::calendar::draft::Draft::open(
+                &occurrence,
+                &rules,
+                crate::ui::calendar::draft::local_zone(),
+            );
+            draft.land(landing.start, landing.end, landing.all_day);
+            let trigger = mailrs_sync::calendar_copy::new_event_id();
+            let edited = draft.to_event(&trigger, &trigger);
+            let change = CalendarChange {
+                account_id,
+                change: EventChange::Edit {
+                    occurrence,
+                    edited,
+                    how: ChangeEdit {
+                        moves: true,
+                        ..ChangeEdit::default()
+                    },
+                },
+                kept_time: None,
+                title,
+                when: Some(when),
+                undo: ChangeUndo::Offer,
+                said: gettext("Moved “{title}”"),
+                failed: gettext("Could not move the event: {reason}"),
+                remember_account: None,
+            };
+            let _ = this.update(cx, |this, cx| {
+                this.ask_calendar_change(change, cx);
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// The Refresh key: starts a calendar sync of every account unless
+    /// one this window started is still running.
+    fn refresh_calendar_now(&mut self, cx: &mut Context<Self>) {
+        if self.calendar_refreshing {
+            return;
+        }
+        self.calendar_refreshing = true;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let refreshed = bridge.refresh_calendar_copy().await;
+            let _ = this.update(cx, |this, cx| {
+                this.calendar_refreshing = false;
+                match refreshed {
+                    Ok(_) => {
+                        this.calendar_sync_failed = false;
+                        this.calendar_last_synced = Some(chrono::Local::now().time());
+                        this.load_calendar(cx);
+                    }
+                    Err(_) => {
+                        this.calendar_sync_failed = true;
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+}
+
+impl MailShell {
+    /// The accounts as the calendar sidebar draws them: each one's reach,
+    /// its hidden calendars and whether its list may change.
+    fn calendar_sidebar_accounts(&self) -> Vec<sidebar::SidebarAccount> {
+        let mut per: HashMap<AccountId, Vec<mailrs_domain::calendar::Calendar>> = HashMap::new();
+        for (account_id, calendar) in &self.calendar_list {
+            per.entry(*account_id).or_default().push(calendar.clone());
+        }
+        let rows: Vec<(
+            Account,
+            Offers,
+            mailrs_sync::Withheld,
+            Vec<mailrs_domain::calendar::Calendar>,
+        )> = self
+            .accounts
+            .iter()
+            .map(|account| {
+                (
+                    account.clone(),
+                    self.bridge.offers(account.id),
+                    self.bridge.withheld(account.id),
+                    per.get(&account.id).cloned().unwrap_or_default(),
+                )
+            })
+            .collect();
+        let unlisted: HashMap<AccountId, std::collections::HashSet<String>> = self
+            .calendar_unlisted
+            .iter()
+            .map(|(account_id, ids)| (*account_id, ids.iter().cloned().collect()))
+            .collect();
+        let base = sidebar::sidebar_accounts(&rows, |id| {
+            self.bridge
+                .missed(id, mailrs_sync::Missing::Calendar)
+        });
+        sidebar::take_off_the_list(base, &unlisted)
+    }
+
+    /// The calendars the local list hides, by account and id.
+    fn calendar_hidden_set(&self) -> std::collections::HashSet<(AccountId, String)> {
+        self.calendar_sidebar_accounts()
+            .iter()
+            .flat_map(|row| row.hidden.iter().map(move |c| (row.id, c.id.clone())))
+            .collect()
+    }
+
+    /// The search bar's field, made the first time the window is at hand.
+    fn calendar_search_field(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<InputState> {
+        if let Some(input) = &self.calendar_search_input {
+            return input.clone();
+        }
+        let input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(gettext("Search the Calendar"))
+        });
+        cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
+            if matches!(event, InputEvent::Change) {
+                let query = state.read(cx).value().to_string();
+                this.calendar_search_changed(query, cx);
+            }
+        })
+        .detach();
+        self.calendar_search_input = Some(input.clone());
+        input
+    }
+
+    /// Opens or closes the calendar's search bar.
+    fn toggle_calendar_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.calendar_search_open {
+            self.close_calendar_search(window, cx);
+            return;
+        }
+        self.calendar_search_open = true;
+        let input = self.calendar_search_field(window, cx);
+        let handle = input.read(cx).focus_handle(cx);
+        window.focus(&handle, cx);
+        cx.notify();
+    }
+
+    /// Closes the calendar's search bar and clears what it lit.
+    fn close_calendar_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.calendar_search_open = false;
+        self.calendar_search_query.clear();
+        self.calendar_search_results = None;
+        self.calendar_search_serial += 1;
+        if let Some(input) = self.calendar_search_input.clone() {
+            input.update(cx, |state, cx| {
+                state.set_value(String::new(), window, cx);
+            });
+        }
+        window.focus(&self.focus, cx);
+        cx.notify();
+    }
+
+    /// Lists the events that mention `query`, soonest first.
+    fn calendar_search_changed(&mut self, query: String, cx: &mut Context<Self>) {
+        self.calendar_search_query = query;
+        let text = self.calendar_search_query.trim().to_string();
+        self.calendar_search_serial += 1;
+        if text.is_empty() {
+            self.calendar_search_results = None;
+            cx.notify();
+            return;
+        }
+        let serial = self.calendar_search_serial;
+        let accounts: Vec<AccountId> = self.accounts.iter().map(|account| account.id).collect();
+        let bridge = Arc::clone(&self.bridge);
+        let from = mailrs_sync::now_millis();
+        cx.spawn(async move |this, cx| {
+            let found = bridge.calendar_search(accounts, text, from).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.calendar_search_serial != serial {
+                    return;
+                }
+                this.calendar_search_results = Some(found.unwrap_or_default());
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// A result clicked in the search list: closes the search, goes to
+    /// its day and opens its popover once the range lands.
+    fn open_calendar_search_result(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let key = event_key(&occurrence);
+        let day = crate::ui::calendar::run::date_of(occurrence.start, occurrence.event.all_day);
+        self.close_calendar_search(window, cx);
+        if let Some(page) = self.calendar.as_mut() {
+            page.focus = Some(key);
+        }
+        self.go_to_calendar_day(day, cx);
+    }
+
+    /// A "Waiting for your answer" card clicked: goes to the event's
+    /// day and opens its popover once the range lands.
+    fn open_calendar_waiting(
+        &mut self,
+        waiting: &mailrs_sync::Waiting,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let key = OpenedKey {
+            account_id: waiting.account_id,
+            calendar: waiting.calendar.clone(),
+            event: waiting.id.clone(),
+            start: waiting.start,
+        };
+        let day = crate::ui::calendar::run::date_of(waiting.start, waiting.all_day);
+        if self.calendar_search_open {
+            self.close_calendar_search(window, cx);
+        }
+        if let Some(page) = self.calendar.as_mut() {
+            page.focus = Some(key);
+        }
+        self.go_to_calendar_day(day, cx);
+    }
+
+    /// The draft N and the New Event button start from.
+    fn calendar_quick_draft(
+        &self,
+        quick: &CalendarQuick,
+        choice: crate::ui::calendar::draft::TypeChoice,
+        title: &str,
+    ) -> crate::ui::calendar::draft::Draft {
+        let declines = quick.declines.get(quick.picked).copied().unwrap_or(false);
+        let mut draft = crate::ui::calendar::draft::Draft::new(
+            quick.account_id,
+            &quick.calendar,
+            quick.start,
+            quick.end,
+            crate::ui::calendar::draft::local_zone(),
+        );
+        draft.new_as(
+            choice,
+            chrono::Local::now().date_naive(),
+            declines,
+        );
+        draft.title = title.to_string();
+        draft
+    }
+
+    /// The words the quick popover's time line shows for `choice`.
+    fn calendar_quick_when(
+        &self,
+        quick: &CalendarQuick,
+        choice: crate::ui::calendar::draft::TypeChoice,
+    ) -> String {
+        let draft = self.calendar_quick_draft(quick, choice, "");
+        words::span_words(
+            draft.start,
+            draft.end,
+            draft.all_day,
+            &chrono::Local,
+        )
+    }
+
+    /// Where quick create points: the slot's rect in window coordinates
+    /// and whether its popover opens on the right.
+    fn calendar_quick_anchor(
+        &mut self,
+        start: mailrs_domain::EpochMillis,
+        end: mailrs_domain::EpochMillis,
+    ) -> Option<(Bounds<Pixels>, bool)> {
+        let page = self.calendar.as_ref()?;
+        let geometry = self.calendar_geometry.borrow().clone();
+        use crate::gpui::calendar as canvas;
+        if matches!(page.kind, CalendarKind::Week | CalendarKind::Day) {
+            let days = page.range.days as usize;
+            let date = crate::ui::calendar::run::date_of(start, false);
+            let column = (0..days).find(|at| {
+                page.range.first + chrono::Days::new(*at as u64) == date
+            })?;
+            let midnight = date.and_hms_opt(0, 0, 0)?;
+            let top_hours = layout::wall_offset(start, midnight, &chrono::Local);
+            let bottom_hours =
+                layout::wall_offset(end.max(start + 60_000), midnight, &chrono::Local);
+            let grid = geometry.grid?;
+            let view = geometry.grid_view?;
+            let width = f32::from(grid.size.width);
+            let (rx, ry, rw, rh) = canvas::card_rect(
+                column,
+                days,
+                0,
+                1,
+                top_hours,
+                bottom_hours,
+                width,
+            );
+            let page_height = f32::from(view.size.height);
+            let upper = 24.0 * canvas::HOUR;
+            let current = f32::from(self.calendar_hours_scroll.offset().y);
+            let value = if page_height > 0.0 {
+                crate::ui::calendar::quick::reveal(
+                    ry as f64,
+                    (ry + rh) as f64,
+                    current as f64,
+                    page_height as f64,
+                    upper as f64,
+                ) as f32
+            } else {
+                current
+            };
+            if (value - current).abs() > 0.5 {
+                self.calendar_hours_scroll
+                    .set_offset(point(px(0.), px(value)));
+            }
+            let (y, height) = if page_height > 0.0 {
+                crate::ui::calendar::quick::clamp_span(
+                    (ry - value) as f64,
+                    rh as f64,
+                    page_height as f64,
+                )
+            } else {
+                (ry as f64, rh as f64)
+            };
+            let origin = point(
+                grid.origin.x + px(rx),
+                view.origin.y + px(y as f32),
+            );
+            let bounds = gpui_kit::bounds(
+                origin,
+                gpui_kit::size(px(rw), px(height.max(1.0) as f32)),
+            );
+            let middle = rx + rw / 2.0;
+            return Some((bounds, middle <= width / 2.0));
+        }
+        if page.kind == CalendarKind::Month {
+            let date = crate::ui::calendar::run::date_of(start, false);
+            let index = (0..page.range.days as i64).find(|at| {
+                page.range.first + chrono::Days::new(*at as u64) == date
+            })? as usize;
+            let month = geometry.month?;
+            let width = f32::from(month.size.width);
+            let (x, y, w, h) = canvas::month_cell_rect(
+                index,
+                width,
+                canvas::MONTH_CELL_HEIGHT,
+                canvas::MONTH_GAP,
+            );
+            let bounds = gpui_kit::bounds(
+                point(
+                    month.origin.x + px(x),
+                    month.origin.y + px(y),
+                ),
+                gpui_kit::size(px(w), px(h)),
+            );
+            let middle = x + w / 2.0;
+            return Some((bounds, middle <= width / 2.0));
+        }
+        None
+    }
+
+    /// Opens quick create on `day` at 09:00, as a month cell's click and
+    /// N on a focused day do.
+    fn quick_create_on_day(
+        &mut self,
+        day: chrono::NaiveDate,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let start = layout::instant_at(day, 9.0, &chrono::Local);
+        self.quick_create_at(start, start + 3_600_000, window, cx);
+    }
+
+    /// Opens quick create for `start` to `end`, anchored at the slot on
+    /// the grid or month, or the editor when no grid can point at it.
+    fn quick_create_at(
+        &mut self,
+        start: mailrs_domain::EpochMillis,
+        end: mailrs_domain::EpochMillis,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(draft) = self.fresh_calendar_draft(start, end) else {
+            self.calendar_preview = None;
+            return;
+        };
+        let offered = crate::ui::calendar::draft::without_hidden(
+            self.writable_calendars(),
+            &self.calendar_hidden_set(),
+        );
+        let Some(current) = offered.iter().position(|(account, _, calendar)| {
+            *account == draft.account_id && calendar.id == draft.calendar
+        }) else {
+            return;
+        };
+        let Some((at, right)) = self.calendar_quick_anchor(start, end) else {
+            self.open_new_event_span(start, end, cx);
+            return;
+        };
+        let types: Vec<Option<Vec<crate::ui::calendar::draft::TypeChoice>>> = offered
+            .iter()
+            .map(|(account, _, calendar)| {
+                crate::ui::calendar::draft::type_switch(&self.bridge.offers(*account), calendar)
+            })
+            .collect();
+        let declines: Vec<bool> = offered
+            .iter()
+            .map(|(account, _, _)| self.bridge.offers(*account).declines)
+            .collect();
+        let Some((_, _, calendar)) = offered.get(current).cloned() else {
+            return;
+        };
+        let title = cx.new(|cx| InputState::new(window, cx).placeholder(gettext("Add title")));
+        cx.subscribe(&title, |this: &mut MailShell, state, event, cx| {
+            let _ = state;
+            match event {
+                InputEvent::Change => cx.notify(),
+                InputEvent::PressEnter { .. } => this.quick_save(cx),
+                _ => {}
+            }
+        })
+        .detach();
+        let handle = title.read(cx).focus_handle(cx);
+        window.focus(&handle, cx);
+        self.open_event = None;
+        self.calendar_gesture = None;
+        self.calendar_preview = None;
+        self.calendar_quick = Some(CalendarQuick {
+            account_id: draft.account_id,
+            calendar,
+            start,
+            end,
+            picked: current,
+            kind: crate::ui::calendar::draft::TypeChoice::Event,
+            title,
+            choices: offered,
+            types,
+            declines,
+            at,
+            right,
+            choosing: false,
+        });
+        cx.notify();
+    }
+
+
+    /// Enter or Save in quick create: writes the new event straight
+    /// through, remembering its account.
+    fn quick_save(&mut self, cx: &mut Context<Self>) {
+        let Some(quick) = self.calendar_quick.as_ref() else {
+            return;
+        };
+        let title = quick.title.read(cx).value().trim().to_string();
+        if title.is_empty() {
+            return;
+        }
+        let choice = quick.kind;
+        let draft = self.calendar_quick_draft(quick, choice, &title);
+        self.calendar_quick = None;
+        self.calendar_refocus = true;
+        self.calendar_preview = None;
+        self.save_calendar_draft(draft, cx);
+    }
+
+    /// More Details in quick create: opens the editor on the draft.
+    fn quick_more(&mut self, cx: &mut Context<Self>) {
+        let Some(quick) = self.calendar_quick.as_ref() else {
+            return;
+        };
+        let title = quick.title.read(cx).value().to_string();
+        let choice = quick.kind;
+        let draft = self.calendar_quick_draft(quick, choice, &title);
+        self.calendar_quick = None;
+        self.calendar_gesture = None;
+        self.calendar_preview = None;
+        self.event_form = Some(EventForm::opening(draft));
+        cx.notify();
+    }
+
+    /// A calendar picked in quick create: the draft starts on it, with
+    /// the types it takes and its own defaults.
+    fn quick_pick_calendar(
+        &mut self,
+        index: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(quick) = self.calendar_quick.as_mut() else {
+            return;
+        };
+        let Some((account_id, _, calendar)) = quick.choices.get(index).cloned() else {
+            return;
+        };
+        let input = quick.title.clone();
+        let from = quick.kind;
+        let types = quick
+            .types
+            .get(index)
+            .cloned()
+            .flatten()
+            .unwrap_or_default();
+        let kept = crate::ui::calendar::draft::kept_type(from, &types);
+        let text = input.read(cx).value().to_string();
+        quick.account_id = account_id;
+        quick.calendar = calendar;
+        quick.picked = index;
+        quick.kind = kept;
+        quick.choosing = false;
+        if let Some(title) = crate::ui::calendar::quick::retitled(&text, from, kept) {
+            input.update(cx, |state, cx| {
+                state.set_value(title, window, cx);
+            });
+        }
+        cx.notify();
+    }
+
+    /// A type picked in quick create: its time line and its name in the
+    /// title field when the person has not typed one.
+    fn quick_pick_kind(
+        &mut self,
+        choice: crate::ui::calendar::draft::TypeChoice,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(quick) = self.calendar_quick.as_mut() else {
+            return;
+        };
+        let from = quick.kind;
+        if from == choice {
+            return;
+        }
+        let input = quick.title.clone();
+        quick.kind = choice;
+        let text = input.read(cx).value().to_string();
+        if let Some(title) = crate::ui::calendar::quick::retitled(&text, from, choice) {
+            input.update(cx, |state, cx| {
+                state.set_value(title, window, cx);
+            });
+        }
+        cx.notify();
+    }
+
+    /// Writes the draft quick create or the editor made, with no Undo
+    /// toast, remembering the account a new event went on.
+    fn save_calendar_draft(
+        &mut self,
+        draft: crate::ui::calendar::draft::Draft,
+        cx: &mut Context<Self>,
+    ) {
+        let trigger = mailrs_sync::calendar_copy::new_event_id();
+        let edited = draft.to_event(&trigger, &trigger);
+        let account_email = self
+            .accounts
+            .iter()
+            .find(|account| account.id == draft.account_id)
+            .map(|account| account.email.clone());
+        let title = draft.title.clone();
+        let change = CalendarChange {
+            account_id: draft.account_id,
+            change: EventChange::New(edited),
+            kept_time: None,
+            title,
+            when: None,
+            undo: ChangeUndo::Skip,
+            said: String::new(),
+            failed: gettext("Could not save the event: {reason}"),
+            remember_account: account_email,
+        };
+        self.ask_calendar_change(change, cx);
+        cx.notify();
+    }
+
+    /// Whether the account's calendar list may change.
+    fn calendar_changeable(&self, account_id: AccountId) -> bool {
+        self.bridge.offers(account_id).calendar_list
+    }
+
+    /// Whether the account takes subscriptions and holiday calendars.
+    fn calendar_subscribes(&self, account_id: AccountId) -> bool {
+        self.bridge.offers(account_id).subscriptions
+    }
+
+    fn calendar_of(
+        &self,
+        account_id: AccountId,
+        calendar: &str,
+    ) -> Option<mailrs_domain::calendar::Calendar> {
+        self.calendar_list
+            .iter()
+            .find(|(account, entry)| *account == account_id && entry.id == calendar)
+            .map(|(_, entry)| entry.clone())
+    }
+
+    fn calendar_address(&self, account_id: AccountId) -> String {
+        self.accounts
+            .iter()
+            .find(|account| account.id == account_id)
+            .map(|account| account.email.clone())
+            .unwrap_or_default()
+    }
+
+    /// Runs one change to the calendar list, then reads the calendars
+    /// again and pushes the queue. A withheld permission asks for it.
+    fn run_calendar_list_edit<F>(
+        &mut self,
+        account_id: AccountId,
+        said: Option<String>,
+        failed: String,
+        edit: F,
+        cx: &mut Context<Self>,
+    ) where
+        F: Future<Output = Result<(), anyhow::Error>> + 'static,
+    {
+        cx.spawn(async move |this, cx| {
+            let done = edit.await;
+            let _ = this.update(cx, |this, cx| {
+                match done {
+                    Ok(()) => {
+                        this.load_calendar(cx);
+                        this.bridge.push_calendar(account_id);
+                        if let Some(said) = said {
+                            this.show_toast(said);
+                        }
+                    }
+                    Err(err) => {
+                        if !ask_for_denied(this, account_id, &err, cx) {
+                            this.show_toast(with_reason(&failed, &err, &[]));
+                        }
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Does what a calendar row's menu or Add Calendar asked for.
+    fn calendar_list_changed(
+        &mut self,
+        change: sidebar::ListChange,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use sidebar::{AddKind, ListChange};
+        match change {
+            ListChange::Shown {
+                account,
+                calendar,
+                shown,
+            } => self.toggle_calendar_shown(account, calendar, shown, cx),
+            ListChange::Folded { address, folded } => {
+                let key = address.to_lowercase();
+                if folded {
+                    self.calendar_folded.insert(key);
+                } else {
+                    self.calendar_folded.remove(&key);
+                }
+                let _ = self.bridge.change_settings(
+                    crate::settings::Change::CalendarAccountFolded { email: address, folded },
+                );
+                cx.notify();
+            }
+            ListChange::Listed {
+                account,
+                calendar,
+                listed,
+            } => {
+                if !self.calendar_changeable(account) {
+                    return;
+                }
+                let bridge = Arc::clone(&self.bridge);
+                self.run_calendar_list_edit(
+                    account,
+                    None,
+                    gettext("Could not change the calendar list: {reason}"),
+                    async move { bridge.calendar_set_listed(account, calendar, listed).await },
+                    cx,
+                );
+            }
+            ListChange::Color {
+                account,
+                calendar,
+                color,
+            } => {
+                if !self.calendar_changeable(account) {
+                    return;
+                }
+                let bridge = Arc::clone(&self.bridge);
+                self.run_calendar_list_edit(
+                    account,
+                    None,
+                    gettext("Could not change the color: {reason}"),
+                    async move { bridge.calendar_recolor(account, calendar, color).await },
+                    cx,
+                );
+            }
+            ListChange::Rename { account, calendar } => {
+                if !self.calendar_changeable(account) {
+                    return;
+                }
+                if self.bridge.withheld(account).calendars {
+                    self.ask_permission(
+                        account,
+                        crate::permission::Permission::ManageCalendars,
+                        crate::permission::Occasion::Needed,
+                        cx,
+                    );
+                    return;
+                }
+                let Some(held) = self.calendar_of(account, &calendar) else {
+                    return;
+                };
+                let name = cx.new(|cx| {
+                    InputState::new(window, cx)
+                        .default_value(held.name.clone())
+                });
+                cx.subscribe(&name, |_this: &mut MailShell, _, event, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        cx.notify();
+                    }
+                })
+                .detach();
+                let handle = name.read(cx).focus_handle(cx);
+                window.focus(&handle, cx);
+                self.calendar_dialog = Some(CalendarDialog::Rename {
+                    account_id: account,
+                    calendar,
+                    name,
+                });
+                cx.notify();
+            }
+            ListChange::Delete { account, calendar } => {
+                if !self.calendar_changeable(account) {
+                    return;
+                }
+                if self.bridge.withheld(account).calendars {
+                    self.ask_permission(
+                        account,
+                        crate::permission::Permission::ManageCalendars,
+                        crate::permission::Occasion::Needed,
+                        cx,
+                    );
+                    return;
+                }
+                let Some(held) = self.calendar_of(account, &calendar) else {
+                    return;
+                };
+                let bridge = Arc::clone(&self.bridge);
+                let id = held.id.clone();
+                let name = held.name.clone();
+                cx.spawn(async move |this, cx| {
+                    let events = bridge
+                        .calendar_event_count(account, id.clone())
+                        .await
+                        .unwrap_or(0);
+                    let _ = this.update(cx, |this, cx| {
+                        this.calendar_dialog = Some(CalendarDialog::Delete {
+                            account_id: account,
+                            calendar: id,
+                            name,
+                            events,
+                        });
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+            ListChange::Unsubscribe { account, calendar } => {
+                if !self.calendar_changeable(account) || !self.calendar_subscribes(account) {
+                    return;
+                }
+                if self.bridge.withheld(account).change_calendar_list {
+                    self.ask_permission(
+                        account,
+                        crate::permission::Permission::ManageCalendars,
+                        crate::permission::Occasion::Needed,
+                        cx,
+                    );
+                    return;
+                }
+                let Some(held) = self.calendar_of(account, &calendar) else {
+                    return;
+                };
+                self.calendar_dialog = Some(CalendarDialog::Unsubscribe {
+                    account_id: account,
+                    calendar,
+                    name: held.name,
+                });
+                cx.notify();
+            }
+            ListChange::Add { account, kind } => {
+                if !self.calendar_changeable(account) {
+                    return;
+                }
+                if matches!(kind, AddKind::Subscribe | AddKind::Holidays)
+                    && !self.calendar_subscribes(account)
+                {
+                    return;
+                }
+                let withheld = self.bridge.withheld(account);
+                match kind {
+                    AddKind::New => {
+                        if withheld.calendars || withheld.change_calendar_list {
+                            self.ask_permission(
+                                account,
+                                crate::permission::Permission::ManageCalendars,
+                                crate::permission::Occasion::Needed,
+                                cx,
+                            );
+                            return;
+                        }
+                        let name = cx.new(|cx| {
+                            InputState::new(window, cx).placeholder(gettext("Name"))
+                        });
+                        cx.subscribe(&name, |_this: &mut MailShell, _, event, cx| {
+                            if matches!(event, InputEvent::Change) {
+                                cx.notify();
+                            }
+                        })
+                        .detach();
+                        let handle = name.read(cx).focus_handle(cx);
+                        window.focus(&handle, cx);
+                        self.calendar_dialog = Some(CalendarDialog::New {
+                            account_id: account,
+                            name,
+                            color: crate::ui::LABEL_COLORS
+                                [crate::ui::calendar::manage::FIRST_COLOR]
+                                .0
+                                .to_string(),
+                        });
+                        cx.notify();
+                    }
+                    AddKind::Subscribe => {
+                        if withheld.change_calendar_list {
+                            self.ask_permission(
+                                account,
+                                crate::permission::Permission::ManageCalendars,
+                                crate::permission::Occasion::Needed,
+                                cx,
+                            );
+                            return;
+                        }
+                        let address = cx.new(|cx| {
+                            InputState::new(window, cx)
+                                .placeholder("https://example.com/calendar.ics")
+                        });
+                        cx.subscribe(&address, |_this: &mut MailShell, _, event, cx| {
+                            if matches!(event, InputEvent::Change) {
+                                cx.notify();
+                            }
+                        })
+                        .detach();
+                        let handle = address.read(cx).focus_handle(cx);
+                        window.focus(&handle, cx);
+                        self.calendar_dialog = Some(CalendarDialog::Subscribe {
+                            account_id: account,
+                            address,
+                        });
+                        cx.notify();
+                    }
+                    AddKind::Holidays => {
+                        if withheld.change_calendar_list {
+                            self.ask_permission(
+                                account,
+                                crate::permission::Permission::ManageCalendars,
+                                crate::permission::Occasion::Needed,
+                                cx,
+                            );
+                            return;
+                        }
+                        self.calendar_dialog = Some(CalendarDialog::Holidays {
+                            account_id: account,
+                        });
+                        cx.notify();
+                    }
+                }
+            }
+        }
+    }
+
+    /// Runs the calendar dialog's confirm button.
+    fn confirm_calendar_dialog(&mut self, cx: &mut Context<Self>) {
+        let Some(dialog) = self.calendar_dialog.take() else {
+            return;
+        };
+        self.calendar_refocus = true;
+        let bridge = Arc::clone(&self.bridge);
+        match dialog {
+            CalendarDialog::Rename {
+                account_id,
+                calendar,
+                name,
+            } => {
+                let typed = name.read(cx).value().trim().to_string();
+                if typed.is_empty() {
+                    self.calendar_dialog = Some(CalendarDialog::Rename {
+                        account_id,
+                        calendar,
+                        name,
+                    });
+                    return;
+                }
+                self.run_calendar_list_edit(
+                    account_id,
+                    None,
+                    gettext("Could not rename the calendar: {reason}"),
+                    async move {
+                        bridge
+                            .calendar_rename(account_id, calendar, typed)
+                            .await
+                    },
+                    cx,
+                );
+            }
+            CalendarDialog::New {
+                account_id,
+                name,
+                color,
+            } => {
+                let typed = name.read(cx).value().trim().to_string();
+                if typed.is_empty() {
+                    self.calendar_dialog = Some(CalendarDialog::New {
+                        account_id,
+                        name,
+                        color,
+                    });
+                    return;
+                }
+                self.run_calendar_list_edit(
+                    account_id,
+                    None,
+                    gettext("Could not make the calendar: {reason}"),
+                    async move { bridge.calendar_new(account_id, typed, color).await },
+                    cx,
+                );
+            }
+            CalendarDialog::Subscribe {
+                account_id,
+                address,
+            } => {
+                let typed = address.read(cx).value().to_string();
+                if mailrs_domain::calendar::list::subscription_address(&typed).is_none() {
+                    self.calendar_dialog = Some(CalendarDialog::Subscribe {
+                        account_id,
+                        address,
+                    });
+                    return;
+                }
+                self.run_calendar_list_edit(
+                    account_id,
+                    Some(gettext(
+                        "Subscribed. The events arrive once Google Calendar reads the address.",
+                    )),
+                    gettext("Could not subscribe: {reason}"),
+                    async move { bridge.calendar_subscribe(account_id, typed).await },
+                    cx,
+                );
+            }
+            CalendarDialog::Delete {
+                account_id,
+                calendar,
+                name,
+                events,
+            } => {
+                let _ = events;
+                let said = fill(
+                    &gettext("Deleted “{calendar}”"),
+                    &[("calendar", &name)],
+                );
+                self.run_calendar_list_edit(
+                    account_id,
+                    Some(said),
+                    gettext("Could not delete the calendar: {reason}"),
+                    async move {
+                        bridge.calendar_delete(account_id, calendar).await
+                    },
+                    cx,
+                );
+            }
+            CalendarDialog::Unsubscribe {
+                account_id,
+                calendar,
+                name,
+            } => {
+                let _ = name;
+                self.run_calendar_list_edit(
+                    account_id,
+                    None,
+                    gettext("Could not unsubscribe: {reason}"),
+                    async move {
+                        bridge
+                            .calendar_unsubscribe(account_id, calendar)
+                            .await
+                    },
+                    cx,
+                );
+            }
+            CalendarDialog::Holidays { account_id } => {
+                self.calendar_dialog = Some(CalendarDialog::Holidays { account_id });
+            }
+        }
+        cx.notify();
+    }
+
+    /// Adds one holiday region to the account the dialog names.
+    fn add_calendar_holidays(
+        &mut self,
+        account_id: AccountId,
+        region: crate::ui::calendar::holidays::Region,
+        cx: &mut Context<Self>,
+    ) {
+        let bridge = Arc::clone(&self.bridge);
+        let id = region.calendar_id();
+        let name = region.calendar_name();
+        self.run_calendar_list_edit(
+            account_id,
+            None,
+            gettext("Could not add the holidays: {reason}"),
+            async move {
+                bridge
+                    .calendar_add_holiday(account_id, id, name)
+                    .await
+            },
+            cx,
+        );
+    }
+}
+
+impl MailShell {
+    /// Whether a text field of the calendar has the keyboard.
+    fn calendar_typing(&self, window: &Window, cx: &App) -> bool {
+        let search = self.calendar_search_open
+            && self.calendar_search_input.as_ref().is_some_and(|input| {
+                input.read(cx).focus_handle(cx).is_focused(window)
+            });
+        let note = self
+            .open_event
+            .as_ref()
+            .and_then(|opened| opened.note.as_ref())
+            .is_some_and(|input| input.read(cx).focus_handle(cx).is_focused(window));
+        search || note
+    }
+
+    /// Whether a popover at `y` should open above its trigger.
+    fn calendar_above(&self, y: Pixels, window: &Window) -> bool {
+        y + px(560.) > window.viewport_size().height - px(32.)
+    }
+
+    /// The occurrences the grids draw now: decluttered the way GTK
+    /// filters them, with a drag's or nudge's preview laid in.
+    fn calendar_display(&self) -> Vec<(OpenedKey, mailrs_domain::calendar::Occurrence)> {
+        let Some(page) = self.calendar.as_ref() else {
+            return Vec::new();
+        };
+        let show_declined = self.bridge.settings().show_declined_events;
+        let pending = page.focus.as_ref().map(|key| {
+            (
+                key.account_id,
+                key.calendar.clone(),
+                key.event.clone(),
+                key.start,
+            )
+        });
+        let mut out = Vec::new();
+        for occurrence in &page.occurrences {
+            if !shown::keep(occurrence, show_declined, pending.as_ref()) {
+                continue;
+            }
+            let key = event_key(occurrence);
+            let displayed = match &self.calendar_preview {
+                Some(preview) if preview.key == key => {
+                    crate::gpui::calendar::preview_occurrence(occurrence, preview.landing)
+                }
+                _ => occurrence.clone(),
+            };
+            out.push((key, displayed));
+        }
+        out
+    }
+
+    /// The colour an occurrence wears: its own, else its calendar's.
+    fn calendar_colour(&self, occurrence: &mailrs_domain::calendar::Occurrence) -> u32 {
+        let colour = occurrence
+            .event
+            .color
+            .clone()
+            .or_else(|| {
+                self.calendar_list
+                    .iter()
+                    .find(|(account, calendar)| {
+                        *account == occurrence.account_id
+                            && calendar.id == occurrence.event.calendar
+                    })
+                    .map(|(_, calendar)| calendar.color.clone())
+            })
+            .unwrap_or_else(|| "#808080".to_string());
+        parse_hex_color(&colour)
+    }
+    /// What a screen reader calls an occurrence: its title (with the
+    /// kind when the kind is not event), when it runs, and its calendar.
+    fn calendar_occurrence_label(
+        &self,
+        occurrence: &mailrs_domain::calendar::Occurrence,
+    ) -> String {
+        let calendar_name = self
+            .calendar_list
+            .iter()
+            .find(|(account, calendar)| {
+                *account == occurrence.account_id
+                    && calendar.id == occurrence.event.calendar
+            })
+            .map(|(_, calendar)| calendar.name.clone())
+            .unwrap_or_default();
+        let titled = match crate::ui::calendar::kinds::kind_words(
+            &occurrence.event.kind,
+        ) {
+            Some(kind)
+                if !kind.eq_ignore_ascii_case(occurrence.event.title.trim()) =>
+            {
+                fill(
+                    &gettext("{title}, {kind}"),
+                    &[
+                        ("title", &occurrence.event.title),
+                        ("kind", &kind),
+                    ],
+                )
+            }
+            _ => occurrence.event.title.clone(),
+        };
+        fill(
+            &gettext("{title}, {when}, {calendar}"),
+            &[
+                ("title", &titled),
+                ("when", &words::when_words(occurrence, &chrono::Local)),
+                ("calendar", &calendar_name),
+            ],
+        )
+    }
+
+    /// Moves the drag preview for `key`, or clears it when nothing moved.
+    fn calendar_set_preview(
+        &mut self,
+        key: &OpenedKey,
+        landing: Option<drag::Landing>,
+    ) {
+        match landing {
+            Some(landing) => {
+                self.calendar_preview = Some(CalendarPreview {
+                    key: key.clone(),
+                    landing,
+                });
+            }
+            None => {
+                if self
+                    .calendar_preview
+                    .as_ref()
+                    .is_some_and(|preview| preview.key == *key)
+                {
+                    self.calendar_preview = None;
+                }
+            }
+        }
+    }
+
+    /// Tab and Shift+Tab step the focus across the occurrences on
+    /// screen, in the order the grids draw them.
+    fn calendar_cycle_focus(&mut self, backward: bool, cx: &mut Context<Self>) -> bool {
+        let items = self.calendar_display();
+        if items.is_empty() {
+            return false;
+        }
+        let current = self
+            .calendar_focus
+            .as_ref()
+            .and_then(|key| items.iter().position(|(key_at, _)| key_at == key));
+        let next = match (current, backward) {
+            (Some(at), false) => (at + 1) % items.len(),
+            (Some(at), true) => (at + items.len() - 1) % items.len(),
+            (None, false) => 0,
+            (None, true) => items.len() - 1,
+        };
+        self.calendar_focus = Some(items[next].0.clone());
+        cx.notify();
+        true
+    }
+
+    /// A key press while the calendar is open: the calendar's own keys,
+    /// and no mail shortcut that would act on a page out of sight.
+    fn calendar_key_pressed(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let key = event.keystroke.key.as_str();
+        let modifiers = &event.keystroke.modifiers;
+        let shift = modifiers.shift;
+        let alt = modifiers.alt;
+        let secondary = modifiers.secondary(cx);
+        if self.event_form.is_some() {
+            if key == "escape" {
+                let picker = self
+                    .event_form
+                    .as_ref()
+                    .is_some_and(|form| form.day_picker.is_some());
+                if picker {
+                    if let Some(form) = self.event_form.as_mut() {
+                        form.day_picker = None;
+                    }
+                    cx.notify();
+                    return true;
+                }
+                if self.guest_suggestion_close(cx) {
+                    return true;
+                }
+                self.event_form = None;
+                self.calendar_refocus = true;
+                cx.notify();
+                return true;
+            }
+            return false;
+        }
+        if self.propose_form.is_some() || self.ics_preview.is_some() {
+            if key == "escape" {
+                self.propose_form = None;
+                self.ics_preview = None;
+                self.calendar_refocus = true;
+                cx.notify();
+                return true;
+            }
+            return false;
+        }
+        if self.calendar_question.is_some() {
+            if key == "escape" {
+                self.answer_calendar_question("cancel", cx);
+                return true;
+            }
+            return false;
+        }
+        if self.permission_ask.is_some() {
+            return false;
+        }
+        if self.calendar_dialog.is_some() {
+            if key == "escape" {
+                self.calendar_dialog = None;
+                self.calendar_refocus = true;
+                cx.notify();
+            }
+            return false;
+        }
+        if self.calendar_menu.is_some() {
+            return false;
+        }
+        if self.calendar_quick.is_some() {
+            if key == "escape" {
+                self.calendar_quick = None;
+                self.calendar_preview = None;
+                self.calendar_refocus = true;
+                cx.notify();
+                return true;
+            }
+            return false;
+        }
+        if key == "escape" {
+            if self.calendar_more.take().is_some() {
+                cx.notify();
+                return true;
+            }
+            if self.calendar_goto.take().is_some() {
+                cx.notify();
+                return true;
+            }
+            if self.open_event.take().is_some() {
+                cx.notify();
+                return true;
+            }
+            if self.calendar_search_open {
+                self.close_calendar_search(window, cx);
+                return true;
+            }
+            return false;
+        }
+        if self.calendar_typing(window, cx) {
+            return false;
+        }
+        if secondary && !shift && !alt && key == "f" {
+            if self.calendar_search_open {
+                if let Some(input) = self.calendar_search_input.clone() {
+                    let handle = input.read(cx).focus_handle(cx);
+                    window.focus(&handle, cx);
+                }
+            } else {
+                self.toggle_calendar_search(window, cx);
+            }
+            return true;
+        }
+        if secondary && !shift && !alt && key == "z" {
+            self.undo_calendar_held(cx);
+            return true;
+        }
+        if (key == "f5" && !secondary && !shift && !alt)
+            || (secondary && !shift && !alt && key == "r")
+        {
+            self.refresh_calendar_now(cx);
+            return true;
+        }
+        if shift
+            && let Some(action) =
+                crate::gpui::calendar::grid_key(key, shift, alt, secondary)
+        {
+            return self.nudge_calendar_focused(action, cx);
+        }
+        let plain = !shift && !alt && !secondary;
+        if plain {
+            match key {
+                "t" => {
+                    self.step_calendar(CalendarStep::Today, cx);
+                    return true;
+                }
+                "d" => {
+                    self.set_calendar_kind(CalendarKind::Day, cx);
+                    return true;
+                }
+                "w" => {
+                    self.set_calendar_kind(CalendarKind::Week, cx);
+                    return true;
+                }
+                "m" => {
+                    self.set_calendar_kind(CalendarKind::Month, cx);
+                    return true;
+                }
+                "a" => {
+                    self.set_calendar_kind(CalendarKind::Agenda, cx);
+                    return true;
+                }
+                "left" => {
+                    self.step_calendar(CalendarStep::Previous, cx);
+                    return true;
+                }
+                "right" => {
+                    self.step_calendar(CalendarStep::Next, cx);
+                    return true;
+                }
+                "n" => {
+                    match self.calendar.as_ref().map(|page| page.kind) {
+                        Some(CalendarKind::Month) => {
+                            let day = self
+                                .calendar_focused_occurrence()
+                                .map(|occurrence| {
+                                    crate::ui::calendar::run::date_of(
+                                        occurrence.start,
+                                        occurrence.event.all_day,
+                                    )
+                                })
+                                .unwrap_or_else(|| chrono::Local::now().date_naive());
+                            self.quick_create_on_day(day, window, cx);
+                        }
+                        Some(_) => {
+                            let (start, end) = self.calendar_slot();
+                            self.quick_create_at(start, end, window, cx);
+                        }
+                        None => {}
+                    }
+                    return true;
+                }
+                "g" => {
+                    if let Some(page) = self.calendar.as_ref()
+                        && self.calendar_goto.is_none()
+                    {
+                        self.calendar_goto = Some(page.day);
+                        cx.notify();
+                    }
+                    return true;
+                }
+                "enter" | "return" => {
+                    if let Some(occurrence) = self.calendar_focused_occurrence() {
+                        self.calendar_edit_or_show(occurrence, None, false, cx);
+                        return true;
+                    }
+                    return false;
+                }
+                "space" => {
+                    if let Some(occurrence) = self.calendar_focused_occurrence() {
+                        self.open_calendar_popover_at(occurrence, None, false, cx);
+                        return true;
+                    }
+                    return false;
+                }
+                "delete" | "backspace" | "kp_delete" => {
+                    if self.calendar_focused_occurrence().is_some() {
+                        self.delete_focused_calendar_event(cx);
+                        return true;
+                    }
+                    return false;
+                }
+                "tab" => {
+                    return self.calendar_cycle_focus(false, cx);
+                }
+                "backtab" => {
+                    return self.calendar_cycle_focus(true, cx);
+                }
+                _ => {}
+            }
+        }
+        if key == "tab" && shift {
+            return self.calendar_cycle_focus(true, cx);
+        }
+        if secondary && !shift && !alt && matches!(key, "," | "comma") {
+            self.open_preferences(cx);
+            return true;
+        }
+        if secondary && !alt && (key == "?" || (key == "/" || key == "slash") && shift) {
+            self.shortcuts = true;
+            cx.notify();
+            return true;
+        }
+        if secondary && !shift && !alt && key == "b" {
+            self.sidebar_hidden = !self.sidebar_hidden;
+            cx.notify();
+            return true;
+        }
+        false
+    }
+
+    /// The instant at `pointer` in `column`'s day on the hours grid.
+    fn calendar_pointer_time(
+        &self,
+        page: &CalendarPage,
+        geometry: &CalendarGeometry,
+        column: usize,
+        pointer: Point<Pixels>,
+    ) -> Option<mailrs_domain::EpochMillis> {
+        let grid = geometry.grid?;
+        let hours = crate::gpui::calendar::time_hours(
+            f32::from(pointer.y) - f32::from(grid.origin.y),
+        );
+        let day = page.range.first + chrono::Days::new(column as u64);
+        Some(crate::gpui::calendar::instant_at(
+            day,
+            hours,
+            &chrono::Local,
+        ))
+    }
+
+
+
+    fn calendar_strip_column(
+        &self,
+        geometry: &CalendarGeometry,
+        days: usize,
+        x: Pixels,
+    ) -> Option<usize> {
+        let strip = geometry.strip?;
+        Some(crate::gpui::calendar::column_clamped(
+            f32::from(x - strip.origin.x),
+            f32::from(strip.size.width),
+            days,
+        ))
+    }
+
+    /// Starts a press in the calendar: a card focuses, and a second
+    /// press opens the editor over it.
+    fn calendar_begin_gesture(
+        &mut self,
+        target: CalendarTarget,
+        event: &MouseDownEvent,
+        cx: &mut Context<Self>,
+    ) {
+        let focus = match &target {
+            CalendarTarget::MonthCard { key, .. }
+            | CalendarTarget::GridCard { key, .. }
+            | CalendarTarget::StripCard { key, .. }
+            | CalendarTarget::AgendaRow { key, .. } => Some(key.clone()),
+            _ => None,
+        };
+        if let Some(key) = focus {
+            self.calendar_focus = Some(key);
+        }
+        if event.click_count >= 2 {
+            let edit = match &target {
+                CalendarTarget::MonthCard {
+                    occurrence,
+                    instance,
+                    ..
+                }
+                | CalendarTarget::GridCard {
+                    occurrence,
+                    instance,
+                    ..
+                }
+                | CalendarTarget::StripCard {
+                    occurrence,
+                    instance,
+                    ..
+                } => Some((occurrence.clone(), instance.clone())),
+                _ => None,
+            };
+            if let Some((occurrence, instance)) = edit {
+                self.calendar_gesture = None;
+                self.calendar_edit_or_show(occurrence, Some(instance), false, cx);
+                return;
+            }
+        }
+        let column = match &target {
+            CalendarTarget::GridEmpty { column, .. } => *column,
+            _ => 0,
+        };
+        self.calendar_gesture = Some(CalendarGesture {
+            press: event.position,
+            click_count: event.click_count,
+            started: false,
+            target,
+            landing: None,
+            selection: None,
+            over_strip: None,
+            column,
+        });
+        cx.notify();
+    }
+
+    /// A press on a Month card: remembers the cell it began in.
+    fn press_month_card(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        instance: String,
+        event: &MouseDownEvent,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(page) = self.calendar.as_ref() else {
+            return;
+        };
+        let range = page.range;
+        let days = range.days as usize;
+        let geometry = self.calendar_geometry.borrow().clone();
+        let Some(month) = geometry.month else {
+            return;
+        };
+        let x = f32::from(event.position.x - month.origin.x);
+        let y = f32::from(event.position.y - month.origin.y);
+        let Some(from_cell) = crate::gpui::calendar::month_cell_at(
+            x,
+            y,
+            f32::from(month.size.width),
+            crate::gpui::calendar::MONTH_CELL_HEIGHT,
+            crate::gpui::calendar::MONTH_GAP,
+            days.div_ceil(7),
+        ) else {
+            return;
+        };
+        let key = event_key(&occurrence);
+        self.calendar_begin_gesture(
+            CalendarTarget::MonthCard {
+                occurrence,
+                key,
+                instance,
+                from_cell,
+            },
+            event,
+            cx,
+        );
+    }
+
+    /// A press on a Month cell's own background.
+    fn press_month_cell(
+        &mut self,
+        day: chrono::NaiveDate,
+        event: &MouseDownEvent,
+        cx: &mut Context<Self>,
+    ) {
+        self.calendar_begin_gesture(CalendarTarget::MonthCell { day }, event, cx);
+    }
+
+    /// A press on empty time in a day column: remembers the time for the
+    /// New Event button, and starts a drag across the grid.
+    fn press_grid_empty(
+        &mut self,
+        column: usize,
+        from: mailrs_domain::EpochMillis,
+        event: &MouseDownEvent,
+        cx: &mut Context<Self>,
+    ) {
+        self.calendar_cursor = Some(drag::selection(from, from).0);
+        self.calendar_begin_gesture(CalendarTarget::GridEmpty { column, from }, event, cx);
+    }
+
+    /// A press on a timed card: remembers the edge grabbed and the day
+    /// column it began in.
+    fn press_grid_card(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        instance: String,
+        event: &MouseDownEvent,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(page) = self.calendar.as_ref() else {
+            return;
+        };
+        let range = page.range;
+        let days = range.days as usize;
+        let geometry = self.calendar_geometry.borrow().clone();
+        let Some(grid) = geometry.grid else {
+            return;
+        };
+        let bounds = geometry.cards.get(&instance).copied();
+        let handle = bounds.map_or(drag::Handle::Body, |bounds| {
+            drag::handle_at(
+                f32::from(event.position.y - bounds.origin.y) as f64,
+                f32::from(bounds.size.height) as f64,
+            )
+        });
+        let column = crate::gpui::calendar::column_clamped(
+            f32::from(event.position.x - grid.origin.x),
+            f32::from(grid.size.width),
+            days,
+        );
+        let Some(time) = self.calendar_pointer_time(page, &geometry, column, event.position)
+        else {
+            return;
+        };
+        let grab = drag::Grab::new(handle, occurrence.start, occurrence.end, time);
+        let key = event_key(&occurrence);
+        self.calendar_begin_gesture(
+            CalendarTarget::GridCard {
+                occurrence,
+                key,
+                instance,
+                handle,
+                grab,
+                origin_column: column,
+            },
+            event,
+            cx,
+        );
+    }
+
+    /// A press on an all-day card: remembers which end was grabbed, if
+    /// either, and the column it began in.
+    fn press_strip_card(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        instance: String,
+        is_start: bool,
+        is_end: bool,
+        event: &MouseDownEvent,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(page) = self.calendar.as_ref() else {
+            return;
+        };
+        let days = page.range.days as usize;
+        let geometry = self.calendar_geometry.borrow().clone();
+        let bounds = geometry.cards.get(&instance).copied();
+        let edge = bounds
+            .and_then(|bounds| {
+                drag::edge_at(
+                    f32::from(event.position.x - bounds.origin.x) as f64,
+                    f32::from(bounds.size.width) as f64,
+                )
+            })
+            .filter(|edge| match edge {
+                drag::Edge::Start => is_start,
+                drag::Edge::End => is_end,
+            });
+        let press_column = self
+            .calendar_strip_column(&geometry, days, event.position.x)
+            .unwrap_or(0);
+        let key = event_key(&occurrence);
+        self.calendar_begin_gesture(
+            CalendarTarget::StripCard {
+                occurrence,
+                key,
+                instance,
+                edge,
+                press_column,
+            },
+            event,
+            cx,
+        );
+    }
+
+    fn press_agenda_row(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        instance: String,
+        event: &MouseDownEvent,
+        cx: &mut Context<Self>,
+    ) {
+        let key = event_key(&occurrence);
+        self.calendar_begin_gesture(
+            CalendarTarget::AgendaRow {
+                occurrence,
+                key,
+                instance,
+            },
+            event,
+            cx,
+        );
+    }
+
+    fn press_search_row(
+        &mut self,
+        occurrence: mailrs_domain::calendar::Occurrence,
+        event: &MouseDownEvent,
+        cx: &mut Context<Self>,
+    ) {
+        self.calendar_begin_gesture(CalendarTarget::SearchRow { occurrence }, event, cx);
+    }
+
+    /// The pointer moved while the calendar holds a press: starts the
+    /// drag past the threshold and keeps its preview and landing fresh.
+    fn calendar_pointer_moved(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
+        if event.pressed_button != Some(gpui_kit::MouseButton::Left) {
+            return;
+        }
+        if self.calendar_gesture.is_some() {
+            self.calendar_drag_pointer(event.position, cx);
+        }
+    }
+
+    fn calendar_drag_pointer(&mut self, pointer: Point<Pixels>, cx: &mut Context<Self>) {
+        let Some(gesture) = self.calendar_gesture.as_ref() else {
+            return;
+        };
+        if !gesture.started {
+            let dx = f32::from(pointer.x - gesture.press.x);
+            let dy = f32::from(pointer.y - gesture.press.y);
+            if f64::from(dx.hypot(dy)) < crate::gpui::calendar::DRAG_THRESHOLD {
+                return;
+            }
+            if let Some(gesture) = self.calendar_gesture.as_mut() {
+                gesture.started = true;
+            }
+        }
+        let Some(gesture) = self.calendar_gesture.as_ref() else {
+            return;
+        };
+        let target = gesture.target.clone();
+        let previous_landing = gesture.landing;
+        let previous_column = gesture.column;
+        let Some(page) = self.calendar.as_ref() else {
+            return;
+        };
+        let range = page.range;
+        let days = range.days as usize;
+        let geometry = self.calendar_geometry.borrow().clone();
+        use crate::gpui::calendar as canvas;
+        let mut landing = previous_landing;
+        let mut selection = gesture.selection;
+        let mut over_strip = None;
+        let mut column = previous_column;
+        let mut preview: Option<(OpenedKey, Option<drag::Landing>)> = None;
+        match target {
+            CalendarTarget::MonthCard {
+                occurrence,
+                key,
+                from_cell,
+                ..
+            } => {
+                let next = geometry.month.and_then(|month| {
+                    let x = f32::from(pointer.x - month.origin.x);
+                    let y = f32::from(pointer.y - month.origin.y);
+                    canvas::month_cell_at(
+                        x,
+                        y,
+                        f32::from(month.size.width),
+                        canvas::MONTH_CELL_HEIGHT,
+                        canvas::MONTH_GAP,
+                        days.div_ceil(7),
+                    )
+                });
+                let landed = next.and_then(|to| {
+                    canvas::month_landing(&occurrence, from_cell, to)
+                });
+                landing = landed;
+                preview = Some((key, landed));
+            }
+            CalendarTarget::GridCard {
+                occurrence,
+                key,
+                handle,
+                grab,
+                origin_column,
+                ..
+            } => {
+                let Some(grid) = geometry.grid else {
+                    return;
+                };
+                let grid_width = f32::from(grid.size.width);
+                let grid_x = f32::from(grid.origin.x);
+                let grid_y = f32::from(grid.origin.y);
+                let pointer_x = f32::from(pointer.x);
+                let pointer_y = f32::from(pointer.y);
+                let over = if handle == drag::Handle::Body {
+                    geometry.strip.and_then(|strip| {
+                        let inside = pointer_x
+                            >= f32::from(strip.origin.x) + canvas::GUTTER
+                            && pointer_x
+                                < f32::from(strip.origin.x + strip.size.width)
+                            && pointer_y >= f32::from(strip.origin.y)
+                            && pointer_y
+                                < f32::from(strip.origin.y + strip.size.height);
+                        inside.then(|| {
+                            canvas::column_clamped(
+                                pointer_x - f32::from(strip.origin.x),
+                                f32::from(strip.size.width),
+                                days,
+                            )
+                        })
+                    })
+                } else {
+                    None
+                };
+                if let Some(at) = over {
+                    over_strip = Some(at);
+                    column = at;
+                    landing = previous_landing;
+                    preview = None;
+                } else {
+                    column = if handle == drag::Handle::Body {
+                        canvas::column_clamped(pointer_x - grid_x, grid_width, days)
+                    } else {
+                        origin_column
+                    };
+                    let day = range.first + chrono::Days::new(column as u64);
+                    let day_span = canvas::day_span(day, &chrono::Local);
+                    let hours = (pointer_y - grid_y) / canvas::HOUR;
+                    let time = layout::instant_at(day, hours as f64, &chrono::Local);
+                    let landed =
+                        canvas::grid_card_landing(&occurrence, grab, time, day_span);
+                    landing = landed;
+                    preview = Some((key, landed));
+                }
+            }
+            CalendarTarget::GridEmpty {
+                column: origin_column,
+                from,
+            } => {
+                let Some(grid) = geometry.grid else {
+                    return;
+                };
+                let day = range.first + chrono::Days::new(origin_column as u64);
+                let hours = (f32::from(pointer.y) - f32::from(grid.origin.y))
+                    / canvas::HOUR;
+                let to = layout::instant_at(day, hours as f64, &chrono::Local);
+                let day_span = canvas::day_span(day, &chrono::Local);
+                selection = Some(canvas::selection_span(from, to, day_span));
+                column = origin_column;
+            }
+            CalendarTarget::StripCard {
+                occurrence,
+                key,
+                edge,
+                press_column,
+                ..
+            } => {
+                let into_hours = edge.is_none()
+                    && geometry.grid_view.is_some_and(|view| view.contains(&pointer))
+                    && geometry.grid.is_some_and(|grid| {
+                        f32::from(pointer.x)
+                            >= f32::from(grid.origin.x) + canvas::GUTTER
+                            && f32::from(pointer.x)
+                                < f32::from(grid.origin.x + grid.size.width)
+                    });
+                if into_hours
+                    && let Some(grid) = geometry.grid
+                {
+                    let col = canvas::column_clamped(
+                        f32::from(pointer.x - grid.origin.x),
+                        f32::from(grid.size.width),
+                        days,
+                    );
+                    let hours = (f32::from(pointer.y) - f32::from(grid.origin.y))
+                        / canvas::HOUR;
+                    let day = range.first + chrono::Days::new(col as u64);
+                    let at = layout::instant_at(day, hours as f64, &chrono::Local);
+                    let (start, end) = drag::timed_at(at);
+                    let timed = drag::Landing {
+                        start,
+                        end,
+                        all_day: false,
+                    };
+                    column = col;
+                    landing = Some(timed);
+                    preview = Some((key, Some(timed)));
+                } else {
+                    column = self
+                        .calendar_strip_column(&geometry, days, pointer.x)
+                        .unwrap_or(press_column);
+                    let delta = column as i64 - press_column as i64;
+                    let zone = occurrence
+                        .event
+                        .zone
+                        .parse::<chrono_tz::Tz>()
+                        .unwrap_or(chrono_tz::Tz::UTC);
+                    let landed = drag::strip_landing(
+                        occurrence.start,
+                        occurrence.end,
+                        occurrence.event.all_day,
+                        edge,
+                        delta,
+                        zone,
+                    );
+                    let moved =
+                        (landed.start, landed.end) != (occurrence.start, occurrence.end);
+                    landing = moved.then_some(landed);
+                    preview = Some((key, landing));
+                }
+            }
+            _ => {}
+        }
+        if let Some(gesture) = self.calendar_gesture.as_mut() {
+            gesture.landing = landing;
+            gesture.selection = selection;
+            gesture.over_strip = over_strip;
+            gesture.column = column;
+        }
+        if let Some((key, landed)) = preview {
+            self.calendar_set_preview(&key, landed);
+        }
+        cx.notify();
+    }
+
+    /// The release: a click opens the card or quick create, a drag
+    /// lands its move, and anything unchanged springs back.
+    fn calendar_pointer_up(
+        &mut self,
+        event: &MouseUpEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(gesture) = self.calendar_gesture.as_ref() else {
+            return;
+        };
+        if !gesture.started {
+            let dx = f32::from(event.position.x - gesture.press.x) as f64;
+            let dy = f32::from(event.position.y - gesture.press.y) as f64;
+            if !drag::is_click(dx, dy, crate::gpui::calendar::DRAG_THRESHOLD)
+                && let Some(gesture) = self.calendar_gesture.as_mut()
+            {
+                gesture.started = true;
+            }
+        }
+        if self
+            .calendar_gesture
+            .as_ref()
+            .is_some_and(|gesture| gesture.started)
+        {
+            self.calendar_drag_pointer(event.position, cx);
+        }
+        let Some(gesture) = self.calendar_gesture.take() else {
+            return;
+        };
+        let dx = f32::from(event.position.x - gesture.press.x) as f64;
+        let dy = f32::from(event.position.y - gesture.press.y) as f64;
+        let is_click = !gesture.started
+            && drag::is_click(dx, dy, crate::gpui::calendar::DRAG_THRESHOLD);
+        let CalendarGesture {
+            started,
+            target,
+            landing,
+            selection,
+            over_strip,
+            click_count,
+            ..
+        } = gesture;
+        match target {
+            CalendarTarget::MonthCard {
+                occurrence,
+                key,
+                instance,
+                ..
+            } => {
+                if is_click && click_count == 1 {
+                    let above = self.calendar_above(event.position.y, window);
+                    self.toggle_calendar_popover_at(occurrence, instance, above, cx);
+                } else if started {
+                    if let Some(landing) = landing {
+                        self.move_calendar_occurrence(occurrence, landing, cx);
+                    } else {
+                        self.calendar_set_preview(&key, None);
+                    }
+                }
+            }
+            CalendarTarget::MonthCell { day } => {
+                if is_click && click_count == 1 {
+                    self.quick_create_on_day(day, window, cx);
+                }
+            }
+
+            CalendarTarget::GridCard {
+                occurrence,
+                key,
+                instance,
+                ..
+            } => {
+                if is_click && click_count == 1 {
+                    let above = self.calendar_above(event.position.y, window);
+                    self.toggle_calendar_popover_at(occurrence, instance, above, cx);
+                } else if started {
+                    let moved = match over_strip {
+                        Some(column) => {
+                            let day = self.calendar.as_ref().map(|page| {
+                                page.range.first
+                                    + chrono::Days::new(column as u64)
+                            });
+                            day.map(|day| {
+                                let (start, end) = drag::all_day_on(day);
+                                drag::Landing {
+                                    start,
+                                    end,
+                                    all_day: true,
+                                }
+                            })
+                        }
+                        None => landing,
+                    };
+                    if let Some(landing) = moved {
+                        self.move_calendar_occurrence(occurrence, landing, cx);
+                    } else {
+                        self.calendar_set_preview(&key, None);
+                    }
+                }
+            }
+            CalendarTarget::GridEmpty { from, .. } => {
+                if is_click {
+                    let (start, end) = drag::click_slot(from);
+                    self.calendar_cursor = Some(start);
+                    self.quick_create_at(start, end, window, cx);
+                } else if started
+                    && let Some((start, end)) = selection
+                {
+                    self.calendar_cursor = Some(start);
+                    self.quick_create_at(start, end, window, cx);
+                }
+            }
+            CalendarTarget::StripCard {
+                occurrence,
+                key,
+                instance,
+                ..
+            } => {
+                if is_click && click_count == 1 {
+                    let above = self.calendar_above(event.position.y, window);
+                    self.toggle_calendar_popover_at(occurrence, instance, above, cx);
+                } else if started {
+                    if let Some(landing) = landing {
+                        self.move_calendar_occurrence(occurrence, landing, cx);
+                    } else {
+                        self.calendar_set_preview(&key, None);
+                    }
+                }
+            }
+            CalendarTarget::AgendaRow {
+                occurrence,
+                instance,
+                ..
+            } => {
+                if is_click {
+                    let above = self.calendar_above(event.position.y, window);
+                    self.toggle_calendar_popover_at(occurrence, instance, above, cx);
+                }
+            }
+            CalendarTarget::SearchRow { occurrence } => {
+                if is_click {
+                    self.open_calendar_search_result(occurrence, window, cx);
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// A touch pan across the calendar: a mostly horizontal gesture
+    /// past the swipe step pages the range, as GTK's carousel does.
+    fn calendar_scrolled(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {
+        if event.source != gpui_kit::ScrollSource::Touch
+            || self.calendar_search_open
+            || self
+                .calendar
+                .as_ref()
+                .is_none_or(|page| page.kind == CalendarKind::Agenda)
+        {
+            return;
+        }
+        let delta = match event.delta {
+            ScrollDelta::Pixels(delta) => (f32::from(delta.x), f32::from(delta.y)),
+            ScrollDelta::Lines(delta) => (delta.x * 20.0, delta.y * 20.0),
+            ScrollDelta::Pages(_) => return,
+        };
+        match event.touch_phase {
+            gpui_kit::TouchPhase::Started => {
+                self.calendar_swipe = delta;
+            }
+            gpui_kit::TouchPhase::Moved => {
+                self.calendar_swipe.0 += delta.0;
+                self.calendar_swipe.1 += delta.1;
+            }
+            gpui_kit::TouchPhase::Ended => {
+                self.calendar_swipe.0 += delta.0;
+                self.calendar_swipe.1 += delta.1;
+                let (dx, dy) = self.calendar_swipe;
+                self.calendar_swipe = (0.0, 0.0);
+                if let Some(step) = crate::gpui::calendar::swipe_step(dx, dy) {
+                    self.step_calendar(
+                        match step {
+                            1 => CalendarStep::Next,
+                            _ => CalendarStep::Previous,
+                        },
+                        cx,
+                    );
+                    cx.stop_propagation();
+                }
+            }
+            gpui_kit::TouchPhase::Cancelled => {
+                self.calendar_swipe = (0.0, 0.0);
+            }
+        }
+    }
+
+    /// The "+N" button of a crowded day: lists the events the cell
+    /// could not draw.
+    fn open_calendar_more(
+        &mut self,
+        at: Bounds<Pixels>,
+        occurrences: Vec<mailrs_domain::calendar::Occurrence>,
+        cx: &mut Context<Self>,
+    ) {
+        self.calendar_more = Some(CalendarMore { occurrences, at });
+        cx.notify();
+    }
+
+    /// The quick-create popover at the slot N or a drag across empty
+    /// time marked: time, title, type where the calendar takes more than
+    /// events, the calendar to put it on, and Save or More Details.
+    fn calendar_quick_layer(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        let quick = self.calendar_quick.as_ref()?;
+        let colors = cx.theme().colors;
+        let when = self.calendar_quick_when(quick, quick.kind);
+        let title = quick.title.clone();
+        let title_empty = title.read(cx).value().trim().is_empty();
+        let lines = crate::ui::calendar::quick::choice_lines(&quick.choices);
+        let current = lines
+            .get(quick.picked)
+            .cloned()
+            .unwrap_or_else(|| (String::new(), None));
+        let chosen_colour = quick
+            .choices
+            .get(quick.picked)
+            .map(|(_, _, calendar)| parse_hex_color(&calendar.color))
+            .unwrap_or(0x808080);
+        let several = quick.choices.len() > 1;
+        let choosing = quick.choosing;
+        let types = quick.types.get(quick.picked).cloned().flatten();
+        let kind = quick.kind;
+        let at = quick.at;
+        let right = quick.right;
+        let weak = cx.entity().downgrade();
+        let spoken = fill(
+            &gettext("Calendar: {name}"),
+            &[(
+                "name",
+                &crate::ui::calendar::quick::spoken_choice(
+                    &current.0,
+                    current.1.as_deref(),
+                ),
+            )],
+        );
+        let mut content = div()
+            .id("calendar-quick-popover")
+            .v_flex()
+            .gap_2()
+            .p_2()
+            .w(px(340.))
+            .occlude()
+            .popover_style(cx)
+            .capture_any_mouse_down(|_, window, _| window.prevent_default())
+            .on_mouse_down_out({
+                let weak = weak.clone();
+                move |_: &MouseDownEvent, _, cx| {
+                    let _ = weak.update(cx, |this, cx| {
+                        this.calendar_quick = None;
+                        this.calendar_preview = None;
+                        this.calendar_refocus = true;
+                        cx.notify();
+                    });
+                }
+            })
+            .child(
+                UiLabel::new(when)
+                    .id("calendar-quick-when")
+                    .text_size(rems(0.82))
+                    .text_color(colors.muted_foreground),
+            )
+            .child(
+                Input::new(&title)
+                    .aria_label(gettext("Title"))
+                    .id("calendar-quick-title"),
+            );
+        if let Some(types) = types {
+            let mut kinds = div().h_flex().items_center().gap_1();
+            for (at, choice) in types.into_iter().enumerate() {
+                let mut button = Button::new(format!("calendar-quick-kind-{at}"))
+                    .compact()
+                    .label(crate::ui::calendar::quick::type_label(choice));
+                button = if choice == kind {
+                    button.primary()
+                } else {
+                    button.ghost()
+                };
+                kinds = kinds.child(button.on_click(cx.listener(
+                    move |this, _, window, cx| {
+                        this.quick_pick_kind(choice, window, cx);
+                    },
+                )));
+            }
+            content = content.child(kinds);
+        }
+        let mut calendar_row = div()
+            .id("calendar-quick-calendar")
+            .role(Role::Button)
+            .aria_label(spoken)
+            .h_flex()
+            .items_center()
+            .gap_2()
+            .px_1()
+            .py_0p5()
+            .rounded(px(6.))
+            .child(
+                div()
+                    .size(px(8.))
+                    .rounded_full()
+                    .bg(gpui_kit::rgb(chosen_colour)),
+            )
+            .child(
+                div()
+                    .v_flex()
+                    .min_w_0()
+                    .child(UiLabel::new(current.0.clone()).id("calendar-quick-calendar-name")),
+            );
+        if let Some(account) = &current.1 {
+            calendar_row = calendar_row.child(
+                UiLabel::new(account.clone())
+                    .id("calendar-quick-calendar-account")
+                    .text_size(rems(0.78))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        if several {
+            calendar_row = calendar_row
+                .cursor_pointer()
+                .child(UiLabel::new("▾"))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    if let Some(quick) = this.calendar_quick.as_mut() {
+                        quick.choosing = !quick.choosing;
+                    }
+                    cx.notify();
+                }));
+        }
+        content = content.child(calendar_row);
+        if choosing && several {
+            let mut list = div()
+                .id("calendar-quick-choices")
+                .v_flex()
+                .gap_0p5()
+                .p_1()
+                .max_h(px(240.))
+                .overflow_y_scrollbar()
+                .border_1()
+                .border_color(colors.border)
+                .rounded_md();
+            for (at, ((name, account), (_, _, calendar))) in
+                lines.iter().zip(quick.choices.iter()).enumerate()
+            {
+                let spoken =
+                    crate::ui::calendar::quick::spoken_choice(name, account.as_deref());
+                let colour = parse_hex_color(&calendar.color);
+                let mut row = div()
+                    .id(format!("calendar-quick-choice-{at}"))
+                    .role(Role::Button)
+                    .aria_label(spoken)
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .p_1()
+                    .rounded(px(4.))
+                    .cursor_pointer()
+                    .child(
+                        div()
+                            .size(px(8.))
+                            .rounded_full()
+                            .bg(gpui_kit::rgb(colour)),
+                    )
+                    .child(
+                        div()
+                            .v_flex()
+                            .min_w_0()
+                            .flex_1()
+                            .child(UiLabel::new(name.clone())),
+                    );
+                if let Some(account) = account {
+                    row = row.child(
+                        UiLabel::new(account.clone())
+                            .text_size(rems(0.78))
+                            .text_color(colors.muted_foreground),
+                    );
+                }
+                if at == quick.picked {
+                    row = row.child(UiLabel::new("✓").id(format!("calendar-quick-tick-{at}")));
+                }
+                let pick = at;
+                list = list.child(row.on_click(cx.listener(
+                    move |this, _, window, cx| {
+                        this.quick_pick_calendar(pick, window, cx);
+                    },
+                )));
+            }
+            content = content.child(list);
+        }
+        let mut buttons = div().h_flex().justify_end().gap_2();
+        buttons = buttons.child(
+            Button::new("calendar-quick-more")
+                .ghost()
+                .compact()
+                .label(gettext("More Details"))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.quick_more(cx);
+                })),
+        );
+        buttons = buttons.child(
+            Button::new("calendar-quick-save")
+                .compact()
+                .primary()
+                .label(gettext("Save"))
+                .disabled(title_empty)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.quick_save(cx);
+                })),
+        );
+        content = content.child(buttons);
+        let layer = deferred(
+            anchored()
+                .anchor(if right {
+                    Anchor::LeftCenter
+                } else {
+                    Anchor::RightCenter
+                })
+                .attach(
+                    at,
+                    if right {
+                        Anchor::RightCenter
+                    } else {
+                        Anchor::LeftCenter
+                    },
+                )
+                .offset(point(
+                    if right { px(8.) } else { px(-8.) },
+                    px(0.),
+                ))
+                .snap_to_window_with_margin(px(8.))
+                .child(content),
+        )
+        .with_priority(gpui_kit::base::POPUP_PRIORITY);
+        Some(layer.into_any_element())
+    }
+
+    /// The list a crowded day's "+N more" opens: every event the grid
+    /// folded, soonest first, each a door to its detail popover.
+    fn calendar_more_layer(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        let more = self.calendar_more.as_ref()?;
+        let at = more.at;
+        let colors = cx.theme().colors;
+        let muted = colors.muted_foreground;
+        let border = colors.border;
+        let weak = cx.entity().downgrade();
+        let mut dated: Vec<(
+            chrono::NaiveDate,
+            mailrs_domain::calendar::Occurrence,
+        )> = more
+            .occurrences
+            .iter()
+            .filter_map(|occurrence| {
+                let utc = chrono::DateTime::<chrono::Utc>::from_timestamp_millis(
+                    occurrence.start,
+                )?;
+                let day = if occurrence.event.all_day {
+                    utc.date_naive()
+                } else {
+                    utc.with_timezone(&chrono::Local).date_naive()
+                };
+                Some((day, occurrence.clone()))
+            })
+            .collect();
+        dated.sort_by_key(|(day, occurrence)| {
+            (*day, !occurrence.event.all_day, occurrence.start)
+        });
+        let mut list = div().v_flex().gap_1();
+        let mut last_day: Option<chrono::NaiveDate> = None;
+        for (row_at, (day, occurrence)) in dated.into_iter().enumerate() {
+            let heading = if last_day == Some(day) {
+                None
+            } else {
+                last_day = Some(day);
+                Some(
+                    UiLabel::new(words::full_date_words(day))
+                        .id(format!("calendar-more-day-{row_at}"))
+                        .text_size(rems(0.85))
+                        .text_color(muted),
+                )
+            };
+            if let Some(heading) = heading {
+                list = list.child(heading);
+            }
+            let calendar_name = self
+                .calendar_list
+                .iter()
+                .find(|(account, calendar)| {
+                    *account == occurrence.account_id
+                        && calendar.id == occurrence.event.calendar
+                })
+                .map(|(_, calendar)| calendar.name.clone())
+                .unwrap_or_default();
+            let colour = self.calendar_colour(&occurrence);
+            let span = words::agenda_span_words(&occurrence, &chrono::Local);
+            let subtitle = words::agenda_subtitle_words(
+                &occurrence.event.place,
+                &calendar_name,
+            );
+            let spoken = fill(
+                &gettext("{title}, {when}, {calendar}"),
+                &[
+                    ("title", &occurrence.event.title),
+                    ("when", &words::when_words(&occurrence, &chrono::Local)),
+                    ("calendar", &calendar_name),
+                ],
+            );
+            let mut row = div()
+                .id(format!("calendar-more-row-{row_at}"))
+                .role(Role::Button)
+                .aria_label(spoken)
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .p_1()
+                .rounded(px(4.))
+                .border_1()
+                .border_color(border)
+                .cursor_pointer()
+                .child(
+                    div()
+                        .size(px(6.))
+                        .rounded_full()
+                        .bg(gpui_kit::rgb(colour)),
+                )
+                .child(
+                    UiLabel::new(span)
+                        .text_size(rems(0.8))
+                        .text_color(muted),
+                )
+                .child(
+                    div()
+                        .v_flex()
+                        .min_w_0()
+                        .flex_1()
+                        .child(UiLabel::new(occurrence.event.title.clone())),
+                );
+            if !subtitle.is_empty() {
+                row = row.child(
+                    UiLabel::new(subtitle)
+                        .text_size(rems(0.75))
+                        .text_color(muted),
+                );
+            }
+            let picked = occurrence.clone();
+            list = list.child(row.on_click(cx.listener(
+                move |this, _, _, cx| {
+                    let occurrence = picked.clone();
+                    let key = event_key(&occurrence);
+                    this.calendar_more = None;
+                    this.show_calendar_event_popover(
+                        key,
+                        Some("more".to_string()),
+                        false,
+                        occurrence.account_id,
+                        occurrence.event.uid.clone(),
+                        cx,
+                    );
+                    if let Some(opened) = this.open_event.as_mut() {
+                        opened.anchor = Some(at);
+                    }
+                    cx.notify();
+                },
+            )));
+        }
+        let content = div()
+            .id("calendar-more-popover")
+            .v_flex()
+            .gap_1()
+            .p_2()
+            .w(px(320.))
+            .max_h(px(380.))
+            .overflow_y_scrollbar()
+            .occlude()
+            .popover_style(cx)
+            .capture_any_mouse_down(|_, window, _| window.prevent_default())
+            .on_mouse_down_out({
+                let weak = weak.clone();
+                move |_: &MouseDownEvent, _, cx| {
+                    let _ = weak.update(cx, |this, cx| {
+                        this.calendar_more = None;
+                        cx.notify();
+                    });
+                }
+            })
+            .child(list);
+        let layer = deferred(
+            anchored()
+                .anchor(Anchor::TopLeft)
+                .attach(at, Anchor::BottomLeft)
+                .offset(point(px(0.), px(4.)))
+                .snap_to_window_with_margin(px(8.))
+                .child(content),
+        )
+        .with_priority(gpui_kit::base::POPUP_PRIORITY);
+        Some(layer.into_any_element())
+    }
+
+    /// The detail popover for an occurrence picked from a "+N more"
+    /// list, anchored at the button that opened the list because no grid
+    /// card draws that occurrence.
+    fn calendar_more_event_layer(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        let opened = self.open_event.as_ref()?;
+        if opened.instance.as_deref() != Some("more") {
+            return None;
+        }
+        let at = opened.anchor?;
+        let occurrence = self
+            .calendar
+            .as_ref()?
+            .occurrences
+            .iter()
+            .find(|occurrence| event_key(occurrence) == opened.key)?;
+        let data = self.event_popover_data(occurrence)?;
+        let bridge = Arc::clone(&self.bridge);
+        let weak_content = cx.entity().downgrade();
+        let weak_close = cx.entity().downgrade();
+        let key_close = opened.key.clone();
+        let popup = AnchoredPopover::new("event-popover-more")
+            .anchor(Anchor::TopLeft)
+            .offset(px(6.))
+            .arrow(true)
+            .open(true)
+            .trigger(EventTrigger {
+                child: div().size(px(1.)).into_any_element(),
+            })
+            .trigger_style(StyleRefinement::default().w(px(1.)).h(px(1.)))
+            .on_open_change(move |open, _, cx| {
+                if *open {
+                    return;
+                }
+                let _ = weak_close.update(cx, |this, cx| {
+                    if this
+                        .open_event
+                        .as_ref()
+                        .is_some_and(|opened| opened.key == key_close)
+                    {
+                        this.open_event = None;
+                        cx.notify();
+                    }
+                });
+            })
+            .w(px(336.))
+            .px(px(18.))
+            .pt(px(20.))
+            .pb(px(18.))
+            .content(move |_state, _window, cx| {
+                render_event_popover(
+                    data.clone(),
+                    weak_content.clone(),
+                    Arc::clone(&bridge),
+                    cx,
+                )
+            });
+        let layer = deferred(
+            anchored()
+                .anchor(Anchor::TopLeft)
+                .attach(at, Anchor::BottomLeft)
+                .offset(point(px(0.), px(4.)))
+                .snap_to_window_with_margin(px(8.))
+                .child(popup),
+        )
+        .with_priority(gpui_kit::base::POPUP_PRIORITY);
+        Some(layer.into_any_element())
+    }
+
+    /// The small month G opens under Today: arrows step its month and a
+    /// day click jumps the calendar there.
+    fn calendar_goto_layer(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        let chosen = self.calendar_goto?;
+        let month = chosen.with_day(1)?;
+        let colors = cx.theme().colors;
+        let muted = colors.muted_foreground;
+        let accent = colors.accent;
+        let today = chrono::Local::now().date_naive();
+        let first = sidebar::week_start_of(month);
+        let weeks = sidebar::weeks_shown(month);
+        let at = self.calendar_today_bounds.borrow().unwrap_or_else(|| {
+            gpui_kit::bounds(
+                point(px(0.), px(0.)),
+                gpui_kit::size(px(1.), px(1.)),
+            )
+        });
+        let weak = cx.entity().downgrade();
+        let back = sidebar::adjacent_month(month, -1);
+        let forward = sidebar::adjacent_month(month, 1);
+        let head = div()
+            .h_flex()
+            .items_center()
+            .justify_between()
+            .child(
+                Button::new("calendar-goto-prev")
+                    .ghost()
+                    .compact()
+                    .label("‹")
+                    .accessibility_label(gettext("Previous Month"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.calendar_goto = Some(back);
+                        cx.notify();
+                    })),
+            )
+            .child(
+                UiLabel::new(
+                    month
+                        .format_localized(
+                            "%B %Y",
+                            mailrs_domain::translate::date_locale(),
+                        )
+                        .to_string(),
+                )
+                .id("calendar-goto-month"),
+            )
+            .child(
+                Button::new("calendar-goto-next")
+                    .ghost()
+                    .compact()
+                    .label("›")
+                    .accessibility_label(gettext("Next Month"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.calendar_goto = Some(forward);
+                        cx.notify();
+                    })),
+            );
+        let mut weekdays = div().h_flex().w_full();
+        for (at, initial) in sidebar::weekday_initials().into_iter().enumerate() {
+            weekdays = weekdays.child(
+                div().flex_1().flex().justify_center().child(
+                    UiLabel::new(initial)
+                        .id(format!("calendar-goto-weekday-{at}"))
+                        .text_size(rems(0.7))
+                        .text_color(muted),
+                ),
+            );
+        }
+        let mut grid = div().v_flex().gap_1();
+        for row in 0..weeks {
+            let mut line = div().h_flex().w_full().gap_1();
+            for column in 0..7 {
+                let index = row * 7 + column;
+                let date = first + chrono::Days::new(index as u64);
+                let mut button = Button::new(format!("calendar-goto-day-{index}"))
+                    .ghost()
+                    .compact()
+                    .label(date.day().to_string())
+                    .accessibility_label(words::full_date_words(date));
+                if date == chosen || date == today {
+                    button = button.primary();
+                } else if date.month() != month.month() {
+                    button = button.text_color(muted);
+                }
+                line = line.child(
+                    div().flex_1().min_w_0().child(button.on_click(
+                        cx.listener(move |this, _, _, cx| {
+                            this.calendar_goto = None;
+                            this.go_to_calendar_day(date, cx);
+                        }),
+                    )),
+                );
+            }
+            grid = grid.child(line);
+        }
+        let _ = accent;
+        let content = div()
+            .id("calendar-goto-popover")
+            .v_flex()
+            .gap_1()
+            .p_2()
+            .w(px(280.))
+            .occlude()
+            .popover_style(cx)
+            .capture_any_mouse_down(|_, window, _| window.prevent_default())
+            .on_mouse_down_out({
+                let weak = weak.clone();
+                move |_: &MouseDownEvent, _, cx| {
+                    let _ = weak.update(cx, |this, cx| {
+                        this.calendar_goto = None;
+                        cx.notify();
+                    });
+                }
+            })
+            .child(head)
+            .child(weekdays)
+            .child(grid);
+        let layer = deferred(
+            anchored()
+                .anchor(Anchor::TopLeft)
+                .attach(at, Anchor::BottomLeft)
+                .offset(point(px(0.), px(4.)))
+                .snap_to_window_with_margin(px(8.))
+                .child(content),
+        )
+        .with_priority(gpui_kit::base::POPUP_PRIORITY);
+        Some(layer.into_any_element())
+    }
+
+    /// Whether the form in a calendar dialog holds a value its confirm
+    /// button may write: a changed name for Rename, a name for New, an
+    /// address for Subscribe.
+    fn calendar_dialog_valid(&self, cx: &App) -> bool {
+        match self.calendar_dialog.as_ref() {
+            None => false,
+            Some(CalendarDialog::Rename {
+                account_id,
+                calendar,
+                name,
+            }) => {
+                let typed = name.read(cx).value().trim().to_string();
+                !typed.is_empty()
+                    && self
+                        .calendar_of(*account_id, calendar)
+                        .is_none_or(|held| held.name != typed)
+            }
+            Some(CalendarDialog::New { name, .. }) => {
+                !name.read(cx).value().trim().is_empty()
+            }
+            Some(CalendarDialog::Subscribe { address, .. }) => {
+                mailrs_domain::calendar::list::subscription_address(
+                    &address.read(cx).value(),
+                )
+                .is_some()
+            }
+            Some(
+                CalendarDialog::Delete { .. }
+                | CalendarDialog::Unsubscribe { .. }
+                | CalendarDialog::Holidays { .. },
+            ) => true,
+        }
+    }
+
+    /// The rename, new, subscribe, delete, unsubscribe or holiday dialog
+    /// the calendar sidebar's menus open.
+    fn calendar_dialog_view(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        let weak = cx.entity().downgrade();
+        let close = cx.entity().downgrade();
+        let ok = cx.entity().downgrade();
+        let dialog = match self.calendar_dialog.as_ref()? {
+            CalendarDialog::Rename {
+                account_id: _,
+                calendar: _,
+                name,
+            } => AlertDialog::new(cx)
+                .confirm()
+                .title(
+                    UiLabel::new(gettext("Rename Calendar"))
+                        .id("calendar-rename-heading"),
+                )
+                .description(
+                    Input::new(name)
+                        .aria_label(gettext("Calendar name"))
+                        .id("calendar-rename-entry"),
+                )
+                .ok_text(gettext("Rename"))
+                .cancel_text(gettext("Cancel")),
+            CalendarDialog::New {
+                account_id,
+                name,
+                color,
+            } => {
+                let colors = cx.theme().colors;
+                let mut swatches = div().h_flex().flex_wrap().gap_2();
+                for (at, (hex, _)) in
+                    crate::ui::LABEL_COLORS.iter().enumerate()
+                {
+                    let chosen = hex.eq_ignore_ascii_case(color);
+                    let value = hex.to_string();
+                    let mut swatch = div()
+                        .id(format!("calendar-new-color-{at}"))
+                        .role(Role::Button)
+                        .aria_label(crate::ui::label_color_name(at))
+                        .size(px(24.))
+                        .rounded_full()
+                        .cursor_pointer()
+                        .border_2()
+                        .border_color(if chosen {
+                            colors.accent
+                        } else {
+                            colors.border
+                        })
+                        .bg(gpui_kit::rgb(parse_hex_color(hex)));
+                    let pick = weak.clone();
+                    swatch = swatch.on_click(move |_, _, cx| {
+                        let (pick, value) = (pick.clone(), value.clone());
+                        let _ = pick.update(cx, |this, cx| {
+                            if let Some(CalendarDialog::New { color, .. }) =
+                                this.calendar_dialog.as_mut()
+                            {
+                                *color = value;
+                            }
+                            cx.notify();
+                        });
+                    });
+                    swatches = swatches.child(swatch);
+                }
+                let address = self.calendar_address(*account_id);
+                let body = div()
+                    .v_flex()
+                    .gap_2()
+                    .child(
+                        UiLabel::new(
+                            crate::ui::calendar::manage::new_calendar_body(
+                                &address,
+                            ),
+                        )
+                        .id("calendar-new-body"),
+                    )
+                    .child(
+                        Input::new(name)
+                            .aria_label(gettext("Calendar name"))
+                            .id("calendar-new-entry"),
+                    )
+                    .child(swatches);
+                AlertDialog::new(cx)
+                    .confirm()
+                    .width(px(420.))
+                    .title(
+                        UiLabel::new(gettext("New Calendar"))
+                            .id("calendar-new-heading"),
+                    )
+                    .description(body)
+                    .ok_text(gettext("Create"))
+                    .cancel_text(gettext("Cancel"))
+            }
+            CalendarDialog::Subscribe {
+                account_id: _,
+                address,
+            } => {
+                let body = div()
+                    .v_flex()
+                    .gap_2()
+                    .child(
+                        UiLabel::new(gettext(
+                            "Enter the address of a published calendar, starting with https or webcal. \
+                             Google Calendar fetches it from then on and shows it on every device. You \
+                             can read it but not change it.",
+                        ))
+                        .id("calendar-subscribe-body"),
+                    )
+                    .child(
+                        Input::new(address)
+                            .aria_label(gettext("Calendar address"))
+                            .id("calendar-subscribe-entry"),
+                    );
+                AlertDialog::new(cx)
+                    .confirm()
+                    .width(px(420.))
+                    .title(
+                        UiLabel::new(gettext("Subscribe to Calendar"))
+                            .id("calendar-subscribe-heading"),
+                    )
+                    .description(body)
+                    .ok_text(gettext("Subscribe"))
+                    .cancel_text(gettext("Cancel"))
+            }
+            CalendarDialog::Delete { name, events, .. } => AlertDialog::new(cx)
+                .confirm()
+                .title(
+                    UiLabel::new(fill(
+                        &gettext("Delete “{calendar}”?"),
+                        &[("calendar", name)],
+                    ))
+                    .id("calendar-delete-heading"),
+                )
+                .description(
+                    UiLabel::new(crate::ui::calendar::manage::delete_body(*events))
+                        .id("calendar-delete-body"),
+                )
+                .ok_text(gettext("Delete"))
+                .ok_variant(ButtonVariant::Danger)
+                .cancel_text(gettext("Cancel")),
+            CalendarDialog::Unsubscribe { name, .. } => AlertDialog::new(cx)
+                .confirm()
+                .title(
+                    UiLabel::new(fill(
+                        &gettext("Unsubscribe from “{calendar}”?"),
+                        &[("calendar", name)],
+                    ))
+                    .id("calendar-unsubscribe-heading"),
+                )
+                .description(
+                    UiLabel::new(gettext(
+                        "It leaves your calendar list in Google Calendar on every device. You can \
+                         subscribe to it again later.",
+                    ))
+                    .id("calendar-unsubscribe-body"),
+                )
+                .ok_text(gettext("Unsubscribe"))
+                .ok_variant(ButtonVariant::Danger)
+                .cancel_text(gettext("Cancel")),
+            CalendarDialog::Holidays { account_id } => {
+                let account_id = *account_id;
+                let address = self.calendar_address(account_id);
+                let mut rows = div()
+                    .v_flex()
+                    .gap_1()
+                    .max_h(px(360.))
+                    .overflow_y_scrollbar();
+                for (at, region) in
+                    crate::ui::calendar::holidays::regions()
+                        .into_iter()
+                        .enumerate()
+                {
+                    let added = self
+                        .calendar_of(account_id, &region.calendar_id())
+                        .is_some();
+                    let mut row = div()
+                        .h_flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_2()
+                        .child(
+                            UiLabel::new(region.name.clone())
+                                .id(format!("calendar-holiday-name-{at}")),
+                        );
+                    if added {
+                        row = row.child(
+                            UiLabel::new(gettext("Added"))
+                                .id(format!("calendar-holiday-added-{at}"))
+                                .text_color(
+                                    cx.theme().colors.muted_foreground,
+                                ),
+                        );
+                    } else {
+                        let add = weak.clone();
+                        let region_name = region.name.clone();
+                        let label = fill(
+                            &gettext("Add holidays in {region}"),
+                            &[("region", &region_name)],
+                        );
+                        row = row.child(
+                            Button::new(format!("calendar-holiday-add-{at}"))
+                                .ghost()
+                                .compact()
+                                .label(gettext("Add"))
+                                .accessibility_label(label)
+                                .on_click(move |_, _, cx| {
+                                    let (add, region) =
+                                        (add.clone(), region.clone());
+                                    let _ = add.update(cx, |this, cx| {
+                                        this.add_calendar_holidays(
+                                            account_id,
+                                            region,
+                                            cx,
+                                        );
+                                    });
+                                }),
+                        );
+                    }
+                    rows = rows.child(row);
+                }
+                let footer_close = weak.clone();
+                return Some(
+                    dialog_layer()
+                        .child(
+                            AlertDialog::new(cx)
+                                .confirm()
+                                .show_cancel(false)
+                                .width(px(440.))
+                                .title(
+                                    UiLabel::new(gettext("Holiday Calendars"))
+                                        .id("calendar-holidays-heading"),
+                                )
+                                .description(
+                                    div()
+                                        .v_flex()
+                                        .gap_2()
+                                        .child(
+                                            UiLabel::new(fill(
+                                                &gettext(
+                                                    "Public holidays from Google Calendar, added to {account}.",
+                                                ),
+                                                &[("account", &address)],
+                                            ))
+                                            .id("calendar-holidays-body"),
+                                        )
+                                        .child(rows),
+                                )
+                                .footer(DialogFooter::new().child(
+                                    Button::new("calendar-holidays-close")
+                                        .compact()
+                                        .primary()
+                                        .label(gettext("Close"))
+                                        .on_click(move |_, _, cx| {
+                                            let close = footer_close.clone();
+                                            let _ = close.update(cx, |this, cx| {
+                                                this.calendar_dialog = None;
+                                                this.calendar_refocus = true;
+                                                cx.notify();
+                                            });
+                                        }),
+                                ))
+                                .on_ok(move |_, _, cx| {
+                                    let _ = close.clone().update(cx, |this, cx| {
+                                        this.calendar_dialog = None;
+                                        this.calendar_refocus = true;
+                                        cx.notify();
+                                    });
+                                    true
+                                })
+                                .on_cancel(move |_, _, cx| {
+                                    let _ = weak.clone().update(cx, |this, cx| {
+                                        this.calendar_dialog = None;
+                                        this.calendar_refocus = true;
+                                        cx.notify();
+                                    });
+                                    true
+                                }),
+                        )
+                        .into_any_element(),
+                );
+            }
+        };
+        let dialog = dialog
+            .on_ok(move |_, _, cx| {
+                let ok = ok.clone();
+                ok.update(cx, |this, cx| {
+                    if !this.calendar_dialog_valid(cx) {
+                        cx.notify();
+                        return false;
+                    }
+                    this.confirm_calendar_dialog(cx);
+                    cx.notify();
+                    true
+                })
+                .unwrap_or(false)
+            })
+            .on_cancel(move |_, _, cx| {
+                let _ = close.clone().update(cx, |this, cx| {
+                    this.calendar_dialog = None;
+                    this.calendar_refocus = true;
+                    cx.notify();
+                });
+                true
+            });
+        Some(dialog_layer().child(dialog).into_any_element())
+    }
+
+    /// The confirmation a calendar write waits on: series scope, guest
+    /// updates and the move's time, worded by `ui::calendar::scope`.
+    fn calendar_question_view(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        use crate::ui::calendar::scope;
+        let ask = self.calendar_question.as_ref()?;
+        let question = ask.question.clone();
+        let heading = ask.heading.clone();
+        let when = ask.when.clone();
+        let picked_scope = ask.picked_scope;
+        let send = ask.send;
+        let weak = cx.entity().downgrade();
+        let close = cx.entity().downgrade();
+        let ok = cx.entity().downgrade();
+        let muted = cx.theme().colors.muted_foreground;
+        let mut description = div().v_flex().gap_2();
+        if let Some(when) = when {
+            description = description.child(
+                UiLabel::new(when)
+                    .id("calendar-question-when")
+                    .text_color(muted),
+            );
+        }
+        let mut lines = Vec::new();
+        if question.keeps {
+            lines.push(gettext(
+                "Keep Old Time saves your other changes at the time the event had.",
+            ));
+        }
+        if question.mailed {
+            lines.push(if question.action == ChangeAction::Delete {
+                gettext("The guests get a cancellation by mail.")
+            } else {
+                gettext("The guests get an update by mail.")
+            });
+        }
+        if question.told {
+            lines.push(gettext(
+                "The new guests get their invitation, and the others get an update.",
+            ));
+        }
+        for (at, line) in lines.into_iter().enumerate() {
+            description = description.child(
+                UiLabel::new(line)
+                    .id(format!("calendar-question-body-{at}"))
+                    .text_size(rems(0.9)),
+            );
+        }
+        if scope::scope_options(&question) {
+            let mut options = div().v_flex().gap_1();
+            for (at, &option) in question.scopes.iter().enumerate() {
+                let pick = weak.clone();
+                options = options.child(
+                    Checkbox::new(format!("calendar-question-scope-{at}"))
+                        .label(scope::scope_label(option))
+                        .checked(picked_scope == Some(option))
+                        .on_click(move |_, _, cx| {
+                            let pick = pick.clone();
+                            let _ = pick.update(cx, |this, cx| {
+                                if let Some(ask) =
+                                    this.calendar_question.as_mut()
+                                {
+                                    ask.picked_scope = Some(option);
+                                }
+                                cx.notify();
+                            });
+                        }),
+                );
+            }
+            description = description.child(options);
+        }
+        if scope::send_check(&question) {
+            let toggle = weak.clone();
+            description = description.child(
+                Checkbox::new("calendar-question-send")
+                    .label(gettext("Send an update to the guests"))
+                    .checked(send)
+                    .on_click(move |checked: &bool, _, cx| {
+                        let checked = *checked;
+                        let toggle = toggle.clone();
+                        let _ = toggle.update(cx, |this, cx| {
+                            if let Some(ask) = this.calendar_question.as_mut() {
+                                ask.send = checked;
+                            }
+                            cx.notify();
+                        });
+                    }),
+            );
+        }
+        let mut footer = DialogFooter::new();
+        for response in scope::responses(&question) {
+            let id = response.id;
+            let mut button = Button::new(format!("calendar-question-{id}"))
+                .compact()
+                .label(response.label);
+            button = match response.look {
+                scope::Look::Suggested => button.primary(),
+                scope::Look::Destructive => button.danger(),
+                scope::Look::Plain => button.ghost(),
+            };
+            let answer = weak.clone();
+            footer = footer.child(button.on_click(move |_, _, cx| {
+                let answer = answer.clone();
+                let _ = answer.update(cx, |this, cx| {
+                    this.answer_calendar_question(id, cx);
+                    cx.notify();
+                });
+            }));
+        }
+        let default = scope::default_response(&question);
+        let dialog = AlertDialog::new(cx)
+            .confirm()
+            .width(px(440.))
+            .title(UiLabel::new(heading).id("calendar-question-heading"))
+            .description(description)
+            .footer(footer)
+            .on_ok(move |_, _, cx| {
+                let ok = ok.clone();
+                let _ = ok.update(cx, |this, cx| {
+                    this.answer_calendar_question(default, cx);
+                    cx.notify();
+                });
+                true
+            })
+            .on_cancel(move |_, _, cx| {
+                let close = close.clone();
+                let _ = close.update(cx, |this, cx| {
+                    this.answer_calendar_question("cancel", cx);
+                    cx.notify();
+                });
+                true
+            });
+        Some(dialog_layer().child(dialog).into_any_element())
+    }
+}
+
+impl MailShell {
+    /// The menu a calendar row's ⋯ button or right click opens.
+    fn open_calendar_row_menu(
+        &mut self,
+        account_id: AccountId,
+        calendar: mailrs_domain::calendar::Calendar,
+        at: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.calendar_menu.is_some() {
+            return;
+        }
+        let changeable = self.calendar_changeable(account_id);
+        let subscribes = self.calendar_subscribes(account_id);
+        let items = sidebar::row_menu(&calendar, changeable, subscribes);
+        let weak = cx.entity().downgrade();
+        let focus = self.focus.clone();
+        let cal_id = calendar.id.clone();
+        let spoken = fill(
+            &gettext("Options for {calendar}"),
+            &[("calendar", &calendar.name)],
+        );
+        let menu = PopupMenu::build(window, cx, move |mut menu, window, cx| {
+            menu = menu.accessibility_label(spoken.clone());
+            let hiding = weak.clone();
+            let (account, id) = (account_id, cal_id.clone());
+            menu = menu.item(
+                PopupMenuItem::new(gettext("Hide from the List")).on_click(
+                    move |_, window, cx| {
+                        let (hiding, id) = (hiding.clone(), id.clone());
+                        let _ = hiding.update(cx, |this, cx| {
+                            this.calendar_list_changed(
+                                sidebar::ListChange::Listed {
+                                    account,
+                                    calendar: id,
+                                    listed: false,
+                                },
+                                window,
+                                cx,
+                            );
+                        });
+                    },
+                ),
+            );
+            if items.contains(&sidebar::RowItem::Color) {
+                let colors = weak.clone();
+                let (account, id) = (account_id, cal_id.clone());
+                let submenu = PopupMenu::build(window, cx, move |mut menu, _, _| {
+                    for index in 0..crate::ui::LABEL_COLORS.len() {
+                        let colors = colors.clone();
+                        let (account, id) = (account, id.clone());
+                        let hex = crate::ui::LABEL_COLORS[index].0.to_string();
+                        menu = menu.item(
+                            PopupMenuItem::new(crate::ui::label_color_name(index))
+                                .on_click(move |_, window, cx| {
+                                    let colors = colors.clone();
+                                    let (id, hex) = (id.clone(), hex.clone());
+                                    let _ = colors.update(cx, |this, cx| {
+                                        this.calendar_list_changed(
+                                            sidebar::ListChange::Color {
+                                                account,
+                                                calendar: id,
+                                                color: Some(hex),
+                                            },
+                                            window,
+                                            cx,
+                                        );
+                                    });
+                                }),
+                        );
+                    }
+                    let original = colors.clone();
+                    let (account, id) = (account, id);
+                    menu.separator().item(
+                        PopupMenuItem::new(gettext("Original Color")).on_click(
+                            move |_, window, cx| {
+                                let original = original.clone();
+                                let id = id.clone();
+                                let _ = original.update(cx, |this, cx| {
+                                    this.calendar_list_changed(
+                                        sidebar::ListChange::Color {
+                                            account,
+                                            calendar: id,
+                                            color: None,
+                                        },
+                                        window,
+                                        cx,
+                                    );
+                                });
+                            },
+                        ),
+                    )
+                });
+                menu = menu.item(PopupMenuItem::submenu(gettext("Color"), submenu));
+            }
+            let mut owned: Vec<(String, sidebar::ListChange)> = Vec::new();
+            if items.contains(&sidebar::RowItem::Rename) {
+                owned.push((
+                    gettext("Rename…"),
+                    sidebar::ListChange::Rename {
+                        account: account_id,
+                        calendar: cal_id.clone(),
+                    },
+                ));
+            }
+            if items.contains(&sidebar::RowItem::Delete) {
+                owned.push((
+                    gettext("Delete…"),
+                    sidebar::ListChange::Delete {
+                        account: account_id,
+                        calendar: cal_id.clone(),
+                    },
+                ));
+            }
+            if items.contains(&sidebar::RowItem::Unsubscribe) {
+                owned.push((
+                    gettext("Unsubscribe…"),
+                    sidebar::ListChange::Unsubscribe {
+                        account: account_id,
+                        calendar: cal_id.clone(),
+                    },
+                ));
+            }
+            if !owned.is_empty() {
+                menu = menu.separator();
+                for (label, change) in owned {
+                    let item = weak.clone();
+                    menu = menu.item(PopupMenuItem::new(label).on_click(
+                        move |_, window, cx| {
+                            let item = item.clone();
+                            let change = change.clone();
+                            let _ = item.update(cx, |this, cx| {
+                                this.calendar_list_changed(change, window, cx);
+                            });
+                        },
+                    ));
+                }
+            }
+            menu.action_context(focus.clone())
+        });
+        menu.focus_handle(cx).focus(window, cx);
+        let dismissed =
+            cx.subscribe(&menu, |this: &mut MailShell, _, _: &DismissEvent, cx| {
+                this.calendar_menu = None;
+                this.calendar_refocus = true;
+                cx.notify();
+            });
+        self.calendar_menu = Some(RowMenu {
+            menu,
+            at,
+            _dismissed: dismissed,
+        });
+        cx.notify();
+    }
+
+    /// Add Calendar's menu at the sidebar's foot.
+    fn open_calendar_add_menu(
+        &mut self,
+        at: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.calendar_menu.is_some() {
+            return;
+        }
+        let rows = self.calendar_sidebar_accounts();
+        let adding: Vec<(AccountId, String, bool)> =
+            sidebar::adding_accounts(&rows)
+                .into_iter()
+                .map(|(id, address)| (id, address, self.calendar_subscribes(id)))
+                .collect();
+        let several = adding.len() > 1;
+        let weak = cx.entity().downgrade();
+        let focus = self.focus.clone();
+        let menu = PopupMenu::build(window, cx, move |mut menu, _, _| {
+            let mut first = true;
+            for (account_id, address, subscribes) in adding {
+                if !first {
+                    menu = menu.separator();
+                }
+                first = false;
+                if several {
+                    menu = menu.item(PopupMenuItem::label(address));
+                }
+                for kind in sidebar::add_items(subscribes) {
+                    let label = match kind {
+                        sidebar::AddKind::New => gettext("New Calendar…"),
+                        sidebar::AddKind::Subscribe => gettext("Subscribe to Calendar…"),
+                        sidebar::AddKind::Holidays => gettext("Holiday Calendars…"),
+                    };
+                    let item = weak.clone();
+                    menu = menu.item(PopupMenuItem::new(label).on_click(
+                        move |_, window, cx| {
+                            let item = item.clone();
+                            let _ = item.update(cx, |this, cx| {
+                                this.calendar_list_changed(
+                                    sidebar::ListChange::Add { account: account_id, kind },
+                                    window,
+                                    cx,
+                                );
+                            });
+                        },
+                    ));
+                }
+            }
+            menu.action_context(focus.clone())
+        });
+        menu.focus_handle(cx).focus(window, cx);
+        let dismissed =
+            cx.subscribe(&menu, |this: &mut MailShell, _, _: &DismissEvent, cx| {
+                this.calendar_menu = None;
+                this.calendar_refocus = true;
+                cx.notify();
+            });
+        self.calendar_menu = Some(RowMenu {
+            menu,
+            at,
+            _dismissed: dismissed,
+        });
+        cx.notify();
+    }
+
+    /// Hidden Calendars' menu: each account's calendars to put back.
+    fn open_calendar_hidden_menu(
+        &mut self,
+        at: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.calendar_menu.is_some() {
+            return;
+        }
+        let hiding: Vec<(AccountId, String, Vec<mailrs_domain::calendar::Calendar>)> = self
+            .calendar_sidebar_accounts()
+            .into_iter()
+            .filter(|row| !row.hidden.is_empty())
+            .map(|row| (row.id, row.address, row.hidden))
+            .collect();
+        let several = hiding.len() > 1;
+        let weak = cx.entity().downgrade();
+        let focus = self.focus.clone();
+        let menu = PopupMenu::build(window, cx, move |mut menu, _, _| {
+            let mut first = true;
+            for (account, address, hidden) in hiding {
+                if !first {
+                    menu = menu.separator();
+                }
+                first = false;
+                if several {
+                    menu = menu.item(PopupMenuItem::label(address));
+                }
+                for calendar in hidden {
+                    let label = fill(
+                        &gettext("Show {calendar}"),
+                        &[("calendar", &calendar.name)],
+                    );
+                    let item = weak.clone();
+                    let id = calendar.id;
+                    menu = menu.item(PopupMenuItem::new(label).on_click(
+                        move |_, window, cx| {
+                            let item = item.clone();
+                            let id = id.clone();
+                            let _ = item.update(cx, |this, cx| {
+                                this.calendar_list_changed(
+                                    sidebar::ListChange::Listed {
+                                        account,
+                                        calendar: id,
+                                        listed: true,
+                                    },
+                                    window,
+                                    cx,
+                                );
+                            });
+                        },
+                    ));
+                }
+            }
+            menu.action_context(focus.clone())
+        });
+        menu.focus_handle(cx).focus(window, cx);
+        let dismissed =
+            cx.subscribe(&menu, |this: &mut MailShell, _, _: &DismissEvent, cx| {
+                this.calendar_menu = None;
+                this.calendar_refocus = true;
+                cx.notify();
+            });
+        self.calendar_menu = Some(RowMenu {
+            menu,
+            at,
+            _dismissed: dismissed,
+        });
+        cx.notify();
+    }
+
+    /// The menu a calendar-only account's heading opens.
+    fn open_calendar_account_menu(
+        &mut self,
+        account: Account,
+        at: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.calendar_menu.is_some() {
+            return;
+        }
+        let weak = cx.entity().downgrade();
+        let focus = self.focus.clone();
+        let spoken = fill(
+            &gettext("Options for {account}"),
+            &[("account", &account.email)],
+        );
+        let menu = PopupMenu::build(window, cx, move |mut menu, _, _| {
+            menu = menu.accessibility_label(spoken.clone());
+            let again = weak.clone();
+            let again_account = account.clone();
+            menu = menu.item(PopupMenuItem::new(gettext("Sign In Again…")).on_click(
+                move |_, window, cx| {
+                    let again = again.clone();
+                    let again_account = again_account.clone();
+                    let _ = again.update(cx, |this, cx| {
+                        this.sign_in_again_account(again_account.clone(), window, cx);
+                    });
+                },
+            ));
+            let remove = weak.clone();
+            let remove_account = account.clone();
+            menu.separator().item(PopupMenuItem::new(gettext("Remove Account…")).on_click(
+                move |_, _, cx| {
+                    let remove = remove.clone();
+                    let remove_account = remove_account.clone();
+                    let _ = remove.update(cx, |this, cx| {
+                        this.start_remove_account(remove_account.clone(), cx);
+                    });
+                },
+            ))
+            .action_context(focus.clone())
+        });
+        menu.focus_handle(cx).focus(window, cx);
+        let dismissed =
+            cx.subscribe(&menu, |this: &mut MailShell, _, _: &DismissEvent, cx| {
+                this.calendar_menu = None;
+                this.calendar_refocus = true;
+                cx.notify();
+            });
+        self.calendar_menu = Some(RowMenu {
+            menu,
+            at,
+            _dismissed: dismissed,
+        });
+        cx.notify();
+    }
+
+    /// Grant Access or Connect on a calendar account's sidebar row.
+    fn grant_calendar_account(&mut self, account_id: AccountId, cx: &mut Context<Self>) {
+        let Some(account) = self
+            .accounts
+            .iter()
+            .find(|account| account.id == account_id)
+            .cloned()
+        else {
+            return;
+        };
+        let offers = self.bridge.offers(account_id);
+        if crate::offered::calendar_link(&account, offers).shows_connect() {
+            self.start_calendar_consent(account, cx);
+        } else {
+            self.grant_consent(account.provider, account.email.clone(), cx);
+        }
+        cx.notify();
+    }
+
+    /// Sign In Again under a calendar account, or in its menu.
+    fn sign_in_again_account(
+        &mut self,
+        account: Account,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let opening = match mailrs_sync::sign_in::Browser::of(account.provider) {
+            Some(browser) => Opening::Browser(browser),
+            None => Opening::Address,
+        };
+        self.open_add_account_at(opening, window, cx);
+    }
+
+    /// One calendar row of the sidebar: check, colour dot, name, lock
+    /// and options menu.
+    fn calendar_sidebar_row(
+        &self,
+        row: &sidebar::SidebarAccount,
+        calendar: &mailrs_domain::calendar::Calendar,
+        position: usize,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let colors = cx.theme().colors;
+        let weak = cx.entity().downgrade();
+        let account_id = row.id;
+        let id = calendar.id.clone();
+        let shown = calendar.shown;
+        let writable = calendar.access.can_write();
+        let colour = parse_hex_color(&calendar.color);
+        let name = calendar.name.clone();
+        let detail = sidebar::calendar_detail(&row.address, writable);
+        let menu_calendar = calendar.clone();
+        let right_calendar = menu_calendar.clone();
+        let menu_id = id.clone();
+        let options_bounds: Rc<RefCell<Option<Bounds<Pixels>>>> =
+            Rc::new(RefCell::new(None));
+        let paint_bounds = Rc::clone(&options_bounds);
+        let click_bounds = Rc::clone(&options_bounds);
+        let options_label = fill(
+            &gettext("Options for {calendar}"),
+            &[("calendar", &calendar.name)],
+        );
+        let mut line = div()
+            .id(format!("calendar-row-{position}"))
+            .h_flex()
+            .items_center()
+            .gap_2()
+            .w_full()
+            .min_w_0()
+            .on_mouse_down(
+                gpui_kit::MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    let at = gpui_kit::bounds(
+                        event.position,
+                        gpui_kit::size(px(1.), px(1.)),
+                    );
+                    this.open_calendar_row_menu(
+                        account_id,
+                        right_calendar.clone(),
+                        at,
+                        window,
+                        cx,
+                    );
+                }),
+            );
+        line = line.child(
+            div()
+                .size(px(8.))
+                .rounded_full()
+                .bg(gpui_kit::rgb(colour)),
+        );
+        let toggle = weak.clone();
+        let toggle_id = id.clone();
+        line = line.child(
+            Checkbox::new(SharedString::from(format!(
+                "calendar-shown-{position}"
+            )))
+            .checked(shown)
+            .accessibility_label(fill(
+                &gettext("{calendar}, {detail}"),
+                &[("calendar", &name), ("detail", &detail)],
+            ))
+            .on_click(move |checked: &bool, _, cx| {
+                let checked = *checked;
+                let (toggle, toggle_id) = (toggle.clone(), toggle_id.clone());
+                let _ = toggle.update(cx, |this, cx| {
+                    this.toggle_calendar_shown(account_id, toggle_id, checked, cx);
+                });
+            }),
+        );
+        line = line.child(
+            div().flex_1().min_w_0().truncate().child(
+                UiLabel::new(name.clone()).id(format!("calendar-name-{position}")),
+            ),
+        );
+        if !writable {
+            line = line.child(
+                UiLabel::new("🔒")
+                    .id(format!("calendar-lock-{position}"))
+                    .text_size(rems(0.8))
+                    .text_color(colors.muted_foreground),
+            );
+        }
+        line = line.child(
+            div()
+                .on_children_prepainted(move |children, _, _| {
+                    if let Some(bounds) = children.first() {
+                        *paint_bounds.borrow_mut() = Some(*bounds);
+                    }
+                })
+                .child(
+                    Button::new(format!("calendar-options-{position}"))
+                        .ghost()
+                        .compact()
+                        .label("⋯")
+                        .accessibility_label(options_label)
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            let at = click_bounds
+                                .borrow()
+                                .unwrap_or_else(|| {
+                                    gpui_kit::bounds(
+                                        point(px(0.), px(0.)),
+                                        gpui_kit::size(px(1.), px(1.)),
+                                    )
+                                });
+                            let calendar = menu_calendar.clone();
+                            let _ = menu_id;
+                            this.open_calendar_row_menu(
+                                account_id,
+                                calendar,
+                                at,
+                                window,
+                                cx,
+                            );
+                        })),
+                ),
+        );
+        line.into_any_element()
     }
 }
 
@@ -24256,7 +30348,7 @@ impl Render for MailShell {
         // seconds, and a newer one keeps its own time.
         if toast_starts(&self.toast, &self.seen_toast) {
             self.seen_toast = self.toast.clone();
-            if self.toast.is_some() {
+            if self.toast.is_some() && !self.calendar_undo_active() {
                 let serial = self.toast_serial + 1;
                 self.toast_serial = serial;
                 cx.spawn(async move |this, cx| {
@@ -24264,7 +30356,11 @@ impl Render for MailShell {
                         .timer(Duration::from_secs(4))
                         .await;
                     let _ = this.update(cx, |this, cx| {
-                        if this.toast_serial == serial && this.toast.is_some() && !this.restart_offer {
+                        if this.toast_serial == serial
+                            && this.toast.is_some()
+                            && !this.restart_offer
+                            && !this.calendar_undo_active()
+                        {
                             this.clear_toast();
                             cx.notify();
                         }
@@ -24679,7 +30775,7 @@ impl Render for MailShell {
         // GTK's sidebar holds the mailboxes, or the calendars or people
         // that stand in for them, with Undo Send's pill at its foot.
         let sidebar_body = if self.calendar_open {
-            self.calendar_sidebar(cx)
+            self.calendar_sidebar(window, cx)
         } else if self.contacts_view.is_some() {
             self.contacts_sidebar(cx)
         } else {
@@ -26454,6 +32550,21 @@ impl Render for MailShell {
         if !self.focused_once {
             self.focused_once = true;
             window.focus(&self.focus, cx);
+        } else if self.calendar_open
+            && (self.calendar_refocus || window.focused(cx).is_none())
+            && !self.calendar_search_open
+            && self.calendar_quick.is_none()
+            && self.calendar_more.is_none()
+            && self.calendar_goto.is_none()
+            && self.calendar_menu.is_none()
+            && self.calendar_question.is_none()
+            && self.calendar_dialog.is_none()
+            && self.event_form.is_none()
+            && self.open_event.is_none()
+            && self.permission_ask.is_none()
+        {
+            self.calendar_refocus = false;
+            window.focus(&self.focus, cx);
         }
         let weak = cx.entity().downgrade();
         // One screen at a time when the window is too narrow for three:
@@ -26621,6 +32732,9 @@ impl Render for MailShell {
             .on_mouse_move(cx.listener(
                 |this, event: &gpui_kit::MouseMoveEvent, _, cx| {
                     let Some((column, from, start)) = this.dragging else {
+                        if this.calendar_open {
+                            this.calendar_pointer_moved(event, cx);
+                        }
                         return;
                     };
                     if event.pressed_button != Some(gpui_kit::MouseButton::Left) {
@@ -26637,7 +32751,10 @@ impl Render for MailShell {
                 },
             ))
             .on_mouse_up(gpui_kit::MouseButton::Left, cx.listener(
-                |this, _event: &gpui_kit::MouseUpEvent, _, cx| {
+                |this, event: &gpui_kit::MouseUpEvent, window, cx| {
+                    if this.calendar_open {
+                        this.calendar_pointer_up(event, window, cx);
+                    }
                     let Some((column, _, _)) = this.dragging.take() else {
                         return;
                     };
@@ -26650,10 +32767,43 @@ impl Render for MailShell {
                 },
             ))
             .track_focus(&self.focus)
+            .key_context(if self.calendar_open
+                && !self.calendar_search_open
+                && self.calendar_quick.is_none()
+                && self.event_form.is_none()
+                && self.propose_form.is_none()
+                && self.permission_ask.is_none()
+                && self.calendar_question.is_none()
+                && self.calendar_dialog.is_none()
+                && self.ics_preview.is_none()
+                && self.calendar_menu.is_none()
+                && self.calendar_more.is_none()
+                && self.calendar_goto.is_none()
+                && self.open_event.is_none()
+                && self.toast.is_none()
+            {
+                "Calendar"
+            } else {
+                "App"
+            })
+            .on_action(cx.listener(|this, _: &CalendarFocusNext, _, cx| {
+                this.calendar_cycle_focus(false, cx);
+            }))
+            .on_action(cx.listener(|this, _: &CalendarFocusPrev, _, cx| {
+                this.calendar_cycle_focus(true, cx);
+            }))
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let secondary = event.keystroke.modifiers.secondary(cx);
                 let compact = f32::from(window.viewport_size().width) - 32.0 <= 450.0;
-                let handled = match (secondary, event.keystroke.key.as_str()) {
+                let on_calendar =
+                    weak.update(cx, |this, _| this.calendar_open).unwrap_or(false);
+                let handled = if on_calendar {
+                    weak.update(cx, |this, cx| {
+                        this.calendar_key_pressed(event, window, cx)
+                    })
+                    .unwrap_or(false)
+                } else {
+                    match (secondary, event.keystroke.key.as_str()) {
                     (true, "n") if event.keystroke.modifiers.shift => {
                         let _ = weak.update(cx, |this, cx| this.check_for_mail(cx));
                         true
@@ -26811,6 +32961,7 @@ impl Render for MailShell {
                         })
                         .unwrap_or(false)
                     }
+                }
                 };
                 if handled {
                     cx.stop_propagation();
@@ -26828,6 +32979,23 @@ impl Render for MailShell {
             Some(sidebar_menu) => panes.child(sidebar_menu.layer(window)),
             None => panes,
         };
+        let panes = match &self.calendar_menu {
+            Some(menu) => panes.child(menu.layer(window)),
+            None => panes,
+        };
+        let mut panes = panes;
+        if let Some(layer) = self.calendar_quick_layer(cx) {
+            panes = panes.child(layer);
+        }
+        if let Some(layer) = self.calendar_more_layer(cx) {
+            panes = panes.child(layer);
+        }
+        if let Some(layer) = self.calendar_goto_layer(cx) {
+            panes = panes.child(layer);
+        }
+        if let Some(layer) = self.calendar_more_event_layer(cx) {
+            panes = panes.child(layer);
+        }
         if let Some(account_id) = self.new_label_in {
             // New Label, with the nesting hint in its entry: creating
             // applies the new label to the selection.
@@ -34272,147 +40440,6 @@ impl Render for MailShell {
                     ),
             );
         }
-        if let Some(write) = self.pending_write.as_ref() {
-            let send = cx.entity().downgrade();
-            let quiet = cx.entity().downgrade();
-            let write = write.clone();
-            let telling = write.clone();
-            let keeping = write.clone();
-            let message = match write.guests() {
-                true => gettext("Tell the guests about this change?"),
-                false => String::new(),
-            };
-            return panes.child(
-                dialog_layer()
-                    .child(
-                        AlertDialog::new(cx)
-                            .confirm()
-                            .width(px(460.))
-                            .title(UiLabel::new(gettext("Guests")).id("notify-heading"))
-                            .description(
-                                UiLabel::new(message).id("notify-body"),
-                            )
-                            .ok_text(gettext("Tell Guests"))
-                            .cancel_text(gettext("Keep Quiet"))
-                            .on_ok(move |_, _, cx| {
-                                let write = telling.clone();
-                                let _ = send.update(cx, move |this, cx| {
-                                    this.pending_write = None;
-                                    this.write_pending(
-                                        write,
-                                        mailrs_domain::calendar::Notify::Guests,
-                                        cx,
-                                    );
-                                });
-                                true
-                            })
-                            .on_cancel(move |_, _, cx| {
-                                let write = keeping.clone();
-                                let _ = quiet.update(cx, move |this, cx| {
-                                    this.pending_write = None;
-                                    this.write_pending(
-                                        write,
-                                        mailrs_domain::calendar::Notify::Nobody,
-                                        cx,
-                                    );
-                                });
-                                true
-                            }),
-                    ),
-            );
-        }
-        if self.scope_question.is_some() {
-            let answering = matches!(
-                self.scope_question.as_ref(),
-                Some(ScopeAsk::Answer { .. })
-            );
-            let heading = match answering {
-                true => gettext("Answer a repeating event"),
-                false => gettext("Which events change?"),
-            };
-            let options: Vec<(
-                String,
-                &'static str,
-                mailrs_domain::calendar::series::RepeatScope,
-            )> = match answering {
-                true => vec![
-                    (
-                        gettext("This event only"),
-                        "scope-this",
-                        mailrs_domain::calendar::series::RepeatScope::This,
-                    ),
-                    (
-                        gettext("All events"),
-                        "scope-all",
-                        mailrs_domain::calendar::series::RepeatScope::All,
-                    ),
-                ],
-                false => {
-                    use mailrs_domain::calendar::series::RepeatScope;
-                    let offered = match self.scope_question.as_ref() {
-                        Some(ScopeAsk::Edit {
-                            occurrence, how, ..
-                        }) => mailrs_domain::calendar::series::scopes(
-                            &occurrence.event,
-                            how.rule_changed,
-                        ),
-                        _ => Vec::new(),
-                    };
-                    [
-                        (
-                            gettext("This Event"),
-                            "scope-this",
-                            RepeatScope::This,
-                        ),
-                        (
-                            gettext("This and Following"),
-                            "scope-following",
-                            RepeatScope::Following,
-                        ),
-                        (
-                            gettext("All Events"),
-                            "scope-all",
-                            RepeatScope::All,
-                        ),
-                    ]
-                    .into_iter()
-                    .filter(|(_, _, scope)| offered.contains(scope))
-                    .collect()
-                }
-            };
-            let cancel = cx.entity().downgrade();
-            let choice = |label: String,
-                          id: &'static str,
-                          entity: gpui::WeakEntity<Self>,
-                          scope: mailrs_domain::calendar::series::RepeatScope| {
-                Button::new(id).compact().label(label).on_click(move |_, _, cx| {
-                    let _ = entity.update(cx, |this, cx| this.save_edited_scope(scope, cx));
-                })
-            };
-            let mut buttons = div().h_flex().flex_wrap().gap_2();
-            for (label, id, scope) in options {
-                buttons = buttons.child(choice(label, id, cx.entity().downgrade(), scope));
-            }
-            return panes.child(
-                dialog_layer()
-                    .child(
-                        AlertDialog::new(cx)
-                            .confirm()
-                            .show_cancel(false)
-                            .width(px(520.))
-                            .title(UiLabel::new(heading).id("scope-heading"))
-                            .description(buttons)
-                            .ok_text(gettext("Cancel"))
-                            .on_ok(move |_, _, cx| {
-                                let _ = cancel.update(cx, |this, cx| {
-                                    this.scope_question = None;
-                                    cx.notify();
-                                });
-                                true
-                            }),
-                    ),
-            );
-        }
         if let Some((title, body)) = self.ics_status.clone() {
             let close = cx.entity().downgrade();
             return panes.child(
@@ -34870,6 +40897,12 @@ impl Render for MailShell {
         if let Some(dialog) = self.event_editor_dialog(window, cx) {
             let popups = self.event_editor_popups(cx);
             return panes.child(dialog_layer().child(dialog).children(popups));
+        }
+        if let Some(dialog) = self.calendar_dialog_view(cx) {
+            return panes.child(dialog);
+        }
+        if let Some(dialog) = self.calendar_question_view(cx) {
+            return panes.child(dialog);
         }
         if let Some((draft, reason)) = self.pending_readable.clone() {
             // A message the writer meant to encrypt that cannot be: GTK's
