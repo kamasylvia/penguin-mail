@@ -71,6 +71,7 @@ use crate::tray::{MailTray, TrayCommand};
 #[cfg(target_os = "linux")]
 use ksni::TrayMethods as _;
 use std::time::Duration;
+use chrono::{NaiveDate, NaiveTime};
 use chrono::{Datelike as _, Timelike as _, TimeZone as _};
 use crate::event_reminders::notice;
 use crate::event_reminders::plan::{self, Due, SNOOZE};
@@ -1264,6 +1265,9 @@ struct EventForm {
     /// Whether the More row shows its rarer fields.
     more_open: bool,
     title: Option<Entity<InputState>>,
+    /// The day and time fields' text, kept as the span's store: the
+    /// When rows show buttons patterned on GTK's date buttons and time
+    /// drop-downs, and the pickers write these.
     day: Option<Entity<InputState>>,
     start: Option<Entity<InputState>>,
     end_day: Option<Entity<InputState>>,
@@ -1283,6 +1287,25 @@ struct EventForm {
     /// Words to put in the Guests field on the next frame, after Enter
     /// or Save took the addresses out.
     pending_guests: Option<String>,
+    /// The floating Contacts list under the Guests field, as GTK's
+    /// guest completion shows it, with the row the keys are on.
+    guest_completion: Option<GuestCompletion>,
+    /// Whether the Guests field still has the keyboard, so an answer
+    /// for a field left behind lands nowhere.
+    guest_live: bool,
+    guest_ask: u64,
+    /// Where the Guests field last painted, for the list to hang under.
+    guest_bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
+    /// The open date picker's field and month, as GTK's calendar
+    /// popovers hold them.
+    day_picker: Option<DayPicker>,
+    /// Where each date button last painted, for its calendar to hang
+    /// under.
+    day_bounds: Rc<RefCell<std::collections::HashMap<DayField, Bounds<Pixels>>>>,
+    /// Whether the Time zone search panel is open under More.
+    zone_open: bool,
+    /// The Time zone search words, made on the first frame.
+    zone_query: Option<Entity<InputState>>,
     /// The day or time does not read as one, or the end is not after the
     /// start.
     time_error: Option<String>,
@@ -1298,6 +1321,29 @@ struct CustomRepeat {
     every: Entity<InputState>,
     until: Entity<InputState>,
     count: Entity<InputState>,
+}
+
+/// Which day a date button or its calendar popover belongs to: the
+/// event's start or end, or the Custom Repeat page's stop date.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum DayField {
+    Start,
+    End,
+    Until,
+}
+
+/// An open date popover: its field, and the month on screen.
+#[derive(Clone)]
+struct DayPicker {
+    field: DayField,
+    month: NaiveDate,
+}
+
+/// The floating list over the Guests field: the people the word being
+/// typed could mean, best first, with the row the keys pick.
+struct GuestCompletion {
+    shows: Vec<mailrs_store::contacts::Suggestion>,
+    picked: usize,
 }
 
 /// A file on its way to Drive while the editor is open.
@@ -1335,6 +1381,14 @@ impl EventForm {
             pending_guests: None,
             time_error: None,
             custom_error: None,
+            guest_completion: None,
+            guest_live: false,
+            guest_ask: 0,
+            guest_bounds: Rc::new(RefCell::new(None)),
+            day_picker: None,
+            day_bounds: Rc::new(RefCell::new(std::collections::HashMap::new())),
+            zone_open: false,
+            zone_query: None,
             next_upload: 0,
         }
     }
@@ -16508,12 +16562,290 @@ impl MailShell {
                 form.draft.repeat = mailrs_domain::calendar::repeat::Repeat::Custom(built);
                 form.custom = None;
                 form.custom_error = None;
+                form.day_picker = None;
             }
             Err(sentence) => form.custom_error = Some(sentence),
         }
         cx.notify();
     }
 
+
+    /// Leaves the Custom Repeat page without keeping its fields, as
+    /// GTK's back button and Escape leave it: the Repeats row keeps
+    /// the choice it had.
+    fn close_event_custom_page(&mut self, cx: &mut Context<Self>) {
+        if let Some(form) = self.event_form.as_mut() {
+            form.custom = None;
+            form.custom_error = None;
+            form.day_picker = None;
+        }
+        cx.notify();
+    }
+
+    /// Opens the calendar popover for `field` on the month the field's
+    /// day sits in, or closes it when it is already up for that field.
+    fn toggle_day_picker(&mut self, field: DayField, window: &mut Window, cx: &mut Context<Self>) {
+        let _ = self.read_event_time(cx);
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        if form.day_picker.as_ref().is_some_and(|open| open.field == field) {
+            form.day_picker = None;
+            cx.notify();
+            return;
+        }
+        let day = match field {
+            DayField::Start => crate::gpui::editor::wall_day_time(&form.draft, form.draft.start).0,
+            DayField::End => {
+                if form.draft.all_day {
+                    let fields = crate::gpui::editor::time_fields(&form.draft);
+                    crate::gpui::editor::start_day(&form.draft, &fields.end_day)
+                } else {
+                    crate::gpui::editor::wall_day_time(&form.draft, form.draft.end).0
+                }
+            }
+            DayField::Until => form
+                .custom
+                .as_ref()
+                .map(|custom| custom.until.read(cx).value().to_string())
+                .and_then(|text| NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d").ok())
+                .unwrap_or_else(|| {
+                    crate::gpui::editor::wall_day_time(&form.draft, form.draft.start).0
+                }),
+        };
+        form.day_picker = Some(DayPicker {
+            field,
+            month: NaiveDate::from_ymd_opt(day.year(), day.month(), 1).unwrap_or(day),
+        });
+        let _ = window;
+        cx.notify();
+    }
+
+    /// Steps the open calendar popover a month either way.
+    fn step_day_picker(&mut self, months: i32, cx: &mut Context<Self>) {
+        if let Some(form) = self.event_form.as_mut()
+            && let Some(picker) = form.day_picker.as_mut()
+        {
+            picker.month = shift_month(picker.month, months);
+        }
+        cx.notify();
+    }
+
+    /// Puts the day `day` into `field`, as GTK's calendar popovers do:
+    /// a start pick moves the end with it, an end pick never goes before
+    /// the start, and the stop date joins the custom rule.
+    fn pick_event_day(
+        &mut self,
+        field: DayField,
+        day: NaiveDate,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        form.day_picker = None;
+        match field {
+            DayField::Start => {
+                let (_, time) = crate::gpui::editor::wall_day_time(&form.draft, form.draft.start);
+                let (from, to) = crate::gpui::editor::span_after_start_pick(&form.draft, day, time);
+                form.draft.start = from;
+                form.draft.end = to;
+                form.draft.repeat = form.draft.repeat.carried(day);
+                form.show_time(window, cx);
+            }
+            DayField::End => {
+                let (_, time) = crate::gpui::editor::wall_day_time(&form.draft, form.draft.end);
+                let (from, to) = crate::gpui::editor::span_after_end_pick(&form.draft, day, time);
+                form.draft.start = from;
+                form.draft.end = to;
+                form.show_time(window, cx);
+            }
+            DayField::Until => {
+                let text = day.format("%Y-%m-%d").to_string();
+                if let Some(custom) = form.custom.as_mut() {
+                    custom.state.ends = mailrs_domain::calendar::repeat::Ends::On(day);
+                    let until = custom.until.clone();
+                    until.update(cx, |state, cx| state.set_value(text, window, cx));
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// Puts `time` into `field`'s time drop-down, as GTK's drop-downs
+    /// set the start or end with its day kept.
+    fn pick_event_time(
+        &mut self,
+        field: DayField,
+        time: NaiveTime,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        match field {
+            DayField::Start => {
+                let (day, _) = crate::gpui::editor::wall_day_time(&form.draft, form.draft.start);
+                let (from, to) = crate::gpui::editor::span_after_start_pick(&form.draft, day, time);
+                form.draft.start = from;
+                form.draft.end = to;
+                form.draft.repeat = form.draft.repeat.carried(day);
+            }
+            _ => {
+                let (day, _) = crate::gpui::editor::wall_day_time(&form.draft, form.draft.end);
+                let (from, to) = crate::gpui::editor::span_after_end_pick(&form.draft, day, time);
+                form.draft.start = from;
+                form.draft.end = to;
+            }
+        }
+        form.show_time(window, cx);
+        cx.notify();
+    }
+
+    /// Asks the address book for the people the guest being typed could
+    /// mean, as GTK's Guests completion does: the token after the last
+    /// comma, leaving out the guests already on the list, the event
+    /// account's people first. The answer fills the list only while the
+    /// field still holds the word it asked about.
+    fn query_guest_suggestions(&mut self, text: &str, cx: &mut Context<Self>) {
+        let (start, token) = crate::contacts::current_token(text);
+        let query = token.trim().to_string();
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        form.guest_live = true;
+        if query.is_empty() {
+            form.guest_completion = None;
+            cx.notify();
+            return;
+        }
+        let mut entered: Vec<String> = form
+            .draft
+            .guests
+            .iter()
+            .map(|guest| guest.email.clone())
+            .collect();
+        entered.extend(
+            crate::compose::parse_recipients(&text[..start])
+                .into_iter()
+                .map(|address| address.email),
+        );
+        let from = Some(form.draft.account_id);
+        form.guest_ask = form.guest_ask.wrapping_add(1);
+        let ask = form.guest_ask;
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let found = bridge
+                .contact_suggestions(&query, entered, from, SUGGESTIONS_SHOWN)
+                .await
+                .unwrap_or_default();
+            let _ = this.update(cx, |this, cx| {
+                let Some(form) = this.event_form.as_mut() else {
+                    return;
+                };
+                if form.guest_ask != ask || !form.guest_live {
+                    return;
+                }
+                let Some(input) = form.guests.clone() else {
+                    return;
+                };
+                let text = input.read(cx).value().to_string();
+                let (_, current) = crate::contacts::current_token(&text);
+                if current.trim() != query {
+                    return;
+                }
+                form.guest_completion = (!found.is_empty()).then_some(GuestCompletion {
+                    shows: found,
+                    picked: 0,
+                });
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Moves the Guests list's pick one row down or up, stopping at the
+    /// ends as GTK's list does. `true` while a list was there to move.
+    fn guest_suggestion_step(&mut self, down: bool, cx: &mut Context<Self>) -> bool {
+        let Some(form) = self.event_form.as_mut() else {
+            return false;
+        };
+        let Some(completion) = form.guest_completion.as_mut() else {
+            return false;
+        };
+        completion.picked = stepped_pick(completion.picked, completion.shows.len(), down);
+        cx.notify();
+        true
+    }
+
+    /// Takes `contact` for the Guests field: the address joins the
+    /// guests at once, as GTK's picking completion hands it to the
+    /// guest list, and words that are not addresses stay in the field.
+    fn guest_suggestion_accept(
+        &mut self,
+        contact: &mailrs_store::contacts::Suggestion,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(form) = self.event_form.as_mut() else {
+            return false;
+        };
+        let Some(input) = form.guests.clone() else {
+            return false;
+        };
+        form.guest_completion = None;
+        let text = input.read(cx).value().to_string();
+        let next = picked_recipient(&text, contact);
+        let left = form.draft.take_guests(&next);
+        form.guest_refused = (!left.is_empty()).then(|| left.clone());
+        input.update(cx, |state, cx| {
+            state.set_value(left, window, cx);
+            state.focus(window, cx);
+        });
+        cx.notify();
+        true
+    }
+
+    /// Takes the picked Guests row from the keyboard. `true` when it
+    /// wrote an address, so the key goes no further.
+    fn guest_suggestion_pick_key(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(contact) = self
+            .event_form
+            .as_ref()
+            .and_then(|form| form.guest_completion.as_ref())
+            .and_then(|completion| completion.shows.get(completion.picked))
+            .cloned()
+        else {
+            return false;
+        };
+        self.guest_suggestion_accept(&contact, window, cx)
+    }
+
+    /// Puts the Guests list away, as Escape does. `true` while it was up.
+    fn guest_suggestion_close(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(form) = self.event_form.as_mut() else {
+            return false;
+        };
+        if form.guest_completion.is_none() {
+            return false;
+        }
+        form.guest_completion = None;
+        cx.notify();
+        true
+    }
+
+    /// The keyboard left the Guests field: a list there is put away,
+    /// and an answer still on its way lands nowhere.
+    fn guest_left_field(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.event_form.as_mut() else {
+            return;
+        };
+        form.guest_live = false;
+        form.guest_completion = None;
+        cx.notify();
+    }
     /// Adds, removes or changes a reminder, starting from the calendar's
     /// own list while the event still keeps its default.
     fn edit_event_reminders(
@@ -16850,29 +17182,50 @@ impl MailShell {
         if form.guests.is_none() {
             let input = event_input(window, cx, "", &gettext("Add guests"));
             cx.subscribe(&input, |this: &mut MailShell, state, event, cx| {
-                if !matches!(event, InputEvent::PressEnter { .. }) {
-                    return;
-                }
-                let text = state.read(cx).value().to_string();
-                if let Some(form) = this.event_form.as_mut() {
-                    let before = form.draft.guests.len();
-                    let left = form.draft.take_guests(&text);
-                    let added = form.draft.guests.len() > before;
-                    form.guest_refused = (!left.is_empty()).then(|| left.clone());
-                    form.pending_guests = Some(left);
-                    if added || form.guest_refused.is_some() {
-                        cx.notify();
+                match event {
+                    InputEvent::Change => {
+                        let text = state.read(cx).value().to_string();
+                        this.query_guest_suggestions(&text, cx);
                     }
+                    InputEvent::Blur => this.guest_left_field(cx),
+                    InputEvent::PressEnter { .. } => {
+                        let text = state.read(cx).value().to_string();
+                        if let Some(form) = this.event_form.as_mut() {
+                            form.guest_completion = None;
+                            let before = form.draft.guests.len();
+                            let left = form.draft.take_guests(&text);
+                            let added = form.draft.guests.len() > before;
+                            form.guest_refused = (!left.is_empty()).then(|| left.clone());
+                            form.pending_guests = Some(left);
+                            if added || form.guest_refused.is_some() {
+                                cx.notify();
+                            }
+                        }
+                    }
+                    _ => {}
                 }
             })
             .detach();
             form.guests = Some(input);
         }
+        if form.zone_query.is_none() {
+            let input = event_input(window, cx, "", &gettext("Search"));
+            cx.subscribe(
+                &input,
+                |_this: &mut MailShell, _state, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        cx.notify();
+                    }
+                },
+            )
+            .detach();
+            form.zone_query = Some(input);
+        }
     }
 
     /// The editor's dialog, in GTK's order: Title and Type, the Decline
-    /// rows for out of office and focus time, When, Repeats with its
-    /// Custom Repeat fields, Calendar, Place, Guests, Reminders, Notes,
+    /// rows for out of office and focus time, When, Repeats (whose
+    /// Custom Repeat page is its own page), Calendar, Place, Guests,
     /// Attachments and More.
     fn event_editor_dialog(
         &mut self,
@@ -16883,7 +17236,6 @@ impl MailShell {
         use gpui_kit::component::scroll::ScrollableElement as _;
         use crate::ui::calendar::draft::{self, Part};
         use crate::ui::calendar::words;
-        use mailrs_domain::calendar::repeat::{Ends, Frequency};
         use mailrs_domain::calendar::{Declines, Reminder, ReminderMethod, UploadProblem};
 
         self.build_event_fields(window, cx);
@@ -16899,6 +17251,13 @@ impl MailShell {
                 guests.update(cx, |state, cx| state.set_value(text, window, cx));
             }
         }
+        if self
+            .event_form
+            .as_ref()
+            .is_some_and(|form| form.custom.is_some())
+        {
+            return self.event_custom_page(window, cx);
+        }
         let form = self.event_form.as_ref()?;
         let draft = form.draft.clone();
         let base = draft.base.clone();
@@ -16913,10 +17272,8 @@ impl MailShell {
         let guests = form.guests.clone()?;
         let notes = form.notes.clone()?;
         let decline_message = form.decline_message.clone();
-        let custom = form.custom.clone();
         let more_open = form.more_open;
         let time_error = form.time_error.clone();
-        let custom_error = form.custom_error.clone();
         let guest_refused = form.guest_refused.clone();
         let file_problem = form.file_problem.clone();
         let uploads: Vec<(u64, String, u64, f32)> = form
@@ -17095,30 +17452,138 @@ impl MailShell {
             );
         }
         let when_may = may(Part::When);
-        let mut starts = div().v_flex().gap_1().child(text_row(
-            gettext("Starts"),
-            "new-event-day",
-            &day,
-            !when_may,
-        ));
-        let mut ends = div().v_flex().gap_1().child(text_row(
-            gettext("Ends"),
-            "new-event-end-day",
-            &end_day,
-            !when_may,
-        ));
+        // GTK's When rows in GPUI dress: a date button opening a
+        // calendar popover, and a time drop-down of the quarter hours,
+        // each over the hidden field that holds its day or time.
+        let weak_pick = cx.entity().downgrade();
+        let make_date_row = |label: String,
+                               id: &'static str,
+                               text: &str,
+                               field: DayField,
+                               spoken: String,
+                               disabled: bool,
+                               bounds: Rc<RefCell<std::collections::HashMap<DayField, Bounds<Pixels>>>>|
+         -> gpui_kit::Stateful<gpui_kit::Div> {
+            let shown = NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d")
+                .map(crate::gpui::editor::date_label)
+                .unwrap_or_else(|_| text.to_string());
+            let weak = weak_pick.clone();
+            div()
+                .on_children_prepainted(move |children, _, _| {
+                    if let Some(bounds_at) = children.first() {
+                        bounds.borrow_mut().insert(field, *bounds_at);
+                    }
+                })
+                .id(id)
+                .v_flex()
+                .gap_0p5()
+                .min_w_0()
+                .child(UiLabel::new(label).id(format!("{id}-label")))
+                .child(
+                    Button::new(format!("{id}-button"))
+                        .ghost()
+                        .compact()
+                        .label(shown)
+                        .accessibility_label(spoken)
+                        .disabled(disabled)
+                        .on_click(move |_, window, cx| {
+                            let _ = weak.update(cx, |this, cx| {
+                                this.toggle_day_picker(field, window, cx)
+                            });
+                        }),
+                )
+        };
+        let make_time_row = |label: String,
+                             id: &'static str,
+                             text: &str,
+                             field: DayField,
+                             spoken: String,
+                             disabled: bool,
+                             current: NaiveTime|
+         -> gpui_kit::Stateful<gpui_kit::Div> {
+            let shown = NaiveTime::parse_from_str(text.trim(), "%H:%M")
+                .map(crate::gpui::editor::time_label)
+                .unwrap_or_else(|_| text.to_string());
+            let weak = weak_pick.clone();
+            div()
+                .id(id)
+                .v_flex()
+                .gap_0p5()
+                .min_w_0()
+                .child(UiLabel::new(label).id(format!("{id}-label")))
+                .child(
+                    Button::new(format!("{id}-button"))
+                        .ghost()
+                        .compact()
+                        .label(shown)
+                        .accessibility_label(spoken)
+                        .disabled(disabled)
+                        .dropdown_menu(move |mut menu, _, _| {
+                            menu = menu.scrollable(true).max_h(px(320.));
+                            for option in draft::time_choices(current) {
+                                let weak = weak.clone();
+                                menu = menu.item(
+                                    PopupMenuItem::new(crate::gpui::editor::time_label(option))
+                                        .checked(option == current)
+                                        .on_click(move |_, window, cx| {
+                                            let _ = weak.update(cx, |this, cx| {
+                                                this.pick_event_time(field, option, window, cx)
+                                            });
+                                        }),
+                                );
+                            }
+                            menu
+                        }),
+                )
+        };
+        let day_text = day.read(cx).value().to_string();
+        let end_day_text = end_day.read(cx).value().to_string();
+        let start_text = start.read(cx).value().to_string();
+        let end_text = end.read(cx).value().to_string();
+        let start_time_now = crate::gpui::editor::wall_day_time(&draft, draft.start).1;
+        let end_time_now = crate::gpui::editor::wall_day_time(&draft, draft.end).1;
+        let mut starts = div()
+            .v_flex()
+            .gap_1()
+            .child(make_date_row(
+                gettext("Starts"),
+                "new-event-day",
+                &day_text,
+                DayField::Start,
+                gettext("Start date"),
+                !when_may,
+                form.day_bounds.clone(),
+            ));
+        let mut ends = div()
+            .v_flex()
+            .gap_1()
+            .child(make_date_row(
+                gettext("Ends"),
+                "new-event-end-day",
+                &end_day_text,
+                DayField::End,
+                gettext("End date"),
+                !when_may,
+                form.day_bounds.clone(),
+            ));
         if !draft.all_day {
-            starts = starts.child(text_row(
+            starts = starts.child(make_time_row(
                 gettext("Start time"),
                 "new-event-start",
-                &start,
+                &start_text,
+                DayField::Start,
+                gettext("Start time"),
                 !when_may,
+                start_time_now,
             ));
-            ends = ends.child(text_row(
+            ends = ends.child(make_time_row(
                 gettext("End time"),
                 "new-event-end",
-                &end,
+                &end_text,
+                DayField::End,
+                gettext("End time"),
                 !when_may,
+                end_time_now,
             ));
         }
         when = when.child(
@@ -17216,194 +17681,6 @@ impl MailShell {
         }
         fields = fields.child(repeat_row);
 
-        if let Some(custom) = custom.clone() {
-            let mut panel = div()
-                .v_flex()
-                .gap_1()
-                .p_2()
-                .rounded(gpui_kit::px(4.))
-                .border_1()
-                .border_color(colors.border)
-                .id("event-custom-repeat")
-                .child(UiLabel::new(gettext("Custom Repeat")).id("event-custom-heading"));
-            let every_text = custom.every.read(cx).value().to_string();
-            let every_n = every_text
-                .trim()
-                .parse::<u32>()
-                .unwrap_or(custom.state.every)
-                .clamp(1, 99);
-            let units = words::unit_words(every_n);
-            let frequency = custom.state.frequency;
-            let unit_label = units
-                .get(words::frequency_index(frequency) as usize)
-                .cloned()
-                .unwrap_or_default();
-            let weak_unit = cx.entity().downgrade();
-            let unit_button = Button::new("event-custom-unit")
-                .ghost()
-                .compact()
-                .label(unit_label)
-                .accessibility_label(gettext("Unit"))
-                .dropdown_menu(move |mut menu, _, _| {
-                    for (at, option) in words::FREQUENCIES.iter().copied().enumerate() {
-                        let weak = weak_unit.clone();
-                        let label = units.get(at).cloned().unwrap_or_default();
-                        menu = menu.item(
-                            PopupMenuItem::new(label)
-                                .checked(option == frequency)
-                                .on_click(move |_, _, cx| {
-                                    let _ = weak.update(cx, |this, cx| {
-                                        this.set_custom_frequency(option, cx);
-                                    });
-                                }),
-                        );
-                    }
-                    menu
-                });
-            panel = panel.child(
-                div()
-                    .h_flex()
-                    .items_center()
-                    .gap_2()
-                    .child(UiLabel::new(gettext("Every")).id("event-custom-every-label"))
-                    .child(
-                        Input::new(&custom.every)
-                            .id("event-custom-every")
-                            .w(px(56.)),
-                    )
-                    .child(unit_button),
-            );
-            if frequency == Frequency::Weekly {
-                let mut days = div()
-                    .h_flex()
-                    .items_center()
-                    .gap_1()
-                    .flex_wrap()
-                    .id("event-custom-days")
-                    .child(UiLabel::new(gettext("On")).id("event-custom-on-label"));
-                for day in words::WEEK {
-                    let name = words::weekday_name(day);
-                    let active = custom.state.days.contains(&day);
-                    let weak = cx.entity().downgrade();
-                    let mut button = Button::new(format!(
-                        "event-custom-day-{}",
-                        day.num_days_from_monday()
-                    ))
-                    .compact()
-                    .label(words::first_letter(&name))
-                    .accessibility_label(name)
-                    .on_click(move |_, _, cx| {
-                        let _ = weak.update(cx, |this, cx| {
-                            this.toggle_custom_day(day, cx);
-                        });
-                    });
-                    button = match active {
-                        true => button.primary(),
-                        false => button.ghost(),
-                    };
-                    days = days.child(button);
-                }
-                panel = panel.child(days);
-            }
-            panel = panel.child(UiLabel::new(gettext("Stops")).id("event-custom-stops"));
-            let ends_now = custom.state.ends;
-            let ends_rows = [
-                (0usize, gettext("Never"), matches!(ends_now, Ends::Never)),
-                (1, gettext("On a date"), matches!(ends_now, Ends::On(_))),
-                (2, gettext("After"), matches!(ends_now, Ends::After(_))),
-            ];
-            for (kind, label, active) in ends_rows {
-                let weak = cx.entity().downgrade();
-                let mut row = div()
-                    .h_flex()
-                    .items_center()
-                    .gap_2()
-                    .id(format!("event-custom-stops-{kind}"))
-                    .child(
-                        Checkbox::new(format!("event-custom-stops-check-{kind}"))
-                            .checked(active)
-                            .accessibility_label(label.clone())
-                            .on_click(move |_, window, cx| {
-                                let _ = weak.update(cx, |this, cx| {
-                                    this.set_custom_ends(kind, live_day, window, cx);
-                                });
-                            }),
-                    )
-                    .child(
-                        UiLabel::new(label).id(format!("event-custom-stops-label-{kind}")),
-                    );
-                if kind == 1 {
-                    row = row.child(
-                        Input::new(&custom.until)
-                            .id("event-custom-until")
-                            .w(px(120.)),
-                    );
-                }
-                if kind == 2 {
-                    let times = custom
-                        .count
-                        .read(cx)
-                        .value()
-                        .trim()
-                        .parse::<u32>()
-                        .unwrap_or(1)
-                        .clamp(1, 999);
-                    row = row
-                        .child(
-                            Input::new(&custom.count)
-                                .id("event-custom-count")
-                                .w(px(64.)),
-                        )
-                        .child(
-                            UiLabel::new(ngettext("time", "times", times))
-                                .id("event-custom-times"),
-                        );
-                }
-                panel = panel.child(row);
-            }
-            let weak_done = cx.entity().downgrade();
-            let weak_cancel = cx.entity().downgrade();
-            panel = panel.child(
-                div()
-                    .h_flex()
-                    .gap_1()
-                    .child(
-                        Button::new("event-custom-done")
-                            .compact()
-                            .primary()
-                            .label(gettext("Done"))
-                            .on_click(move |_, _, cx| {
-                                let _ = weak_done.update(cx, |this, cx| {
-                                    this.commit_event_custom(cx);
-                                });
-                            }),
-                    )
-                    .child(
-                        Button::new("event-custom-cancel")
-                            .ghost()
-                            .compact()
-                            .label(gettext("Cancel"))
-                            .on_click(move |_, _, cx| {
-                                let _ = weak_cancel.update(cx, |this, cx| {
-                                    if let Some(form) = this.event_form.as_mut() {
-                                        form.custom = None;
-                                        form.custom_error = None;
-                                    }
-                                    cx.notify();
-                                });
-                            }),
-                    ),
-            );
-            if let Some(sentence) = custom_error.clone() {
-                panel = panel.child(
-                    UiLabel::new(sentence)
-                        .id("event-custom-error")
-                        .text_size(rems(0.85))
-                        .text_color(colors.danger),
-                );
-            }
-            fields = fields.child(panel);
-        }
 
         // Calendar: a picker for a new event and a movable one, else the
         // event's calendar name.
@@ -17554,9 +17831,16 @@ impl MailShell {
                     .gap_0p5()
                     .child(UiLabel::new(gettext("Add guests")).id("event-guests-add-label"))
                     .child(
-                        Input::new(&guests)
-                            .id("new-event-guests")
-                            .disabled(!guests_may),
+                        guest_field_frame(
+                            "event-guests-frame",
+                            cx.entity().downgrade(),
+                            form.guest_bounds.clone(),
+                        )
+                        .child(
+                            Input::new(&guests)
+                                .id("new-event-guests")
+                                .disabled(!guests_may),
+                        ),
                     ),
             );
             if let Some(refused) = guest_refused.clone() {
@@ -17898,39 +18182,93 @@ impl MailShell {
             if !draft.all_day {
                 let weak = cx.entity().downgrade();
                 let current_zone = draft.zone.clone();
-                let zone_button = Button::new("event-zone")
-                    .ghost()
-                    .compact()
-                    .label(current_zone.clone())
-                    .accessibility_label(gettext("Time zone"))
-                    .disabled(!may(Part::Zone))
-                    .dropdown_menu(move |mut menu, _, _| {
-                        menu = menu.scrollable(true).max_h(px(320.));
-                        for zone in chrono_tz::TZ_VARIANTS.iter().copied() {
-                            let name = zone.name().to_string();
-                            let weak = weak.clone();
-                            let current = current_zone.clone();
-                            menu = menu.item(
-                                PopupMenuItem::new(name.clone())
-                                    .checked(name == current)
-                                    .on_click(move |_, window, cx| {
-                                        let name = name.clone();
-                                        let _ = weak.update(cx, |this, cx| {
-                                            this.choose_event_zone(name, window, cx);
-                                        });
+                let zone_may = may(Part::Zone);
+                let zone_query = form.zone_query.clone();
+                let query = zone_query
+                    .as_ref()
+                    .map(|input| input.read(cx).value().to_string())
+                    .unwrap_or_default();
+                let mut zone_col = div()
+                    .v_flex()
+                    .gap_1()
+                    .min_w_0()
+                    .id("event-zone")
+                    .child(
+                        div()
+                            .h_flex()
+                            .items_center()
+                            .gap_2()
+                            .child(UiLabel::new(gettext("Time zone")).id("event-zone-label"))
+                            .child(
+                                Button::new("event-zone")
+                                    .ghost()
+                                    .compact()
+                                    .label(current_zone.clone())
+                                    .accessibility_label(gettext("Time zone"))
+                                    .disabled(!zone_may)
+                                    .on_click({
+                                        let weak = weak.clone();
+                                        let search = zone_query.clone();
+                                        move |_, window, cx| {
+                                            let _ = weak.update(cx, |this, cx| {
+                                                let opened = this.event_form.as_mut().map(|form| {
+                                                    form.zone_open = !form.zone_open;
+                                                    form.zone_open
+                                                });
+                                                if opened == Some(true)
+                                                    && let Some(search) = search.as_ref()
+                                                {
+                                                    let handle = search.read(cx).focus_handle(cx);
+                                                    window.focus(&handle, cx);
+                                                }
+                                                cx.notify();
+                                            });
+                                        }
                                     }),
-                            );
-                        }
-                        menu
-                    });
-                more = more.child(
-                    div()
-                        .h_flex()
-                        .items_center()
-                        .gap_2()
-                        .child(UiLabel::new(gettext("Time zone")).id("event-zone-label"))
-                        .child(zone_button),
-                );
+                            ),
+                    );
+                if form.zone_open {
+                    if let Some(search) = zone_query.as_ref() {
+                        zone_col = zone_col.child(
+                            Input::new(search)
+                                .id("event-zone-search")
+                                .aria_label(gettext("Search"))
+                                .disabled(!zone_may),
+                        );
+                    }
+                    let mut list = div()
+                        .v_flex()
+                        .gap_0p5()
+                        .max_h(px(320.))
+                        .overflow_y_scrollbar()
+                        .id("event-zone-list");
+                    for (at, name) in
+                        crate::gpui::editor::zones_matching(&query).into_iter().enumerate()
+                    {
+                        let weak = weak.clone();
+                        let name = name.to_string();
+                        let tick = if name == current_zone { "\u{2713} " } else { "" };
+                        list = list.child(
+                            Button::new(format!("event-zone-row-{at}"))
+                                .ghost()
+                                .compact()
+                                .label(format!("{tick}{name}"))
+                                .accessibility_label(name.clone())
+                                .disabled(!zone_may)
+                                .on_click(move |_, window, cx| {
+                                    let name = name.clone();
+                                    let _ = weak.update(cx, |this, cx| {
+                                        if let Some(form) = this.event_form.as_mut() {
+                                            form.zone_open = false;
+                                        }
+                                        this.choose_event_zone(name, window, cx);
+                                    });
+                                }),
+                        );
+                    }
+                    zone_col = zone_col.child(list);
+                }
+                more = more.child(zone_col);
             }
             if !typed {
                 let weak = cx.entity().downgrade();
@@ -18157,18 +18495,356 @@ impl MailShell {
                         ),
                 )
                 .on_ok(move |_, _, cx| {
-                    let _ = enter.update(cx, |this, cx| this.save_new_event(cx));
+                    let _ = enter.update(cx, |this, cx| {
+                        if let Some(form) = this.event_form.as_mut()
+                            && form.day_picker.is_some()
+                        {
+                            form.day_picker = None;
+                            cx.notify();
+                            return;
+                        }
+                        this.save_new_event(cx);
+                    });
+                    false
+                })
+                .on_cancel(move |_, _, cx| {
+                    let mut close = true;
+                    let _ = escape.update(cx, |this, cx| {
+                        if let Some(form) = this.event_form.as_mut()
+                            && form.day_picker.is_some()
+                        {
+                            form.day_picker = None;
+                            close = false;
+                            cx.notify();
+                            return;
+                        }
+                        if this.guest_suggestion_close(cx) {
+                            close = false;
+                            return;
+                        }
+                        this.event_form = None;
+                        cx.notify();
+                    });
+                    close
+                })
+                .into_any_element(),
+        )
+    }
+
+    /// The editor's Custom Repeat page, as GTK's navigation page: its
+    /// own title, Back leaving the fields unkept, and Done writing
+    /// them into the draft's repeat.
+    fn event_custom_page(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        use gpui_kit::component::scroll::ScrollableElement as _;
+        use crate::ui::calendar::words;
+        use mailrs_domain::calendar::repeat::{Ends, Frequency};
+
+        self.build_event_fields(window, cx);
+        let form = self.event_form.as_ref()?;
+        let draft = form.draft.clone();
+        let custom = form.custom.clone()?;
+        let custom_error = form.custom_error.clone();
+        let day_text = form
+            .day
+            .as_ref()
+            .map(|input| input.read(cx).value().to_string())
+            .unwrap_or_default();
+        let live_day = crate::gpui::editor::start_day(&draft, &day_text);
+        let colors = cx.theme().colors;
+        let every_text = custom.every.read(cx).value().to_string();
+        let every_n = every_text
+            .trim()
+            .parse::<u32>()
+            .unwrap_or(custom.state.every)
+            .clamp(1, 99);
+        let units = words::unit_words(every_n);
+        let frequency = custom.state.frequency;
+        let unit_label = units
+            .get(words::frequency_index(frequency) as usize)
+            .cloned()
+            .unwrap_or_default();
+        let weak_unit = cx.entity().downgrade();
+        let unit_button = Button::new("event-custom-unit")
+            .ghost()
+            .compact()
+            .label(unit_label)
+            .accessibility_label(gettext("Unit"))
+            .dropdown_menu(move |mut menu, _, _| {
+                for (at, option) in words::FREQUENCIES.iter().copied().enumerate() {
+                    let weak = weak_unit.clone();
+                    let label = units.get(at).cloned().unwrap_or_default();
+                    menu = menu.item(
+                        PopupMenuItem::new(label)
+                            .checked(option == frequency)
+                            .on_click(move |_, _, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.set_custom_frequency(option, cx);
+                                });
+                            }),
+                    );
+                }
+                menu
+            });
+        let mut panel = div()
+            .v_flex()
+            .gap_1()
+            .id("event-custom-repeat")
+            .child(
+                div()
+                    .h_flex()
+                    .items_center()
+                    .gap_2()
+                    .child(UiLabel::new(gettext("Every")).id("event-custom-every-label"))
+                    .child(
+                        Input::new(&custom.every)
+                            .id("event-custom-every")
+                            .w(px(56.)),
+                    )
+                    .child(unit_button),
+            );
+        if frequency == Frequency::Weekly {
+            let mut days = div()
+                .h_flex()
+                .items_center()
+                .gap_1()
+                .flex_wrap()
+                .id("event-custom-days")
+                .child(UiLabel::new(gettext("On")).id("event-custom-on-label"));
+            for day in words::WEEK {
+                let name = words::weekday_name(day);
+                let active = custom.state.days.contains(&day);
+                let weak = cx.entity().downgrade();
+                let mut button = Button::new(format!(
+                    "event-custom-day-{}",
+                    day.num_days_from_monday()
+                ))
+                .compact()
+                .label(words::first_letter(&name))
+                .accessibility_label(name)
+                .on_click(move |_, _, cx| {
+                    let _ = weak.update(cx, |this, cx| {
+                        this.toggle_custom_day(day, cx);
+                    });
+                });
+                button = match active {
+                    true => button.primary(),
+                    false => button.ghost(),
+                };
+                days = days.child(button);
+            }
+            panel = panel.child(days);
+        }
+        panel = panel.child(UiLabel::new(gettext("Stops")).id("event-custom-stops"));
+        let ends_now = custom.state.ends;
+        let ends_rows = [
+            (0usize, gettext("Never"), matches!(ends_now, Ends::Never)),
+            (1, gettext("On a date"), matches!(ends_now, Ends::On(_))),
+            (2, gettext("After"), matches!(ends_now, Ends::After(_))),
+        ];
+        for (kind, label, active) in ends_rows {
+            let weak = cx.entity().downgrade();
+            let mut row = div()
+                .h_flex()
+                .items_center()
+                .gap_2()
+                .id(format!("event-custom-stops-{kind}"))
+                .child(
+                    Checkbox::new(format!("event-custom-stops-check-{kind}"))
+                        .checked(active)
+                        .accessibility_label(label.clone())
+                        .on_click(move |_, window, cx| {
+                            let _ = weak.update(cx, |this, cx| {
+                                this.set_custom_ends(kind, live_day, window, cx);
+                            });
+                        }),
+                )
+                .child(UiLabel::new(label).id(format!("event-custom-stops-label-{kind}")));
+            if kind == 1 {
+                let until_text = custom.until.read(cx).value().to_string();
+                let shown = NaiveDate::parse_from_str(until_text.trim(), "%Y-%m-%d")
+                    .map(crate::gpui::editor::date_label)
+                    .unwrap_or_else(|_| until_text.clone());
+                let bounds = form.day_bounds.clone();
+                let weak_pick = cx.entity().downgrade();
+                row = row.child(
+                    div()
+                        .on_children_prepainted(move |children, _, _| {
+                            if let Some(bounds_at) = children.first() {
+                                bounds.borrow_mut().insert(DayField::Until, *bounds_at);
+                            }
+                        })
+                        .id("event-custom-until-wrap")
+                        .child(
+                            Button::new("event-custom-until-button")
+                                .ghost()
+                                .compact()
+                                .label(shown)
+                                .accessibility_label(gettext("End date of the repeat"))
+                                .on_click(move |_, window, cx| {
+                                    let _ = weak_pick.update(cx, |this, cx| {
+                                        this.toggle_day_picker(DayField::Until, window, cx)
+                                    });
+                                }),
+                        ),
+                );
+            }
+            if kind == 2 {
+                let times = custom
+                    .count
+                    .read(cx)
+                    .value()
+                    .trim()
+                    .parse::<u32>()
+                    .unwrap_or(1)
+                    .clamp(1, 999);
+                row = row
+                    .child(
+                        Input::new(&custom.count)
+                            .id("event-custom-count")
+                            .w(px(64.)),
+                    )
+                    .child(
+                        UiLabel::new(ngettext("time", "times", times))
+                            .id("event-custom-times"),
+                    );
+            }
+            panel = panel.child(row);
+        }
+        if let Some(sentence) = custom_error {
+            panel = panel.child(
+                UiLabel::new(sentence)
+                    .id("event-custom-error")
+                    .text_size(rems(0.85))
+                    .text_color(colors.danger),
+            );
+        }
+        let back = cx.entity().downgrade();
+        let done = cx.entity().downgrade();
+        let enter = cx.entity().downgrade();
+        let escape = cx.entity().downgrade();
+        let body_height = (window.viewport_size().height - px(280.)).clamp(px(240.), px(640.));
+        Some(
+            AlertDialog::new(cx)
+                .confirm()
+                .width(px(520.))
+                .title(UiLabel::new(gettext("Custom Repeat")).id("event-custom-heading"))
+                .child(
+                    div()
+                        .v_flex()
+                        .max_h(body_height)
+                        .overflow_y_scrollbar()
+                        .child(panel),
+                )
+                .footer(
+                    DialogFooter::new()
+                        .child(
+                            Button::new("event-custom-back")
+                                .ghost()
+                                .compact()
+                                .label(gettext("Back"))
+                                .on_click(move |_, _, cx| {
+                                    let _ = back.update(cx, |this, cx| {
+                                        this.close_event_custom_page(cx)
+                                    });
+                                }),
+                        )
+                        .child(
+                            Button::new("event-custom-done")
+                                .compact()
+                                .primary()
+                                .label(gettext("Done"))
+                                .on_click(move |_, _, cx| {
+                                    let _ = done.update(cx, |this, cx| {
+                                        this.commit_event_custom(cx)
+                                    });
+                                }),
+                        ),
+                )
+                .on_ok(move |_, _, cx| {
+                    let _ = enter.update(cx, |this, cx| {
+                        if let Some(form) = this.event_form.as_mut()
+                            && form.day_picker.is_some()
+                        {
+                            form.day_picker = None;
+                            cx.notify();
+                            return;
+                        }
+                        this.commit_event_custom(cx);
+                    });
                     false
                 })
                 .on_cancel(move |_, _, cx| {
                     let _ = escape.update(cx, |this, cx| {
-                        this.event_form = None;
-                        cx.notify();
+                        if let Some(form) = this.event_form.as_mut()
+                            && form.day_picker.is_some()
+                        {
+                            form.day_picker = None;
+                            cx.notify();
+                            return;
+                        }
+                        this.close_event_custom_page(cx);
                     });
-                    true
+                    false
                 })
                 .into_any_element(),
         )
+    }
+
+    /// The editor's floating layers over its dialog: the Guests
+    /// completion under its field, and the open date picker's calendar
+    /// under its button.
+    fn event_editor_popups(&mut self, cx: &mut Context<Self>) -> Vec<gpui_kit::AnyElement> {
+        let mut out = Vec::new();
+        let Some(form) = self.event_form.as_ref() else {
+            return out;
+        };
+        if let Some(completion) = form.guest_completion.as_ref()
+            && let Some(at) = form.guest_bounds.borrow().as_ref().copied()
+        {
+            out.push(guest_completion_popup(
+                completion,
+                at,
+                Some(form.draft.account_id),
+                cx.entity().downgrade(),
+                cx,
+            ));
+        }
+        if let Some(picker) = form.day_picker.clone()
+            && let Some(at) = form.day_bounds.borrow().get(&picker.field).copied()
+        {
+            let draft = &form.draft;
+            let picked = match picker.field {
+                DayField::Start => crate::gpui::editor::wall_day_time(draft, draft.start).0,
+                DayField::End => {
+                    if draft.all_day {
+                        let fields = crate::gpui::editor::time_fields(draft);
+                        crate::gpui::editor::start_day(draft, &fields.end_day)
+                    } else {
+                        crate::gpui::editor::wall_day_time(draft, draft.end).0
+                    }
+                }
+                DayField::Until => form
+                    .custom
+                    .as_ref()
+                    .map(|custom| custom.until.read(cx).value().to_string())
+                    .and_then(|text| NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d").ok())
+                    .unwrap_or_else(|| {
+                        crate::gpui::editor::wall_day_time(draft, draft.start).0
+                    }),
+            };
+            out.push(day_picker_popup(
+                &picker,
+                picked,
+                at,
+                cx.entity().downgrade(),
+                cx,
+            ));
+        }
+        out
     }
 
     /// Writes what the dialog holds: a new event, or an edit to the one it
@@ -34183,7 +34859,8 @@ impl Render for MailShell {
             );
         }
         if let Some(dialog) = self.event_editor_dialog(window, cx) {
-            return panes.child(dialog_layer().child(dialog));
+            let popups = self.event_editor_popups(cx);
+            return panes.child(dialog_layer().child(dialog).children(popups));
         }
         if let Some((draft, reason)) = self.pending_readable.clone() {
             // A message the writer meant to encrypt that cannot be: GTK's
@@ -36289,6 +36966,295 @@ fn recipient_completion_popup(
                 .child(row),
         );
     }
+    deferred(
+        anchored()
+            .anchor(Anchor::TopLeft)
+            .attach(at, Anchor::BottomLeft)
+            .offset(point(px(0.), px(2.)))
+            .snap_to_window_with_margin(px(8.))
+            .child(list),
+    )
+    .with_priority(gpui_kit::base::POPUP_PRIORITY)
+    .into_any_element()
+}
+
+/// The frame around the Guests field: it remembers where the field
+/// painted, so the completion can hang under it, and takes the keys
+/// that work the completion before the field does while a list is up.
+fn guest_field_frame(
+    id: &'static str,
+    weak: WeakEntity<MailShell>,
+    painted: Rc<RefCell<Option<Bounds<Pixels>>>>,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let down = weak.clone();
+    let up = weak.clone();
+    let enter_key = weak.clone();
+    let tab_key = weak.clone();
+    let escape_key = weak;
+    div()
+        .on_children_prepainted(move |children, _, _| {
+            if let Some(bounds) = children.first() {
+                *painted.borrow_mut() = Some(*bounds);
+            }
+        })
+        .id(id)
+        .capture_action(move |_: &MoveDown, _, cx| {
+            let moved = down
+                .update(cx, |this, cx| this.guest_suggestion_step(true, cx))
+                .unwrap_or(false);
+            if moved {
+                cx.stop_propagation();
+            }
+        })
+        .capture_action(move |_: &MoveUp, _, cx| {
+            let moved = up
+                .update(cx, |this, cx| this.guest_suggestion_step(false, cx))
+                .unwrap_or(false);
+            if moved {
+                cx.stop_propagation();
+            }
+        })
+        .capture_action(move |enter: &Enter, window, cx| {
+            if enter.secondary {
+                return;
+            }
+            let taken = enter_key
+                .update(cx, |this, cx| this.guest_suggestion_pick_key(window, cx))
+                .unwrap_or(false);
+            if taken {
+                cx.stop_propagation();
+            }
+        })
+        .capture_action(move |_: &IndentInline, window, cx| {
+            let taken = tab_key
+                .update(cx, |this, cx| this.guest_suggestion_pick_key(window, cx))
+                .unwrap_or(false);
+            if taken {
+                cx.stop_propagation();
+            }
+        })
+        .capture_action(move |_: &Escape, _, cx| {
+            let closed = escape_key
+                .update(cx, |this, cx| this.guest_suggestion_close(cx))
+                .unwrap_or(false);
+            if closed {
+                cx.stop_propagation();
+            }
+        })
+}
+
+/// GTK's floating completion under the Guests field: the people the
+/// word being typed could mean, each row naming the person, the
+/// address and where they come from, with the row the keys are on lit.
+fn guest_completion_popup(
+    completion: &GuestCompletion,
+    at: Bounds<Pixels>,
+    from: Option<AccountId>,
+    weak: WeakEntity<MailShell>,
+    cx: &App,
+) -> AnyElement {
+    let width = px(at.size.width.as_f32().clamp(360., 460.));
+    let mut list = div()
+        .id("event-guest-suggestions")
+        .role(Role::List)
+        .aria_label(gettext("Recipient Suggestions"))
+        .v_flex()
+        .gap_0p5()
+        .p_1()
+        .w(width)
+        .occlude()
+        .popover_style(cx)
+        .capture_any_mouse_down(|_, window, _| window.prevent_default())
+        .on_mouse_down_out({
+            let weak = weak.clone();
+            move |event: &gpui_kit::MouseDownEvent, _, cx| {
+                if at.contains(&event.position) {
+                    return;
+                }
+                let _ = weak.update(cx, |this, cx| {
+                    if let Some(form) = this.event_form.as_mut()
+                        && form.guest_completion.is_some()
+                    {
+                        form.guest_completion = None;
+                        cx.notify();
+                    }
+                });
+            }
+        });
+    for (index, contact) in completion.shows.iter().enumerate() {
+        let named = contact
+            .name
+            .as_deref()
+            .filter(|name| !name.trim().is_empty());
+        let cue = crate::contacts::cue(&contact.accounts, from, crate::format::account_label);
+        let person = match named {
+            Some(name) => fill(
+                &gettext("{name}, {address}"),
+                &[("name", name), ("address", &contact.email)],
+            ),
+            None => contact.email.clone(),
+        };
+        let spoken = fill(
+            &gettext("{person}, {source}"),
+            &[("person", &person), ("source", &cue.spoken)],
+        );
+        let name_line = named.unwrap_or(&contact.email).to_string();
+        let email_line = named.map(|_| contact.email.clone());
+        let pick = weak.clone();
+        let contact = contact.clone();
+        let picked = index == completion.picked;
+        let mut row = div()
+            .v_flex()
+            .items_start()
+            .gap_0p5()
+            .w_full()
+            .child(UiLabel::new(name_line).font_weight(gpui_kit::FontWeight::SEMIBOLD));
+        let mut detail = div().h_flex().items_center().gap_2();
+        if let Some(email) = email_line {
+            detail = detail.child(
+                UiLabel::new(email)
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground),
+            );
+        }
+        detail = detail.child(
+            UiLabel::new(cue.text)
+                .text_sm()
+                .text_color(cx.theme().muted_foreground),
+        );
+        row = row.child(detail);
+        list = list.child(
+            ListItem::new(("event-guest-suggestion", index))
+                .selected(picked)
+                .accessibility_label(spoken)
+                .on_click(move |_, window, cx| {
+                    let contact = contact.clone();
+                    let _ = pick.update(cx, |this, cx| {
+                        this.guest_suggestion_accept(&contact, window, cx);
+                    });
+                })
+                .child(row),
+        );
+    }
+    deferred(
+        anchored()
+            .anchor(Anchor::TopLeft)
+            .attach(at, Anchor::BottomLeft)
+            .offset(point(px(0.), px(2.)))
+            .snap_to_window_with_margin(px(8.))
+            .child(list),
+    )
+    .with_priority(gpui_kit::base::POPUP_PRIORITY)
+    .into_any_element()
+}
+
+/// GTK's calendar popover under a date button: the month holding the
+/// field's day with its arrows, and each day a button that picks it.
+fn day_picker_popup(
+    picker: &DayPicker,
+    picked: NaiveDate,
+    at: Bounds<Pixels>,
+    weak: WeakEntity<MailShell>,
+    cx: &App,
+) -> AnyElement {
+    let colors = cx.theme().colors;
+    let month = picker.month;
+    let field = picker.field;
+    let lead = month.weekday().num_days_from_monday() as u64;
+    let grid_start = month - chrono::Days::new(lead);
+    let back = weak.clone();
+    let forward = weak.clone();
+    let mut month_row = div().h_flex().items_center().justify_between();
+    month_row = month_row
+        .child(
+            Button::new("event-day-back")
+                .ghost()
+                .compact()
+                .label("‹")
+                .on_click(move |_, _, cx| {
+                    let _ = back.update(cx, |this, cx| this.step_day_picker(-1, cx));
+                }),
+        )
+        .child(
+            UiLabel::new(
+                month
+                    .format_localized("%B %Y", mailrs_domain::translate::date_locale())
+                    .to_string(),
+            )
+            .id("event-day-month"),
+        )
+        .child(
+            Button::new("event-day-forward")
+                .ghost()
+                .compact()
+                .label("›")
+                .on_click(move |_, _, cx| {
+                    let _ = forward.update(cx, |this, cx| this.step_day_picker(1, cx));
+                }),
+        );
+    let mut weekdays = div().h_flex().w_full();
+    for at_day in 0..7u64 {
+        let day = grid_start + chrono::Days::new(at_day);
+        weekdays = weekdays.child(
+            div().flex_1().child(
+                UiLabel::new(day.format_localized("%a", mailrs_domain::translate::date_locale()).to_string())
+                    .id(format!("event-day-weekday-{at_day}"))
+                    .text_size(rems(0.75))
+                    .text_color(colors.muted_foreground),
+            ),
+        );
+    }
+    let mut grid = div().grid().grid_cols(7).gap_1().w_full().id("event-day-grid");
+    for at_day in 0..42u64 {
+        let date = grid_start + chrono::Days::new(at_day);
+        let inside = date.month() == month.month();
+        let chosen = date == picked;
+        let weak = weak.clone();
+        let mut cell = Button::new(format!("event-day-cell-{at_day}"))
+            .ghost()
+            .compact()
+            .label(date.day().to_string())
+            .on_click(move |_, window, cx| {
+                let _ = weak.update(
+                    cx,
+                    |this, cx| this.pick_event_day(field, date, window, cx),
+                );
+            });
+        if chosen {
+            cell = cell.bg(colors.accent).text_color(colors.accent_foreground);
+        } else if !inside {
+            cell = cell.text_color(colors.muted_foreground);
+        }
+        grid = grid.child(cell);
+    }
+    let list = div()
+        .id("event-day-popover")
+        .v_flex()
+        .gap_1()
+        .p_2()
+        .w(px(280.))
+        .occlude()
+        .popover_style(cx)
+        .capture_any_mouse_down(|_, window, _| window.prevent_default())
+        .on_mouse_down_out({
+            let weak = weak.clone();
+            move |event: &gpui_kit::MouseDownEvent, _, cx| {
+                if at.contains(&event.position) {
+                    return;
+                }
+                let _ = weak.update(cx, |this, cx| {
+                    if let Some(form) = this.event_form.as_mut()
+                        && form.day_picker.is_some()
+                    {
+                        form.day_picker = None;
+                        cx.notify();
+                    }
+                });
+            }
+        })
+        .child(month_row)
+        .child(weekdays)
+        .child(grid);
     deferred(
         anchored()
             .anchor(Anchor::TopLeft)

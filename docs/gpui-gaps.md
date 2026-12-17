@@ -93,15 +93,15 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
 
 ## 4. Platform pieces with no GPUI surface
 
-The remaining partial rows are Calendar views and Event editor; their gaps
-follow below. Permission prompts have a twin now, as the Permissions row
-says. Notifications now have a surface on
+The remaining partial row is Calendar views; its gaps follow below.
+Permission prompts have a twin now, as the Permissions row says.
+Notifications now have a surface on
 both platforms, and the Linux tray has one in GPUI. One limit belongs to
 the desktop: a Linux notification service that sends no `ActionInvoked`
 leaves the notice a plain banner, and its body click opens the conversation
 only where the service delivers the `default` action.
 
-## Calendar views and Event editor left partial
+## Calendar views left partial
 
 Each item states what the shell is missing, where the code sits, why it
 stops here, and what the shell does today.
@@ -164,32 +164,6 @@ stops here, and what the shell does today.
 - **Fallback.** Writes go through at once; the same details card or form
   must be used again to change or remove the event.
 
-### Event editor
-
-- **Symptom.** GTK's When rows are date buttons with a calendar popover and
-  time drop-downs, its Time zone row searches, a guest entry completes
-  addresses from Contacts, and its Custom Repeat fields open on a page of
-  their own.
-- **Code.** GPUI `build_event_fields`, `event_editor_dialog` and
-  `open_event_custom` (`app/src/gpui/shell.rs:16733`, `:16877`, `:16382`);
-  GTK `when_group` (`app/src/ui/calendar/editor.rs:665`), `repeat_group`,
-  `open_custom_page` (`:900`, `:970`), `guests_group_widget` (`:1330`) and
-  `more_group` (`:1955`).
-- **Blocker.** The shell draws When as text fields that read `YYYY-MM-DD` and
-  `HH:MM`; the kit has no date picker with a calendar popover or a time
-  drop-down. The time zone dropdown lists the zones without GTK's search, the
-  guests field has no Contacts suggestion popup (the shell's recipient
-  completion is wired to the composer fields only), and Custom Repeat opens
-  inline under Repeats rather than as a navigation page.
-- **Fallback.** The editor edits the same draft and writes the same event:
-  Type with the primary-calendar rule, Meetings Decline and message, place,
-  Notes, calendar picker, attachments with Share and Grant Access, every
-  reminder method and the calendar's inherited default, custom repeats
-  (interval, weekday, stop date or count), time zone, Show as busy, Private,
-  colour, Google Meet, the organizer's read-only note, and the limited fields
-  a guest's copy keeps. Existing guests keep their names, organizer flag and
-  answers; typed addresses are validated before Save.
-
 ## The reader's web view on Linux
 
 The reader cannot move to the web view macOS uses yet. `gpui-webview`
@@ -226,10 +200,8 @@ route page and the Gmail app-password step (drive: `scripts/check-gpui-add-route
    accounts, the Account Added page with its first-sync progress, the
    sign-in-again entries (no expired-credential banner opens Add
    Account in the shell), and the Gmail calendar and contacts consent.
-2. Calendar views' and the event editor's remaining surfaces:
-   drag/resize/quick create and nudges, event search, the mini month and
-   calendar/account options, and the editor's type/place/notes/
-   attachments/custom repeat/reminder and guest states.
+2. Calendar views' remaining surfaces: drag/resize/quick create and
+   nudges, event search, the mini month and calendar/account options.
 3. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
    arrange and colour pages.
 4. Link safety's text-mode cards for links the checker does not

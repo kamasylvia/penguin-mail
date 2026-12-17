@@ -124,6 +124,82 @@ pub fn start_day(draft: &Draft, day_field: &str) -> NaiveDate {
     })
 }
 
+/// The day a date button shows, in the short date the desktop reads,
+/// as GTK's date buttons show it.
+pub fn date_label(day: NaiveDate) -> String {
+    crate::format::short_date(day, chrono::Local::now().date_naive())
+}
+
+/// The time a time drop-down shows, in the clock the desktop reads.
+pub fn time_label(time: NaiveTime) -> String {
+    crate::clock_format::time_text(time)
+}
+
+/// The wall clock `at` reads in the draft's zone: its day and time,
+/// for a picker that keeps the other end's time of day.
+pub fn wall_day_time(draft: &Draft, at: EpochMillis) -> (NaiveDate, NaiveTime) {
+    let shown = chrono::DateTime::from_timestamp_millis(at)
+        .unwrap_or_default()
+        .with_timezone(&zone_of(draft));
+    (shown.date_naive(), shown.time())
+}
+
+/// The span a start pick lands on: the start at `day` and `time` in the
+/// draft's zone, the end keeping the event's length, as GTK's start
+/// date and time setters move it.
+pub fn span_after_start_pick(
+    draft: &Draft,
+    day: NaiveDate,
+    time: NaiveTime,
+) -> (EpochMillis, EpochMillis) {
+    let mut moved = draft.clone();
+    let time = if draft.all_day {
+        NaiveTime::from_hms_opt(0, 0, 0).expect("midnight exists")
+    } else {
+        time
+    };
+    moved.set_start(crate::ui::calendar::layout::instant_at(
+        day,
+        hours(time),
+        &zone_of(draft),
+    ));
+    (moved.start, moved.end)
+}
+
+/// The span an end pick lands on: the end at `day` and `time`, never
+/// before the start, as GTK's end setters move it. An all-day event's
+/// end day is its last day, so the span runs to the midnight after it.
+pub fn span_after_end_pick(
+    draft: &Draft,
+    day: NaiveDate,
+    time: NaiveTime,
+) -> (EpochMillis, EpochMillis) {
+    if draft.all_day {
+        let after = day.checked_add_days(chrono::Days::new(1)).unwrap_or(day);
+        let end = utc_midnight(after);
+        return (draft.start, end.max(draft.start + 86_400_000));
+    }
+    let mut moved = draft.clone();
+    moved.set_end(crate::ui::calendar::layout::instant_at(
+        day,
+        hours(time),
+        &zone_of(draft),
+    ));
+    (moved.start, moved.end)
+}
+
+/// The time zone names a search keeps: those holding `query`, ignoring
+/// case and reading a space as the underscore the names are written
+/// with, as GTK's searchable Time zone row matches its list.
+pub fn zones_matching(query: &str) -> Vec<&'static str> {
+    let needle = query.trim().to_lowercase().replace(' ', "_");
+    chrono_tz::TZ_VARIANTS
+        .iter()
+        .map(|zone| zone.name())
+        .filter(|name| needle.is_empty() || name.to_lowercase().contains(&needle))
+        .collect()
+}
+
 /// The sentence under a Type row that cannot change a new event's type:
 /// out of office and focus time go only on a primary calendar, and an
 /// account's provider offers as many of both as it keeps.
@@ -452,5 +528,68 @@ mod tests {
         assert_eq!(built.ends, Ends::After(7));
         let bad_date = custom_from_fields(&custom, "1", "never", "1");
         assert_eq!(bad_date, Err("The date or time does not read as one.".to_string()));
+    }
+
+    #[test]
+    fn a_start_pick_keeps_the_length_and_the_end_pick_an_end_after_the_start() {
+        let draft = draft_timed();
+        let moved_day = NaiveDate::from_ymd_opt(2026, 9, 24).unwrap();
+        let nine = NaiveTime::from_hms_opt(9, 30, 0).unwrap();
+        let (from, to) = span_after_start_pick(&draft, moved_day, nine);
+        assert_eq!((from, to), (at(2026, 9, 24, 9, 30), at(2026, 9, 24, 10, 30)));
+        let before = NaiveDate::from_ymd_opt(2026, 9, 20).unwrap();
+        let (from, to) = span_after_end_pick(&draft, before, nine);
+        assert_eq!((from, to), (draft.start, draft.start));
+        let same = NaiveDate::from_ymd_opt(2026, 9, 23).unwrap();
+        let (from, to) = span_after_end_pick(&draft, same, nine);
+        assert_eq!((from, to), (at(2026, 9, 23, 15, 0), at(2026, 9, 23, 15, 0)));
+        let (_, evening) = span_after_end_pick(
+            &draft,
+            same,
+            NaiveTime::from_hms_opt(17, 15, 0).unwrap(),
+        );
+        assert_eq!(evening, at(2026, 9, 23, 17, 15));
+    }
+
+    #[test]
+    fn an_all_day_end_pick_runs_to_the_midnight_after_its_day() {
+        let draft = draft_all_day();
+        let picked = NaiveDate::from_ymd_opt(2026, 9, 26).unwrap();
+        let (_, to) = span_after_end_pick(
+            &draft,
+            picked,
+            NaiveTime::from_hms_opt(15, 0, 0).unwrap(),
+        );
+        assert_eq!(to, utc_midnight(NaiveDate::from_ymd_opt(2026, 9, 27).unwrap()));
+        let before = NaiveDate::from_ymd_opt(2026, 9, 20).unwrap();
+        let (from, to) = span_after_end_pick(&draft, before, NaiveTime::from_hms_opt(0, 0, 0).unwrap());
+        assert_eq!(to - from, 86_400_000);
+    }
+
+    #[test]
+    fn a_zone_search_keeps_the_names_holding_the_words() {
+        let lisbon = zones_matching("lisbon");
+        assert_eq!(lisbon, vec!["Europe/Lisbon"]);
+        assert_eq!(zones_matching("  Europe/Lisbon "), vec!["Europe/Lisbon"]);
+        let all = zones_matching("");
+        assert_eq!(all.len(), chrono_tz::TZ_VARIANTS.len());
+        assert!(zones_matching("not a zone").is_empty());
+        assert!(zones_matching("america/new").contains(&"America/New_York"));
+    }
+
+    #[test]
+    fn labels_read_back_as_the_day_and_time_they_show() {
+        let draft = draft_timed();
+        let day = NaiveDate::from_ymd_opt(2026, 9, 23).unwrap();
+        assert_eq!(
+            date_label(day),
+            crate::format::short_date(day, chrono::Local::now().date_naive())
+        );
+        let (shown_day, shown_time) = wall_day_time(&draft, draft.start);
+        assert_eq!((shown_day, shown_time), (day, NaiveTime::from_hms_opt(15, 0, 0).unwrap()));
+        assert_eq!(
+            crate::clock_format::parse_time_text(&time_label(shown_time)),
+            Some(shown_time)
+        );
     }
 }
