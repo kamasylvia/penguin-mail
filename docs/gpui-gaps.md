@@ -14,7 +14,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Remind Me… (`remind-custom`)~~ | `app/src/ui/window/reminders.rs`, `MailAction::Remind` | Done: GTK's presets, a month grid and a time picker of one's own, and Remind Me's Delete cancels. |
 | ~~Keyboard Shortcuts dialog~~ | `app/src/ui/window/shortcuts.rs` (`SHORTCUTS`) | Done: Cmd+? lists what the window binds. |
 | ~~Preferences~~ | `app/src/ui/preferences.rs`, `preferences/dialog.rs` | Done: More… Preferences… or Cmd+, opens GTK's desktop dialog with the searchable sidebar (Search preferences, breadcrumbs, No Results Found, Cmd+F, Back, page title on a phone) and the 450 sp layout, carrying Accounts, Signatures, Addresses, Servers, Reading, Writing, Notifications, Calendar, Appearance, Startup, Sync and Encryption (where gpg or gpgsm is installed). Search walks every page, expander and account child and opens the page and expander it names; the footer says both windows read the same file. Drive on the macOS demo visits the pages, Working Hours, the notification switch, search and the phone layout (`scripts/check-gpui-preferences.txt`). |
-| Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Partial: the dialog opens at the pick page with GTK's tiles and the row that types a server's settings by hand, then discovers an address and signs in over IMAP or POP3, typed servers, Google/Microsoft browser (Google through GTK's route page), JMAP password/token with its browser offer and Use IMAP Instead, or a Gmail app password with GTK's three steps and failure words. The address step shows the provider list's advice card with its link and source line, and a domain one slip from a listed one offers GTK's did-you-mean row with the button that takes the correction (shown live while the field holds the typo, where GTK shows it on Continue). Missing: the pick page's calendar row, the full Server Settings form (protocol, per-server user names, outgoing password, POP3 removal), Online Accounts (the row names it, the page is missing), own project (the route row is there; the setup pages are missing), calendar accounts, the Account Added page with its first-sync progress, sign-in again, and the Gmail calendar and contacts consent. |
+| Add Account | `app/src/ui/add_account.rs`, `route_page.rs`, `own_project.rs`, `goa_page.rs`, `gmail_password_page.rs` | Partial: the dialog opens at the pick page with GTK's tiles and the row that types a server's settings by hand, then discovers an address and signs in over IMAP or POP3, typed servers, Google/Microsoft browser (Google through GTK's route page), JMAP password/token with its browser offer and Use IMAP Instead, or a Gmail app password with GTK's three steps and failure words. The address step shows the provider list's advice card with its link and source line, and a domain one slip from a listed one offers GTK's did-you-mean row with the button that takes the correction (shown live while the field holds the typo, where GTK shows it on Continue). Missing: the pick page's Add a calendar without mail row, the full Server Settings form, Online Accounts, the own-project pages, calendar accounts, the Account Added page, the sign-in-again pages, the Gmail calendar and contacts consent after Add Account signs the mail in, and the dialog's crossfade. "Add Account's remaining pages" below gives each piece's phenomenon, code, blocker and fallback. |
 | ~~About / Donate~~ | `app/src/ui/about.rs` | Done: More… opens it. |
 | ~~Customize Toolbar~~ | `app/src/ui/toolbar/customize.rs` | Done: More… opens a dialog over GTK's slots in the header's order, with the tick, the drag handle, the arrows and Restore Defaults; the header draws the shared default of ten or the saved order, and the buttons GTK's list has no name for follow it. |
 | ~~Customize Mailboxes~~ | `app/src/ui/window/customize_mailboxes.rs` | Done for the rows under Mailboxes: More… opens a dialog over them with the tick, the arrows and Restore Defaults, and the sidebar draws the saved order. Favorites and per-account folders follow. |
@@ -22,7 +22,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Save the sent message's new recipients to Contacts~~ | `app/src/ui/window/save_contacts.rs` | Done: the shell asks after sending to someone new (bridge's `new_recipients`/`save_recipients`). |
 | ~~Smart Trash consent (trash a Sent match from a smart mailbox)~~ | `app/src/ui/window/smart_trash.rs` | Done: trashing from a smart mailbox reads the sent matches first and asks GTK's question, with Don't Ask Again remembered on the mailbox. |
 | ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
-| Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | Partial: on macOS the page watches its own pointer and keyboard focus and draws GTK's site, address and warning bubble; on Linux the shell draws the same bubble over the helper's picture for the link its click places report on hover or focus, under that link rather than in the page corner. Keyboard focus reports the link on both sides (macOS `focusin` in the hover script, same in GTK's `link_preview.js`; on Linux a press on a link focuses its click place and reports it, and a Tab drive from the search field reaches the reader's footer link in 24 presses, proven by drive `scripts/check-gpui-linux-helper-tab.txt`); long-press exists in neither, so it is not a gap. Still missing: text-mode cards for links the checker does not inspect. |
+| ~~Link preview bubble~~ | `app/src/ui/link_preview.rs`, `link_preview.js` | Done: on macOS the page watches its own pointer and keyboard focus and draws GTK's site, address and warning bubble; on Linux the shell draws the same bubble over the helper's picture for the link its click places report on hover or focus, under that link rather than in the page corner. Keyboard focus reports the link on both sides (macOS `focusin` in the hover script, same in GTK's `link_preview.js`; on Linux a press on a link focuses its click place and reports it, and a Tab drive from the search field reaches the reader's footer link in 24 presses, proven by drive `scripts/check-gpui-linux-helper-tab.txt`); long-press exists in neither, so it is not a gap. A click checks the words beside the link as well as its address (`app/src/link_safety.rs`, `app/src/gpui/shell.rs` `link_warning`); the macOS page sends the link's words over IPC (`DOOR_SCRIPT`, `LinkOpen`), Linux's helper sends its link text and the fallback `TextView` reads each anchor's words through `link_safety::anchor_texts`. A message or loose message with deceptive links shows GTK's `Possible phishing links` card, and a text-mode link card judges the anchor words for its address. |
 | ~~Dragging a thread onto a sidebar mailbox~~ | `app/src/ui/thread_list.rs` (`DragSource`), `sidebar.rs` (`DropTarget`, `Holds`) | Done: a drag carries the picked threads and drops them on a standard mailbox, folder or label row, tinted under the pointer, holding on a folded account's name to open it. A label dragged from the sidebar onto another of its account's rows moves and nests there, with the zone the drop would land in marked on the row and GTK's words when it is refused. |
 | ~~In-flight rows and aftermath~~ | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Done: rows an action takes out leave at once and stay out of refreshes until it ends, and an action that changed nothing leaves the list alone. A toast shows at the action's start with an Undo button of its own, which takes back the actions the toast speaks for, newest first, waiting when one is still on its way; it counts what changed when the action lands, and a remote folder prunes the changed rows instead of listing again. |
 
@@ -54,9 +54,10 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   both of its empty-state sentences stay unreachable there.
 - Undo Send holds one pending message; GTK holds several and waits for the
   longest.
-- A loose message's find bar counts over its plain text and marks no
-  match, since the window draws text rather than a page. Its Print…
-  prints on both platforms, on Linux through the reader helper.
+- A loose message's body is drawn as text rather than a page, so its
+  Find bar marks matches in that text (GTK's yellow, the current match in
+  GTK's orange) rather than in a web view's page. Its Print… prints on
+  both platforms, on Linux through the reader helper.
 - The composer's From row folds GTK's sender preview line and Masked
   chip into the button, which names the address the message goes from;
   the `+suffix or .suffix` entry sits beside it.
@@ -85,11 +86,6 @@ calendar) step aside with it. Every binding in GTK's table now has a twin.
   start at the margin and the bullet or number carries the list. A picture
   shows its alt words where GTK draws the picture, and a clipboard HTML
   flavour is still unread, since GPUI hands over the text.
-  The input's spell checker (`gpui_kit::base::input::SpellChecker`,
-  `gpui-base` 0.12 `src/input/base/spelling.rs`) receives the textarea's
-  characters alone and not the body's line kinds (`app/src/gpui/body.rs`),
-  so a quoted line, a code block and inline code are checked too where
-  GTK checks prose alone (`app/src/ui/composer/spell.rs`).
 
 ## 4. Platform pieces with no GPUI surface
 
@@ -247,25 +243,33 @@ also closed the did-you-mean row, the address advice card, the Google
 route page and the Gmail app-password step (drive: `scripts/check-gpui-add-routes.txt`,
 `scripts/check-gpui-add-suggest.txt`). What is left, largest first:
 
-1. Add Account's remaining pages: the pick page's calendar row (a
-   CalDAV-only account; `Core::sign_in_calendar` exists but the GPUI
-   bridge has no passthrough and no calendar step UI), the full Server
-   Settings form (protocol switch, per-server user names, outgoing
-   password, POP3 removal; the shell types host, port, TLS/STARTTLS
-   and one password only), Online Accounts (the route row names it;
-   the `GoaPage` states and `link_goa` flow have no GPUI twin), own
-   project (the route row falls back to the browser sign-in; the six
-   setup pages in `own_project.rs` have no GPUI twin), calendar
-   accounts, the Account Added page with its first-sync progress, the
-   sign-in-again entries (no expired-credential banner opens Add
-   Account in the shell), and the Gmail calendar and contacts consent.
+1. Add Account's remaining pages: the list with phenomenon, code, blocker
+   and fallback is in "Add Account's remaining pages" below. The largest
+   pieces are the pick page's calendar row, the full Server Settings form
+   and Online Accounts; the own-project pages, calendar accounts, Account
+   Added, sign-in again and the consent offer after Gmail sign-in follow.
 2. Customize Mailboxes' Favorites and per-account rows and smart mailboxes'
    arrange and colour pages.
-3. Link safety's text-mode cards for links the checker does not
-   inspect. (Keyboard focus already reports the link on both sides;
-   long-press exists in neither.)
-4. An in-process web view would retire the Linux reader's helper,
+3. An in-process web view would retire the Linux reader's helper,
    but needs the GTK 4 split the abort above describes. The
    helper's picture limits are closed; the packaging limits that
    stay are listed above (Flatpak's SDK Rust version and snap
    strict-confinement's WebKit sandbox check).
+
+## Add Account's remaining pages
+
+Each piece still missing from `Add Account` stays a spike in
+`docs/gpui-parity.md`. The table names what a person sees, the code that
+has no twin, why it is blocked, and the fallback.
+
+| Missing piece | What a person sees | Code | Why it is blocked | Fallback |
+| --- | --- | --- | --- | --- |
+| Add a calendar without mail | The pick page has no calendar row, so a CalDAV-only account cannot start there. | The pick page and `AddStep` in `app/src/gpui/shell.rs`; the calendar page in `app/src/ui/add_account.rs` (`Opening::Calendar`); `app/src/gpui/bridge.rs` has no passthrough to `Core::sign_in_calendar` (`app/src/core.rs:1191`) or `Core::sign_in_calendar_again` (`app/src/core.rs:1231`). | No bridge method, calendar step or CalDAV form (server URL, user name, password) exists in the shell. | Add the account in the GTK window. |
+| Full Server Settings | Server Settings asks for incoming and outgoing host and port, TLS or STARTTLS and one password; GTK's protocol choice, per-server user names, outgoing password, POP3 removal rows and Use These Settings are absent. | `AddManual` and `sign_in_manual` in `app/src/gpui/shell.rs:2502`, `:7339`; the GTK page in `app/src/ui/add_account.rs`; `Bridge::sign_in_imap` (`app/src/gpui/bridge.rs:665`) already accepts the full `add_account::Attempt`. | The form and `AddStep::Manual` carry one host pair, one user name and one password, so POP3, separate incoming and outgoing names or a separate outgoing password cannot be built into the attempt. | Use discovery, or the GTK window for POP3 or separate server credentials. |
+| Online Accounts | Choosing Online Accounts on the route page says "Online Accounts is not in this window yet; use an app password instead." | `chose_route` (`app/src/gpui/shell.rs:7140`, `Route::Goa`); GTK `GoaPage` in `app/src/ui/goa_page.rs` and the `link_goa` flow in `app/src/core.rs`; no GOA call in `app/src/gpui/bridge.rs`. | The GOA page states, account picker, wait states and D-Bus flow have no bridge passthrough or GPUI page. | Use an app password as the route line says, or the GTK window. |
+| Own Google project | With no saved project, choosing it says "Setting up your own Google project is not in this window yet."; with one, it goes straight to the built-in browser sign-in. GTK's six setup pages and key-file picker are absent. | `chose_route` (`app/src/gpui/shell.rs:7140`); GTK `OwnProject` and `pages` in `app/src/ui/own_project.rs:121`, `:170`; no own-project call in `app/src/gpui/bridge.rs`. | The bridge exposes only the built-in browser sign-in; no calls exist for an own project's client id, secret, key file or connection test, and no GPUI pages show them. | Use the browser sign-in with the build's client, or the GTK window for an own project. |
+| Calendar account page | A CalDAV account cannot be added or signed in again in the shell: no page asks for the server, user name and password. | `AddStep` (`app/src/gpui/shell.rs:2354`); GTK calendar page in `app/src/ui/add_account.rs` (`Opening::Calendar`, `Opening::Again` for CalDav); no calendar passthrough in `app/src/gpui/bridge.rs`. | No bridge method and no calendar form; Add Account's other paths start from mail discovery. | Use the GTK window to add or re-sign-in a calendar account; its calendars and Grant Access are visible in the shell. |
+| Account Added page | After sign-in the dialog closes at once; GTK keeps Account Added with Inbox, Sent and Archive first-sync progress and Grant Access, Open Inbox and Add Another Account. | Sign-in completion in `app/src/gpui/shell.rs` sets `self.add_account = None` (`sign_in_in_browser`, `sign_in_manual`, `sign_in_jmap_in_browser`, `sign_in_app_password`); GTK `Done::Added` and `Done::BrowserAdded` in `app/src/ui/add_account.rs:101`. | The bridge's sign-in calls return `Account` only and expose no first-sync progress; the shell closes and calls `reload_all` instead. | The account appears in the sidebar after reload; Preferences' Connect or Grant Access connects calendar and contacts later, and More… Add Account… adds another. |
+| Sign-in-again page | Sign In Again opens the generic Add Account flow at its browser or address step with an empty address, rather than GTK's prefilled page for the account (password page for IMAP, app-password page for Gmail, calendar page for CalDAV). | `sign_in_again_account` in `app/src/gpui/shell.rs:31063` chooses `Opening::Browser` or `Opening::Address`; GTK `Opening::Again(Account)` in `app/src/ui/add_account.rs:60`. | The shell's `Opening` has no account-aware again state, its address and browser steps cannot be prefilled from the existing account, and CalDAV has no page. | Type the account's address in the opened Add Account step; use the GTK window for CalDAV or a prefilled page. |
+| Consent after Gmail Add Account | After Add Account signs a Gmail account in, the dialog closes; GTK offers its calendar and contacts consent page first. | Gmail sign-in completion in `app/src/gpui/shell.rs`; GTK `Flow::Consent` and `Opening::Consent` in `app/src/ui/add_account.rs:60`, `:134`; GPUI already has `consent_form` and `start_calendar_consent` (`app/src/gpui/shell.rs:5293`) and `Bridge::connect_calendar` (`app/src/gpui/bridge.rs:600`). | The sign-in completion path never calls `start_calendar_consent`; that dialog is wired only from Preferences' Connect and the calendar sidebar's Grant Access. | Preferences' Servers tab Connect row, or the calendar sidebar's Grant Access, opens the same consent dialog. |
+| Dialog crossfade | Add Account pages replace one another without GTK's navigation crossfade. | `AddStep` rendering in `app/src/gpui/shell.rs`; GTK's `adw::NavigationView` in `app/src/ui/add_account.rs`. | The GPUI `AlertDialog` hosts one description element and has no animated navigation stack; the shell swaps steps by state. | None needed: the page still changes, only the transition is missing. |

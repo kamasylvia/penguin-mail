@@ -1,0 +1,16 @@
+# A loose message's Find marks its matches in the body text, with the
+# current one in GTK's orange. Run with
+# scripts/drive-gpui-linux.sh scripts/check-gpui-loose-find-linux.txt <shots> app/tests/fixtures/loose-find.eml.
+wait 12000
+window Loose find fixture
+resize 900 640
+wait 2500
+key f cmd
+wait 2000
+type apples
+wait 2000
+shot loose-find-first
+click 765 71
+wait 1500
+shot loose-find-next
+quit

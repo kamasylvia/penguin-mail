@@ -86,9 +86,10 @@ fn visible(text: &str) -> String {
     out
 }
 
-pub fn suspicious_html(html: &str) -> bool {
+/// Calls `visit` with each anchor's address and displayed words in
+/// `html`, leaving out anything inside `style`, `script` or `title`.
+fn for_each_anchor(html: &str, mut visit: impl FnMut(&str, &str)) {
     let mut current: Option<(String, String)> = None;
-    let mut found = false;
     let mut hidden_tag = None;
     walk(html, |piece| match piece {
         Piece::Tag(tag) if matches!(tag.name, "style" | "script" | "title") => {
@@ -101,7 +102,7 @@ pub fn suspicious_html(html: &str) -> bool {
         _ if hidden_tag.is_some() => {}
         Piece::Tag(tag) if tag.name == "a" => {
             if let Some((href, text)) = current.take() {
-                found |= inspect(&href, &text).is_some_and(|link| link.concern.is_some());
+                visit(&href, &text);
             }
             if !tag.closing {
                 current = tag
@@ -116,10 +117,30 @@ pub fn suspicious_html(html: &str) -> bool {
         }
         _ => {}
     });
+    if let Some((href, text)) = current {
+        visit(&href, &text);
+    }
+}
+
+pub fn suspicious_html(html: &str) -> bool {
+    let mut found = false;
+    for_each_anchor(html, |href, text| {
+        found |= inspect(href, text).is_some_and(|link| link.concern.is_some());
+    });
     found
-        || current.is_some_and(|(href, text)| {
-            inspect(&href, &text).is_some_and(|link| link.concern.is_some())
-        })
+}
+
+/// The words beside each address in `html`, by href, in the order they
+/// appear. A text-mode view that knows only the destination can still
+/// judge its link the way the page does.
+#[cfg(any(test, all(feature = "gpui", not(target_os = "macos"))))]
+pub fn anchor_texts(html: &str) -> std::collections::HashMap<String, Vec<String>> {
+    let mut out: std::collections::HashMap<String, Vec<String>> =
+        std::collections::HashMap::new();
+    for_each_anchor(html, |href, text| {
+        out.entry(href.to_string()).or_default().push(text.to_string());
+    });
+    out
 }
 
 #[cfg(test)]
@@ -214,5 +235,17 @@ mod tests {
         assert!(!suspicious_html(
             r#"<style>a::before { content: 'https://evil.example'; }</style><a href="https://example.com">Read more</a>"#
         ));
+    }
+
+    #[test]
+    fn anchor_texts_keep_the_words_beside_each_address() {
+        let texts = anchor_texts(
+            r#"<p><a href="https://evil.example/login"><b>https://bank.example</b></a><a href="https://evil.example/login">Sign in</a></p>"#,
+        );
+        assert_eq!(
+            texts.get("https://evil.example/login").unwrap(),
+            &["https://bank.example".to_string(), "Sign in".to_string()]
+        );
+        assert!(anchor_texts("<style><a href=\"https://x\">x</a></style>").is_empty());
     }
 }

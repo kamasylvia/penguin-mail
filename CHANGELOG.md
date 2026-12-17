@@ -7,6 +7,10 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### Fixed
 
+- In the experimental window, Unsubscribe asks before contacting a sender's page, shows the page read's spinner, the request mail it will send and the outcome, offers Open Page from its toast when the page did not say it worked, and remembers a left list by sender address.
+- In the experimental window, a link's click check reads the words beside it, deceptive links show the Possible phishing links card in messages and loose mail files, and the link bubble judges text-mode links by their anchor words.
+- In the experimental window, the composer's spell check skips quoted lines, code blocks, list markers, inline code and pictures as the main window does.
+- In the experimental window, Find marks its matches in a loose message's body.
 - In the experimental window, a rule that waited for a server that was away goes out when it answers again, and a rule that would replace the person's own script asks once a run.
 - In the experimental window, Propose New Time fills its Day field with the event's date instead of the date pattern.
 - In the experimental window, Remove Account asks the main window's questions, calls back Send Later messages before removing and asks Remove Anyway when any stay held; Add Account and the first-run page draw the envelope band instead of a placeholder field.

@@ -933,7 +933,7 @@ pub struct MailShell {
     /// Links a page asked to leave for. The web view asks on its own
     /// thread, so a channel carries the address back to the window.
     #[cfg(target_os = "macos")]
-    links: async_channel::Sender<String>,
+    links: async_channel::Sender<(String, String)>,
     /// A link whose destination claims another site, waiting for the
     /// person to agree.
     pending_link: Option<PendingLink>,
@@ -945,6 +945,9 @@ pub struct MailShell {
     /// The last action's toast line, in GTK's words, or nothing when the
     /// change speaks for itself.
     toast: Option<String>,
+    /// The toast line's Open Page door, when one was offered: the line
+    /// it belongs to and the page it opens.
+    toast_open: Option<(String, String)>,
     /// The action toast above, while the toast on screen is still its
     /// own, so the same action joins it as GTK's runs share one toast.
     action_toast: Option<ActionToast>,
@@ -1929,6 +1932,9 @@ struct Compose {
     /// The dictionaries the body checks its words against, kept so Ignore
     /// can accept a word and make the body ask again at once.
     spelling: Option<Rc<crate::ui::composer::spell::Dictionaries>>,
+    /// The byte ranges of the body the dictionary judges, kept level
+    /// with the textarea's words so quotes, code and markers stay out.
+    spelling_prose: SpellingProse,
     /// Whether the Cc and Bcc fields show, as GTK reveals them from the
     /// two buttons under To.
     show_cc: bool,
@@ -2190,6 +2196,7 @@ impl Compose {
             error: None,
             format: settings.compose_format,
             markup: None,
+            spelling_prose: Rc::new(RefCell::new(Vec::new())),
             body_change: None,
         }
     }
@@ -2414,12 +2421,14 @@ enum UnsubscribeAsk {
     Reading {
         index: usize,
         way: mailrs_sync::Unsubscribe,
+        ticked: bool,
     },
     /// The final question. A page way carries what pressing will do.
     Ready {
         index: usize,
         way: mailrs_sync::Unsubscribe,
         prepared: Option<crate::unsubscribe_page::Prepared>,
+        ticked: bool,
     },
 }
 
@@ -3571,7 +3580,7 @@ impl MailShell {
         #[cfg(target_os = "macos")]
         let inline = Arc::new(super::inline::Inline::new(Arc::clone(&bridge)));
         #[cfg(target_os = "macos")]
-        let (links, asked) = async_channel::unbounded::<String>();
+        let (links, asked) = async_channel::unbounded::<(String, String)>();
         #[cfg(target_os = "macos")]
         let (heights, measured) = async_channel::unbounded::<(usize, f32)>();
         #[cfg(target_os = "macos")]
@@ -3801,6 +3810,7 @@ impl MailShell {
             #[cfg(any(target_os = "macos", target_os = "linux"))]
             receipt: None,
             toast: None,
+            toast_open: None,
             action_toast: None,
             seen_toast: None,
             restart_offer: false,
@@ -3841,8 +3851,8 @@ impl MailShell {
         // A page's link arrives here, off the web view's own thread.
         #[cfg(target_os = "macos")]
         cx.spawn(async move |this, cx| {
-            while let Ok(url) = asked.recv().await {
-                let _ = this.update(cx, |this, cx| this.link_clicked(url, cx));
+            while let Ok((url, text)) = asked.recv().await {
+                let _ = this.update(cx, |this, cx| this.link_clicked(url, &text, cx));
             }
         })
         .detach();
@@ -12071,6 +12081,7 @@ impl MailShell {
         self.seen_toast = None;
         self.action_toast = None;
         self.restart_offer = false;
+        self.toast_open = None;
     }
 
     /// Takes the toast on screen down.
@@ -12079,6 +12090,7 @@ impl MailShell {
         self.seen_toast = None;
         self.action_toast = None;
         self.restart_offer = false;
+        self.toast_open = None;
     }
 
     /// Says that the new language waits for a restart, offering Restart
@@ -12338,7 +12350,7 @@ impl MailShell {
     /// link whose address can pass itself off asks first; every other one
     /// the desktop answers goes to it, and a scheme with no one behind it
     /// goes nowhere.
-    fn link_clicked(&mut self, url: String, cx: &mut Context<Self>) {
+    fn link_clicked(&mut self, url: String, text: &str, cx: &mut Context<Self>) {
         if let Some(door) = reader_door(&url) {
             self.open_door(door, cx);
             return;
@@ -12346,7 +12358,7 @@ impl MailShell {
         let Some(target) = external_target(&url) else {
             return;
         };
-        match link_warning(target) {
+        match link_warning(target, text) {
             Some(pending) => {
                 self.pending_link = Some(pending);
                 cx.notify();
@@ -13965,26 +13977,31 @@ impl MailShell {
         // The `cid:` pictures point at the scheme each platform's view
         // serves: macOS over the inline cache, Linux over the map the
         // helper is sent with the page.
-        let page = match &body.html {
-            Some(html) => match account {
-                #[cfg(target_os = "macos")]
-                Some(account_id) => self.inline.page(account_id, &body.id, html),
-                #[cfg(target_os = "linux")]
-                Some(account_id) => crate::sanitize::sanitize_html(
-                    html,
-                    Some(&format!(
-                        "{}:{account_id}/{}/0/",
-                        crate::open_thread::inline::SCHEME,
-                        body.id
-                    )),
-                )
-                .replace("mailrs-cid:", "mailrs-cid://"),
-                None => crate::sanitize::sanitize_html(html, None),
-            },
-            None => format!(
-                "<div class=\"text\">{}</div>",
-                crate::render::render_text(&body.text)
-            ),
+        let (page, suspicious) = match &body.html {
+            Some(html) => {
+                let page = match account {
+                    #[cfg(target_os = "macos")]
+                    Some(account_id) => self.inline.page(account_id, &body.id, html),
+                    #[cfg(target_os = "linux")]
+                    Some(account_id) => crate::sanitize::sanitize_html(
+                        html,
+                        Some(&format!(
+                            "{}:{account_id}/{}/0/",
+                            crate::open_thread::inline::SCHEME,
+                            body.id
+                        )),
+                    )
+                    .replace("mailrs-cid:", "mailrs-cid://"),
+                    None => crate::sanitize::sanitize_html(html, None),
+                };
+                let suspicious = crate::link_safety::suspicious_html(&page);
+                (page, suspicious)
+            }
+            None => {
+                let rendered = crate::render::render_text(&body.text);
+                let suspicious = crate::link_safety::suspicious_html(&rendered);
+                (format!("<div class=\"text\">{rendered}</div>"), suspicious)
+            }
         };
         // The receipt note and card ride in the page on both platforms:
         // macOS loads it into its web view, Linux sends it to the helper.
@@ -14013,9 +14030,19 @@ impl MailShell {
         // measured only the card, or nothing, and cut the words off.
         let load = self.page_load.get().wrapping_add(1);
         self.page_load.set(load);
+        let warning = match suspicious {
+            true => format!(
+                "<aside class=\"link-warning\" role=\"note\"><strong>{}</strong><p>{}</p></aside>",
+                crate::render::escape(&gettext("Possible phishing links")),
+                crate::render::escape(&gettext(
+                    "This message contains potentially deceptive links. Check the destination before opening them.",
+                )),
+            ),
+            false => String::new(),
+        };
         let page = format!(
             "<style>{READER_CSS}{LINK_PREVIEW_CSS}{receipt_css}</style>\
-             <div class=\"reader-page\" data-load=\"{load}\">{above}{page}\
+             <div class=\"reader-page\" data-load=\"{load}\">{above}{warning}{page}\
              <div id=\"mailrs-link-preview\" role=\"status\" aria-live=\"polite\" \
              aria-atomic=\"true\" hidden></div></div>"
         );
@@ -14054,18 +14081,22 @@ impl MailShell {
             match &body.html {
                 Some(html) => {
                     let page = crate::sanitize::sanitize_html(html, None);
+                    let texts = Arc::new(crate::link_safety::anchor_texts(&page));
                     let weak = weak.clone();
+                    let click_texts = Arc::clone(&texts);
                     TextView::html(format!("reader-body-{index}"), page)
                         .image_source(block_remote_images)
                         .on_link_click(move |url, _, _, cx| {
                             let url = url.to_string();
+                            let text = link_text(&click_texts, &url);
                             let _ = weak.update(cx, |this, cx| {
-                                this.link_clicked(url, cx);
+                                this.link_clicked(url, &text, cx);
                             });
                             cx.stop_propagation();
                         })
-                        .link_tooltip(|url, _, cx| {
-                            cx.new(|_| LinkTip(url.clone())).into()
+                        .link_tooltip(move |url, _, cx| {
+                            let text = link_text(&texts, url);
+                            cx.new(move |_| LinkTip(url.clone(), text.clone().into())).into()
                         })
                         .into_any_element()
                 }
@@ -14240,9 +14271,12 @@ impl MailShell {
                                 this.linux_hover_link(index, n, *hovered, cx);
                             });
                         })
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.link_clicked(href.clone(), cx);
-                        })),
+                        .on_click({
+                            let text = link.text.clone();
+                            cx.listener(move |this, _, _, cx| {
+                                this.link_clicked(href.clone(), &text, cx);
+                            })
+                        }),
                 );
             }
             if let Some((_, link)) = reported
@@ -14833,12 +14867,19 @@ impl MailShell {
                 index,
                 way,
                 prepared: None,
+                ticked: true,
             },
         });
         cx.notify();
     }
 
-
+    /// Takes the Unsubscribe banner off the thread's messages once its
+    /// list let go.
+    fn mark_unsubscribed(&mut self) {
+        for body in &mut self.bodies {
+            body.unsubscribe = None;
+        }
+    }
 
     /// The address the thread's list writes to: the first To or Cc the
     /// account may send as, else the account's own address. A request
@@ -14882,14 +14923,24 @@ impl MailShell {
             self.pending_unsubscribe = Some(UnsubscribeAsk::Ready {
                 index,
                 way,
-                prepared: None,
+                prepared: Some(crate::unsubscribe_page::Prepared {
+                    url: url.clone(),
+                    address: address.clone(),
+                    button: String::new(),
+                    step: crate::unsubscribe_page::Step::Browser(url),
+                }),
+                ticked: true,
             });
             cx.notify();
             return;
         }
         let browser = Rc::new(crate::unsubscribe_page::PageBrowser::new());
         self.unsubscribe_browser = Some(Rc::clone(&browser));
-        self.pending_unsubscribe = Some(UnsubscribeAsk::Reading { index, way });
+        self.pending_unsubscribe = Some(UnsubscribeAsk::Reading {
+            index,
+            way,
+            ticked: true,
+        });
         cx.spawn(async move |this, cx| {
             let prepared = pump_glib(
                 cx,
@@ -14897,14 +14948,18 @@ impl MailShell {
             )
             .await;
             let _ = this.update(cx, |this, cx| {
-                if let Some(UnsubscribeAsk::Reading { index: at, way }) =
-                    this.pending_unsubscribe.take()
+                if let Some(UnsubscribeAsk::Reading {
+                    index: at,
+                    way,
+                    ticked,
+                }) = this.pending_unsubscribe.take()
                     && at == index
                 {
                     this.pending_unsubscribe = Some(UnsubscribeAsk::Ready {
                         index,
                         way,
                         prepared: Some(prepared),
+                        ticked,
                     });
                 }
                 cx.notify();
@@ -14924,6 +14979,7 @@ impl MailShell {
             UnsubscribeAsk::Ready {
                 index,
                 prepared: Some(prepared),
+                ticked: true,
                 ..
             } => {
                 let Some(browser) = self.unsubscribe_browser.take() else {
@@ -14935,7 +14991,12 @@ impl MailShell {
                 index,
                 way,
                 prepared: None,
+                ticked: true,
             } => self.leave_list(index, way, cx),
+            UnsubscribeAsk::Ready { ticked: false, .. } => {
+                self.unsubscribe_browser = None;
+                cx.notify();
+            }
             other => self.pending_unsubscribe = Some(other),
         }
     }
@@ -14953,17 +15014,14 @@ impl MailShell {
         let Some((account_id, _)) = self.open.clone() else {
             return;
         };
-        let Some(sender) = self
-            .bodies
-            .get(index)
-            .map(|body| match body.from.trim().is_empty() {
-                true => gettext("this list"),
-                false => body.from.clone(),
-            })
-        else {
+        let Some(body) = self.bodies.get(index) else {
             return;
         };
-
+        let sender = match body.from.trim().is_empty() {
+            true => gettext("this list"),
+            false => body.from.clone(),
+        };
+        let email = body.sender.clone().unwrap_or_default();
         cx.spawn(async move |this, cx| {
             let outcome =
                 pump_glib(cx, crate::unsubscribe_page::finish(&*browser, &prepared)).await;
@@ -14971,31 +15029,32 @@ impl MailShell {
                 let said = crate::ui::unsubscribe::summary(&sender, &outcome);
                 match &outcome {
                     crate::unsubscribe_page::Outcome::Done => {
-                        if let Some(body) = this.bodies.get_mut(index) {
-                            body.unsubscribe = None;
-                        }
+                        this.mark_unsubscribed();
                         let bridge = Arc::clone(&this.bridge);
-                        let left_sender = sender.clone();
+                        let left = email.clone();
                         cx.spawn(async move |_, _| {
-                            let _ = bridge
-                                .left_list(
-                                    account_id,
-                                    &left_sender,
-                                    mailrs_store::unsubscribes::How::Page,
-                                )
-                                .await;
+                            keep_left(
+                                &bridge,
+                                account_id,
+                                &left,
+                                mailrs_store::unsubscribes::How::Page,
+                            )
+                            .await;
                         })
                         .detach();
-                        this.toast = Some(said);
+                        this.show_toast(said);
                     }
                     crate::unsubscribe_page::Outcome::OpenInBrowser(url) => {
                         // The person said yes to the page, so opening it is
                         // the rest of what they asked for.
                         this.bridge.open_url(url);
                     }
-                    crate::unsubscribe_page::Outcome::Unclear(_)
-                    | crate::unsubscribe_page::Outcome::Failed(_) => {
-                        this.toast = Some(said);
+                    crate::unsubscribe_page::Outcome::Unclear(url) => {
+                        this.show_toast(said.clone());
+                        this.toast_open = Some((said, url.clone()));
+                    }
+                    crate::unsubscribe_page::Outcome::Failed(_) => {
+                        this.show_toast(said);
                     }
                 }
                 cx.notify();
@@ -15019,11 +15078,12 @@ impl MailShell {
             true => gettext("this list"),
             false => body.from.clone(),
         };
+        let email = body.sender.clone().unwrap_or_default();
         let bridge = Arc::clone(&self.bridge);
         cx.spawn(async move |this, cx| {
             let left = bridge.unsubscribe(account_id, way.clone()).await;
             let _ = this.update(cx, |this, cx| {
-                let outcome = match left {
+                match left {
                     Ok(mailrs_sync::Leave::Done) => {
                         let how = match &way {
                             mailrs_sync::Unsubscribe::OneClick(_) => {
@@ -15038,19 +15098,17 @@ impl MailShell {
                             }
                         };
                         let bridge = Arc::clone(&this.bridge);
-                        let left_sender = sender.clone();
+                        let left_email = email.clone();
                         cx.spawn(async move |_, _| {
-                            let _ = bridge.left_list(account_id, &left_sender, how).await;
+                            keep_left(&bridge, account_id, &left_email, how).await;
                         })
                         .detach();
                         // The banner goes with the list.
-                        if let Some(body) = this.bodies.get_mut(index) {
-                            body.unsubscribe = None;
-                        }
-                        fill(
+                        this.mark_unsubscribed();
+                        this.show_toast(fill(
                             &gettext("Unsubscribed from {sender}"),
                             &[("sender", &sender)],
-                        )
+                        ));
                     }
                     Ok(mailrs_sync::Leave::Send { to, subject, body }) => {
                         // The request goes from the address the list writes
@@ -15058,6 +15116,7 @@ impl MailShell {
                         let from = this.unsubscribe_from(account_id);
                         let bridge = Arc::clone(&this.bridge);
                         let sender = sender.clone();
+                        let email = email.clone();
                         cx.spawn(async move |this, cx| {
                             let sent = bridge
                                 .send_unsubscribe(account_id, &from, &to, subject, body)
@@ -15065,16 +15124,26 @@ impl MailShell {
                             let _ = this.update(cx, |this, cx| {
                                 match sent {
                                     Ok(None) => {
-                                        if let Some(body) = this.bodies.get_mut(index) {
-                                            body.unsubscribe = None;
-                                        }
-                                        this.toast = Some(fill(
+                                        let bridge = Arc::clone(&this.bridge);
+                                        let left_email = email.clone();
+                                        cx.spawn(async move |_, _| {
+                                            keep_left(
+                                                &bridge,
+                                                account_id,
+                                                &left_email,
+                                                mailrs_store::unsubscribes::How::Email,
+                                            )
+                                            .await;
+                                        })
+                                        .detach();
+                                        this.mark_unsubscribed();
+                                        this.show_toast(fill(
                                             &gettext("Unsubscribed from {sender}"),
                                             &[("sender", &sender)],
                                         ));
                                     }
                                     Ok(Some(_)) => {
-                                        this.toast = Some(fill(
+                                        this.show_toast(fill(
                                             &gettext(
                                                 "The request to leave {sender} waits in the Outbox. It goes out as soon as it can.",
                                             ),
@@ -15082,7 +15151,7 @@ impl MailShell {
                                         ));
                                     }
                                     Err(err) => {
-                                        this.toast = Some(fill(
+                                        this.show_toast(fill(
                                             &gettext(
                                                 "Could not unsubscribe from {sender}: {reason}",
                                             ),
@@ -15094,18 +15163,17 @@ impl MailShell {
                             });
                         })
                         .detach();
-                        String::new()
                     }
                     Ok(mailrs_sync::Leave::Open(url)) => {
                         this.bridge.open_url(&url);
-                        gettext("The page needs you to finish it")
                     }
-                    Err(err) => fill(
-                        &gettext("Could not unsubscribe from {sender}: {reason}"),
-                        &[("sender", &sender), ("reason", &err.to_string())],
-                    ),
-                };
-                this.toast = Some(outcome);
+                    Err(err) => {
+                        this.show_toast(fill(
+                            &gettext("Could not unsubscribe from {sender}: {reason}"),
+                            &[("sender", &sender), ("reason", &err.to_string())],
+                        ));
+                    }
+                }
                 cx.notify();
             });
         })
@@ -16853,15 +16921,18 @@ impl MailShell {
         let Some(compose) = self.compose.as_mut() else {
             return;
         };
-        if compose.body.as_ref() != Some(&body) || compose.markup.is_none() {
+        if compose.body.as_ref() != Some(&body) {
             return;
         }
         let words = body.read(cx).value().to_string();
-        let caret = body.read(cx).selected_range().start;
+        let prose = Rc::clone(&compose.spelling_prose);
         let Some(markup) = compose.markup.as_mut() else {
+            *prose.borrow_mut() = composer_prose_ranges(None, &words);
             return;
         };
+        let caret = body.read(cx).selected_range().start;
         let Some(splice) = markup.resync(&words, caret) else {
+            *prose.borrow_mut() = composer_prose_ranges(Some(markup), &words);
             return;
         };
         if let Some(entered) = markup.entered(splice, caret) {
@@ -16871,6 +16942,7 @@ impl MailShell {
             });
         }
         let decorations = markup.decorations(&ink);
+        *prose.borrow_mut() = composer_prose_ranges(Some(markup), &words);
         body.update(cx, |state, cx| state.set_decorations(decorations, cx));
         cx.notify();
     }
@@ -16886,6 +16958,7 @@ impl MailShell {
         else {
             return;
         };
+        let prose = Rc::clone(&compose.spelling_prose);
         let Some(word) = body
             .read(cx)
             .context_menu_misspelling(cx)
@@ -16897,6 +16970,7 @@ impl MailShell {
         let spelling = ComposerSpelling {
             dictionaries: Rc::clone(&dictionaries),
             bridge: Arc::clone(&self.bridge),
+            prose,
         };
         // A fresh checker drops the words it last found, which is what
         // puts the squiggle out without waiting for the next keystroke.
@@ -24624,12 +24698,12 @@ impl MailShell {
             let compose = self.compose.as_ref()?;
             compose.body.as_ref()?.read(cx).value().to_string()
         };
-        if let Some(markup) = self
-            .compose
-            .as_mut()
-            .and_then(|compose| compose.markup.as_mut())
-        {
-            markup.resync(&words, words.len());
+        if let Some(compose) = self.compose.as_mut() {
+            let prose = Rc::clone(&compose.spelling_prose);
+            if let Some(markup) = compose.markup.as_mut() {
+                markup.resync(&words, words.len());
+                *prose.borrow_mut() = composer_prose_ranges(Some(markup), &words);
+            }
         }
         let Some(identity) = self.compose.as_ref().and_then(Compose::identity) else {
             if let Some(compose) = self.compose.as_mut() {
@@ -25478,7 +25552,7 @@ impl FindHost for MailShell {
 
 #[cfg(not(target_os = "macos"))]
 /// The link preview bubble for the reader spike.
-struct LinkTip(SharedString);
+struct LinkTip(SharedString, SharedString);
 
 /// Where the last frame painted each row, shared between the list
 /// delegate that fills it and the shell's row menu that points at it.
@@ -26044,6 +26118,14 @@ struct LinkHover {
     text: String,
 }
 
+/// A link click the page hands over, with the words beside the address.
+#[cfg(target_os = "macos")]
+#[derive(serde::Deserialize)]
+struct LinkOpen {
+    href: String,
+    text: String,
+}
+
 /// The read receipt the open thread asks about: the message whose card
 /// is up, and whether its answer is on its way.
 #[cfg(any(target_os = "macos", target_os = "linux", test))]
@@ -26098,10 +26180,11 @@ fn reader_door(url: &str) -> Option<Door> {
         })
 }
 
-/// What the check says about a link with no words beside it: where it
-/// goes and, when the address is suspicious, the reason in GTK's words.
-fn link_warning(url: &str) -> Option<PendingLink> {
-    let link = crate::link_safety::inspect(url, "")?;
+/// What the check says about a link with the words beside its address:
+/// where it goes and, when the address is suspicious, the reason in
+/// GTK's words.
+fn link_warning(url: &str, text: &str) -> Option<PendingLink> {
+    let link = crate::link_safety::inspect(url, text)?;
     let concern = link.concern?;
     let reason = match concern {
         crate::link_safety::Concern::DifferentSite => {
@@ -26120,6 +26203,39 @@ fn link_warning(url: &str) -> Option<PendingLink> {
         address: link.address,
         reason,
     })
+}
+
+/// The words shown for `href` in `texts`: the first that trips the
+/// checker, else the first the page wrote.
+#[cfg(any(test, not(target_os = "macos")))]
+fn link_text(texts: &HashMap<String, Vec<String>>, href: &str) -> String {
+    let Some(all) = texts.get(href) else {
+        return String::new();
+    };
+    all.iter()
+        .find(|text| {
+            crate::link_safety::inspect(href, text)
+                .is_some_and(|link| link.concern.is_some())
+        })
+        .or_else(|| all.first())
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// Notes that the person left `email`'s list, logging a store that will
+/// not take the note the way GTK's `keep_left` does.
+async fn keep_left(
+    bridge: &Bridge,
+    account_id: AccountId,
+    email: &str,
+    how: mailrs_store::unsubscribes::How,
+) {
+    if email.is_empty() {
+        return;
+    }
+    if let Err(error) = bridge.left_list(account_id, email, how).await {
+        tracing::warn!(%error, "could not keep the list the person left");
+    }
 }
 /// The words a drag rectangle over one Linux reader picture touches,
 /// joined with the exact separators between them.
@@ -26184,6 +26300,9 @@ blockquote{margin:0 0 0 8px;padding-left:10px;border-left:2px solid #dadce0;colo
 pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px}\
 .text{white-space:pre-wrap;overflow-wrap:anywhere}\
 .signature{color:#5f6368}\
+.link-warning{margin:14px 0;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--caution) 9%,var(--bg));border:1px solid var(--line);font-size:13px}\
+.link-warning strong{color:var(--caution)}\
+.link-warning p{margin:3px 0 0;color:var(--fg)}\
 .receipt-top .receipt-note{margin:0 0 18px}\
 @media (prefers-color-scheme:dark){\
 :root{--bg:#1e1e21;--fg:#e6e6e9;--dim:rgba(255,255,255,0.58);--card:rgba(255,255,255,0.08);\
@@ -26277,11 +26396,25 @@ const DOOR_SCRIPT: &str = r#"
   if (window.pmDoors) return;
   window.pmDoors = true;
   document.addEventListener('click', function(event){
-    var target = event.target;
-    var link = target && target.closest ? target.closest('a[href^="mailrs:"]') : null;
+    var link = event.composedPath ? event.composedPath().find(function(node){
+      return node instanceof HTMLAnchorElement && node.hasAttribute('href');
+    }) : (event.target && event.target.closest ? event.target.closest('a[href]') : null);
     if (!link) return;
-    event.preventDefault();
-    try { window.ipc.postMessage('door ' + link.getAttribute('href')); } catch (e) {}
+    var href = link.getAttribute('href') || '';
+    if (href.indexOf('mailrs:') === 0) {
+      event.preventDefault();
+      try { window.ipc.postMessage('door ' + href); } catch (e) {}
+      return;
+    }
+    if (href.indexOf('http://') === 0 || href.indexOf('https://') === 0 ||
+        href.indexOf('mailto:') === 0) {
+      event.preventDefault();
+      try {
+        window.ipc.postMessage('open ' + JSON.stringify({
+          href: href, text: link.innerText || link.textContent || ''
+        }));
+      } catch (e) {}
+    }
   }, true);
 })();
 "#;
@@ -26643,7 +26776,7 @@ impl Render for LinkTip {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = cx.theme().colors;
         let mut card = div().v_flex().gap_0p5().max_w(px(420.));
-        match crate::link_safety::inspect(&self.0, "") {
+        match crate::link_safety::inspect(&self.0, &self.1) {
             Some(link) => {
                 card = card.child(UiLabel::new(link.site.clone())).child(
                     UiLabel::new(link.address.clone())
@@ -31118,7 +31251,11 @@ impl Render for MailShell {
                 .with_ipc_handler(move |request: wry::http::Request<String>| {
                     let body = request.body().trim().to_string();
                     if let Some(url) = body.strip_prefix("door ") {
-                        let _ = doors.try_send(url.to_string());
+                        let _ = doors.try_send((url.to_string(), String::new()));
+                    } else if let Some(open) = body.strip_prefix("open ") {
+                        if let Ok(open) = serde_json::from_str::<LinkOpen>(open) {
+                            let _ = doors.try_send((open.href, open.text));
+                        }
                     } else if let Some(hover) = body.strip_prefix("link ") {
                         let _ = hovers.try_send((index, hover.to_string()));
                     } else if let Ok(height) = body.parse::<f32>() {
@@ -31141,7 +31278,7 @@ impl Render for MailShell {
                             return true;
                         }
                         if external_target(&url).is_some() || reader_door(&url).is_some() {
-                            let _ = links.try_send(url.clone());
+                            let _ = links.try_send((url.clone(), String::new()));
                         }
                         false
                     }
@@ -31170,9 +31307,13 @@ impl Render for MailShell {
             if self.toast.is_some() && !self.calendar_undo_active() {
                 let serial = self.toast_serial + 1;
                 self.toast_serial = serial;
+                let linger = match self.toast_open.as_ref() {
+                    Some((text, _)) if Some(text.as_str()) == self.toast.as_deref() => 8,
+                    _ => 4,
+                };
                 cx.spawn(async move |this, cx| {
                     cx.background_executor()
-                        .timer(Duration::from_secs(4))
+                        .timer(Duration::from_secs(linger))
                         .await;
                     let _ = this.update(cx, |this, cx| {
                         if this.toast_serial == serial
@@ -32639,6 +32780,20 @@ impl Render for MailShell {
                         .on_click(cx.listener(move |this, _, _, cx| this.restart_app(cx))),
                 );
             }
+            if let Some((_, url)) = self
+                .toast_open
+                .as_ref()
+                .filter(|(text, _)| Some(text.as_str()) == self.toast.as_deref())
+            {
+                let url = url.clone();
+                line = line.child(
+                    Button::new("toast-open")
+                        .ghost()
+                        .compact()
+                        .label(gettext("Open Page"))
+                        .on_click(move |_, _, _| open_external(&url)),
+                );
+            }
             reader_pane = reader_pane.child(line);
         }
         if let Some(error) = &self.error {
@@ -32652,7 +32807,7 @@ impl Render for MailShell {
         {
             reader_pane = reader_pane.child(pill);
         }
-        if let Some((index, way)) = self.unsubscribe_way() {
+        if let Some((index, _)) = self.unsubscribe_way() {
             let strip = div()
                 .h_flex()
                 .gap_2()
@@ -32661,12 +32816,7 @@ impl Render for MailShell {
                 .child(UiLabel::new(gettext("This message is from a mailing list")))
                 .child(
                     Button::new("unsubscribe-open")
-                        .label(match &way {
-                            mailrs_sync::Unsubscribe::OneClick(_) => {
-                                gettext("Unsubscribe")
-                            }
-                            _ => gettext("Unsubscribe…"),
-                        })
+                        .label(gettext("Unsubscribe"))
                         .on_click({
                             let weak = cx.entity().downgrade();
                             move |_: &gpui_kit::ClickEvent,
@@ -33126,18 +33276,27 @@ impl Render for MailShell {
                     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
                     Some(html) => {
                         let page = crate::sanitize::sanitize_html(html, None);
+                        let texts = Arc::new(crate::link_safety::anchor_texts(&page));
                         let weak = weak.clone();
+                        let click_texts = Arc::clone(&texts);
                         reader_messages = reader_messages.child(
                             TextView::html(format!("reader-body-{index}"), page)
                                 .image_source(block_remote_images)
                                 .on_link_click(move |url, _, _, cx| {
                                     let url = url.to_string();
+                                    let text = link_text(&click_texts, &url);
                                     let _ = weak.update(cx, |this, cx| {
-                                        this.link_clicked(url, cx);
+                                        this.link_clicked(url, &text, cx);
                                     });
                                     cx.stop_propagation();
                                 })
-                                .link_tooltip(|url, _, cx| cx.new(|_| LinkTip(url.clone())).into()),
+                                .link_tooltip(move |url, _, cx| {
+                                    let text = link_text(&texts, url);
+                                    cx.new(move |_| {
+                                        LinkTip(url.clone(), text.clone().into())
+                                    })
+                                    .into()
+                                }),
                         );
                     }
                     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
@@ -41957,16 +42116,19 @@ impl Render for MailShell {
                         .map(|account| account.email.clone())
                         .unwrap_or_default();
                     let dictionaries = dictionaries_for(&email, &settings);
-                    let spelling = ComposerSpelling {
-                        dictionaries: Rc::clone(&dictionaries),
-                        bridge: Arc::clone(&self.bridge),
-                    };
                     let reply = compose.draft.quoted.is_some();
                     let rich = compose.format == ComposeFormat::Rich;
                     let markup = rich.then(|| Body::from_markdown(&initial));
                     let words = markup
                         .as_ref()
                         .map_or_else(|| initial.clone(), |markup| markup.text().to_string());
+                    let prose =
+                        Rc::new(RefCell::new(composer_prose_ranges(markup.as_ref(), &words)));
+                    let spelling = ComposerSpelling {
+                        dictionaries: Rc::clone(&dictionaries),
+                        bridge: Arc::clone(&self.bridge),
+                        prose: Rc::clone(&prose),
+                    };
                     let ink = ink_of(cx);
                     let decorations = markup
                         .as_ref()
@@ -41990,6 +42152,7 @@ impl Render for MailShell {
                     compose.body = Some(input);
                     compose.spelling = Some(dictionaries);
                     compose.markup = markup;
+                    compose.spelling_prose = prose;
                     // A reply opens on its body, as GTK's composer does:
                     // the person is about to write, not to address.
                     if reply && let Some(body) = compose.body.as_ref() {
@@ -42148,6 +42311,11 @@ impl Render for MailShell {
                         state.set_selected_range(at..at, cx);
                         state.set_decorations(decorations, cx);
                     });
+                }
+                if let Some(body) = compose.body.clone() {
+                    let text = body.read(cx).value().to_string();
+                    let ranges = composer_prose_ranges(compose.markup.as_ref(), &text);
+                    *compose.spelling_prose.borrow_mut() = ranges;
                 }
             }
             let Some(compose) = self.compose.as_ref() else {
@@ -42793,38 +42961,129 @@ impl Render for MailShell {
                 );
             }
             let reading = matches!(ask, UnsubscribeAsk::Reading { .. });
-            let line = match ask {
-                UnsubscribeAsk::Reading { .. } => gettext("Reading the page…"),
+            let (ticked, way_ref, prepared) = match ask {
+                UnsubscribeAsk::Reading { ticked, way, .. } => (*ticked, Some(way), None),
                 UnsubscribeAsk::Ready {
-                    prepared: Some(prepared),
+                    ticked,
+                    way,
+                    prepared,
                     ..
-                } => crate::ui::unsubscribe::page_text(prepared),
-                UnsubscribeAsk::Ready { way, .. } => match way {
-                    mailrs_sync::Unsubscribe::OneClick(_) => {
-                        gettext("ask the sender to take you off the list")
+                } => (*ticked, Some(way), prepared.as_ref()),
+                UnsubscribeAsk::Load { .. } => (true, None, None),
+            };
+            let (line, request) = if reading {
+                (gettext("Reading the page…"), None)
+            } else {
+                match (way_ref, prepared) {
+                    (Some(_), Some(prepared)) => {
+                        (crate::ui::unsubscribe::page_text(prepared), None)
                     }
-                    mailrs_sync::Unsubscribe::Email { .. } => {
+                    (Some(mailrs_sync::Unsubscribe::OneClick(_)), None) => {
+                        (gettext("ask the sender to take you off the list"), None)
+                    }
+                    (
+                        Some(mailrs_sync::Unsubscribe::Email {
+                            to,
+                            subject,
+                            body,
+                        }),
+                        None,
+                    ) => {
                         let from = self
                             .open
                             .clone()
                             .map(|(account_id, _)| self.unsubscribe_from(account_id))
                             .unwrap_or_default();
-                        fill(
-                            &gettext("send this request from {address}"),
-                            &[("address", &crate::ui::unsubscribe::mask(&from))],
+                        let mail = crate::ui::unsubscribe::Way::Mail {
+                            from,
+                            to: to.clone(),
+                            subject: subject.clone(),
+                            body: body.clone(),
+                        };
+                        (
+                            crate::ui::unsubscribe::line_text(&mail),
+                            crate::ui::unsubscribe::request_text(&mail),
                         )
                     }
-                    mailrs_sync::Unsubscribe::Page(url)
-                    | mailrs_sync::Unsubscribe::BodyLink(url) => url.clone(),
-                },
-                UnsubscribeAsk::Load { .. } => String::new(),
+                    (
+                        Some(
+                            mailrs_sync::Unsubscribe::Page(_)
+                            | mailrs_sync::Unsubscribe::BodyLink(_),
+                        ),
+                        None,
+                    ) => (gettext("open the page in the browser"), None),
+                    _ => (String::new(), None),
+                }
             };
-            let mut description = div()
-                .v_flex()
+            let page_way = reading
+                || matches!(
+                    way_ref,
+                    Some(
+                        mailrs_sync::Unsubscribe::Page(_)
+                            | mailrs_sync::Unsubscribe::BodyLink(_)
+                    )
+                );
+            let mut description = div().v_flex().gap_2();
+            if page_way {
+                description = description.child(
+                    UiLabel::new(gettext(
+                        "Loading a page tells the sender you acted, as opening it yourself does.",
+                    ))
+                    .id("unsubscribe-page-body"),
+                );
+            }
+            let check = weak.clone();
+            let mut row = div()
+                .h_flex()
                 .gap_2()
-                .child(UiLabel::new(line).id("unsubscribe-line"));
+                .items_start()
+                .id("unsubscribe-list-row")
+                .child(
+                    Checkbox::new("unsubscribe-list")
+                        .checked(ticked)
+                        .accessibility_label(sender.clone())
+                        .on_click(move |checked: &bool, _, cx| {
+                            let checked = *checked;
+                            let check = check.clone();
+                            let _ = check.update(cx, |this, cx| {
+                                match this.pending_unsubscribe.as_mut() {
+                                    Some(UnsubscribeAsk::Reading { ticked, .. })
+                                    | Some(UnsubscribeAsk::Ready { ticked, .. }) => {
+                                        *ticked = checked;
+                                    }
+                                    _ => {}
+                                }
+                                cx.notify();
+                            });
+                        }),
+                )
+                .child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .child(UiLabel::new(sender.clone()).id("unsubscribe-list-name"))
+                        .child(UiLabel::new(line).id("unsubscribe-line")),
+                );
             if reading {
-                description = description.child(Progress::new("unsubscribe-reading"));
+                row = row.child(Progress::new("unsubscribe-reading"));
+            }
+            description = description.child(row);
+            if let Some(request) = request {
+                description = description.child(
+                    div()
+                        .v_flex()
+                        .gap_0p5()
+                        .id("unsubscribe-request")
+                        .child(UiLabel::new(request.to).id("unsubscribe-request-to"))
+                        .child(
+                            UiLabel::new(request.subject).id("unsubscribe-request-subject"),
+                        )
+                        .child(
+                            UiLabel::new(request.body)
+                                .id("unsubscribe-request-body")
+                                .font_family("monospace"),
+                        ),
+                );
             }
             let go = weak.clone();
             let cancel = close.clone();
@@ -43202,6 +43461,48 @@ async fn pump_glib<T>(cx: &mut gpui_kit::AsyncApp, future: impl Future<Output = 
     }
 }
 
+/// The byte ranges of `text` the composer writes as prose: quoted lines
+/// and fenced code blocks left out, as GTK's `prose_runs` counts them
+/// when the body is Markdown source with no tags to say so.
+fn markdown_prose_ranges(text: &str) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    let mut fenced = false;
+    let mut at = 0;
+    for line in text.split_inclusive('\n') {
+        let start = at;
+        let content_end = start + line.trim_end_matches('\n').len();
+        at += line.len();
+        let trimmed = text[start..content_end].trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            fenced = !fenced;
+            continue;
+        }
+        if fenced || trimmed.starts_with('>') {
+            continue;
+        }
+        if content_end > start {
+            out.push(start..content_end);
+        }
+    }
+    out
+}
+
+/// The byte ranges of the composer's text a dictionary should judge.
+fn composer_prose_ranges(
+    markup: Option<&Body>,
+    text: &str,
+) -> Vec<std::ops::Range<usize>> {
+    match markup {
+        Some(markup) if markup.text() == text => markup.prose_ranges(),
+        Some(_) => Vec::new(),
+        None => markdown_prose_ranges(text),
+    }
+}
+
+/// The byte ranges of the body the composer's dictionary judges, shared
+/// with the checker so a quote, code block or marker stays out.
+type SpellingProse = std::rc::Rc<std::cell::RefCell<Vec<std::ops::Range<usize>>>>;
+
 /// The editor's spell checker, over the dictionaries GTK's composer reads
 /// its words from: the same words, the same squiggles. It also keeps an
 /// accepted word where the next composer reads it, as GTK's Add to
@@ -43209,6 +43510,7 @@ async fn pump_glib<T>(cx: &mut gpui_kit::AsyncApp, future: impl Future<Output = 
 struct ComposerSpelling {
     dictionaries: std::rc::Rc<crate::ui::composer::spell::Dictionaries>,
     bridge: Arc<Bridge>,
+    prose: SpellingProse,
 }
 
 impl ComposerSpelling {
@@ -43232,8 +43534,14 @@ impl gpui_kit::base::input::SpellChecker for ComposerSpelling {
         text: &str,
         _cx: &gpui_kit::App,
     ) -> Vec<std::ops::Range<usize>> {
+        let prose = self.prose.borrow();
         crate::ui::composer::spell::words_in(text)
             .into_iter()
+            .filter(|(range, _)| {
+                prose
+                    .iter()
+                    .any(|allowed| allowed.start <= range.start && range.end <= allowed.end)
+            })
             .filter(|(_, word)| !self.dictionaries.accepts(word))
             .map(|(range, _)| range)
             .collect()
@@ -44495,6 +44803,32 @@ fn dialog_layer() -> gpui_kit::Stateful<gpui_kit::Div> {
 trait FindHost: Render + Sized + 'static {
     fn find_step(&mut self, forward: bool, cx: &mut Context<Self>);
     fn close_find(&mut self, cx: &mut Context<Self>);
+}
+
+/// The find bar's marks over a plain-text body: every match in GTK's
+/// yellow, the current one in its orange.
+fn find_highlights(
+    text: &str,
+    query: &str,
+    current: Option<usize>,
+) -> Vec<(std::ops::Range<usize>, gpui_kit::HighlightStyle)> {
+    super::find::match_ranges(text, query)
+        .into_iter()
+        .enumerate()
+        .map(|(index, range)| {
+            let color = match current == Some(index + 1) {
+                true => 0xff922b,
+                false => 0xffe066,
+            };
+            (
+                range,
+                gpui_kit::HighlightStyle {
+                    background_color: Some(gpui_kit::rgb(color).into()),
+                    ..Default::default()
+                },
+            )
+        })
+        .collect()
 }
 
 /// The find bar over a conversation: the entry, the count in GTK's words,
@@ -46113,8 +46447,8 @@ impl LooseView {
 
 impl FindHost for LooseView {
     fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
-        // The loose window counts over its plain text and has no web view
-        // to mark a match, so stepping changes the count alone.
+        // The loose window draws the find marks over its plain body,
+        // so stepping moves the orange mark to the next match.
         if let Some(find) = self.find.as_mut()
             && find.place.matches > 0
         {
@@ -46150,6 +46484,26 @@ impl Render for LooseView {
             .map(|at| at.with_timezone(&chrono::Local).format("%c").to_string())
             .unwrap_or_default();
         let text = self.body_text();
+        let find_mark = self
+            .find
+            .as_ref()
+            .filter(|find| !find.place.query.is_empty())
+            .map(|find| {
+                let header = format!(
+                    "From: {}\nSubject: {}\n",
+                    self.sender_line(),
+                    self.summary.subject
+                );
+                let before = count_matches(&header, &find.place.query);
+                let current = (find.place.at > before).then(|| find.place.at - before);
+                (find.place.query.clone(), current)
+            });
+        let suspicious = match &self.body.html {
+            Some(html) => crate::link_safety::suspicious_html(
+                &crate::sanitize::sanitize_html(html, None),
+            ),
+            None => crate::link_safety::suspicious_html(&crate::render::render_text(&text)),
+        };
         let mut lines = div().v_flex().gap_1().id("loose-headers");
         for (at, (name, value)) in [
             (gettext("From"), from),
@@ -46294,13 +46648,53 @@ impl Render for LooseView {
         if let Some(find) = find {
             page = page.child(find);
         }
-        page = page.child(lines).child(
-            UiLabel::new(text)
+        if suspicious {
+            page = page.child(
+                div()
+                    .v_flex()
+                    .gap_1()
+                    .id("loose-link-warning")
+                    .p_2()
+                    .rounded_md()
+                    .border_1()
+                    .border_color(colors.border)
+                    .child(
+                        UiLabel::new(gettext("Possible phishing links"))
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+                    )
+                    .child(UiLabel::new(gettext(
+                        "This message contains potentially deceptive links. Check the destination before opening them.",
+                    ))),
+            );
+        }
+        // The reading size scales the body, as it scales the reader's
+        // plain bodies, and the find marks over it when the bar is open.
+        let body = match find_mark.as_ref() {
+            Some((query, current)) => {
+                let highlights = find_highlights(&text, query, *current);
+                if highlights.is_empty() {
+                    UiLabel::new(text.clone())
+                        .id("loose-body")
+                        .text_size(rems(1.02 * self.text_size.zoom() as f32))
+                        .into_any_element()
+                } else {
+                    div()
+                        .id("loose-body")
+                        .role(Role::Label)
+                        .aria_value(text.clone())
+                        .line_height(rems(1.25))
+                        .text_color(colors.foreground)
+                        .text_size(rems(1.02 * self.text_size.zoom() as f32))
+                        .child(StyledText::new(text.clone()).with_highlights(highlights))
+                        .into_any_element()
+                }
+            }
+            None => UiLabel::new(text.clone())
                 .id("loose-body")
-                // The reading size scales the body, as it scales the
-                // reader's plain bodies.
-                .text_size(rems(1.02 * self.text_size.zoom() as f32)),
-        );
+                .text_size(rems(1.02 * self.text_size.zoom() as f32))
+                .into_any_element(),
+        };
+        page = page.child(lines).child(body);
         let weak = cx.entity().downgrade();
         for (at, file) in self.body.attachments.iter().enumerate() {
             let mut row = div().h_flex().items_center().gap_2().child(
@@ -47880,14 +48274,45 @@ mod tests {
     #[::core::prelude::v1::test]
     fn a_link_that_hides_its_site_asks_first() {
         // A username in the address can spell a domain the link is not on.
-        let warned = link_warning("https://paypal.com@evil.example/").expect("a warning");
+        let warned = link_warning("https://paypal.com@evil.example/", "Sign in")
+            .expect("a warning");
         assert_eq!(warned.site, "evil.example");
         assert!(warned.reason.contains("username"), "{}", warned.reason);
         // Hidden or direction-changing characters get their own reason.
-        assert!(link_warning("https://example.com/\u{202e}gpj").is_some());
+        assert!(link_warning("https://example.com/\u{202e}gpj", "Download").is_some());
+        // The words beside a link can claim another site.
+        let hiding = link_warning("https://evil.example/login", "https://bank.example")
+            .expect("a deceptive display");
+        assert!(hiding.reason.contains("different site"), "{}", hiding.reason);
         // A plain address asks nothing.
-        assert!(link_warning("https://example.com/invoice").is_none());
-        assert!(link_warning("mailto:ann@example.com").is_none());
+        assert!(link_warning("https://example.com/invoice", "Invoice").is_none());
+        assert!(link_warning("mailto:ann@example.com", "Ann").is_none());
+    }
+
+    #[::core::prelude::v1::test]
+    fn link_text_takes_the_anchor_words_that_mislead() {
+        let page = r#"<a href="https://evil.example/login">Sign in</a><a href="https://evil.example/login">https://bank.example</a>"#;
+        let texts = crate::link_safety::anchor_texts(page);
+        assert_eq!(
+            link_text(&texts, "https://evil.example/login"),
+            "https://bank.example"
+        );
+        assert_eq!(link_text(&texts, "https://other.example"), "");
+        let plain = crate::link_safety::anchor_texts(r#"<a href="https://x.example">Invoice</a>"#);
+        assert_eq!(link_text(&plain, "https://x.example"), "Invoice");
+    }
+
+    #[::core::prelude::v1::test]
+    fn markdown_prose_ranges_skip_quotes_and_fences() {
+        let text = "wibble prose\n> quibble quoted\n```\nzibble code\n```\nlast line";
+        let kept: Vec<&str> = markdown_prose_ranges(text)
+            .iter()
+            .map(|range| &text[range.clone()])
+            .collect();
+        assert!(kept.iter().any(|text| text.contains("wibble")));
+        assert!(kept.iter().all(|text| !text.contains("quibble")));
+        assert!(kept.iter().all(|text| !text.contains("zibble")));
+        assert!(kept.iter().any(|text| text.contains("last line")));
     }
 
     #[::core::prelude::v1::test]
@@ -48197,6 +48622,7 @@ mod tests {
         let spelling = ComposerSpelling {
             dictionaries: std::rc::Rc::clone(&dictionaries),
             bridge: std::sync::Arc::clone(&bridge),
+            prose: std::rc::Rc::new(std::cell::RefCell::new(Vec::new())),
         };
         spelling.keep("Zebra");
         spelling.keep("apple");

@@ -1,0 +1,38 @@
+# Unsubscribe through the sender's own page on Linux: the demo's Linden
+# Books newsletter points at the demo's own page server, so nothing leaves
+# the machine. The load question, the reading page, the final question
+# naming the page button and address, the vanished strip, and the
+# request-mail question for a mailto-only list are the proof. Run with
+# scripts/drive-gpui-linux.sh scripts/check-gpui-unsubscribe-linux.txt <shots>.
+wait 12000
+resize 1400 900
+wait 3000
+key /
+wait 1000
+type travel guides
+wait 5000
+key Down
+wait 5000
+click 977 125
+wait 2500
+shot unsubscribe-load
+click 893 249
+wait 800
+shot unsubscribe-reading
+wait 6000
+shot unsubscribe-ready
+click 855 253
+wait 2000
+shot unsubscribe-done
+wait 4500
+click 582 121
+wait 800
+type grad seminar
+wait 6000
+key Down
+wait 5000
+shot unsubscribe-mail-thread
+click 977 125
+wait 2500
+shot unsubscribe-mail-ask
+quit

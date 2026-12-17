@@ -103,36 +103,51 @@ fn case_sensitive(query: &str) -> bool {
     query.chars().any(char::is_uppercase)
 }
 
-/// Counts the query's matches in `text`, the way the bar counts plain
-/// bodies: non-overlapping, in order, case after [`case_sensitive`].
-/// Matching walks characters, so a capital with a multi-byte lower case
-/// never splits a boundary.
-pub(super) fn count_matches(text: &str, query: &str) -> usize {
+/// The query's matches in `text`, the way the bar counts plain bodies:
+/// non-overlapping, in order, case after [`case_sensitive`]. Matching
+/// walks characters, so a capital with a multi-byte lower case never
+/// splits a boundary.
+pub(super) fn match_ranges(text: &str, query: &str) -> Vec<std::ops::Range<usize>> {
     if query.is_empty() {
-        return 0;
+        return Vec::new();
     }
     let sensitive = case_sensitive(query);
     let needle: Vec<char> = match sensitive {
         true => query.chars().collect(),
         false => query.to_lowercase().chars().collect(),
     };
-    let haystack: Vec<char> = match sensitive {
-        true => text.chars().collect(),
-        false => text.to_lowercase().chars().collect(),
-    };
-    if needle.is_empty() || needle.len() > haystack.len() {
-        return 0;
+    let mut haystack: Vec<(char, std::ops::Range<usize>)> = Vec::new();
+    for (start, ch) in text.char_indices() {
+        let range = start..start + ch.len_utf8();
+        if sensitive {
+            haystack.push((ch, range));
+        } else {
+            for lower in ch.to_lowercase() {
+                haystack.push((lower, range.clone()));
+            }
+        }
     }
-    let (mut at, mut count) = (0, 0);
+    if needle.is_empty() || needle.len() > haystack.len() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut at = 0;
     while at + needle.len() <= haystack.len() {
-        if haystack[at..at + needle.len()] == needle[..] {
-            count += 1;
+        let matched = (0..needle.len()).all(|i| haystack[at + i].0 == needle[i]);
+        if matched {
+            out.push(haystack[at].1.start..haystack[at + needle.len() - 1].1.end);
             at += needle.len();
         } else {
             at += 1;
         }
     }
-    count
+    out
+}
+
+/// Counts the query's matches in `text`, the way the bar counts plain
+/// bodies: non-overlapping, in order, case after [`case_sensitive`].
+pub(super) fn count_matches(text: &str, query: &str) -> usize {
+    match_ranges(text, query).len()
 }
 
 /// Clears the find highlight in one reader web view. Safe before the
@@ -232,6 +247,19 @@ mod tests {
         // \u{130} lower-cases to two characters; the walk never splits one.
         assert_eq!(count_matches("a\u{130}b", "i\u{307}b"), 1);
         assert_eq!(count_matches("a\u{130}b", "A\u{130}B"), 0);
+    }
+
+    #[::core::prelude::v1::test]
+    fn find_marks_cover_the_original_bytes() {
+        let text = "caf\u{e9} CAF\u{c9}";
+        let ranges = match_ranges(text, "caf\u{e9}");
+        assert_eq!(ranges.len(), 2);
+        assert_eq!(&text[ranges[0].clone()], "caf\u{e9}");
+        assert_eq!(&text[ranges[1].clone()], "CAF\u{c9}");
+        let ranges = match_ranges("a\u{130}b", "i\u{307}b");
+        assert_eq!(ranges.len(), 1);
+        assert_eq!(&"a\u{130}b"[ranges[0].clone()], "\u{130}b");
+        assert!(match_ranges("text", "").is_empty());
     }
 
     fn body_with(html: Option<&str>, text: &str) -> ReaderBody {

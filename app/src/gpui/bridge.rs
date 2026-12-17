@@ -3300,6 +3300,20 @@ impl Bridge {
                 .flatten()
                 .map(|account| account.email)
                 .unwrap_or_default();
+            // A list the person already left offers no way out again, as
+            // GTK hides its strip through `OpenThread::unsubscribed`.
+            let left = match held.iter().rev().find_map(|msg| msg.from.as_ref()) {
+                Some(from) => {
+                    let email = from.email.clone();
+                    db.read(move |c| {
+                        mailrs_store::unsubscribes::left(c, account_id, &email)
+                            .map(|row| row.is_some())
+                    })
+                    .await
+                    .unwrap_or(false)
+                }
+                None => false,
+            };
             let mut bodies = Vec::with_capacity(held.len());
             for msg in &held {
                 let body = cached.get(&msg.id).and_then(|b| b.clone());
@@ -3310,7 +3324,10 @@ impl Bridge {
                         .unwrap_or(None),
                     None => None,
                 };
-                let view = body_view(body.as_ref(), &msg.snippet);
+                let mut view = body_view(body.as_ref(), &msg.snippet);
+                if left {
+                    view.unsubscribe = None;
+                }
                 let receipt = body.as_ref().and_then(|body| {
                     let to = body.receipt_to.as_deref()?;
                     let from = msg.from.as_ref()?;
@@ -4366,6 +4383,32 @@ mod tests {
             .map(|row| row.file.filename.as_str())
             .collect();
         assert_eq!(listed, ["autumn-programme.pdf", "dock-concerts.pdf"]);
+    }
+
+    #[::core::prelude::v1::test]
+    fn a_left_list_hides_its_unsubscribe_strip() {
+        let _demo = super::super::DEMO_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let (bridge, account) = demo();
+        let before = futures::executor::block_on(bridge.thread_bodies(account, "t-sale"))
+            .expect("the demo's thread");
+        assert!(
+            before.first().is_some_and(|body| body.unsubscribe.is_some()),
+            "Linden Books offers a way out before it is left"
+        );
+        futures::executor::block_on(bridge.left_list(
+            account,
+            "offers@lindenbooks.example",
+            mailrs_store::unsubscribes::How::Page,
+        ))
+        .expect("the left list is kept");
+        let after = futures::executor::block_on(bridge.thread_bodies(account, "t-sale"))
+            .expect("the demo's thread");
+        assert!(
+            after.first().is_some_and(|body| body.unsubscribe.is_none()),
+            "the strip stays gone once the store holds the left list"
+        );
     }
 
     #[::core::prelude::v1::test]

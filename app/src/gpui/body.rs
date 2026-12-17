@@ -243,6 +243,44 @@ impl Body {
         &self.text
     }
 
+    /// The byte ranges of `self.text` a dictionary should judge: prose
+    /// lines, without their list markers, inline code or pictures, as
+    /// GTK's `prose_runs` leaves them out.
+    pub(super) fn prose_ranges(&self) -> Vec<Range<usize>> {
+        let mut excluded: Vec<Range<usize>> = self
+            .runs
+            .iter()
+            .filter(|run| run.style.code || run.image.is_some())
+            .map(|run| run.range.clone())
+            .collect();
+        excluded.sort_by_key(|range| range.start);
+        let mut out = Vec::new();
+        for plan in self.plans() {
+            if matches!(plan.kind, BlockKind::Quote | BlockKind::Code) {
+                continue;
+            }
+            let line = plan.words()..plan.bounds.end;
+            let mut cursor = line.start;
+            for ex in &excluded {
+                if ex.end <= cursor || ex.start >= line.end {
+                    continue;
+                }
+                let cut = ex.start.max(line.start).min(line.end);
+                if cut > cursor {
+                    out.push(cursor..cut);
+                }
+                cursor = cursor.max(ex.end.min(line.end));
+                if cursor >= line.end {
+                    break;
+                }
+            }
+            if cursor < line.end {
+                out.push(cursor..line.end);
+            }
+        }
+        out
+    }
+
     /// The body as the rich text it is, which is what the message is sent,
     /// saved and written as Markdown from.
     pub(super) fn to_rich(&self) -> RichBody {
@@ -1201,6 +1239,31 @@ mod tests {
 
     fn kinds(body: &Body) -> Vec<BlockKind> {
         body.plans().map(|plan| plan.kind).collect()
+    }
+
+    #[test]
+    fn prose_ranges_skip_quotes_code_markers_and_pictures() {
+        let rich = body(
+            "# Title\n\nSome **bold** and `code`.\n\n- item\n\n> quoted\n\n```\nlet x = 1;\n```",
+        );
+        let kept: Vec<&str> = rich
+            .prose_ranges()
+            .iter()
+            .map(|range| &rich.text()[range.clone()])
+            .collect();
+        assert!(kept.iter().any(|text| text.contains("Title")));
+        assert!(kept.iter().any(|text| text.contains("item")));
+        assert!(kept.iter().all(|text| !text.contains("quoted")));
+        assert!(kept.iter().all(|text| !text.contains("let x")));
+        assert!(kept.iter().all(|text| !text.contains("code")));
+        assert!(kept.iter().all(|text| !text.contains('\u{2022}')));
+        let pictured = body("See ![Logo](cid:x) now");
+        let kept: Vec<&str> = pictured
+            .prose_ranges()
+            .iter()
+            .map(|range| &pictured.text()[range.clone()])
+            .collect();
+        assert!(kept.iter().all(|text| !text.contains("Logo")));
     }
 
     #[test]

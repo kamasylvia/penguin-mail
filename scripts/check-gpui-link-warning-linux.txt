@@ -1,0 +1,11 @@
+# Link safety in a loose message on Linux: the fixture carries an HTML
+# body whose link words claim another site, so the loose window shows
+# GTK's Possible phishing links card above the converted body. Run with
+# scripts/drive-gpui-linux.sh scripts/check-gpui-link-warning-linux.txt
+# <shots> app/tests/fixtures/loose-link.eml.
+wait 12000
+window Loose link warning
+resize 900 640
+wait 2500
+shot link-warning-card
+quit

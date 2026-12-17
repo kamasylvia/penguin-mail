@@ -9,11 +9,14 @@
 #   Debian, Ubuntu  sudo apt install xvfb xdotool imagemagick \
 #                       dbus-daemon at-spi2-core
 #
-#   scripts/drive-gpui-linux.sh steps.txt [shots-folder]
+#   scripts/drive-gpui-linux.sh steps.txt [shots-folder] [FILE]
+# FILE is handed to the app beside --gpui --demo, so a loose mail file can
+# open beside the demo.
 set -eu
 
 script=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 shots=${2:-$(dirname "$script")}
+file=${3:-}
 mkdir -p "$shots"
 cd "$(dirname "$0")/.."
 # The container this usually runs in keeps rustup's cargo outside a plain
@@ -47,13 +50,23 @@ export GNUPGHOME="$sandbox/gnupg"
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$GNUPGHOME"
 chmod 700 "$XDG_RUNTIME_DIR" "$GNUPGHOME"
 export GSETTINGS_BACKEND=memory
+# WebKit's sandbox needs user namespaces. In a container that refuses
+# them, the hidden unsubscribe page's WebKit would abort; the same test
+# scripts/demo-shot.sh makes turns the sandbox off only there.
+if ! bwrap --ro-bind / / true 2>/dev/null; then
+    export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
+fi
 export PENGUIN_MAIL_LOCALE_DIR="$PWD/target/locale"
 unset WAYLAND_DISPLAY
 
 PENGUIN_MAIL_DRIVE=$script PENGUIN_MAIL_DRIVE_SHOTS=$shots \
 xvfb-run -a --server-args="-screen 0 1400x900x24" \
     dbus-run-session -- sh -c '
-        "$1" --gpui --demo &
+        if [ -n "$2" ]; then
+            "$1" --gpui --demo "$2" &
+        else
+            "$1" --gpui --demo &
+        fi
         runner=$!
         # A script that never says quit still ends: two minutes is plenty.
         (
@@ -69,4 +82,4 @@ xvfb-run -a --server-args="-screen 0 1400x900x24" \
         wait "$runner" || status=$?
         kill "$watchdog" 2>/dev/null || true
         exit "$status"
-    ' sh "$app"
+    ' sh "$app" "$file"

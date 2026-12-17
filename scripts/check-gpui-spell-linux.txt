@@ -1,0 +1,54 @@
+# The composer's spell check on Linux: a misspelled prose word squiggles
+# and opens the kit's menu, while the same word in a quote and in inline
+# code opens no spelling rows. Run with
+# scripts/drive-gpui-linux.sh scripts/check-gpui-spell-linux.txt <shots>.
+wait 12000
+resize 1400 900
+wait 3000
+key n cmd
+wait 2500
+click 500 380
+wait 500
+key a cmd
+wait 300
+type wibble prose
+wait 500
+key Return
+key Return
+wait 300
+click 684 305
+wait 500
+type quibble quoted
+wait 500
+key Return
+key Return
+wait 300
+type zibble
+key Left shift
+key Left shift
+key Left shift
+key Left shift
+key Left shift
+key Left shift
+wait 300
+click 563 305
+wait 500
+key Right
+key space
+type inline code
+wait 1500
+shot spell-body
+rclick 460 348
+wait 1200
+shot spell-menu
+key Escape
+wait 500
+rclick 480 389
+wait 1200
+shot spell-quote-menu
+key Escape
+wait 500
+rclick 460 430
+wait 1200
+shot spell-code-menu
+quit
