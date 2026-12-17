@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
 
-use mailrs_reader_helper::{CidPicture, Client, Find, LinkRect, Request, Response};
+use mailrs_reader_helper::{CidPicture, Client, Find, LinkRect, Request, Response, WordRect};
 
 /// A 8x8 solid red PNG, encoded here so the bytes are certainly red.
 fn red_png() -> Vec<u8> {
@@ -211,7 +211,11 @@ fn renders_cid_height_find_and_links() {
     assert_eq!(link.text, "book tickets");
     assert!(link.w > 10.0 && link.h > 5.0, "link sized oddly: {link:?}");
     assert!(
-        laden.words.iter().any(|word| word.text == "Findme" && word.w > 5.0 && word.h > 5.0),
+        laden
+            .words
+            .iter()
+            .any(|word| word.text == "Findme"
+                && word.size().is_some_and(|(w, h)| w > 5.0 && h > 5.0)),
         "the page's words come back with their places"
     );
     assert!(
@@ -261,6 +265,61 @@ fn renders_receipt_card_links() {
             .iter()
             .any(|link| link.href == "mailrs:receipt/decline/m1"),
         "the card's decline answer comes back as a link place"
+    );
+}
+
+/// Joins the words of a rendered page the way the shell copies them:
+/// each word after the first carries the exact separator before it.
+fn words_text(words: &[WordRect]) -> String {
+    let mut text = String::new();
+    for (at, word) in words.iter().enumerate() {
+        if at > 0 {
+            text.push_str(&word.before);
+        }
+        text.push_str(&word.text);
+    }
+    text
+}
+
+#[test]
+fn words_keep_the_pages_own_spacing_and_breaks() {
+    let Some(mut helper) = spawn() else {
+        return;
+    };
+    let html = "<div style=\"white-space:pre-wrap\">one   two\n  three</div>\
+                <p>para  one</p><p>para two</p>\
+                <div>alpha&nbsp;&nbsp;beta</div>\
+                <div style=\"width:60px;overflow-wrap:anywhere\">\
+                alpha supercalifragilisticexpialidocious beta</div>"
+        .to_string();
+    let rendered = helper.render(&mut request(html, HashMap::new()));
+    assert!(rendered.ok, "render failed: {:?}", rendered.error);
+    let expected = "one   two\n  three\npara one\n\npara two\n\n\
+                    alpha\u{a0}\u{a0}beta\n\
+                    alpha supercalifragilisticexpialidocious beta";
+    assert_eq!(
+        words_text(&rendered.words),
+        expected,
+        "the separators reproduce WebKit's own selection copy, spacing and all"
+    );
+    let long = rendered
+        .words
+        .iter()
+        .find(|word| word.text == "supercalifragilisticexpialidocious")
+        .expect("the wrapped word comes back");
+    assert!(
+        long.pieces.len() > 1,
+        "the wrapped word carries one piece per line: {:?}",
+        long.pieces
+    );
+    assert_eq!(
+        rendered
+            .words
+            .iter()
+            .filter(|word| word.text == "supercalifragilisticexpialidocious")
+            .count(),
+        1,
+        "a word the layout splits across lines is still one word"
     );
 }
 

@@ -1,0 +1,65 @@
+# Keyboard focus reaches a reader link on Linux: the search opens the
+# Harbour City Arts letter, then Tab walks from the search entry through
+# the reader toolbar and onto its footer link in 24 tabs; the bubble the
+# focused link reports draws under "Manage preferences". Run with
+# scripts/drive-gpui-linux.sh scripts/check-gpui-linux-helper-tab.txt <shots>.
+wait 12000
+resize 1400 900
+wait 3000
+key /
+wait 1000
+type Autumn season
+wait 5000
+key Down
+wait 5000
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+key Tab
+wait 300
+wait 2000
+shot reader-link-focus
+quit

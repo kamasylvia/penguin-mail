@@ -22,7 +22,7 @@ per-screen table; this file is the to-do list that falls out of it.
 | ~~Save the sent message's new recipients to Contacts~~ | `app/src/ui/window/save_contacts.rs` | Done: the shell asks after sending to someone new (bridge's `new_recipients`/`save_recipients`). |
 | ~~Smart Trash consent (trash a Sent match from a smart mailbox)~~ | `app/src/ui/window/smart_trash.rs` | Done: trashing from a smart mailbox reads the sent matches first and asks GTK's question, with Don't Ask Again remembered on the mailbox. |
 | ~~Always Load Images (per sender, from the reader)~~ | `VIEW_ACTIONS::always-load-images` | Done: a held-back message offers Load Images, and the answer (this sender or their domain) is recorded in the same store table GTK writes. |
-| Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | Partial: on macOS the page watches its own pointer and keyboard focus and draws GTK's site, address and warning bubble; on Linux the shell draws the same bubble over the helper's picture for the link its click places report on hover or focus, under that link rather than in the page corner. Keyboard focus reports the link on both sides (macOS `focusin` in the hover script, same in GTK's `link_preview.js`; on Linux a press on a link focuses its click place and reports it, proven by drive, while a synthetic Tab drive did not reach a reader link in 90 tabs); long-press exists in neither, so it is not a gap. Still missing: text-mode cards for links the checker does not inspect. |
+| Link preview bubble | `app/src/ui/link_preview.rs`, `link_preview.js` | Partial: on macOS the page watches its own pointer and keyboard focus and draws GTK's site, address and warning bubble; on Linux the shell draws the same bubble over the helper's picture for the link its click places report on hover or focus, under that link rather than in the page corner. Keyboard focus reports the link on both sides (macOS `focusin` in the hover script, same in GTK's `link_preview.js`; on Linux a press on a link focuses its click place and reports it, and a Tab drive from the search field reaches the reader's footer link in 24 presses, proven by drive `scripts/check-gpui-linux-helper-tab.txt`); long-press exists in neither, so it is not a gap. Still missing: text-mode cards for links the checker does not inspect. |
 | ~~Dragging a thread onto a sidebar mailbox~~ | `app/src/ui/thread_list.rs` (`DragSource`), `sidebar.rs` (`DropTarget`, `Holds`) | Done: a drag carries the picked threads and drops them on a standard mailbox, folder or label row, tinted under the pointer, holding on a folded account's name to open it. A label dragged from the sidebar onto another of its account's rows moves and nests there, with the zone the drop would land in marked on the row and GTK's words when it is refused. |
 | ~~In-flight rows and aftermath~~ | `app/src/ui/window/in_flight.rs`, `aftermath.rs` | Done: rows an action takes out leave at once and stay out of refreshes until it ends, and an action that changed nothing leaves the list alone. A toast shows at the action's start with an Undo button of its own, which takes back the actions the toast speaks for, newest first, waiting when one is still on its way; it counts what changed when the action lands, and a remote folder prunes the changed rows instead of listing again. |
 
@@ -163,18 +163,23 @@ printing are closed since that sweep:
   (site, real address, warning) under the reported link. Proven by
   drive (hover over the Harbour City footer link, and the bubble
   still standing after the pointer left, which is the focus
-  report). Open: a synthetic Tab drive never reached a reader
-  link in 90 tabs, so keyboard-only reachability still wants a
-  human check; and the bubble follows its link instead of GTK's
+  report). A synthetic Tab drive from the search field reaches
+  that footer link in 24 presses and draws its bubble too
+  (`scripts/check-gpui-linux-helper-tab.txt`; a physical keyboard
+  pass was not run). The bubble follows its link instead of GTK's
   page corner, because the picture has no viewport of its own.
 - Selecting text: the helper reports the page's words with their
-  places, a drag over the picture highlights the words it touches
-  and Ctrl+C copies them (proven by drive: drag-copy under Xvfb
-  read the words back off the clipboard). Two honest limits stay:
-  the copy joins words with single spaces where GTK keeps the
-  body's own spacing, and the body's words are still not in the
-  accessibility tree for a screen reader, which reads the headers
-  and link places only.
+  places and the exact separators before them, a drag over the
+  picture highlights every line piece it touches and Ctrl+C copies
+  them (proven by drive: drag-copy under Xvfb read the words back
+  off the clipboard). The copy now keeps the body's own spaces,
+  tabs, line breaks and paragraph gaps instead of joining words
+  with single spaces (shell unit test and `reader-helper` probe),
+  and the picture's body words are labelled lines inside its
+  Document node in the accessibility tree (proven under AT-SPI:
+  with `org.a11y.Status.IsEnabled` set, the demo's Harbour City
+  sentence appeared as a `label`; `scripts/a11y-names.sh` stayed
+  at 0 unnamed controls).
 - Print: the helper loads the same print page and runs a
   `WebKitPrintOperation` dialog over its own window (proven by
   drive: the GTK print dialog opens from Ctrl+P in the demo; and
@@ -206,10 +211,34 @@ printing are closed since that sweep:
   needed no new module: GNOME 51's runtime ships
   `libwebkit2gtk-4.1` and its SDK the 4.1 pkg-config and headers
   (verified by installing both in the gate container), and
-  `cargo-sources.json` is regenerated. Left unverified: whether
-  WebKitGTK 4.1's sandbox process runs under snap strict
-  confinement (no snapd here; the snap builds the plain GTK app
-  today, so nothing spawns the helper there yet).
+  `cargo-sources.json` is regenerated. On 2026-12-17 the rpm and
+  Arch packages were built end to end in x86_64 Fedora 43 and Arch
+  containers on this Mac's Docker: `scripts/package-rpm.sh 1.0.12`
+  produced `penguin-mail-1.0.12-1.x86_64.rpm` and `scripts/package-arch.sh 1.0.12`
+  produced `penguin-mail-1.0.12-1-x86_64.pkg.tar.zst`; both installed
+  with their package managers, reported `--version`, carry
+  `/usr/bin/penguin-mail-reader-helper` linked to WebKitGTK 4.1 and GTK 3,
+  and passed `scripts/smoke-start.sh` (15 seconds on Xvfb). Two
+  limits stay:
+  - Flatpak: the full build was run with GNOME 51 / freedesktop
+    25.08 and stopped before compiling. `sdk-extensions:
+    org.freedesktop.Sdk.Extension.rust-stable` in
+    `packaging/flatpak/io.github.c9dev.penguin-mail.yml` resolves
+    to rustc 1.98.0 while `Cargo.toml` sets `rust-version = "1.100"`,
+    so `cargo --offline build ... -p mailrs-reader-helper` fails
+    with "rustc 1.98.0 is not supported ... requires rustc 1.100".
+    Fallback: wait for Flathub to update the rust-stable extension
+    to 1.100, or add a pinned Rust 1.100 source module and
+    regenerate `cargo-sources.json`, which changes the Flathub
+    recipe.
+  - Snap strict confinement: WebKitGTK 4.1's sandbox process could
+    not be run here: the machine and containers have no
+    snapd/snapcraft (CI builds the snap in an LXD container), and
+    `snap/snapcraft.yaml` starts the plain GTK app, so no helper is
+    spawned today. Fallback: install the built snap on a snapd
+    machine, launch the GPUI shell (`--gpui`), check whether the
+    helper and WebKit's bwrap sandbox start under the strict
+    profile, and add the plugs/layout it needs.
 
 ## Suggested order
 
@@ -235,8 +264,8 @@ route page and the Gmail app-password step (drive: `scripts/check-gpui-add-route
 3. Link safety's text-mode cards for links the checker does not
    inspect. (Keyboard focus already reports the link on both sides;
    long-press exists in neither.)
-4. The Linux reader's remaining picture limits above: the body's
-   words in the accessibility tree, character-faithful copy
-   spacing, and a keyboard-only reachability proof for the link
-   bubble. An in-process web view would retire the helper, but
-   needs the GTK 4 split the abort above describes.
+4. An in-process web view would retire the Linux reader's helper,
+   but needs the GTK 4 split the abort above describes. The
+   helper's picture limits are closed; the packaging limits that
+   stay are listed above (Flatpak's SDK Rust version and snap
+   strict-confinement's WebKit sandbox check).

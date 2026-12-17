@@ -109,15 +109,46 @@ pub struct LinkRect {
 }
 
 /// One word of the page and its place in CSS pixels from the page's
-/// top left. A word the layout splits across lines carries one entry
-/// per piece.
+/// top left. A word the layout splits across lines carries one piece
+/// per line.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WordRect {
     pub text: String,
+    /// The rendered text between the previous word of the page and this
+    /// one, exactly as WebKit's own selection copy spells it: spaces,
+    /// tabs, line breaks, paragraph gaps and no-break spaces.
+    #[serde(default)]
+    pub before: String,
+    #[serde(default)]
+    pub pieces: Vec<WordRectPiece>,
+}
+
+/// One line piece of a word. A word the layout breaks across lines has
+/// one piece for each line it sits on.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct WordRectPiece {
     pub x: f32,
     pub y: f32,
     pub w: f32,
     pub h: f32,
+}
+
+impl WordRect {
+    /// Whether any line piece of the word lies inside the drag rectangle.
+    pub fn touches(&self, left: f32, top: f32, right: f32, bottom: f32) -> bool {
+        self.pieces.iter().any(|piece| {
+            piece.x + piece.w > left
+                && piece.x < right
+                && piece.y + piece.h > top
+                && piece.y < bottom
+        })
+    }
+
+    /// The width and height of the word's first piece, for callers that
+    /// only need a sanity check that it was laid out.
+    pub fn size(&self) -> Option<(f32, f32)> {
+        self.pieces.first().map(|piece| (piece.w, piece.h))
+    }
 }
 
 fn default_op() -> String {

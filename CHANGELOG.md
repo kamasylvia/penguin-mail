@@ -16,6 +16,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 - In the experimental window, Find counts and marks matches in an HTML body's own words, so the number beside its entry matches the marks on the page.
 - In the experimental window on Linux, typing in the find bar and the list search now lands in the entry instead of acting on the thread, so a query containing the archive letter no longer archives the open message.
 - In the experimental window on Linux, the reader shows the read receipt card and the link destination bubble, body text can be selected and copied, and Print… opens the desktop print dialog through the helper page.
+- In the experimental window on Linux, copying text from a message keeps the body's own spacing and paragraph breaks, a screen reader reads the body instead of only its headings and links, and Tab from the search field reaches the reader's links and shows the destination bubble.
 - In the experimental window, an action's toast now appears as the action starts with an Undo button of its own, and a remote folder drops the rows the action changed instead of listing again.
 - In the experimental window, pressing Undo while a mail action is still on its way takes that action back once it lands, instead of undoing an older one.
 - In the experimental window, an action that changed nothing no longer says it did, a target the server refused says why, and two actions of one kind in a row share one toast that counts them both.

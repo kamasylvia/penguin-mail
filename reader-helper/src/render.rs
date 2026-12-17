@@ -457,43 +457,59 @@ fn links(view: &WebView) -> Vec<LinkRect> {
 
 /// The page's words with their places, CSS pixels from the page's top
 /// left. Taken with the links, at the final size scrolled home. Words
-/// are the runs a selection over the picture can honestly copy: the
-/// shell intersects its drag with these places and joins the words it
-/// touched.
+/// are the selectable runs of the page, and each carries the rendered
+/// text before it exactly as the view's own selection copy spells it,
+/// so the shell can join the words a drag touches without rewriting
+/// their spaces or line breaks. A word the view cannot select (one
+/// hidden by visibility) is left out.
 fn words(view: &WebView) -> Vec<WordRect> {
-    let text = evaluate(
-        view,
-        "window.scrollTo(0, 0); JSON.stringify((function() {\
-         var out = [];\
-         var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {\
-           acceptNode: function(node) {\
-             var tag = node.parentElement ? node.parentElement.tagName : '';\
-             return (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA')\
-               ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;\
-           }\
-         });\
-         var nodes = [];\
-         while (walker.nextNode()) nodes.push(walker.currentNode);\
-         nodes.forEach(function(node) {\
-           var re = /\\S+/g; var m;\
-           while ((m = re.exec(node.nodeValue)) !== null) {\
-             var range = document.createRange();\
-             range.setStart(node, m.index);\
-             range.setEnd(node, m.index + m[0].length);\
-             var rects = range.getClientRects();\
-             for (var i = 0; i < rects.length; i++) {\
-               var b = rects[i];\
-               if (b.width > 0 && b.height > 0) {\
-                 out.push({text: m[0], x: b.left + window.scrollX,\
-                   y: b.top + window.scrollY, w: b.width, h: b.height});\
-               }\
-             }\
-           }\
-         });\
-         return out;\
-       })())",
-    );
-    let Some(text) = text else { return Vec::new() };
+    let script = r#"window.scrollTo(0, 0); JSON.stringify((function() {
+      var text = '';
+      try {
+        var selection = window.getSelection();
+        var all = document.createRange();
+        all.selectNodeContents(document.body);
+        selection.removeAllRanges();
+        selection.addRange(all);
+        text = selection.toString();
+        selection.removeAllRanges();
+      } catch (e) {}
+      var out = [];
+      var at = 0;
+      var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: function(node) {
+          var tag = node.parentElement ? node.parentElement.tagName : '';
+          return (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA')
+            ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      var nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(function(node) {
+        var re = /\S+/g; var m;
+        while ((m = re.exec(node.nodeValue)) !== null) {
+          var range = document.createRange();
+          range.setStart(node, m.index);
+          range.setEnd(node, m.index + m[0].length);
+          var rects = range.getClientRects();
+          var pieces = [];
+          for (var i = 0; i < rects.length; i++) {
+            var b = rects[i];
+            if (b.width > 0 && b.height > 0) {
+              pieces.push({x: b.left + window.scrollX,
+                y: b.top + window.scrollY, w: b.width, h: b.height});
+            }
+          }
+          if (!pieces.length) return;
+          var found = text.indexOf(m[0], at);
+          if (found < 0) return;
+          out.push({text: m[0], before: text.slice(at, found), pieces: pieces});
+          at = found + m[0].length;
+        }
+      });
+      return out;
+    })())"#;
+    let Some(text) = evaluate(view, script) else { return Vec::new() };
     serde_json::from_str(&text).unwrap_or_default()
 }
 

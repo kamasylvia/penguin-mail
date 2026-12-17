@@ -13981,7 +13981,10 @@ impl MailShell {
                 .replace("mailrs-cid:", "mailrs-cid://"),
                 None => crate::sanitize::sanitize_html(html, None),
             },
-            None => crate::render::render_text(&body.text),
+            None => format!(
+                "<div class=\"text\">{}</div>",
+                crate::render::render_text(&body.text)
+            ),
         };
         // The receipt note and card ride in the page on both platforms:
         // macOS loads it into its web view, Linux sends it to the helper.
@@ -14131,8 +14134,18 @@ impl MailShell {
             };
             let colors = cx.theme().colors;
             let select_key = key.clone();
+            let spoken_blocks = linux_text_blocks(&page.words);
             let mut picture = div()
                 .id(format!("reader-picture-{index}"))
+                .role(Role::Document)
+                .a11y_synthetic_children(move |builder| {
+                    for (at, line) in spoken_blocks.iter().enumerate() {
+                        let id = builder.synthetic_node_id(("reader-line", at));
+                        let mut node = gpui_kit::accesskit::Node::new(Role::Label);
+                        node.set_value(line.as_str());
+                        builder.push_child(id, node);
+                    }
+                })
                 .relative()
                 .w(px(shown_w))
                 .h(px(shown_h))
@@ -14166,18 +14179,17 @@ impl MailShell {
                 let right = selection.from.0.max(selection.to.0);
                 let bottom = selection.from.1.max(selection.to.1);
                 for word in &page.words {
-                    if word.x + word.w > left
-                        && word.x < right
-                        && word.y + word.h > top
-                        && word.y < bottom
-                    {
+                    if !word.touches(left, top, right, bottom) {
+                        continue;
+                    }
+                    for piece in &word.pieces {
                         picture = picture.child(
                             div()
                                 .absolute()
-                                .left(px(word.x * scale))
-                                .top(px(word.y * scale))
-                                .w(px(word.w * scale))
-                                .h(px(word.h * scale))
+                                .left(px(piece.x * scale))
+                                .top(px(piece.y * scale))
+                                .w(px(piece.w * scale))
+                                .h(px(piece.h * scale))
                                 .bg(gpui_kit::hsla(0.59, 0.5, 0.55, 0.35)),
                         );
                     }
@@ -14507,10 +14519,9 @@ impl MailShell {
         cx.notify();
     }
 
-    /// The words the selection touches, joined the way they read: a
-    /// space between words on a line, a newline between lines, and
-    /// nothing where the layout split a word without a gap. What a
-    /// copy of the selection takes.
+    /// The words the selection touches, joined with the exact separators
+    /// the page reported between them: the body's own spacing, line breaks
+    /// and paragraph gaps, as WebKit's own selection copy spells them.
     #[cfg(target_os = "linux")]
     fn linux_selection_text(&self) -> Option<String> {
         let selection = self.linux_selection.as_ref()?;
@@ -14525,31 +14536,7 @@ impl MailShell {
         if right - left < 3.0 && bottom - top < 3.0 {
             return None;
         }
-        let mut out = String::new();
-        let mut prev: Option<&mailrs_reader_helper::WordRect> = None;
-        for word in &page.words {
-            if word.x + word.w <= left
-                || word.x >= right
-                || word.y + word.h <= top
-                || word.y >= bottom
-            {
-                continue;
-            }
-            match prev {
-                None => out.push_str(&word.text),
-                Some(prev) if word.y > prev.y + prev.h - 1.0 => {
-                    out.push('\n');
-                    out.push_str(&word.text);
-                }
-                Some(prev) if word.x - (prev.x + prev.w) > 2.0 => {
-                    out.push(' ');
-                    out.push_str(&word.text);
-                }
-                Some(_) => out.push_str(&word.text),
-            }
-            prev = Some(word);
-        }
-        (!out.is_empty()).then_some(out)
+        linux_words_text(&page.words, left, top, right, bottom)
     }
 
 
@@ -26134,6 +26121,50 @@ fn link_warning(url: &str) -> Option<PendingLink> {
         reason,
     })
 }
+/// The words a drag rectangle over one Linux reader picture touches,
+/// joined with the exact separators between them.
+#[cfg(target_os = "linux")]
+fn linux_words_text(
+    words: &[mailrs_reader_helper::WordRect],
+    left: f32,
+    top: f32,
+    right: f32,
+    bottom: f32,
+) -> Option<String> {
+    let mut out = String::new();
+    let mut any = false;
+    for word in words {
+        if !word.touches(left, top, right, bottom) {
+            continue;
+        }
+        if any {
+            out.push_str(&word.before);
+        }
+        out.push_str(&word.text);
+        any = true;
+    }
+    any.then_some(out)
+}
+
+/// What a screen reader hears for one Linux reader picture: the
+/// selectable words joined with the page's own separators, one label per
+/// line so the reader can walk the body.
+#[cfg(target_os = "linux")]
+fn linux_text_blocks(words: &[mailrs_reader_helper::WordRect]) -> Vec<String> {
+    let mut text = String::new();
+    for (at, word) in words.iter().enumerate() {
+        if at > 0 {
+            text.push_str(&word.before);
+        }
+        text.push_str(&word.text);
+    }
+    text.split('\n')
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
 
 /// The page's own column: GTK's reading font and colours, the page at
 /// most 980 points wide with 36 at each side, pictures inside it, and a
@@ -26151,6 +26182,7 @@ img{max-width:100%!important;height:auto!important}\
 table{max-width:100%}a{color:#1c71d8}\
 blockquote{margin:0 0 0 8px;padding-left:10px;border-left:2px solid #dadce0;color:#3d3d40}\
 pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px}\
+.text{white-space:pre-wrap;overflow-wrap:anywhere}\
 .signature{color:#5f6368}\
 .receipt-top .receipt-note{margin:0 0 18px}\
 @media (prefers-color-scheme:dark){\
@@ -48207,5 +48239,47 @@ mod tests {
         assert!(page.contains("pm-print-subject\">Six &lt;b&gt; &amp; seven"));
         assert!(page.contains("<p>Meet at six.</p>"));
         assert!(page.ends_with("</body></html>"));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[::core::prelude::v1::test]
+    fn linux_words_keep_the_pages_spacing_and_spoken_lines() {
+        let piece = |x: f32, y: f32| mailrs_reader_helper::WordRectPiece {
+            x,
+            y,
+            w: 20.0,
+            h: 10.0,
+        };
+        let word = |text: &str, before: &str, x: f32, y: f32| mailrs_reader_helper::WordRect {
+            text: text.to_string(),
+            before: before.to_string(),
+            pieces: vec![piece(x, y)],
+        };
+        let words = vec![
+            word("one", "", 10.0, 10.0),
+            word("two", "   ", 40.0, 10.0),
+            word("three", "\n  ", 10.0, 30.0),
+            word("four", "\n\n", 10.0, 50.0),
+        ];
+        assert_eq!(
+            linux_words_text(&words, 5.0, 5.0, 100.0, 70.0).as_deref(),
+            Some("one   two\n  three\n\nfour")
+        );
+        assert_eq!(
+            linux_words_text(&words, 5.0, 5.0, 35.0, 25.0).as_deref(),
+            Some("one")
+        );
+        assert_eq!(linux_words_text(&words, 0.0, 0.0, 5.0, 5.0), None);
+        assert_eq!(
+            linux_text_blocks(&words),
+            vec!["one   two", "three", "four"]
+        );
+        let split = mailrs_reader_helper::WordRect {
+            text: "split".to_string(),
+            before: " ".to_string(),
+            pieces: vec![piece(10.0, 90.0), piece(10.0, 110.0)],
+        };
+        assert!(split.touches(0.0, 115.0, 100.0, 125.0));
+        assert!(!split.touches(0.0, 0.0, 5.0, 5.0));
     }
 }
