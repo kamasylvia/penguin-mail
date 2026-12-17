@@ -1,6 +1,6 @@
 # GPUI bridge
 
-How the GPUI frontend talks to the sync core while GTK still ships. The core crates stay untouched. GTK and GPUI coexist behind the `gpui` cargo feature until parity removes GTK.
+How the GPUI frontend talks to the sync core. The core crates stay untouched. GPUI is the default window; GTK and GPUI coexist in the build, with GTK reached by `--gtk` until its frontend is removed.
 
 ## Where the seam sits
 
@@ -75,7 +75,9 @@ Two rules hold everywhere:
 
 ## Coexistence
 
-The `gpui` cargo feature gates all GPUI code. A plain build carries no GPUI dependency and behaves as today. A build with `--features gpui` adds the shell and the `--gpui` flag. Without the flag it still opens GTK. With the flag it opens the GPUI shell instead.
+The `gpui` cargo feature is in the default feature set, so a plain build opens the GPUI window. The old `--gpui` flag is still accepted as a no-op for scripts. `--gtk` opens the GTK window instead; a build with `--no-default-features` is GTK-only. The `gtk-4-20` and `adwaita-1-8` features still select the newer GTK and libadwaita paths on Ubuntu 26.04; Debian 13 turns them off while `packaging-debian` keeps GPUI on.
+
+GTK still compiles in the default build because GPUI shares helpers in `app/src/ui/` and `app/src/app/` with it. Removing the GTK frontend means lifting those shared pieces out and putting the GTK modules behind an optional feature; until then `--gtk` is the backdoor.
 
 Both frontends open the same store through the same lock. Only one copy syncs a store at a time. The demo uses a throwaway store either way.
 
@@ -118,9 +120,9 @@ A run is one build plus the script's own waits; the calendar check took about 45
 
 ## The kit driver
 
-GPUI Kit 1.0 adds `gpui_kit::driver`: an in-process driver for a running app's real windows. Our `driver` cargo feature forwards to it (`driver = ["gpui-kit/driver"]`); pair it with `gpui`. No app code changes were needed: every window already opens through `gpui_kit::open_window`, which is what the driver registers. The driver starts only in a debug build with `GPUI_KIT_DRIVER` set (`stdin` or `socket:<path>`), reads one command per line, and replies one JSON line per command after the frame the command caused has drawn.
+GPUI Kit 1.0 adds `gpui_kit::driver`: an in-process driver for a running app's real windows. Our `driver` cargo feature forwards to it (`driver = ["gpui-kit/driver"]`); the default build already has `gpui`. No app code changes were needed: every window already opens through `gpui_kit::open_window`, which is what the driver registers. The driver starts only in a debug build with `GPUI_KIT_DRIVER` set (`stdin` or `socket:<path>`), reads one command per line, and replies one JSON line per command after the frame the command caused has drawn.
 
-Measured in the pm-linux container under Xvfb on 2026-12-17, against the demo with `--features gpui,driver`:
+Measured in the pm-linux container under Xvfb on 2026-12-17, against the demo with the GPUI shell and `driver` feature on:
 
 - `windows`, `find`, `click` by label, `type` and `key` all answer ok. `click label:"New Message"` opened the composer; clicking `label:"To"` focused the field and `type driver@example.com` left that value in it, which a following `find label:"To"` reported back. Typing right after the composer opens, before anything is focused, types into nothing: the driver sends the keys and no field holds them.
 - `screenshot` fails on Linux on both backends: `render_to_image not implemented for this platform`. Neither `gpui_platform_linux` 0.3.0 nor `gpui-fast-linux` 0.1.23 overrides the platform window's default, which bails. Recording captures the same way, so it is out on Linux too. The kit docs put the working capture on macOS (Metal); this run did not test it there, because a Mac window is exactly what the container runs keep off the person's screen. Until capture works on Linux, shots still come from ImageMagick's `import` over the Xvfb surface, as `scripts/drive-gpui-linux.sh` does today.

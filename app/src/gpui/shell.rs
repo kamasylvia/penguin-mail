@@ -1042,6 +1042,10 @@ pub struct MailShell {
     /// Whether this window holds one conversation and no list, the way
     /// GTK's detached window does.
     detached: bool,
+    /// Whether this window started hidden for `--background`; Linux
+    /// minimizes it on its first frame, while macOS was opened unshown.
+    #[cfg(target_os = "linux")]
+    background: bool,
     /// The account's labels for the Labels picker, read when the picker
     /// opens: user labels under Labels filing, user and system labels
     /// without the Inbox under Folders filing.
@@ -4138,6 +4142,8 @@ impl MailShell {
             mailboxes_divider: cx.focus_handle(),
             messages_divider: cx.focus_handle(),
             detached: false,
+            #[cfg(target_os = "linux")]
+            background: false,
             label_rows: Vec::new(),
             tag_rows: Vec::new(),
             new_label_in: None,
@@ -4148,7 +4154,7 @@ impl MailShell {
             compose: None,
             compose_serial: 0,
         };
-        // The shell is the main window under `--gpui`, so sync keeps the
+        // The shell is the main window by default, so sync keeps the
         // window-open pace rather than the tray's.
         shell.bridge.set_window_open(true);
         shell.reload_all(cx);
@@ -4367,6 +4373,46 @@ impl MailShell {
             self.tray_started = true;
             self.start_tray(cx);
         }
+        if self.background {
+            self.background = false;
+            window.minimize_window();
+        }
+    }
+
+    /// Marks the main window as started for `--background`, so its first
+    /// frame minimizes it and sync keeps the tray's pace until it is
+    /// raised.
+    pub(crate) fn start_hidden(&mut self, cx: &mut Context<Self>) {
+        #[cfg(target_os = "linux")]
+        {
+            self.background = true;
+        }
+        self.bridge.set_window_open(false);
+        cx.notify();
+    }
+
+    /// Opens the composer from the command line: a blank message, or one
+    /// addressed to `to`, as GTK's `--compose` and `mailto:` do.
+    pub(crate) fn compose_from_cli(&mut self, to: String, cx: &mut Context<Self>) {
+        let bridge = Arc::clone(&self.bridge);
+        cx.spawn(async move |this, cx| {
+            let draft = bridge.new_draft().await;
+            let _ = this.update(cx, |this, cx| match draft {
+                Ok(Some(mut draft)) => {
+                    draft.to = crate::compose::parse_recipients(&to);
+                    this.open_draft(draft, gettext("New Message"), cx);
+                }
+                Ok(None) => {
+                    this.error = Some(gettext("Add an account to write from"));
+                    cx.notify();
+                }
+                Err(err) => {
+                    this.error = Some(err.to_string());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     /// Registers the StatusNotifierItem GTK shows, on the core's runtime
@@ -4476,6 +4522,7 @@ impl MailShell {
                 window.activate_window();
             }
         });
+        self.bridge.set_window_open(true);
     }
 
     /// Brings the window back from wherever the panel put it.
@@ -4488,6 +4535,7 @@ impl MailShell {
             cx.activate(true);
             window.activate_window();
         });
+        self.bridge.set_window_open(true);
     }
 
     /// Shows the window on `account_id`'s inbox, as the sidebar's Inbox

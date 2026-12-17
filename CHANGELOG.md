@@ -5,6 +5,10 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ## Unreleased
 
+### New
+
+- Penguin Mail opens its GPUI window by default. The older GTK window stays available with `--gtk` for now.
+
 ### Fixed
 
 - In the experimental window, typing in Smart Mailboxes… or Rename Account fields no longer acts on the message list when a letter is also a shortcut.

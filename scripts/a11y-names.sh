@@ -1487,7 +1487,7 @@ walk_demo() {
     if [ -n \"\${WALK_SPACE:-}\" ]; then
         printf 'space = \"%s\"\n' \"\$WALK_SPACE\" >>$sandbox/settings.toml
     fi
-    env $webkit \$1 $app --demo >$sandbox/app.log 2>&1 &
+    env $webkit \$1 $app --gtk --demo >$sandbox/app.log 2>&1 &
     window=\$!
     python3 $walk \"\${@:2}\"
     status=\$?

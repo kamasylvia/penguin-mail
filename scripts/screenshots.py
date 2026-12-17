@@ -346,7 +346,7 @@ def settings_file(extra):
     return path
 
 
-def launch(settings="", env=None, args=("--demo",)):
+def launch(settings="", env=None, args=("--gtk", "--demo")):
     # SCREENSHOTS_DARK=1 takes every shot in the dark style, for material
     # such as the promo video that wants both.
     if os.environ.get("SCREENSHOTS_DARK") and DARK not in settings:
@@ -445,7 +445,7 @@ def welcome():
     # Without --demo and with no account, the app opens on the page that
     # adds the first one. The sandboxed home holds no account, and nothing
     # presses the button, so nothing reaches Google.
-    run = launch(args=())
+    run = launch(args=("--gtk",))
     window = window_titled("Penguin Mail")
     resize(window, 1440, 900)
     find(name="Google, Gmail, Workspace, signs in through your browser", patience=60)

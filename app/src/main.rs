@@ -100,7 +100,7 @@ const DEMO_ID: &str = if cfg!(feature = "packaging-flatpak") {
 };
 
 fn usage() -> String {
-    let text = gettext(
+    gettext(
         "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] [FILE.ics]
 
   --version      print the version and quit
@@ -109,18 +109,7 @@ fn usage() -> String {
   --compose      open a new message, addressed to ADDRESS when given
   mailto:...     the same as --compose mailto:...
   FILE.ics       open a calendar file, to add its events to a calendar",
-    );
-    #[cfg(feature = "gpui")]
-    let text = {
-        let mut text = text;
-        text.push('\n');
-        text.push_str("  ");
-        text.push_str(&gettext(
-            "--gpui           open the GPUI shell instead of GTK (spike)",
-        ));
-        text
-    };
-    text
+    )
 }
 
 /// Gives this process a stack big enough for a window's layout. A debug
@@ -156,8 +145,6 @@ fn main() -> glib::ExitCode {
     #[cfg(target_os = "linux")]
     raise_stack_limit();
 
-    #[cfg(all(target_os = "macos", debug_assertions))]
-    drive::from_env();
     // async-imap logs passwords and mail at trace level; `quiet` drops
     // those lines whatever RUST_LOG says.
     tracing_subscriber::util::SubscriberInitExt::init(mailrs_imap::quiet(
@@ -224,7 +211,11 @@ fn main() -> glib::ExitCode {
         return glib::ExitCode::SUCCESS;
     }
     if let Some(unknown) = args.iter().skip(1).find(|a| {
-        a.starts_with('-') && !matches!(a.as_str(), "--background" | "--demo" | "--compose" | "--gpui")
+        a.starts_with('-')
+            && !matches!(
+                a.as_str(),
+                "--background" | "--demo" | "--compose" | "--gpui" | "--gtk"
+            )
     }) {
         let line = fill(
             &gettext("penguin-mail: unknown option {option}"),
@@ -244,9 +235,10 @@ fn main() -> glib::ExitCode {
     let demo = args.iter().any(|a| a == "--demo");
     let background = args.iter().any(|a| a == "--background");
 
-    let gpui = args.iter().any(|a| a == "--gpui");
     #[cfg(feature = "gpui")]
-    if gpui {
+    let force_gtk = args.iter().any(|a| a == "--gtk");
+    #[cfg(feature = "gpui")]
+    if !force_gtk {
         let mail_file = file
             .as_ref()
             .filter(|file| file.kind == FileKind::Mail)
@@ -255,7 +247,7 @@ fn main() -> glib::ExitCode {
             .as_ref()
             .filter(|file| file.kind == FileKind::Calendar)
             .map(|file| file.path.clone());
-        return match gpui::run(demo, mail_file, calendar_file) {
+        return match gpui::run(demo, background, compose.clone(), mail_file, calendar_file) {
             Ok(()) => glib::ExitCode::SUCCESS,
             Err(err) => {
                 eprintln!("penguin-mail: {err:#}");
@@ -264,17 +256,19 @@ fn main() -> glib::ExitCode {
         };
     }
     #[cfg(not(feature = "gpui"))]
-    if gpui {
+    if args.iter().any(|a| a == "--gpui") {
         eprintln!("{}", gettext("penguin-mail: built without the GPUI shell"));
         return glib::ExitCode::FAILURE;
     }
     if !demo {
         old_id::carry_over_on_start();
     }
+    #[cfg(all(target_os = "macos", debug_assertions))]
+    drive::from_env();
 
     // On macOS this has to come before GTK starts; see `web`. It also
-    // fixes the shared application's class, so it stays below the
-    // `--gpui` return above, where GPUI registers its own instead.
+    // fixes the shared application's class, so it stays below the GPUI
+    // window above, where GPUI registers its own instead.
     web::prepare();
 
     // Wayland and X11 name the window after the program; matching the

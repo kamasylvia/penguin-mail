@@ -20,7 +20,7 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 PENGUIN_MAIL_DRIVE=$script PENGUIN_MAIL_DRIVE_SHOTS=$(cd "$shots" && pwd) \
-    ./target/debug/penguin-mail --demo &
+    ./target/debug/penguin-mail --gtk --demo &
 runner=$!
 # A script that never says quit still ends: two minutes is plenty.
 (

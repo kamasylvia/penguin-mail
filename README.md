@@ -31,9 +31,9 @@ the system tray.
 Gmail and Google Calendar accounts talk to Google directly, and Microsoft
 accounts talk to Microsoft Graph, so no other server sees your mail.
 
-It is built with GTK and libadwaita and fits best on GNOME. It also runs on
+Its window is drawn with GPUI, and it fits best on GNOME. It also runs on
 other Linux desktops and macOS. On macOS, Settings lives in the native app
-menu.
+menu. The older GTK window is still available with `--gtk` for now.
 
 A new Gmail account signs in one of two ways, and you pick one for it:
 
@@ -459,13 +459,16 @@ penguin-mail mailto:ann@example.com   # new message to Ann
 penguin-mail --version
 ```
 
+The older GTK window can be opened instead with `--gtk`.
+
 On Linux, to make Penguin Mail open `mailto:` links:
 
 ```sh
 xdg-mime default io.github.c9dev.PenguinMail.desktop x-scheme-handler/mailto
 ```
 
-On Linux, the running app answers D-Bus actions, for custom shortcuts:
+With `--gtk`, the running GTK window answers D-Bus actions, for custom
+shortcuts:
 
 ```sh
 gdbus call --session --dest io.github.c9dev.PenguinMail --object-path /io/github/c9dev/PenguinMail \

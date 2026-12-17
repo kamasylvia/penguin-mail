@@ -25,8 +25,8 @@ bin=${CARGO_TARGET_DIR:-target}/release
 install -Dm755 "$bin/penguin-mail" "$dir/bin/penguin-mail"
 install -Dm755 "$bin/penguin-mail-cli" "$dir/bin/penguin-mail-cli"
 # The GPUI shell's Linux reader helper, when this build included it
-# (`-p mailrs-reader-helper` beside the app). The plain GTK build
-# never asks for it, so its absence stages nothing.
+# (`-p mailrs-reader-helper` beside the app). A GTK-only build never asks
+# for it, so its absence stages nothing.
 if [ -f "$bin/penguin-mail-reader-helper" ]; then
     install -Dm755 "$bin/penguin-mail-reader-helper" "$dir/bin/penguin-mail-reader-helper"
 fi

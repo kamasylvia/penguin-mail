@@ -334,11 +334,6 @@ pub(crate) fn key_of(name: &str) -> Option<(u16, String)> {
 /// first window is up.
 #[cfg(target_os = "macos")]
 pub fn from_env() {
-    // Under `--gpui` no glib loop runs, so the future below would never
-    // execute; the GPUI driver reads the same variable there.
-    if std::env::args_os().any(|arg| arg == "--gpui") {
-        return;
-    }
     let Some((steps, shots)) = script_from_env() else {
         return;
     };

@@ -95,7 +95,7 @@ inside='
 sleep 1
 "$DEMO_REGISTRY" &
 sleep 1
-"$DEMO_APP" --demo >"$DEMO_LOG" 2>&1 &
+"$DEMO_APP" --gtk --demo >"$DEMO_LOG" 2>&1 &
 sleep "$DEMO_WAIT"
 if [ -n "$DEMO_RUN" ]; then python3 "$DEMO_RUN"; fi
 import -window root "$DEMO_OUT"

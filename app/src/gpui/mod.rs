@@ -1,6 +1,5 @@
-//! The GPUI shell behind the `gpui` feature. It opens the same store
-//! through the bridge and shows one window. GTK stays the default
-//! until the parity tracker in `docs/gpui-parity.md` closes.
+//! The GPUI shell, the app's default window. It opens the same store
+//! through the bridge and shows one window.
 
 mod body;
 mod bridge;
@@ -69,6 +68,8 @@ use mailrs_domain::translate::gettext;
 /// that cannot open or migrate, or a demo that cannot seed.
 pub fn run(
     demo: bool,
+    background: bool,
+    compose: Option<String>,
     mail_file: Option<std::path::PathBuf>,
     calendar_file: Option<std::path::PathBuf>,
 ) -> Result<()> {
@@ -116,8 +117,9 @@ pub fn run(
             gpui_kit::component::theme::Theme::change(mode, None, cx);
             // An app that never activates draws its first frames and then
             // no more: AppKit pauses the display link for inactive windows.
-            cx.activate(true);
-            let bridge = Arc::clone(&bridge);
+            if !background {
+                cx.activate(true);
+            }
             // The driver finds the window by this title; GTK names its own
             // the same way, and says when the window is the demo.
             let title = if bridge.demo() {
@@ -130,6 +132,8 @@ pub fn run(
                     title: Some(title.into()),
                     ..Default::default()
                 }),
+                focus: !background,
+                show: !background,
                 ..Default::default()
             };
             let opened = gpui_kit::open_window(
@@ -137,13 +141,21 @@ pub fn run(
                 cx,
                 {
                     let bridge = Arc::clone(&bridge);
-                    move |_, cx| cx.new(move |cx| shell::MailShell::new(bridge, cx))
+                    move |_, cx| {
+                        cx.new(move |cx| {
+                            let mut shell = shell::MailShell::new(bridge, cx);
+                            if background {
+                                shell.start_hidden(cx);
+                            }
+                            shell
+                        })
+                    }
                 },
             );
             // The window opens as a task now, so what follows it waits
-            // for that task: a calendar file handed over by the desktop
-            // opens its preview card, and a mail file the window beside
-            // it.
+            // for that task: a command-line composer, a calendar file
+            // handed over by the desktop, and a mail file the window
+            // beside it.
             let bridge = Arc::clone(&bridge);
             cx.spawn(async move |cx| {
                 let (_window, shell_entity) = match opened.await {
@@ -153,6 +165,11 @@ pub fn run(
                         return;
                     }
                 };
+                if let Some(to) = compose {
+                    shell_entity.update(cx, |shell, cx| {
+                        shell.compose_from_cli(to, cx);
+                    });
+                }
                 if let Some(path) = &calendar_file {
                     let path = path.clone();
                     shell_entity.update(cx, |shell, cx| {

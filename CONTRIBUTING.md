@@ -48,9 +48,12 @@ sudo apt install libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev libglib2.0-d
 scripts/install.sh
 ```
 
-This builds and installs into `~/.local`. `scripts/uninstall.sh` removes it
-again and leaves your mail and settings alone. A copy built from source
-signs in to Google only with a Google client compiled in;
+The app opens its GPUI window by default. The GTK 4 window is still compiled
+and is available with `--gtk` until it is removed, which is why the GTK and
+libadwaita development packages stay listed. `scripts/install.sh` builds and
+installs into `~/.local`. `scripts/uninstall.sh` removes it again and leaves
+your mail and settings alone. A copy built from source signs in to Google
+only with a Google client compiled in;
 [docs/setup.md](docs/setup.md#building-your-own-copy) says how to give it
 one. `cargo run -p mailrs -- --demo` opens the app on sample accounts, with
 no client needed.
@@ -59,7 +62,8 @@ no client needed.
 
 Debian 13 ships GTK 4.18 and libadwaita 1.7, so the app's `gtk-4-20` and
 `adwaita-1-8` features stay off there and the code takes its older path
-for each. `scripts/package-debian.sh` makes a .deb for it:
+for each. `packaging-debian` turns GPUI on, since it is the default window.
+`scripts/package-debian.sh` makes a .deb for it:
 
 ```sh
 sudo apt install libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev \
@@ -140,8 +144,8 @@ pgp/      OpenPGP mail through the person's own gpg
 smime/    S/MIME mail through their gpgsm
 cli/      penguin-mail-cli
 mcp/      penguin-mail-mcp, the MCP server for external agents
-app/      the GTK 4 and libadwaita app, with the calendar view in
-          app/src/ui/calendar/
+app/      the mail app: GPUI in app/src/gpui/, the GTK 4 and libadwaita
+          older window in app/src/ui/, with its calendar in app/src/ui/calendar/
 ```
 
 Windows and dialogs stay thin. Archiving, flagging, listing a mailbox and

@@ -18,7 +18,7 @@ if [ -f packaging/secrets.env ]; then
     set +a
 fi
 
-cargo build --release -p mailrs -p mailrs-cli
+cargo build --release -p mailrs -p mailrs-cli -p mailrs-reader-helper
 
 tree=$(mktemp -d)
 trap 'rm -rf "$tree"' EXIT

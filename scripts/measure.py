@@ -382,7 +382,7 @@ def startup(app, sandbox, mode, runs):
     """One warm-up launch, then `runs` timed ones. The empty profile keeps
     the store the warm-up made, as a second launch on a computer would."""
     profile = Profile(sandbox / f"startup-{mode}")
-    args = ["--demo"] if mode == "demo" else []
+    args = ["--gtk", "--demo"] if mode == "demo" else ["--gtk"]
     results = []
     for index in range(runs + 1):
         proc, frame = app.launch(profile, args)
@@ -396,7 +396,7 @@ def startup(app, sandbox, mode, runs):
 
 def at_rest(app, sandbox, mode, runs, idle, profile=None, extra=None):
     profile = profile or Profile(sandbox / f"rest-{mode}")
-    args = ["--demo"] if mode == "demo" else []
+    args = ["--gtk", "--demo"] if mode == "demo" else ["--gtk"]
     results = []
     for index in range(runs):
         proc, _ = app.launch(profile, args, extra)

@@ -63,7 +63,7 @@ cp app/data/icons/scalable/apps/*.svg "$share/icons/hicolor/scalable/apps/"
 # The dock and the overview match a window to its app by these files. The
 # demo runs under its own app ID, so it gets one too.
 for id in io.github.c9dev.PenguinMail io.github.c9dev.PenguinMail.Demo; do
-    sed "s|^Exec=.*|Exec=$app --demo|" app/data/io.github.c9dev.PenguinMail.desktop \
+    sed "s|^Exec=.*|Exec=$app --gtk --demo|" app/data/io.github.c9dev.PenguinMail.desktop \
         >"$share/applications/$id.desktop"
 done
 for variant in light dark; do

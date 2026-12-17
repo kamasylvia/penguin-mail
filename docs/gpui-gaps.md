@@ -228,10 +228,10 @@ printing are closed since that sweep:
   - Snap strict confinement: WebKitGTK 4.1's sandbox process could
     not be run here: the machine and containers have no
     snapd/snapcraft (CI builds the snap in an LXD container), and
-    `snap/snapcraft.yaml` starts the plain GTK app, so no helper is
-    spawned today. Fallback: install the built snap on a snapd
-    machine, launch the GPUI shell (`--gpui`), check whether the
-    helper and WebKit's bwrap sandbox start under the strict
+    `snap/snapcraft.yaml` builds the default GPUI app now; no helper
+    could start in the sandbox here. Fallback: install the built snap on a
+    snapd machine, launch the default GPUI shell,
+    check whether the helper and WebKit's bwrap sandbox start under the strict
     profile, and add the plugs/layout it needs.
 
 ## Suggested order
