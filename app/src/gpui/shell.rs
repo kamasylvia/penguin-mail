@@ -3139,6 +3139,41 @@ fn takes_dropped_mail(mailbox: &Mailbox) -> bool {
     )
 }
 
+/// The icon a sidebar row shows, as GTK's `add_row` puts an
+/// `gtk::Image` on every row: the standard mailbox's own icon, the
+/// folder's, or a tag for a label. A flag row keeps its coloured dot
+/// instead, and an account's door row keeps its colour dot, so both
+/// return `None` here. GTK folds only at the account, never at a
+/// folder row, so no row here grows a fold control either.
+fn sidebar_icon(mailbox: &Mailbox) -> Option<AssetIconName> {
+    let standard = |which: Standard| match which {
+        Standard::Inbox => AssetIconName::Inbox,
+        Standard::Flagged => AssetIconName::Flag,
+        Standard::Sent => AssetIconName::Send,
+        Standard::Drafts => AssetIconName::Pencil,
+        Standard::Muted => AssetIconName::VolumeX,
+    };
+    Some(match mailbox {
+        Mailbox::Unified(which) => standard(*which),
+        Mailbox::Standard { which, .. } => standard(*which),
+        Mailbox::Label { .. } => AssetIconName::Tag,
+        Mailbox::Folder { folder, .. } => match folder {
+            Folder::Archive => AssetIconName::Archive,
+            Folder::Junk => AssetIconName::OctagonAlert,
+            Folder::Trash => AssetIconName::Trash,
+            Folder::AllMail => AssetIconName::Mails,
+        },
+        Mailbox::Scheduled => AssetIconName::Clock,
+        Mailbox::Outbox => AssetIconName::TriangleAlert,
+        Mailbox::Reminders => AssetIconName::AlarmClock,
+        Mailbox::FollowUp => AssetIconName::CalendarClock,
+        Mailbox::Vips { .. } => AssetIconName::Star,
+        Mailbox::Smart(_) => AssetIconName::FolderSearch,
+        Mailbox::Search { .. } | Mailbox::Set { .. } => AssetIconName::Search,
+        Mailbox::Flag(_) => return None,
+    })
+}
+
 /// The toast after mail went into the mailbox named `name`, in GTK's
 /// words for the same drop.
 fn moved_to(name: &str) -> String {
@@ -34214,6 +34249,9 @@ impl Render for MailShell {
                         .ghost()
                         .compact()
                         .label(name.clone());
+                    if !door && let Some(icon) = sidebar_icon(&mailbox) {
+                        button = button.icon(icon);
+                    }
                     // GTK puts the account's colour dot before its
                     // name, and the flag's own dot before a flag's.
                     if door && let Some(account_id) = account {
@@ -34321,9 +34359,16 @@ impl Render for MailShell {
                         }
                     }
                     if door {
+                        // GTK's account heading carries no chevron: the
+                        // row's activation folds the account, and
+                        // `State::Expanded` says so to assistive
+                        // technology. This shell merges the heading into
+                        // the account's Inbox row, so the fold keeps its
+                        // own button, drawn with the chevron icon GTK's
+                        // folders dialog uses for the same job.
                         let arrow = match folded {
-                            true => "▸",
-                            false => "▾",
+                            true => IconName::ChevronRight,
+                            false => IconName::ChevronDown,
                         };
                         // The folders dialog names its arrows for the
                         // screen reader; this one says whose folders it folds.
@@ -34340,7 +34385,8 @@ impl Render for MailShell {
                         let mut fold = Button::new(format!("sidebar-fold-{position}"))
                             .ghost()
                             .compact()
-                            .label(arrow)
+                            .icon(arrow)
+                            .aria_expanded(!folded)
                             .accessibility_label(said);
                         if let Some(account) = account {
                             let released = mailbox.clone();
@@ -34591,6 +34637,7 @@ impl Render for MailShell {
                             } else {
                                 Button::new("new-message")
                                     .compact()
+                                    .rounded(ButtonRounded::Large)
                                     .label(gettext("New Message"))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.new_message(cx);
@@ -34599,7 +34646,7 @@ impl Render for MailShell {
                             })
                             .child({
                                 let mut calendar =
-                                    Button::new("show-calendar").ghost().compact().label(gettext("Calendar"));
+                                    Button::new("show-calendar").compact().rounded(ButtonRounded::Large).label(gettext("Calendar"));
                                 if self.calendar_open {
                                     calendar = calendar.primary();
                                 }
@@ -34609,7 +34656,7 @@ impl Render for MailShell {
                             })
                             .child({
                                 let mut people =
-                                    Button::new("show-contacts").ghost().compact().label(gettext("Contacts"));
+                                    Button::new("show-contacts").compact().rounded(ButtonRounded::Large).label(gettext("Contacts"));
                                 if self.contacts_view.is_some() {
                                     people = people.primary();
                                 }
@@ -34617,6 +34664,22 @@ impl Render for MailShell {
                                     this.toggle_contacts(window, cx);
                                 }))
                             })
+                            .child(
+                                // GTK keeps Preferences in its main menu
+                                // alone; a gear that is always on the
+                                // header saves the hunt, and Cmd+, keeps
+                                // working beside it.
+                                Button::new("show-preferences")
+                                    .compact()
+                                    .rounded(ButtonRounded::Large)
+                                    .icon(AssetIconName::Settings)
+                                    .tooltip(gettext("Preferences…"))
+                                    .accessibility_label(gettext("Preferences…"))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.open_preferences(cx);
+                                        cx.notify();
+                                    })),
+                            )
                             .child({
                                 // The account's dialogs share one menu, so
                                 // the header keeps room for the views.
@@ -34635,7 +34698,7 @@ impl Render for MailShell {
                                 let update_state =
                                     self.updater.as_ref().map(|updater| updater.state());
                                 Button::new("show-settings")
-                                    .ghost()
+                                    .rounded(ButtonRounded::Large)
                                     .compact()
                                     .label(gettext("More…"))
                                     .dropdown_menu(move |menu, _, _| {
@@ -35108,30 +35171,40 @@ impl Render for MailShell {
                 message_id: Some(body.id.clone()),
             };
             let wants = [
-                (crate::compose::ReplyKind::Reply, gettext("Reply"), "toolbar-reply"),
+                (
+                    crate::compose::ReplyKind::Reply,
+                    gettext("Reply"),
+                    "toolbar-reply",
+                    AssetIconName::Reply,
+                ),
                 (
                     crate::compose::ReplyKind::ReplyAll,
                     gettext("Reply All"),
                     "toolbar-reply-all",
+                    AssetIconName::ReplyAll,
                 ),
                 (
                     crate::compose::ReplyKind::Forward,
                     gettext("Forward"),
                     "toolbar-forward",
+                    AssetIconName::Forward,
                 ),
             ];
-            for (index, (kind, label, id)) in wants.into_iter().enumerate() {
+            for (index, (kind, label, id, icon)) in wants.into_iter().enumerate() {
                 if index > 0 && reader_narrow {
                     continue;
                 }
                 let title = label.clone();
                 let target = target.clone();
-                // GTK's capsule: Reply filled, the other two flat.
-                let mut reply = Button::new(id).label(label);
-                reply = match index {
-                    0 => reply.primary(),
-                    _ => reply.ghost(),
-                };
+                // GTK's header: Reply filled accent, the other two plain
+                // bordered buttons, each with its reply arrow.
+                let mut reply = Button::new(id)
+                    .label(label)
+                    .icon(icon)
+                    .rounded(ButtonRounded::Large);
+                if index == 0 {
+                    reply = reply.primary();
+                }
                 let slot = match kind {
                     crate::compose::ReplyKind::Reply => crate::settings::ToolbarSlot::Reply,
                     crate::compose::ReplyKind::ReplyAll => crate::settings::ToolbarSlot::ReplyAll,
@@ -35146,23 +35219,30 @@ impl Render for MailShell {
                 ));
             }
         }
+        // GTK's header buttons are icon-only pills with a tooltip and a
+        // shortcut in the name; the slot buttons follow, keeping their
+        // words as the announced name so the toolbar fits a pane.
         let archive = Button::new("toolbar-archive")
-            .ghost()
+            .rounded(ButtonRounded::Large)
+            .icon(AssetIconName::Archive)
             .compact()
-            .label(gettext("Archive"))
+            .accessibility_label(gettext("Archive"))
+            .tooltip(gettext("Archive"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.run_action(MailAction::Triage(TriageAction::Archive), cx);
                 cx.notify();
             }));
-        let trash_label = match self.showing() {
-            Some(Mailbox::Reminders) => gettext("Cancel Reminder"),
-            _ => gettext("Move to Trash"),
+        let (trash_label, trash_icon) = match self.showing() {
+            Some(Mailbox::Reminders) => (gettext("Cancel Reminder"), AssetIconName::AlarmClockOff),
+            _ => (gettext("Move to Trash"), AssetIconName::Trash),
         };
         let trash = Button::new("toolbar-trash")
-            .ghost()
             .compact()
-            .label(trash_label)
+            .rounded(ButtonRounded::Large)
+            .icon(trash_icon)
+            .accessibility_label(trash_label.clone())
+            .tooltip(trash_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
                 let action = this.trash_action();
@@ -35172,14 +35252,16 @@ impl Render for MailShell {
         // In the Junk mailbox the same button brings mail back; anywhere
         // else it reports it, the way decide() reads the mailbox.
         let in_junk = more.in_junk;
-        let junk_label = match in_junk {
-            true => gettext("Not Junk"),
-            false => gettext("Junk"),
+        let (junk_label, junk_icon) = match in_junk {
+            true => (gettext("Not Junk"), AssetIconName::MailCheck),
+            false => (gettext("Junk"), AssetIconName::OctagonAlert),
         };
         let junk = Button::new("toolbar-junk")
-            .ghost()
             .compact()
-            .label(junk_label)
+            .rounded(ButtonRounded::Large)
+            .icon(junk_icon)
+            .accessibility_label(junk_label.clone())
+            .tooltip(junk_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
                 let triage = match this
@@ -35196,9 +35278,11 @@ impl Render for MailShell {
         // morning, and next Monday, from the same presets the GTK menu
         // reads.
         let remind = Button::new("toolbar-remind")
-            .ghost()
+            .rounded(ButtonRounded::Large)
+            .icon(AssetIconName::AlarmClock)
             .compact()
-            .label(gettext("Remind Me"))
+            .accessibility_label(gettext("Remind Me"))
+            .tooltip(gettext("Remind Me"))
             .disabled(empty)
             .dropdown_menu({
                 let weak = cx.entity().downgrade();
@@ -35227,15 +35311,17 @@ impl Render for MailShell {
                 }
             });
         let mark_read = state.any_unread;
-        let read_label = if mark_read {
-            gettext("Mark as Read")
+        let (read_label, read_icon) = if mark_read {
+            (gettext("Mark as Read"), AssetIconName::MailOpen)
         } else {
-            gettext("Mark as Unread")
+            (gettext("Mark as Unread"), AssetIconName::Mail)
         };
         let read = Button::new("toolbar-read")
-            .ghost()
             .compact()
-            .label(read_label)
+            .rounded(ButtonRounded::Large)
+            .icon(read_icon)
+            .accessibility_label(read_label.clone())
+            .tooltip(read_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
                 let triage = if mark_read {
@@ -35247,15 +35333,17 @@ impl Render for MailShell {
                 cx.notify();
             }));
         let unstar = state.all_starred;
-        let flag_label = if unstar {
-            gettext("Unflag")
+        let (flag_label, flag_icon) = if unstar {
+            (gettext("Unflag"), AssetIconName::FlagOff)
         } else {
-            gettext("Flag")
+            (gettext("Flag"), AssetIconName::Flag)
         };
         let flag = Button::new("toolbar-flag")
-            .ghost()
             .compact()
-            .label(flag_label)
+            .rounded(ButtonRounded::Large)
+            .icon(flag_icon)
+            .accessibility_label(flag_label.clone())
+            .tooltip(flag_label)
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
                 let triage = if unstar {
@@ -35271,7 +35359,11 @@ impl Render for MailShell {
         // The rows come from the last open, refreshed in the background
         // so the menu opens at once.
         let labels = Button::new("toolbar-labels")
-            .label(more.filing.shortcut_line())
+            .compact()
+            .rounded(ButtonRounded::Large)
+            .icon(AssetIconName::Tag)
+            .accessibility_label(more.filing.shortcut_line())
+            .tooltip(more.filing.shortcut_line())
             .dropdown_menu(labels_menu_builder(
                 menu_weak.clone(),
                 more.filing,
@@ -35287,9 +35379,11 @@ impl Render for MailShell {
         // multi-selection the ticks would speak for one thread's mail,
         // so none show, the way GTK drops them when it reaches many.
         let tags = Button::new("toolbar-tags")
-            .ghost()
+            .rounded(ButtonRounded::Large)
+            .icon(AssetIconName::Tag)
             .compact()
-            .label(gettext("Tags"))
+            .accessibility_label(gettext("Tags"))
+            .tooltip(gettext("Tags"))
             .dropdown_menu(tags_menu_builder(
                 menu_weak.clone(),
                 more.tag_rows.clone(),
@@ -35297,33 +35391,41 @@ impl Render for MailShell {
                 more.single,
             ));
         let undo = Button::new("toolbar-undo")
-            .ghost()
+            .rounded(ButtonRounded::Large)
+            .icon(AssetIconName::Undo2)
             .compact()
-            .label(gettext("Undo"))
+            .accessibility_label(gettext("Undo"))
+            .tooltip(gettext("Undo"))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.undo(cx);
                 cx.notify();
             }));
         let find_button = Button::new("toolbar-find")
-            .ghost()
+            .rounded(ButtonRounded::Large)
+            .icon(AssetIconName::Search)
             .compact()
-            .label(gettext("Find"))
+            .accessibility_label(gettext("Find"))
+            .tooltip(gettext("Find"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.open_find(window, cx);
             }));
         let source = Button::new("toolbar-source")
-            .ghost()
+            .rounded(ButtonRounded::Large)
+            .icon(AssetIconName::FileText)
             .compact()
-            .label(gettext("Message Source"))
+            .accessibility_label(gettext("Message Source"))
+            .tooltip(gettext("Message Source"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.open_source_window(None, cx);
             }));
         let print = Button::new("toolbar-print")
-            .ghost()
+            .rounded(ButtonRounded::Large)
+            .icon(AssetIconName::Printer)
             .compact()
-            .label(gettext("Print…"))
+            .accessibility_label(gettext("Print…"))
+            .tooltip(gettext("Print…"))
             .disabled(empty)
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.print_open(cx);
@@ -35332,9 +35434,11 @@ impl Render for MailShell {
         // through, ticked on the one in force.
         let text_size = self.text_size;
         let text_size_button = Button::new("toolbar-text-size")
-            .ghost()
+            .rounded(ButtonRounded::Large)
+            .icon(AssetIconName::ALargeSmall)
             .compact()
-            .label(gettext("Text Size"))
+            .accessibility_label(gettext("Text Size"))
+            .tooltip(gettext("Text Size"))
             .dropdown_menu({
                 let weak = cx.entity().downgrade();
                 move |mut menu, _, _| {
@@ -35365,9 +35469,10 @@ impl Render for MailShell {
         // open.
         let more_actions = (reader_narrow && self.open.is_some() && !showing_draft).then(|| {
             Button::new("toolbar-more-actions")
-                .ghost()
                 .compact()
+                .rounded(ButtonRounded::Large)
                 .icon(IconName::Ellipsis)
+                .tooltip(gettext("More Actions"))
                 .accessibility_label(gettext("More Actions"))
                 .dropdown_menu(more.builder())
         });
@@ -35388,6 +35493,9 @@ impl Render for MailShell {
                 crate::settings::ToolbarSlot::Edit,
                 Button::new("toolbar-edit")
                     .primary()
+                    .rounded(ButtonRounded::Large)
+                    .compact()
+                    .icon(AssetIconName::Pencil)
                     .label(gettext("Edit Draft"))
                     .on_click(cx.listener(|this, _, _, cx| this.edit_open_draft(cx)))
                     .into_any_element(),
@@ -35403,7 +35511,11 @@ impl Render for MailShell {
                     .clone()
                     .filter(|(account, _, _)| *account == account_id);
                 let block = Button::new("toolbar-block")
-                    .label(gettext("Block Sender…"))
+                    .compact()
+                    .rounded(ButtonRounded::Large)
+                    .icon(AssetIconName::Ban)
+                    .accessibility_label(gettext("Block Sender…"))
+                    .tooltip(gettext("Block Sender…"))
                     .on_click(cx.listener(move |this, _, _, cx| match sender.clone() {
                         Some((account_id, email, shown)) => {
                             this.ask_block(account_id, email, shown, cx);
@@ -35424,7 +35536,11 @@ impl Render for MailShell {
                         .map(|(_, email, shown)| (email, shown));
                     let weak = cx.entity().downgrade();
                     let categorize = Button::new("toolbar-categorize")
-                        .label(gettext("Categorize Sender"))
+                        .compact()
+                        .rounded(ButtonRounded::Large)
+                        .icon(AssetIconName::Eye)
+                        .accessibility_label(gettext("Categorize Sender"))
+                        .tooltip(gettext("Categorize Sender"))
                         .dropdown_menu(categorize_menu_builder(
                             weak, account_id, sender, choices,
                         ));

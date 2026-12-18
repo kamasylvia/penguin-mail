@@ -28,7 +28,10 @@ gpui_kit::assets::icon_assets!(
     [
         Link, Archive, Lock, Mail, Pencil, Tag, Trash, Users, X,
         CircleQuestionMark, Clock, MapPin, Paperclip, FileSpreadsheet,
-        FileImage, Video, Music,
+        FileImage, Video, Music, Reply, ReplyAll, Forward, OctagonAlert,
+        AlarmClockOff, AlarmClock, MailOpen, FlagOff, Flag, Ban, Eye,
+        Printer, ALargeSmall, Send, VolumeX, Mails, TriangleAlert,
+        CalendarClock, FolderSearch,
     ]
 );
 
