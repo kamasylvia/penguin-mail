@@ -1014,11 +1014,11 @@ msgstr "{provider} đăng nhập qua trình duyệt"
 msgid "Continue opens {provider}'s sign-in page in your browser."
 msgstr "Tiếp tục sẽ mở trang đăng nhập của {provider} trong trình duyệt."
 
-#: app/src/app.rs:424
+#: app/src/app.rs:421
 msgid "Could not mark all mail as read: {reason}"
 msgstr "Không thể đánh dấu tất cả thư là đã đọc: {reason}"
 
-#: app/src/app.rs:471
+#: app/src/app.rs:468
 msgid ""
 "Your preferences could not be read, so Penguin Mail started from the "
 "defaults. The old file is kept as {file}."
@@ -1030,21 +1030,11 @@ msgstr ""
 msgid "This file could not be read."
 msgstr "Không thể đọc tệp này."
 
-#: app/src/app/notifications/linux.rs:269
-#: app/src/app/notifications/linux.rs:322
-#: app/src/app/notifications/linux.rs:342
-msgid "Open"
-msgstr "Mở"
-
-#: app/src/app/notifications/linux.rs:323
-msgid "Mark as Read"
-msgstr "Đánh dấu đã đọc"
-
 #: app/src/app/sending.rs:31
 msgid "That account is not connected. Check its status in the sidebar."
 msgstr "Tài khoản đó chưa kết nối. Kiểm tra trạng thái ở thanh bên."
 
-#: app/src/app/sending.rs:123 app/src/app/sending.rs:388
+#: app/src/app/sending.rs:123
 msgid "Could not build the message: {reason}"
 msgstr "Không thể tạo thư: {reason}"
 
@@ -1078,19 +1068,11 @@ msgstr "Đã gửi {message}"
 msgid "Still in the Outbox: {message}"
 msgstr "Vẫn trong Hộp thư đi: {message}"
 
-#: app/src/app/sending.rs:409 app/src/app/sending.rs:459
-msgid "Not encrypted, so not sent: {reason}"
-msgstr "Không gửi vì chưa mã hóa: {reason}"
-
-#: app/src/app/sending.rs:460
-msgid "Not signed, so not sent: {reason}"
-msgstr "Không gửi vì chưa ký: {reason}"
-
-#: app/src/app/sending.rs:510
+#: app/src/app/sending.rs:378
 msgid "your message"
 msgstr "thư của bạn"
 
-#: app/src/app/sending.rs:512
+#: app/src/app/sending.rs:380
 msgid "“{subject}”"
 msgstr "“{subject}”"
 
@@ -2396,6 +2378,11 @@ msgstr "Gợi ý theo dõi"
 #: app/src/gpui/shell.rs:15899 app/src/gpui/shell.rs:38699
 msgid "List mail you sent that has had no reply for three days"
 msgstr "Liệt kê thư bạn đã gửi mà chưa có trả lời sau ba ngày"
+
+#: app/src/gpui/shell.rs:15902 app/src/gpui/shell.rs:35229
+#: app/src/gpui/shell.rs:38729 app/src/gpui/shell.rs:45138
+msgid "Mark as Read"
+msgstr "Đánh dấu đã đọc"
 
 #: app/src/gpui/shell.rs:15904 app/src/gpui/shell.rs:38737
 msgid "Follow Navigation After Removing Mail"
@@ -5630,6 +5617,10 @@ msgstr ""
 msgid "Unsubscribe from {sender}?"
 msgstr "Hủy đăng ký từ {sender}?"
 
+#: app/src/gpui/shell.rs:48202 app/src/gpui/shell.rs:52138
+msgid "Open"
+msgstr "Mở"
+
 #: app/src/gpui/shell.rs:48280
 #, fuzzy
 #| msgid "Moved {count} message to Trash"
@@ -5877,7 +5868,7 @@ msgstr "gpg không có khóa cho {addresses}."
 msgid "The mail is already there"
 msgstr "Thư đã ở đó"
 
-#: app/src/keyring_plug.rs:160
+#: app/src/keyring_plug.rs:159
 msgid ""
 "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run "
 "{command} in a terminal, then restart Penguin Mail."
@@ -5890,7 +5881,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:104
+#: app/src/main.rs:162
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -5912,19 +5903,23 @@ msgstr ""
 "  mailto:...     giống --compose mailto:...\n"
 "  FILE.ics       mở tệp lịch để thêm các sự kiện vào lịch"
 
-#: app/src/main.rs:221
+#: app/src/main.rs:279
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: tùy chọn không xác định {option}"
 
-#: app/src/main.rs:260
+#: app/src/main.rs:323
+msgid "penguin-mail: built without the GTK window; rebuild with --features gtk"
+msgstr ""
+
+#: app/src/main.rs:333
 msgid "penguin-mail: built without the GPUI shell"
 msgstr ""
 
-#: app/src/main.rs:527
+#: app/src/main.rs:607
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail không thể khởi động"
 
-#: app/src/main.rs:532 app/src/ui/about.rs:181
+#: app/src/main.rs:612 app/src/ui/about.rs:180
 msgid "Report a Problem"
 msgstr "Báo cáo sự cố"
 
@@ -5937,7 +5932,7 @@ msgstr[0] "{count} thư mới"
 msgid "New message"
 msgstr "Thư mới"
 
-#: app/src/notify.rs:187 app/src/render.rs:181 app/src/ui/thread_row.rs:475
+#: app/src/notify.rs:187 app/src/render.rs:181 app/src/ui/thread_row.rs:443
 msgid "(no subject)"
 msgstr "(không có tiêu đề)"
 
@@ -7383,7 +7378,7 @@ msgid "{count} message"
 msgid_plural "{count} messages"
 msgstr[0] "{count} thư"
 
-#: app/src/render.rs:274 app/src/ui/thread_row.rs:453
+#: app/src/render.rs:274 app/src/ui/thread_row.rs:421
 msgid "Unknown sender"
 msgstr "Người gửi không xác định"
 
@@ -7507,7 +7502,7 @@ msgid "Quickest. About 2 minutes"
 msgstr "Nhanh nhất. Khoảng 2 phút"
 
 #. Translators: Google is a name; keep it as it is.
-#: app/src/route_choice.rs:161 app/src/ui/add_account.rs:3880
+#: app/src/route_choice.rs:161 app/src/ui/add_account.rs:3876
 msgid "Use your Google project again"
 msgstr "Dùng lại dự án Google của bạn"
 
@@ -7521,7 +7516,7 @@ msgid "Set up a different project"
 msgstr "Thiết lập một dự án khác"
 
 #. Translators: Google is a name; keep it as it is.
-#: app/src/route_choice.rs:175 app/src/ui/window.rs:3209
+#: app/src/route_choice.rs:175 app/src/ui/window.rs:3062
 msgid "Set up your own Google project"
 msgstr "Thiết lập dự án Google của riêng bạn"
 
@@ -7660,11 +7655,11 @@ msgstr "Văn bản có định dạng"
 msgid "Markdown"
 msgstr "Markdown"
 
-#: app/src/settings/mod.rs:313 app/src/ui/calendar/words.rs:900
+#: app/src/settings/mod.rs:313 app/src/shared/calendar/words.rs:900
 msgid "Monday"
 msgstr "Thứ Hai"
 
-#: app/src/settings/mod.rs:314 app/src/ui/calendar/words.rs:906
+#: app/src/settings/mod.rs:314 app/src/shared/calendar/words.rs:906
 msgid "Sunday"
 msgstr "Chủ nhật"
 
@@ -7823,6 +7818,1125 @@ msgstr "1 GB"
 msgid "4 GB"
 msgstr "4 GB"
 
+#: app/src/shared/app/sending.rs:46 app/src/shared/app/sending.rs:96
+msgid "Not encrypted, so not sent: {reason}"
+msgstr "Không gửi vì chưa mã hóa: {reason}"
+
+#: app/src/shared/app/sending.rs:97
+msgid "Not signed, so not sent: {reason}"
+msgstr "Không gửi vì chưa ký: {reason}"
+
+#: app/src/shared/calendar/attachments.rs:92
+msgid "Untitled file"
+msgstr "Tệp chưa có tên"
+
+#: app/src/shared/calendar/attachments.rs:100
+msgid "Uploads when you are back online"
+msgstr "Tải lên khi có kết nối mạng trở lại"
+
+#: app/src/shared/calendar/attachments.rs:101
+msgid "Waiting for access"
+msgstr "Đang chờ quyền truy cập"
+
+#: app/src/shared/calendar/attachments.rs:102
+msgid "File not found"
+msgstr "Không tìm thấy tệp"
+
+#: app/src/shared/calendar/attachments.rs:104
+msgid "Could not upload: {reason}"
+msgstr "Không thể tải lên: {reason}"
+
+#: app/src/shared/calendar/attachments.rs:114
+msgid "Guests can open this file"
+msgstr "Khách có thể mở tệp này"
+
+#: app/src/shared/calendar/attachments.rs:115
+msgid "Not shared with the guests"
+msgstr "Chưa chia sẻ với khách"
+
+#: app/src/shared/calendar/draft.rs:121 app/src/shared/calendar/kinds.rs:59
+#: app/src/shared/calendar/words.rs:840
+msgid "Out of office"
+msgstr "Vắng mặt"
+
+#: app/src/shared/calendar/draft.rs:122 app/src/shared/calendar/kinds.rs:60
+#: app/src/shared/calendar/words.rs:839
+msgid "Focus time"
+msgstr "Thời gian tập trung"
+
+#: app/src/shared/calendar/draft.rs:425
+msgid "Declined because I am out of office"
+msgstr "Từ chối vì tôi vắng mặt"
+
+#: app/src/shared/calendar/holidays.rs:25
+msgid "Holidays in {region}"
+msgstr "Ngày lễ ở {region}"
+
+#: app/src/shared/calendar/holidays.rs:37
+msgid "Australia"
+msgstr "Úc"
+
+#: app/src/shared/calendar/holidays.rs:38
+msgid "Austria"
+msgstr "Áo"
+
+#: app/src/shared/calendar/holidays.rs:39
+msgid "Brazil"
+msgstr "Brasil"
+
+#: app/src/shared/calendar/holidays.rs:40
+msgid "Canada"
+msgstr "Canada"
+
+#: app/src/shared/calendar/holidays.rs:41
+msgid "China"
+msgstr "Trung Quốc"
+
+#: app/src/shared/calendar/holidays.rs:42
+msgid "Denmark"
+msgstr "Đan Mạch"
+
+#: app/src/shared/calendar/holidays.rs:43
+msgid "Netherlands"
+msgstr "Hà Lan"
+
+#: app/src/shared/calendar/holidays.rs:44
+msgid "Finland"
+msgstr "Phần Lan"
+
+#: app/src/shared/calendar/holidays.rs:45
+msgid "France"
+msgstr "Pháp"
+
+#: app/src/shared/calendar/holidays.rs:46
+msgid "Germany"
+msgstr "Đức"
+
+#: app/src/shared/calendar/holidays.rs:47
+msgid "Greece"
+msgstr "Hy Lạp"
+
+#: app/src/shared/calendar/holidays.rs:48
+msgid "Hong Kong"
+msgstr "Hồng Kông"
+
+#: app/src/shared/calendar/holidays.rs:49
+msgid "India"
+msgstr "Ấn Độ"
+
+#: app/src/shared/calendar/holidays.rs:50
+msgid "Indonesia"
+msgstr "Indonesia"
+
+#: app/src/shared/calendar/holidays.rs:51
+msgid "Ireland"
+msgstr "Ireland"
+
+#: app/src/shared/calendar/holidays.rs:52
+msgid "Italy"
+msgstr "Ý"
+
+#: app/src/shared/calendar/holidays.rs:53
+msgid "Japan"
+msgstr "Nhật Bản"
+
+#: app/src/shared/calendar/holidays.rs:54
+msgid "Malaysia"
+msgstr "Malaysia"
+
+#: app/src/shared/calendar/holidays.rs:55
+msgid "Mexico"
+msgstr "México"
+
+#: app/src/shared/calendar/holidays.rs:56
+msgid "New Zealand"
+msgstr "New Zealand"
+
+#: app/src/shared/calendar/holidays.rs:57
+msgid "Norway"
+msgstr "Na Uy"
+
+#: app/src/shared/calendar/holidays.rs:58
+msgid "Philippines"
+msgstr "Philippines"
+
+#: app/src/shared/calendar/holidays.rs:59
+msgid "Poland"
+msgstr "Ba Lan"
+
+#: app/src/shared/calendar/holidays.rs:60
+msgid "Portugal"
+msgstr "Bồ Đào Nha"
+
+#: app/src/shared/calendar/holidays.rs:61
+msgid "Russia"
+msgstr "Nga"
+
+#: app/src/shared/calendar/holidays.rs:62
+msgid "South Africa"
+msgstr "Nam Phi"
+
+#: app/src/shared/calendar/holidays.rs:63
+msgid "Singapore"
+msgstr "Singapore"
+
+#: app/src/shared/calendar/holidays.rs:64
+msgid "South Korea"
+msgstr "Hàn Quốc"
+
+#: app/src/shared/calendar/holidays.rs:65
+msgid "Spain"
+msgstr "Tây Ban Nha"
+
+#: app/src/shared/calendar/holidays.rs:66
+msgid "Sweden"
+msgstr "Thụy Điển"
+
+#: app/src/shared/calendar/holidays.rs:67
+msgid "Taiwan"
+msgstr "Đài Loan"
+
+#: app/src/shared/calendar/holidays.rs:68
+msgid "Thailand"
+msgstr "Thái Lan"
+
+#: app/src/shared/calendar/holidays.rs:69
+msgid "United Kingdom"
+msgstr "Vương quốc Anh"
+
+#: app/src/shared/calendar/holidays.rs:70
+msgid "United States"
+msgstr "Hoa Kỳ"
+
+#: app/src/shared/calendar/holidays.rs:71
+msgid "Vietnam"
+msgstr "Việt Nam"
+
+#: app/src/shared/calendar/kinds.rs:61
+msgid "Working location"
+msgstr "Nơi làm việc"
+
+#: app/src/shared/calendar/kinds.rs:62
+msgid "Birthday"
+msgstr "Sinh nhật"
+
+#: app/src/shared/calendar/kinds.rs:69
+msgid "Home"
+msgstr "Nhà"
+
+#: app/src/shared/calendar/kinds.rs:70
+msgid "Office"
+msgstr "Văn phòng"
+
+#: app/src/shared/calendar/kinds.rs:72
+msgid "Elsewhere"
+msgstr "Nơi khác"
+
+#: app/src/shared/calendar/kinds.rs:135
+msgid "{date}, working from {place}"
+msgstr "{date}, làm việc tại {place}"
+
+#: app/src/shared/calendar/kinds.rs:151
+msgid "{kind}. Declines new meetings."
+msgstr "{kind}. Từ chối cuộc họp mới."
+
+#: app/src/shared/calendar/kinds.rs:155
+msgid "{kind}. Declines new and existing meetings."
+msgstr "{kind}. Từ chối cuộc họp mới và hiện có."
+
+#: app/src/shared/calendar/kinds.rs:162
+msgid ""
+"Birthday. Google Calendar makes it from your contacts, so you can only "
+"change it there."
+msgstr "Sinh nhật. Google Calendar tạo từ danh bạ nên bạn chỉ có thể sửa ở đó."
+
+#: app/src/shared/calendar/kinds.rs:165
+msgid ""
+"Working location. Google Calendar sets it, so you can only change it there."
+msgstr "Nơi làm việc. Google Calendar thiết lập nên bạn chỉ có thể sửa ở đó."
+
+#: app/src/shared/calendar/manage.rs:13
+msgid "The calendar is deleted on every device. This cannot be undone."
+msgstr "Lịch bị xóa trên mọi thiết bị. Không thể hoàn tác."
+
+#: app/src/shared/calendar/manage.rs:15
+msgid ""
+"The calendar and its {count} event are deleted on every device. This cannot "
+"be undone."
+msgid_plural ""
+"The calendar and its {count} events are deleted on every device. This cannot "
+"be undone."
+msgstr[0] ""
+"Lịch và {count} sự kiện trong đó bị xóa trên mọi thiết bị. Không thể hoàn "
+"tác."
+
+#: app/src/shared/calendar/manage.rs:25
+msgid "A calendar of your own on {account}, on every device."
+msgstr "Lịch riêng của bạn trên {account}, có trên mọi thiết bị."
+
+#: app/src/shared/calendar/next.rs:92
+msgid "{title} · {start}"
+msgstr "{title} · {start}"
+
+#: app/src/shared/calendar/next.rs:97
+msgid "Now · until {end}"
+msgstr "Hiện tại · đến {end}"
+
+#: app/src/shared/calendar/next.rs:107
+msgid "Next · in {minutes} min"
+msgstr "Tiếp theo · sau {minutes} phút"
+
+#: app/src/shared/calendar/next.rs:111
+msgid "Next · in {hours} h"
+msgstr "Tiếp theo · sau {hours} giờ"
+
+#: app/src/shared/calendar/next.rs:115
+msgid "Next · in {hours} h {minutes} min"
+msgstr "Tiếp theo · sau {hours} giờ {minutes} phút"
+
+#: app/src/shared/calendar/next.rs:127
+msgid "{when}: {what}"
+msgstr "{when}: {what}"
+
+#: app/src/shared/calendar/quick.rs:31 app/src/shared/calendar/words.rs:838
+#: app/src/ui/calendar/mod.rs:2409
+msgid "Event"
+msgstr "Sự kiện"
+
+#: app/src/shared/calendar/quick.rs:32 app/src/ui/calendar/mod.rs:2410
+msgid "Focus Time"
+msgstr "Thời gian tập trung"
+
+#: app/src/shared/calendar/quick.rs:33 app/src/ui/calendar/mod.rs:2411
+msgid "Out of Office"
+msgstr "Vắng mặt"
+
+#: app/src/shared/calendar/quick.rs:62
+msgid "{name}, {account}"
+msgstr "{name}, {account}"
+
+#: app/src/shared/calendar/range.rs:112 app/src/shared/calendar/words.rs:35
+msgid "%A %-d"
+msgstr "%A, %-d"
+
+#: app/src/shared/calendar/range.rs:123 app/src/shared/calendar/range.rs:154
+msgid "%B"
+msgstr "%B"
+
+#: app/src/shared/calendar/range.rs:127 app/src/shared/calendar/words.rs:278
+msgid "{first} – {last}"
+msgstr "{first} – {last}"
+
+#: app/src/shared/calendar/range.rs:133 app/src/shared/calendar/range.rs:139
+msgid "%b"
+msgstr "%b"
+
+#: app/src/shared/calendar/range.rs:146 app/src/shared/calendar/range.rs:157
+msgid "%Y"
+msgstr "%Y"
+
+#: app/src/shared/calendar/range.rs:220
+msgid "W{week}"
+msgstr "Tuần {week}"
+
+#: app/src/shared/calendar/scope.rs:80
+msgid "This event only"
+msgstr "Chỉ sự kiện này"
+
+#: app/src/shared/calendar/scope.rs:81
+msgid "This and following events"
+msgstr "Sự kiện này và các sự kiện sau"
+
+#: app/src/shared/calendar/scope.rs:82
+msgid "All events"
+msgstr "Mọi sự kiện"
+
+#: app/src/shared/calendar/scope.rs:94
+msgid "Keep Old Time"
+msgstr "Giữ thời gian cũ"
+
+#: app/src/shared/calendar/scope.rs:99 app/src/shared/calendar/scope.rs:148
+msgid "Move"
+msgstr "Chuyển"
+
+#: app/src/shared/calendar/scope.rs:118
+msgid "Don't send"
+msgstr "Không gửi"
+
+#: app/src/shared/calendar/scope.rs:126
+msgid "Send a cancellation to the guests"
+msgstr "Gửi thông báo hủy cho khách"
+
+#: app/src/shared/calendar/scope.rs:253
+msgid "Move “{title}”?"
+msgstr "Chuyển “{title}”?"
+
+#: app/src/shared/calendar/scope.rs:254
+msgid "Delete “{title}”?"
+msgstr "Xóa “{title}”?"
+
+#: app/src/shared/calendar/scope.rs:255
+msgid "Move a repeating event"
+msgstr "Chuyển sự kiện lặp lại"
+
+#: app/src/shared/calendar/scope.rs:256
+msgid "Delete a repeating event"
+msgstr "Xóa sự kiện lặp lại"
+
+#: app/src/shared/calendar/scope.rs:257
+msgid "Save changes to “{title}”?"
+msgstr "Lưu thay đổi cho “{title}”?"
+
+#: app/src/shared/calendar/scope.rs:258
+msgid "Change a repeating event"
+msgstr "Sửa sự kiện lặp lại"
+
+#: app/src/shared/calendar/scope.rs:259
+msgid "Answer “{title}”?"
+msgstr "Trả lời “{title}”?"
+
+#: app/src/shared/calendar/scope.rs:260
+msgid "Answer a repeating event"
+msgstr "Trả lời sự kiện lặp lại"
+
+#: app/src/shared/calendar/shown.rs:112
+msgid "Next Day"
+msgstr "Ngày sau"
+
+#: app/src/shared/calendar/shown.rs:112
+msgid "Previous Day"
+msgstr "Ngày trước"
+
+#: app/src/shared/calendar/shown.rs:113
+msgid "Next Week"
+msgstr "Tuần sau"
+
+#: app/src/shared/calendar/shown.rs:113
+msgid "Previous Week"
+msgstr "Tuần trước"
+
+#: app/src/shared/calendar/sidebar.rs:418
+msgid "{address}. You can only read this calendar"
+msgstr "{address}. Bạn chỉ có thể đọc lịch này"
+
+#: app/src/shared/calendar/words.rs:68 app/src/shared/calendar/words.rs:244
+#: app/src/ui/calendar/block.rs:606
+msgid "{start}–{end}"
+msgstr "{start}–{end}"
+
+#: app/src/shared/calendar/words.rs:75
+msgid "Monday to Friday"
+msgstr "Thứ Hai đến thứ Sáu"
+
+#: app/src/shared/calendar/words.rs:76
+msgid "Every day of the week"
+msgstr "Mọi ngày trong tuần"
+
+#: app/src/shared/calendar/words.rs:77
+msgid "No days"
+msgstr "Không có ngày"
+
+#: app/src/shared/calendar/words.rs:84
+msgid ", "
+msgstr ", "
+
+#: app/src/shared/calendar/words.rs:87
+msgid "{time}, {days}"
+msgstr "{time}, {days}"
+
+#: app/src/shared/calendar/words.rs:205
+msgid "{title}, {days}, all day, {calendar}"
+msgstr "{title}, {days}, cả ngày, {calendar}"
+
+#: app/src/shared/calendar/words.rs:223 app/src/ui/calendar/block.rs:664
+msgid "{title}, {start} to {end}, {calendar}"
+msgstr "{title}, {start} đến {end}, {calendar}"
+
+#: app/src/shared/calendar/words.rs:259
+msgid "{place} · {calendar}"
+msgstr "{place} · {calendar}"
+
+#: app/src/shared/calendar/words.rs:301
+msgid "{yes} of {count} said yes"
+msgid_plural "{yes} of {count} said yes"
+msgstr[0] "{yes} trong {count} người đồng ý"
+
+#. The calendar's popover words its people line the same way.
+#: app/src/shared/calendar/words.rs:317 app/src/shared/calendar/words.rs:692
+#: app/src/shared/invitation.rs:69
+msgid "{name}, organizer"
+msgstr "{name}, người tổ chức"
+
+#: app/src/shared/calendar/words.rs:321
+msgid "{organizer} · {answers}"
+msgstr "{organizer} · {answers}"
+
+#: app/src/shared/calendar/words.rs:333
+msgid "Could not undo, so the change stays: {reason}"
+msgstr "Không thể hoàn tác nên thay đổi được giữ lại: {reason}"
+
+#: app/src/shared/calendar/words.rs:342
+msgid "and {count} more"
+msgid_plural "and {count} more"
+msgstr[0] "và {count} khác"
+
+#: app/src/shared/calendar/words.rs:353
+msgid "Join with Google Meet"
+msgstr "Tham gia bằng Google Meet"
+
+#: app/src/shared/calendar/words.rs:355
+msgid "Join Call"
+msgstr "Tham gia cuộc gọi"
+
+#: app/src/shared/calendar/words.rs:371
+msgid "Google Meet"
+msgstr "Google Meet"
+
+#: app/src/shared/calendar/words.rs:373
+msgid "Microsoft Teams"
+msgstr "Microsoft Teams"
+
+#: app/src/shared/calendar/words.rs:375
+msgid "Zoom"
+msgstr "Zoom"
+
+#: app/src/shared/calendar/words.rs:377
+msgid "Video Call"
+msgstr "Cuộc gọi video"
+
+#: app/src/shared/calendar/words.rs:389
+msgid "Open {place} in Maps"
+msgstr "Mở {place} trong Bản đồ"
+
+#: app/src/shared/calendar/words.rs:404
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} khác"
+
+#: app/src/shared/calendar/words.rs:415
+msgid "{count} more event on {date}"
+msgid_plural "{count} more events on {date}"
+msgstr[0] "{count} sự kiện khác vào {date}"
+
+#: app/src/shared/calendar/words.rs:430
+msgid "{date}, has events"
+msgstr "{date}, có sự kiện"
+
+#: app/src/shared/calendar/words.rs:449
+msgid "Offline, last updated {time}"
+msgstr "Ngoại tuyến, cập nhật lần cuối {time}"
+
+#: app/src/shared/calendar/words.rs:450 app/src/ui/sidebar.rs:2487
+msgid "Offline"
+msgstr "Ngoại tuyến"
+
+#: app/src/shared/calendar/words.rs:472
+msgid "{weekday} {time}"
+msgstr "{weekday} {time}"
+
+#: app/src/shared/calendar/words.rs:493
+msgid "{day}, {time}"
+msgstr "{day}, {time}"
+
+#: app/src/shared/calendar/words.rs:515
+msgid "Open the invitation for “{title}” in Mail"
+msgstr "Mở lời mời cho “{title}” trong Thư"
+
+#: app/src/shared/calendar/words.rs:527
+msgid "At the start"
+msgstr "Lúc bắt đầu"
+
+#: app/src/shared/calendar/words.rs:529
+msgid "{count} week before"
+msgid_plural "{count} weeks before"
+msgstr[0] "Trước {count} tuần"
+
+#: app/src/shared/calendar/words.rs:535
+msgid "{count} day before"
+msgid_plural "{count} days before"
+msgstr[0] "Trước {count} ngày"
+
+#: app/src/shared/calendar/words.rs:541
+msgid "{count} hour before"
+msgid_plural "{count} hours before"
+msgstr[0] "Trước {count} giờ"
+
+#: app/src/shared/calendar/words.rs:547
+msgid "{count} minute before"
+msgid_plural "{count} minutes before"
+msgstr[0] "Trước {count} phút"
+
+#: app/src/shared/calendar/words.rs:566
+msgid "Every weekday"
+msgstr "Mỗi ngày làm việc"
+
+#: app/src/shared/calendar/words.rs:571
+msgid "A rule set in another app"
+msgstr "Quy tắc được đặt trong ứng dụng khác"
+
+#: app/src/shared/calendar/words.rs:654
+msgid "Organizer"
+msgstr "Người tổ chức"
+
+#: app/src/shared/calendar/words.rs:666
+msgid "No answer yet"
+msgstr "Chưa có câu trả lời"
+
+#: app/src/shared/calendar/words.rs:799
+msgid "{time} {city}"
+msgstr "{time} {city}"
+
+#: app/src/shared/calendar/words.rs:848
+msgid "None"
+msgstr "Không có"
+
+#: app/src/shared/calendar/words.rs:849
+msgid "New only"
+msgstr "Chỉ mới"
+
+#: app/src/shared/calendar/words.rs:850
+msgid "New and existing"
+msgstr "Mới và hiện có"
+
+#: app/src/shared/calendar/words.rs:887
+msgid "day"
+msgid_plural "days"
+msgstr[0] "ngày"
+
+#: app/src/shared/calendar/words.rs:888
+msgid "week"
+msgid_plural "weeks"
+msgstr[0] "tuần"
+
+#: app/src/shared/calendar/words.rs:889
+msgid "month"
+msgid_plural "months"
+msgstr[0] "tháng"
+
+#: app/src/shared/calendar/words.rs:890
+msgid "year"
+msgid_plural "years"
+msgstr[0] "năm"
+
+#: app/src/shared/calendar/words.rs:901
+msgid "Tuesday"
+msgstr "Thứ Ba"
+
+#: app/src/shared/calendar/words.rs:902
+msgid "Wednesday"
+msgstr "Thứ Tư"
+
+#: app/src/shared/calendar/words.rs:903
+msgid "Thursday"
+msgstr "Thứ Năm"
+
+#: app/src/shared/calendar/words.rs:904
+msgid "Friday"
+msgstr "Thứ Sáu"
+
+#: app/src/shared/calendar/words.rs:905
+msgid "Saturday"
+msgstr "Thứ Bảy"
+
+#: app/src/shared/calendar/words.rs:919
+msgid "Lavender"
+msgstr "Oải hương"
+
+#: app/src/shared/calendar/words.rs:920
+msgid "Sage"
+msgstr "Xanh xô thơm"
+
+#: app/src/shared/calendar/words.rs:921
+msgid "Grape"
+msgstr "Nho"
+
+#: app/src/shared/calendar/words.rs:922
+msgid "Flamingo"
+msgstr "Hồng hạc"
+
+#: app/src/shared/calendar/words.rs:923
+msgid "Banana"
+msgstr "Chuối"
+
+#: app/src/shared/calendar/words.rs:924
+msgid "Tangerine"
+msgstr "Quýt"
+
+#: app/src/shared/calendar/words.rs:925
+msgid "Peacock"
+msgstr "Xanh công"
+
+#: app/src/shared/calendar/words.rs:926
+msgid "Graphite"
+msgstr "Than chì"
+
+#: app/src/shared/calendar/words.rs:927
+msgid "Blueberry"
+msgstr "Việt quất"
+
+#: app/src/shared/calendar/words.rs:928
+msgid "Basil"
+msgstr "Húng quế"
+
+#: app/src/shared/calendar/words.rs:929
+msgid "Tomato"
+msgstr "Cà chua"
+
+#: app/src/shared/calendar/words.rs:937 app/src/shared/calendar/words.rs:1392
+msgid "By email"
+msgstr "Qua email"
+
+#: app/src/shared/calendar/words.rs:938 app/src/shared/calendar/words.rs:1388
+#: app/src/shared/calendar/words.rs:1392
+msgid "Reminder"
+msgstr "Lời nhắc"
+
+#: app/src/shared/calendar/words.rs:944
+msgid "Uses the calendar's default"
+msgstr "Dùng mặc định của lịch"
+
+#: app/src/shared/eml_file.rs:28 app/src/shared/eml_file.rs:35
+msgid "This file is too large to be a message."
+msgstr "Tệp này quá lớn để là một thư."
+
+#: app/src/shared/eml_file.rs:38
+msgid "This file is empty."
+msgstr "Tệp này trống."
+
+#: app/src/shared/eml_file.rs:50
+msgid "This file does not hold a message."
+msgstr "Tệp này không chứa thư."
+
+#: app/src/shared/hide_my_email.rs:12
+msgid ""
+"Gmail delivers mail sent to these addresses to your inbox. Each one shows "
+"which site shared your address, and you can turn one off when the spam "
+"starts. Your real address is part of each one, so anyone who removes the tag "
+"can still reach you, and your replies come from your main address."
+msgstr ""
+"Gmail chuyển thư gửi tới các địa chỉ này vào hộp thư đến. Mỗi địa chỉ cho "
+"biết trang nào đã chia sẻ địa chỉ của bạn; bạn có thể tắt địa chỉ khi có thư "
+"rác. Địa chỉ thật nằm trong mỗi địa chỉ này nên ai bỏ phần thẻ vẫn có thể "
+"liên hệ với bạn; thư trả lời được gửi từ địa chỉ chính."
+
+#: app/src/shared/hide_my_email.rs:22
+msgid ""
+"Addresses that hide your own. Each one shows which site you gave it to, and "
+"you can turn one off when the spam starts."
+msgstr ""
+"Địa chỉ che giấu địa chỉ thật của bạn. Mỗi địa chỉ cho biết trang bạn đã "
+"cung cấp nó; bạn có thể tắt địa chỉ khi có thư rác."
+
+#: app/src/shared/hide_my_email.rs:55
+msgid "Off: mail to it is dropped"
+msgstr "Tắt: thư gửi tới bị loại bỏ"
+
+#: app/src/shared/hide_my_email.rs:56
+msgid "Waiting for its first message"
+msgstr "Đang chờ thư đầu tiên"
+
+#: app/src/shared/hide_my_email.rs:66
+msgid "Created {date}"
+msgstr "Tạo vào {date}"
+
+#: app/src/shared/ics_file.rs:34
+msgid "This file is too large to be a calendar."
+msgstr "Tệp này quá lớn để làm tệp lịch."
+
+#: app/src/shared/invitation.rs:22
+msgid "Half an Hour Later"
+msgstr "Muộn hơn nửa giờ"
+
+#: app/src/shared/invitation.rs:25
+msgid "An Hour Later"
+msgstr "Muộn hơn một giờ"
+
+#: app/src/shared/invitation.rs:27
+msgid "Same Time Tomorrow"
+msgstr "Cùng giờ ngày mai"
+
+#: app/src/shared/invitation.rs:31
+msgid "Same Time Next Week"
+msgstr "Cùng giờ tuần sau"
+
+#: app/src/shared/invitation.rs:46
+msgid "You have {event} then"
+msgstr "Bạn có {event} vào lúc đó"
+
+#: app/src/shared/invitation.rs:48
+msgid "You have {event} and {other} then"
+msgstr "Bạn có {event} và {other} vào lúc đó"
+
+#: app/src/shared/invitation.rs:52
+msgid "You have {event} and {count} more then"
+msgid_plural "You have {event} and {count} more then"
+msgstr[0] "Bạn có {event} và {count} sự kiện khác vào lúc đó"
+
+#: app/src/shared/invitation.rs:65
+msgid "Reply to the invitation from {organizer}"
+msgstr "Trả lời lời mời từ {organizer}"
+
+#: app/src/shared/key_import.rs:62
+msgid "Key Not Imported"
+msgstr "Chưa nhập khóa"
+
+#: app/src/shared/key_import.rs:63
+msgid "Certificate Not Imported"
+msgstr "Chưa nhập chứng chỉ"
+
+#: app/src/shared/key_import.rs:81
+msgid "Already Imported"
+msgstr "Đã nhập trước đó"
+
+#: app/src/shared/key_import.rs:83
+msgid "Key Imported"
+msgid_plural "{count} Keys Imported"
+msgstr[0] "Đã nhập {count} khóa"
+
+#: app/src/shared/key_import.rs:89
+msgid "Certificate Imported"
+msgid_plural "{count} Certificates Imported"
+msgstr[0] "Đã nhập {count} chứng chỉ"
+
+#: app/src/shared/key_import.rs:96
+msgid "gpg already holds everything in this file."
+msgstr "gpg đã có mọi dữ liệu trong tệp này."
+
+#: app/src/shared/key_import.rs:97
+msgid "gpgsm already holds everything in this file."
+msgstr "gpgsm đã có mọi dữ liệu trong tệp này."
+
+#: app/src/shared/key_import.rs:99
+msgid ""
+"You can sign and decrypt with the secret key now. gpg asks for its "
+"passphrase the first time."
+msgstr ""
+"Bạn có thể ký và giải mã bằng khóa bí mật. gpg sẽ hỏi cụm mật khẩu lần đầu."
+
+#: app/src/shared/key_import.rs:102
+msgid "You can sign and decrypt with the secret key now."
+msgstr "Bạn có thể ký và giải mã bằng khóa bí mật."
+
+#: app/src/shared/key_import.rs:104
+msgid "You can encrypt to this person and check their signatures."
+msgid_plural "You can encrypt to these people and check their signatures."
+msgstr[0] ""
+"Bạn có thể mã hóa thư cho những người này và kiểm tra chữ ký của họ."
+
+#: app/src/shared/key_import.rs:110
+msgid "Penguin Mail can check signatures made with this certificate."
+msgid_plural "Penguin Mail can check signatures made with these certificates."
+msgstr[0] ""
+"Penguin Mail có thể kiểm tra chữ ký được tạo bằng các chứng chỉ này."
+
+#: app/src/shared/key_import.rs:133
+msgid "New, with secret key"
+msgstr "Mới, có khóa bí mật"
+
+#: app/src/shared/key_import.rs:134
+msgid "New"
+msgstr "Mới"
+
+#: app/src/shared/key_import.rs:135
+msgid "Updated"
+msgstr "Đã cập nhật"
+
+#: app/src/shared/key_import.rs:136
+msgid "Already here"
+msgstr "Đã có"
+
+#: app/src/shared/key_import.rs:161
+msgid "And {count} more"
+msgid_plural "And {count} more"
+msgstr[0] "Và {count} khác"
+
+#: app/src/shared/key_import.rs:171
+msgid "Could not read {file}: {reason}"
+msgstr "Không thể đọc {file}: {reason}"
+
+#: app/src/shared/labels.rs:30
+msgid "Gray"
+msgstr "Xám"
+
+#: app/src/shared/moving.rs:102
+msgid "The mail is already in All Mail"
+msgstr "Thư đã ở trong Tất cả thư"
+
+#: app/src/shared/preferences/google_route.rs:39
+msgid ""
+"Filters, aliases and the automatic reply need Gmail's own connection, which "
+"this computer's Google sign-in doesn't offer."
+msgstr ""
+"Bộ lọc, bí danh và trả lời tự động cần kết nối riêng của Gmail, mà đăng nhập "
+"Google của máy tính này không có."
+
+#: app/src/shared/thread_row.rs:26
+msgid "Unread invitation, {sender}, {subject}, {snippet}"
+msgstr "Lời mời chưa đọc, {sender}, {subject}, {snippet}"
+
+#: app/src/shared/thread_row.rs:27
+msgid "Unread, {sender}, {subject}, {snippet}"
+msgstr "Chưa đọc, {sender}, {subject}, {snippet}"
+
+#: app/src/shared/thread_row.rs:28
+msgid "Invitation, {sender}, {subject}, {snippet}"
+msgstr "Lời mời, {sender}, {subject}, {snippet}"
+
+#: app/src/shared/thread_row.rs:29
+msgid "{sender}, {subject}, {snippet}"
+msgstr "{sender}, {subject}, {snippet}"
+
+#: app/src/shared/unsubscribe.rs:47
+msgid "Unsubscribe from {count} list?"
+msgid_plural "Unsubscribe from {count} lists?"
+msgstr[0] "Hủy đăng ký {count} danh sách?"
+
+#: app/src/shared/unsubscribe.rs:71
+msgid "send this request from {address}"
+msgstr "gửi yêu cầu này từ {address}"
+
+#: app/src/shared/unsubscribe.rs:100
+msgid "To: {address}"
+msgstr "Đến: {address}"
+
+#: app/src/shared/unsubscribe.rs:101
+msgid "Subject: {subject}"
+msgstr "Tiêu đề: {subject}"
+
+#: app/src/shared/unsubscribe.rs:111
+msgid "nothing: the page says you are off the list already"
+msgstr "không làm gì: trang báo bạn đã rời danh sách"
+
+#: app/src/shared/unsubscribe.rs:125
+msgid "press “{button}” on {site} with {address}, all emails"
+msgstr "nhấn “{button}” trên {site} với {address}, cho mọi email"
+
+#: app/src/shared/unsubscribe.rs:129
+msgid "press “{button}” on {site} with {address}"
+msgstr "nhấn “{button}” trên {site} với {address}"
+
+#: app/src/shared/unsubscribe.rs:132
+msgid "press “{button}” on {site}, all emails"
+msgstr "nhấn “{button}” trên {site}, cho mọi email"
+
+#: app/src/shared/unsubscribe.rs:133
+msgid "press “{button}” on {site}"
+msgstr "nhấn “{button}” trên {site}"
+
+#: app/src/shared/unsubscribe.rs:142
+msgid "Sent, but the page did not say it worked"
+msgstr "Đã gửi nhưng trang không xác nhận thành công"
+
+#: app/src/shared/unsubscribe.rs:143
+msgid "The page needs you to finish it"
+msgstr "Trang cần bạn hoàn tất"
+
+#: app/src/shared/vacation.rs:12
+msgid "Your mail server"
+msgstr "Máy chủ thư của bạn"
+
+#: app/src/shared/vacation.rs:17
+msgid ""
+"{provider} answers new mail while you are away, even when this computer is "
+"off"
+msgstr ""
+"{provider} trả lời thư mới khi bạn vắng mặt, kể cả khi máy tính này tắt"
+
+#: app/src/shared/window/categories/chip.rs:27
+msgid "{name}, {count} unread"
+msgid_plural "{name}, {count} unread"
+msgstr[0] "{name}, {count} chưa đọc"
+
+#: app/src/shared/window/invitation.rs:33
+msgid "Replied Yes"
+msgstr "Đã trả lời Đồng ý"
+
+#: app/src/shared/window/invitation.rs:34
+msgid "Replied No"
+msgstr "Đã trả lời Từ chối"
+
+#: app/src/shared/window/invitation.rs:35
+msgid "Replied Maybe"
+msgstr "Đã trả lời Có thể"
+
+#: app/src/shared/window/invitation.rs:38
+msgid "{answer}. The organizer has been told."
+msgstr "{answer}. Đã thông báo cho người tổ chức."
+
+#: app/src/shared/window/invitation.rs:39
+msgid "{answer}. Your reply is on its way to the organizer."
+msgstr "{answer}. Câu trả lời đang được gửi tới người tổ chức."
+
+#: app/src/shared/window/invitation.rs:49
+msgid "Answered on your calendar"
+msgstr "Đã trả lời trên lịch của bạn"
+
+#: app/src/shared/window/invitation.rs:51
+msgid "Replied by email to {organizer}"
+msgstr "Đã trả lời qua email tới {organizer}"
+
+#: app/src/shared/window/invitation.rs:54
+msgid "Replied by email"
+msgstr "Đã trả lời qua email"
+
+#: app/src/shared/window/message_menu.rs:132
+msgid "Flag Color"
+msgstr "Màu cờ"
+
+#: app/src/shared/window/message_menu.rs:138 app/src/ui/conversation.rs:265
+#: app/src/ui/conversation.rs:609
+#, fuzzy
+#| msgid "No Mail"
+msgid "Copy Mail ID"
+msgstr "Không có thư"
+
+#: app/src/shared/window/message_menu.rs:228
+msgid "Message from {sender}"
+msgstr "Thư từ {sender}"
+
+#: app/src/shared/window/message_menu.rs:229
+msgid "This Message"
+msgstr "Thư này"
+
+#: app/src/shared/window/storage.rs:18
+msgid "{address} is full and may refuse new mail"
+msgstr "{address} đã đầy và có thể từ chối thư mới"
+
+#: app/src/shared/window/storage.rs:23
+msgid "{address} is {percent}% full"
+msgstr "{address} đã dùng {percent}% dung lượng"
+
+#: app/src/shared/window/text.rs:12
+msgid "Flagged red"
+msgstr "Đã gắn cờ đỏ"
+
+#: app/src/shared/window/text.rs:13
+msgid "Flagged orange"
+msgstr "Đã gắn cờ cam"
+
+#: app/src/shared/window/text.rs:14
+msgid "Flagged yellow"
+msgstr "Đã gắn cờ vàng"
+
+#: app/src/shared/window/text.rs:15
+msgid "Flagged green"
+msgstr "Đã gắn cờ xanh lá"
+
+#: app/src/shared/window/text.rs:16
+msgid "Flagged blue"
+msgstr "Đã gắn cờ xanh dương"
+
+#: app/src/shared/window/text.rs:17
+msgid "Flagged purple"
+msgstr "Đã gắn cờ tím"
+
+#: app/src/shared/window/text.rs:18
+msgid "Flagged gray"
+msgstr "Đã gắn cờ xám"
+
+#: app/src/shared/window/text.rs:26
+msgid "Deleted forever"
+msgstr "Đã xóa vĩnh viễn"
+
+#: app/src/shared/window/text.rs:28
+msgid "Deleted {count} conversation forever"
+msgid_plural "Deleted {count} conversations forever"
+msgstr[0] "Đã xóa vĩnh viễn {count} cuộc hội thoại"
+
+#: app/src/shared/window/text.rs:34
+msgid "Deleted {count} message forever"
+msgid_plural "Deleted {count} messages forever"
+msgstr[0] "Đã xóa vĩnh viễn {count} thư"
+
+#: app/src/shared/window/text.rs:48 app/src/shared/window/text.rs:148
+msgid "Labels changed"
+msgstr "Đã đổi nhãn"
+
+#: app/src/shared/window/text.rs:52
+msgid "Unmuted"
+msgstr "Đã bật lại thông báo"
+
+#: app/src/shared/window/text.rs:54
+msgid "Muted {count} conversation"
+msgid_plural "Muted {count} conversations"
+msgstr[0] "Đã tắt thông báo {count} cuộc hội thoại"
+
+#: app/src/shared/window/text.rs:60
+msgid "Muted {count} message"
+msgid_plural "Muted {count} messages"
+msgstr[0] "Đã tắt thông báo {count} thư"
+
+#: app/src/shared/window/text.rs:66
+msgid "Unmuted {count} conversation"
+msgid_plural "Unmuted {count} conversations"
+msgstr[0] "Đã bật lại thông báo {count} cuộc hội thoại"
+
+#: app/src/shared/window/text.rs:72
+msgid "Unmuted {count} message"
+msgid_plural "Unmuted {count} messages"
+msgstr[0] "Đã bật lại thông báo {count} thư"
+
+#: app/src/shared/window/text.rs:84
+msgid "Dismissed {count} follow-up"
+msgid_plural "Dismissed {count} follow-ups"
+msgstr[0] "Đã bỏ {count} mục theo dõi"
+
+#: app/src/shared/window/text.rs:93
+msgid "Archived"
+msgstr "Đã lưu trữ"
+
+#: app/src/shared/window/text.rs:95
+msgid "Archived {count} conversation"
+msgid_plural "Archived {count} conversations"
+msgstr[0] "Đã lưu trữ {count} cuộc hội thoại"
+
+#: app/src/shared/window/text.rs:101
+msgid "Archived {count} message"
+msgid_plural "Archived {count} messages"
+msgstr[0] "Đã lưu trữ {count} thư"
+
+#: app/src/shared/window/text.rs:106
+msgid "Moved to Trash"
+msgstr "Đã chuyển vào Thùng rác"
+
+#: app/src/shared/window/text.rs:108
+msgid "Moved {count} conversation to Trash"
+msgid_plural "Moved {count} conversations to Trash"
+msgstr[0] "Đã chuyển {count} cuộc hội thoại vào Thùng rác"
+
+#: app/src/shared/window/text.rs:114
+msgid "Moved {count} message to Trash"
+msgid_plural "Moved {count} messages to Trash"
+msgstr[0] "Đã chuyển {count} thư vào Thùng rác"
+
+#: app/src/shared/window/text.rs:119
+msgid "Marked as junk"
+msgstr "Đã đánh dấu thư rác"
+
+#: app/src/shared/window/text.rs:121
+msgid "Marked {count} conversation as junk"
+msgid_plural "Marked {count} conversations as junk"
+msgstr[0] "Đã đánh dấu {count} cuộc hội thoại là thư rác"
+
+#: app/src/shared/window/text.rs:127
+msgid "Marked {count} message as junk"
+msgid_plural "Marked {count} messages as junk"
+msgstr[0] "Đã đánh dấu {count} thư là thư rác"
+
+#: app/src/shared/window/text.rs:132
+msgid "Moved to the Inbox"
+msgstr "Đã chuyển vào Hộp thư đến"
+
+#: app/src/shared/window/text.rs:134
+msgid "Moved {count} conversation to the Inbox"
+msgid_plural "Moved {count} conversations to the Inbox"
+msgstr[0] "Đã chuyển {count} cuộc hội thoại vào Hộp thư đến"
+
+#: app/src/shared/window/text.rs:140
+msgid "Moved {count} message to the Inbox"
+msgid_plural "Moved {count} messages to the Inbox"
+msgstr[0] "Đã chuyển {count} thư vào Hộp thư đến"
+
 #: app/src/smime.rs:93
 msgid "Add a recipient whose certificate gpgsm trusts."
 msgstr "Thêm người nhận có chứng chỉ được gpgsm tin tưởng."
@@ -7897,7 +9011,7 @@ msgid "{count} unread message"
 msgid_plural "{count} unread messages"
 msgstr[0] "{count} thư chưa đọc"
 
-#: app/src/tray.rs:41 app/src/ui/sidebar.rs:1928
+#: app/src/tray.rs:41 app/src/ui/sidebar.rs:1927
 msgid "{account}, {count} unread message"
 msgid_plural "{account}, {count} unread messages"
 msgstr[0] "{account}, {count} thư chưa đọc"
@@ -7922,70 +9036,70 @@ msgstr "Mở Penguin Mail"
 msgid "Install Update {version}"
 msgstr "Cài bản cập nhật {version}"
 
-#: app/src/tray.rs:280 app/src/ui/window.rs:3619
+#: app/src/tray.rs:280 app/src/ui/window.rs:3472
 #: app/src/ui/window/shortcuts.rs:639
 msgid "Quit"
 msgstr "Thoát"
 
-#: app/src/ui/about.rs:174
+#: app/src/ui/about.rs:173
 msgid "What's New"
 msgstr "Điểm mới"
 
-#: app/src/ui/about.rs:186
+#: app/src/ui/about.rs:185
 msgid "License"
 msgstr "Giấy phép"
 
-#: app/src/ui/about.rs:233 app/src/ui/preferences/shared_mailbox.rs:116
+#: app/src/ui/about.rs:232 app/src/ui/preferences/shared_mailbox.rs:116
 msgid "Checking…"
 msgstr "Đang kiểm tra…"
 
-#: app/src/ui/about.rs:239
+#: app/src/ui/about.rs:238
 msgid "Penguin Mail is up to date"
 msgstr "Penguin Mail là phiên bản mới nhất"
 
-#: app/src/ui/about.rs:247
+#: app/src/ui/about.rs:246
 msgid "Could not reach GitHub. Check your connection and try again."
 msgstr "Không thể kết nối GitHub. Kiểm tra kết nối rồi thử lại."
 
-#: app/src/ui/about.rs:252
+#: app/src/ui/about.rs:251
 msgid "Install {version}"
 msgstr "Cài {version}"
 
-#: app/src/ui/about.rs:259
+#: app/src/ui/about.rs:258
 msgid "Version {version} is available"
 msgstr "Đã có phiên bản {version}"
 
-#: app/src/ui/about.rs:264
+#: app/src/ui/about.rs:263
 msgid "Installing…"
 msgstr "Đang cài đặt…"
 
-#: app/src/ui/about.rs:269
+#: app/src/ui/about.rs:268
 msgid "Installing version {version}"
 msgstr "Đang cài phiên bản {version}"
 
-#: app/src/ui/about.rs:274 app/src/update/mod.rs:104
+#: app/src/ui/about.rs:273 app/src/update/mod.rs:104
 msgid "Restart to Update"
 msgstr "Khởi động lại để cập nhật"
 
-#: app/src/ui/about.rs:279
+#: app/src/ui/about.rs:278
 msgid "Version {version} is installed"
 msgstr "Đã cài phiên bản {version}"
 
-#: app/src/ui/about.rs:284 app/src/update/mod.rs:137
+#: app/src/ui/about.rs:283 app/src/update/mod.rs:137
 msgid "Show Log"
 msgstr "Hiện nhật ký"
 
-#: app/src/ui/about.rs:289 app/src/update/mod.rs:134
+#: app/src/ui/about.rs:288 app/src/update/mod.rs:134
 msgid "The update to {version} failed"
 msgstr "Cập nhật lên {version} thất bại"
 
 #: app/src/ui/add_account.rs:515 app/src/ui/sandbox_setup.rs:129
-#: app/src/ui/sandbox_setup.rs:136 app/src/ui/window.rs:1433
+#: app/src/ui/sandbox_setup.rs:136 app/src/ui/window.rs:1286
 msgid "Copy Command"
 msgstr "Sao chép lệnh"
 
 #: app/src/ui/add_account.rs:525 app/src/ui/sandbox_setup.rs:143
-#: app/src/ui/window.rs:1438
+#: app/src/ui/window.rs:1291
 msgid "Command copied"
 msgstr "Đã sao chép lệnh"
 
@@ -8024,7 +9138,7 @@ msgstr "Đăng nhập trong trình duyệt"
 msgid "Time left"
 msgstr "Thời gian còn lại"
 
-#: app/src/ui/add_account.rs:921 app/src/ui/add_account.rs:3965
+#: app/src/ui/add_account.rs:921 app/src/ui/add_account.rs:3961
 msgid "Penguin Mail stops waiting after five minutes."
 msgstr "Penguin Mail ngừng chờ sau năm phút."
 
@@ -8061,11 +9175,11 @@ msgid "Keep this account's mail on this computer alone"
 msgstr "Chỉ giữ thư của tài khoản này trên máy tính"
 
 #: app/src/ui/add_account.rs:1196 app/src/ui/add_account.rs:1198
-#: app/src/ui/add_account.rs:2805 app/src/ui/add_account.rs:2809
+#: app/src/ui/add_account.rs:2801 app/src/ui/add_account.rs:2805
 msgid "Use these servers"
 msgstr "Dùng các máy chủ này"
 
-#: app/src/ui/add_account.rs:1200 app/src/ui/add_account.rs:2807
+#: app/src/ui/add_account.rs:1200 app/src/ui/add_account.rs:2803
 msgid ""
 "Penguin Mail guessed these servers. Your password goes to them only after "
 "you check the box."
@@ -8121,15 +9235,15 @@ msgstr "Để trống để dùng tên người dùng nhận thư."
 msgid "Leave the user name empty to sign in with your address."
 msgstr "Để trống tên người dùng để đăng nhập bằng địa chỉ email."
 
-#: app/src/ui/add_account.rs:2567 app/src/ui/add_account.rs:4688
+#: app/src/ui/add_account.rs:2563 app/src/ui/add_account.rs:4684
 msgid "Looking up {domain}"
 msgstr "Đang tra cứu {domain}"
 
-#: app/src/ui/add_account.rs:2836
+#: app/src/ui/add_account.rs:2832
 msgid "{domain} uses {provider}"
 msgstr "{domain} dùng {provider}"
 
-#: app/src/ui/add_account.rs:2860
+#: app/src/ui/add_account.rs:2856
 msgid ""
 "Not your {provider} website password. Make one with mail access in "
 "{provider}'s settings and paste it here."
@@ -8137,19 +9251,19 @@ msgstr ""
 "Không phải mật khẩu trang web {provider}. Tạo mật khẩu có quyền truy cập thư "
 "trong cài đặt của {provider} và dán vào đây."
 
-#: app/src/ui/add_account.rs:3331
+#: app/src/ui/add_account.rs:3327
 msgid "Could not reach {host}"
 msgstr "Không thể kết nối tới {host}"
 
-#: app/src/ui/add_account.rs:3333
+#: app/src/ui/add_account.rs:3329
 msgid "Your password was not sent."
 msgstr "Mật khẩu của bạn chưa được gửi."
 
-#: app/src/ui/add_account.rs:3953 app/src/ui/add_account.rs:4329
+#: app/src/ui/add_account.rs:3949 app/src/ui/add_account.rs:4325
 msgid "Sign in with {provider} in your browser"
 msgstr "Đăng nhập với {provider} trong trình duyệt"
 
-#: app/src/ui/add_account.rs:3958 app/src/ui/add_account.rs:4334
+#: app/src/ui/add_account.rs:3954 app/src/ui/add_account.rs:4330
 msgid ""
 "{provider}'s sign-in page is open in your browser. When you finish there, "
 "this window moves on."
@@ -8157,7 +9271,7 @@ msgstr ""
 "Trang đăng nhập của {provider} đang mở trong trình duyệt. Cửa sổ này sẽ tiếp "
 "tục khi bạn hoàn tất ở đó."
 
-#: app/src/ui/add_account.rs:3985
+#: app/src/ui/add_account.rs:3981
 msgid ""
 "This copy of Penguin Mail was built without Microsoft sign-in. Get a release "
 "from github.com/c9dev/penguin-mail/releases."
@@ -8165,7 +9279,7 @@ msgstr ""
 "Bản Penguin Mail này được xây dựng không có chức năng đăng nhập Microsoft. "
 "Tải bản phát hành từ github.com/c9dev/penguin-mail/releases."
 
-#: app/src/ui/add_account.rs:3998
+#: app/src/ui/add_account.rs:3994
 msgid ""
 "Signing in with your own Google client. Google's sign-in page is open in "
 "your browser. When you finish there, this window moves on."
@@ -8173,24 +9287,24 @@ msgstr ""
 "Đang đăng nhập bằng ứng dụng khách Google của bạn. Trang đăng nhập Google "
 "đang mở trong trình duyệt. Cửa sổ này sẽ tiếp tục khi bạn hoàn tất ở đó."
 
-#: app/src/ui/add_account.rs:4214
+#: app/src/ui/add_account.rs:4210
 msgid "Link copied"
 msgstr "Đã sao chép liên kết"
 
-#: app/src/ui/add_account.rs:4341
+#: app/src/ui/add_account.rs:4337
 msgid "Penguin Mail stops waiting after ten minutes."
 msgstr "Penguin Mail ngừng chờ sau mười phút."
 
-#: app/src/ui/add_account.rs:4364
+#: app/src/ui/add_account.rs:4360
 msgid "Canceling…"
 msgstr "Đang hủy…"
 
 #. Translators: the button that goes back to a step of the Google project setup.
-#: app/src/ui/add_account.rs:4606
+#: app/src/ui/add_account.rs:4602
 msgid "Go to Step {number}"
 msgstr "Đến Bước {number}"
 
-#: app/src/ui/add_account.rs:4762
+#: app/src/ui/add_account.rs:4758
 msgid ""
 "This server cannot tell its messages apart, so Penguin Mail cannot download "
 "from it safely."
@@ -8202,349 +9316,55 @@ msgstr ""
 msgid "Nothing earlier on this computer"
 msgstr "Không có nội dung cũ hơn trên máy tính này"
 
-#: app/src/ui/calendar/attachments.rs:96
-msgid "Untitled file"
-msgstr "Tệp chưa có tên"
-
-#: app/src/ui/calendar/attachments.rs:104
-msgid "Uploads when you are back online"
-msgstr "Tải lên khi có kết nối mạng trở lại"
-
-#: app/src/ui/calendar/attachments.rs:105
-msgid "Waiting for access"
-msgstr "Đang chờ quyền truy cập"
-
-#: app/src/ui/calendar/attachments.rs:106
-msgid "File not found"
-msgstr "Không tìm thấy tệp"
-
-#: app/src/ui/calendar/attachments.rs:108
-msgid "Could not upload: {reason}"
-msgstr "Không thể tải lên: {reason}"
-
-#: app/src/ui/calendar/attachments.rs:118
-msgid "Guests can open this file"
-msgstr "Khách có thể mở tệp này"
-
-#: app/src/ui/calendar/attachments.rs:119
-msgid "Not shared with the guests"
-msgstr "Chưa chia sẻ với khách"
-
-#: app/src/ui/calendar/block.rs:568
+#: app/src/ui/calendar/block.rs:561
 msgid "Waiting to be sent"
 msgstr "Đang chờ gửi"
 
-#: app/src/ui/calendar/block.rs:572
+#: app/src/ui/calendar/block.rs:565
 msgid "Declined"
 msgstr "Đã từ chối"
 
-#: app/src/ui/calendar/block.rs:613 app/src/ui/calendar/words.rs:68
-#: app/src/ui/calendar/words.rs:244
-msgid "{start}–{end}"
-msgstr "{start}–{end}"
-
-#: app/src/ui/calendar/block.rs:659
+#: app/src/ui/calendar/block.rs:652
 msgid "{title}, {day}"
 msgstr "{title}, {day}"
 
-#: app/src/ui/calendar/block.rs:666
+#: app/src/ui/calendar/block.rs:659
 msgid "{title}, all day, {calendar}"
 msgstr "{title}, cả ngày, {calendar}"
-
-#: app/src/ui/calendar/block.rs:671 app/src/ui/calendar/words.rs:223
-msgid "{title}, {start} to {end}, {calendar}"
-msgstr "{title}, {start} đến {end}, {calendar}"
-
-#: app/src/ui/calendar/draft.rs:121 app/src/ui/calendar/kinds.rs:59
-#: app/src/ui/calendar/words.rs:840
-msgid "Out of office"
-msgstr "Vắng mặt"
-
-#: app/src/ui/calendar/draft.rs:122 app/src/ui/calendar/kinds.rs:60
-#: app/src/ui/calendar/words.rs:839
-msgid "Focus time"
-msgstr "Thời gian tập trung"
-
-#: app/src/ui/calendar/draft.rs:425
-msgid "Declined because I am out of office"
-msgstr "Từ chối vì tôi vắng mặt"
 
 #: app/src/ui/calendar/editor.rs:1114
 msgid "Number of times"
 msgstr "Số lần"
 
-#: app/src/ui/calendar/holidays.rs:25
-msgid "Holidays in {region}"
-msgstr "Ngày lễ ở {region}"
-
-#: app/src/ui/calendar/holidays.rs:37
-msgid "Australia"
-msgstr "Úc"
-
-#: app/src/ui/calendar/holidays.rs:38
-msgid "Austria"
-msgstr "Áo"
-
-#: app/src/ui/calendar/holidays.rs:39
-msgid "Brazil"
-msgstr "Brasil"
-
-#: app/src/ui/calendar/holidays.rs:40
-msgid "Canada"
-msgstr "Canada"
-
-#: app/src/ui/calendar/holidays.rs:41
-msgid "China"
-msgstr "Trung Quốc"
-
-#: app/src/ui/calendar/holidays.rs:42
-msgid "Denmark"
-msgstr "Đan Mạch"
-
-#: app/src/ui/calendar/holidays.rs:43
-msgid "Netherlands"
-msgstr "Hà Lan"
-
-#: app/src/ui/calendar/holidays.rs:44
-msgid "Finland"
-msgstr "Phần Lan"
-
-#: app/src/ui/calendar/holidays.rs:45
-msgid "France"
-msgstr "Pháp"
-
-#: app/src/ui/calendar/holidays.rs:46
-msgid "Germany"
-msgstr "Đức"
-
-#: app/src/ui/calendar/holidays.rs:47
-msgid "Greece"
-msgstr "Hy Lạp"
-
-#: app/src/ui/calendar/holidays.rs:48
-msgid "Hong Kong"
-msgstr "Hồng Kông"
-
-#: app/src/ui/calendar/holidays.rs:49
-msgid "India"
-msgstr "Ấn Độ"
-
-#: app/src/ui/calendar/holidays.rs:50
-msgid "Indonesia"
-msgstr "Indonesia"
-
-#: app/src/ui/calendar/holidays.rs:51
-msgid "Ireland"
-msgstr "Ireland"
-
-#: app/src/ui/calendar/holidays.rs:52
-msgid "Italy"
-msgstr "Ý"
-
-#: app/src/ui/calendar/holidays.rs:53
-msgid "Japan"
-msgstr "Nhật Bản"
-
-#: app/src/ui/calendar/holidays.rs:54
-msgid "Malaysia"
-msgstr "Malaysia"
-
-#: app/src/ui/calendar/holidays.rs:55
-msgid "Mexico"
-msgstr "México"
-
-#: app/src/ui/calendar/holidays.rs:56
-msgid "New Zealand"
-msgstr "New Zealand"
-
-#: app/src/ui/calendar/holidays.rs:57
-msgid "Norway"
-msgstr "Na Uy"
-
-#: app/src/ui/calendar/holidays.rs:58
-msgid "Philippines"
-msgstr "Philippines"
-
-#: app/src/ui/calendar/holidays.rs:59
-msgid "Poland"
-msgstr "Ba Lan"
-
-#: app/src/ui/calendar/holidays.rs:60
-msgid "Portugal"
-msgstr "Bồ Đào Nha"
-
-#: app/src/ui/calendar/holidays.rs:61
-msgid "Russia"
-msgstr "Nga"
-
-#: app/src/ui/calendar/holidays.rs:62
-msgid "South Africa"
-msgstr "Nam Phi"
-
-#: app/src/ui/calendar/holidays.rs:63
-msgid "Singapore"
-msgstr "Singapore"
-
-#: app/src/ui/calendar/holidays.rs:64
-msgid "South Korea"
-msgstr "Hàn Quốc"
-
-#: app/src/ui/calendar/holidays.rs:65
-msgid "Spain"
-msgstr "Tây Ban Nha"
-
-#: app/src/ui/calendar/holidays.rs:66
-msgid "Sweden"
-msgstr "Thụy Điển"
-
-#: app/src/ui/calendar/holidays.rs:67
-msgid "Taiwan"
-msgstr "Đài Loan"
-
-#: app/src/ui/calendar/holidays.rs:68
-msgid "Thailand"
-msgstr "Thái Lan"
-
-#: app/src/ui/calendar/holidays.rs:69
-msgid "United Kingdom"
-msgstr "Vương quốc Anh"
-
-#: app/src/ui/calendar/holidays.rs:70
-msgid "United States"
-msgstr "Hoa Kỳ"
-
-#: app/src/ui/calendar/holidays.rs:71
-msgid "Vietnam"
-msgstr "Việt Nam"
-
-#: app/src/ui/calendar/kinds.rs:61
-msgid "Working location"
-msgstr "Nơi làm việc"
-
-#: app/src/ui/calendar/kinds.rs:62
-msgid "Birthday"
-msgstr "Sinh nhật"
-
-#: app/src/ui/calendar/kinds.rs:69
-msgid "Home"
-msgstr "Nhà"
-
-#: app/src/ui/calendar/kinds.rs:70
-msgid "Office"
-msgstr "Văn phòng"
-
-#: app/src/ui/calendar/kinds.rs:72
-msgid "Elsewhere"
-msgstr "Nơi khác"
-
-#: app/src/ui/calendar/kinds.rs:135
-msgid "{date}, working from {place}"
-msgstr "{date}, làm việc tại {place}"
-
-#: app/src/ui/calendar/kinds.rs:151
-msgid "{kind}. Declines new meetings."
-msgstr "{kind}. Từ chối cuộc họp mới."
-
-#: app/src/ui/calendar/kinds.rs:155
-msgid "{kind}. Declines new and existing meetings."
-msgstr "{kind}. Từ chối cuộc họp mới và hiện có."
-
-#: app/src/ui/calendar/kinds.rs:162
-msgid ""
-"Birthday. Google Calendar makes it from your contacts, so you can only "
-"change it there."
-msgstr "Sinh nhật. Google Calendar tạo từ danh bạ nên bạn chỉ có thể sửa ở đó."
-
-#: app/src/ui/calendar/kinds.rs:165
-msgid ""
-"Working location. Google Calendar sets it, so you can only change it there."
-msgstr "Nơi làm việc. Google Calendar thiết lập nên bạn chỉ có thể sửa ở đó."
-
-#: app/src/ui/calendar/manage.rs:36
-msgid "The calendar is deleted on every device. This cannot be undone."
-msgstr "Lịch bị xóa trên mọi thiết bị. Không thể hoàn tác."
-
-#: app/src/ui/calendar/manage.rs:38
-msgid ""
-"The calendar and its {count} event are deleted on every device. This cannot "
-"be undone."
-msgid_plural ""
-"The calendar and its {count} events are deleted on every device. This cannot "
-"be undone."
-msgstr[0] ""
-"Lịch và {count} sự kiện trong đó bị xóa trên mọi thiết bị. Không thể hoàn "
-"tác."
-
-#: app/src/ui/calendar/manage.rs:74
-msgid "A calendar of your own on {account}, on every device."
-msgstr "Lịch riêng của bạn trên {account}, có trên mọi thiết bị."
-
-#: app/src/ui/calendar/mod.rs:330 app/src/ui/calendar/mod.rs:350
+#: app/src/ui/calendar/mod.rs:323 app/src/ui/calendar/mod.rs:343
 msgid "View"
 msgstr "Chế độ xem"
 
-#: app/src/ui/calendar/mod.rs:370
+#: app/src/ui/calendar/mod.rs:363
 msgid "New Focus Time or Out of Office"
 msgstr "Thời gian tập trung hoặc vắng mặt mới"
 
-#: app/src/ui/calendar/mod.rs:384 app/src/ui/calendar/mod.rs:387
+#: app/src/ui/calendar/mod.rs:377 app/src/ui/calendar/mod.rs:380
 msgid "Show Calendars"
 msgstr "Hiện các lịch"
 
-#: app/src/ui/calendar/mod.rs:487 app/src/ui/calendar/ports.rs:471
+#: app/src/ui/calendar/mod.rs:480 app/src/ui/calendar/ports.rs:471
 msgid "Loading older events"
 msgstr "Đang tải sự kiện cũ"
 
-#: app/src/ui/calendar/mod.rs:915 app/src/ui/window/shortcuts.rs:575
+#: app/src/ui/calendar/mod.rs:908 app/src/ui/window/shortcuts.rs:575
 msgid "Go to date"
 msgstr "Đi tới ngày"
 
-#: app/src/ui/calendar/mod.rs:1489
+#: app/src/ui/calendar/mod.rs:1482
 msgid "All-day events"
 msgstr "Sự kiện cả ngày"
-
-#: app/src/ui/calendar/mod.rs:2416 app/src/ui/calendar/quick.rs:54
-#: app/src/ui/calendar/words.rs:838
-msgid "Event"
-msgstr "Sự kiện"
-
-#: app/src/ui/calendar/mod.rs:2417 app/src/ui/calendar/quick.rs:55
-msgid "Focus Time"
-msgstr "Thời gian tập trung"
-
-#: app/src/ui/calendar/mod.rs:2418 app/src/ui/calendar/quick.rs:56
-msgid "Out of Office"
-msgstr "Vắng mặt"
-
-#: app/src/ui/calendar/next.rs:92
-msgid "{title} · {start}"
-msgstr "{title} · {start}"
-
-#: app/src/ui/calendar/next.rs:97
-msgid "Now · until {end}"
-msgstr "Hiện tại · đến {end}"
-
-#: app/src/ui/calendar/next.rs:107
-msgid "Next · in {minutes} min"
-msgstr "Tiếp theo · sau {minutes} phút"
-
-#: app/src/ui/calendar/next.rs:111
-msgid "Next · in {hours} h"
-msgstr "Tiếp theo · sau {hours} giờ"
-
-#: app/src/ui/calendar/next.rs:115
-msgid "Next · in {hours} h {minutes} min"
-msgstr "Tiếp theo · sau {hours} giờ {minutes} phút"
-
-#: app/src/ui/calendar/next.rs:127
-msgid "{when}: {what}"
-msgstr "{when}: {what}"
 
 #: app/src/ui/calendar/popover.rs:246
 msgid "Open in Maps"
 msgstr "Mở trong Bản đồ"
 
-#: app/src/ui/calendar/popover.rs:349 app/src/ui/invitation.rs:254
+#: app/src/ui/calendar/popover.rs:349 app/src/ui/invitation.rs:253
 msgid "The organizer reads it with your answer"
 msgstr "Người tổ chức đọc ghi chú cùng câu trả lời"
 
@@ -8556,128 +9376,20 @@ msgstr "Câu trả lời của bạn"
 msgid "Older events can't load while offline"
 msgstr "Không thể tải sự kiện cũ khi ngoại tuyến"
 
-#: app/src/ui/calendar/quick.rs:85
-msgid "{name}, {account}"
-msgstr "{name}, {account}"
-
-#: app/src/ui/calendar/range.rs:112 app/src/ui/calendar/words.rs:35
-msgid "%A %-d"
-msgstr "%A, %-d"
-
-#: app/src/ui/calendar/range.rs:123 app/src/ui/calendar/range.rs:154
-msgid "%B"
-msgstr "%B"
-
-#: app/src/ui/calendar/range.rs:127 app/src/ui/calendar/words.rs:278
-msgid "{first} – {last}"
-msgstr "{first} – {last}"
-
-#: app/src/ui/calendar/range.rs:133 app/src/ui/calendar/range.rs:139
-msgid "%b"
-msgstr "%b"
-
-#: app/src/ui/calendar/range.rs:146 app/src/ui/calendar/range.rs:157
-msgid "%Y"
-msgstr "%Y"
-
-#: app/src/ui/calendar/range.rs:220
-msgid "W{week}"
-msgstr "Tuần {week}"
-
-#: app/src/ui/calendar/scope.rs:81
-msgid "This event only"
-msgstr "Chỉ sự kiện này"
-
-#: app/src/ui/calendar/scope.rs:82
-msgid "This and following events"
-msgstr "Sự kiện này và các sự kiện sau"
-
-#: app/src/ui/calendar/scope.rs:83
-msgid "All events"
-msgstr "Mọi sự kiện"
-
-#: app/src/ui/calendar/scope.rs:95
-msgid "Keep Old Time"
-msgstr "Giữ thời gian cũ"
-
-#: app/src/ui/calendar/scope.rs:100 app/src/ui/calendar/scope.rs:149
-msgid "Move"
-msgstr "Chuyển"
-
-#: app/src/ui/calendar/scope.rs:119
-msgid "Don't send"
-msgstr "Không gửi"
-
-#: app/src/ui/calendar/scope.rs:127
-msgid "Send a cancellation to the guests"
-msgstr "Gửi thông báo hủy cho khách"
-
-#: app/src/ui/calendar/scope.rs:254
-msgid "Move “{title}”?"
-msgstr "Chuyển “{title}”?"
-
-#: app/src/ui/calendar/scope.rs:255
-msgid "Delete “{title}”?"
-msgstr "Xóa “{title}”?"
-
-#: app/src/ui/calendar/scope.rs:256
-msgid "Move a repeating event"
-msgstr "Chuyển sự kiện lặp lại"
-
-#: app/src/ui/calendar/scope.rs:257
-msgid "Delete a repeating event"
-msgstr "Xóa sự kiện lặp lại"
-
-#: app/src/ui/calendar/scope.rs:258
-msgid "Save changes to “{title}”?"
-msgstr "Lưu thay đổi cho “{title}”?"
-
-#: app/src/ui/calendar/scope.rs:259
-msgid "Change a repeating event"
-msgstr "Sửa sự kiện lặp lại"
-
-#: app/src/ui/calendar/scope.rs:260
-msgid "Answer “{title}”?"
-msgstr "Trả lời “{title}”?"
-
-#: app/src/ui/calendar/scope.rs:261
-msgid "Answer a repeating event"
-msgstr "Trả lời sự kiện lặp lại"
-
-#: app/src/ui/calendar/shown.rs:112
-msgid "Next Day"
-msgstr "Ngày sau"
-
-#: app/src/ui/calendar/shown.rs:112
-msgid "Previous Day"
-msgstr "Ngày trước"
-
-#: app/src/ui/calendar/shown.rs:113
-msgid "Next Week"
-msgstr "Tuần sau"
-
-#: app/src/ui/calendar/shown.rs:113
-msgid "Previous Week"
-msgstr "Tuần trước"
-
-#: app/src/ui/calendar/sidebar.rs:1110
+#: app/src/ui/calendar/sidebar.rs:720
 msgid "Show or hide this account's calendars"
 msgstr "Hiện hoặc ẩn lịch của tài khoản này"
 
-#: app/src/ui/calendar/sidebar.rs:1190
+#: app/src/ui/calendar/sidebar.rs:800
 msgid "Calendar options"
 msgstr "Tùy chọn lịch"
 
-#: app/src/ui/calendar/sidebar.rs:1416
-msgid "{address}. You can only read this calendar"
-msgstr "{address}. Bạn chỉ có thể đọc lịch này"
-
-#: app/src/ui/calendar/time_grid.rs:321
+#: app/src/ui/calendar/time_grid.rs:317
 msgid "{count} more event"
 msgid_plural "{count} more events"
 msgstr[0] "{count} sự kiện khác"
 
-#: app/src/ui/calendar/time_grid.rs:347
+#: app/src/ui/calendar/time_grid.rs:343
 msgid ""
 "Shift+Up or Shift+Down moves it; Shift+Alt+Up or Shift+Alt+Down changes when "
 "it ends."
@@ -8685,276 +9397,9 @@ msgstr ""
 "Shift+Up hoặc Shift+Down chuyển sự kiện; Shift+Alt+Up hoặc Shift+Alt+Down "
 "đổi thời gian kết thúc."
 
-#: app/src/ui/calendar/time_grid.rs:353
+#: app/src/ui/calendar/time_grid.rs:349
 msgid "{base} {hint}"
 msgstr "{base} {hint}"
-
-#: app/src/ui/calendar/words.rs:75
-msgid "Monday to Friday"
-msgstr "Thứ Hai đến thứ Sáu"
-
-#: app/src/ui/calendar/words.rs:76
-msgid "Every day of the week"
-msgstr "Mọi ngày trong tuần"
-
-#: app/src/ui/calendar/words.rs:77
-msgid "No days"
-msgstr "Không có ngày"
-
-#: app/src/ui/calendar/words.rs:84
-msgid ", "
-msgstr ", "
-
-#: app/src/ui/calendar/words.rs:87
-msgid "{time}, {days}"
-msgstr "{time}, {days}"
-
-#: app/src/ui/calendar/words.rs:205
-msgid "{title}, {days}, all day, {calendar}"
-msgstr "{title}, {days}, cả ngày, {calendar}"
-
-#: app/src/ui/calendar/words.rs:259
-msgid "{place} · {calendar}"
-msgstr "{place} · {calendar}"
-
-#: app/src/ui/calendar/words.rs:301
-msgid "{yes} of {count} said yes"
-msgid_plural "{yes} of {count} said yes"
-msgstr[0] "{yes} trong {count} người đồng ý"
-
-#. The calendar's popover words its people line the same way.
-#: app/src/ui/calendar/words.rs:317 app/src/ui/calendar/words.rs:692
-#: app/src/ui/invitation.rs:1157
-msgid "{name}, organizer"
-msgstr "{name}, người tổ chức"
-
-#: app/src/ui/calendar/words.rs:321
-msgid "{organizer} · {answers}"
-msgstr "{organizer} · {answers}"
-
-#: app/src/ui/calendar/words.rs:333
-msgid "Could not undo, so the change stays: {reason}"
-msgstr "Không thể hoàn tác nên thay đổi được giữ lại: {reason}"
-
-#: app/src/ui/calendar/words.rs:342
-msgid "and {count} more"
-msgid_plural "and {count} more"
-msgstr[0] "và {count} khác"
-
-#: app/src/ui/calendar/words.rs:353
-msgid "Join with Google Meet"
-msgstr "Tham gia bằng Google Meet"
-
-#: app/src/ui/calendar/words.rs:355
-msgid "Join Call"
-msgstr "Tham gia cuộc gọi"
-
-#: app/src/ui/calendar/words.rs:371
-msgid "Google Meet"
-msgstr "Google Meet"
-
-#: app/src/ui/calendar/words.rs:373
-msgid "Microsoft Teams"
-msgstr "Microsoft Teams"
-
-#: app/src/ui/calendar/words.rs:375
-msgid "Zoom"
-msgstr "Zoom"
-
-#: app/src/ui/calendar/words.rs:377
-msgid "Video Call"
-msgstr "Cuộc gọi video"
-
-#: app/src/ui/calendar/words.rs:389
-msgid "Open {place} in Maps"
-msgstr "Mở {place} trong Bản đồ"
-
-#: app/src/ui/calendar/words.rs:404
-msgid "{count} more"
-msgid_plural "{count} more"
-msgstr[0] "{count} khác"
-
-#: app/src/ui/calendar/words.rs:415
-msgid "{count} more event on {date}"
-msgid_plural "{count} more events on {date}"
-msgstr[0] "{count} sự kiện khác vào {date}"
-
-#: app/src/ui/calendar/words.rs:430
-msgid "{date}, has events"
-msgstr "{date}, có sự kiện"
-
-#: app/src/ui/calendar/words.rs:449
-msgid "Offline, last updated {time}"
-msgstr "Ngoại tuyến, cập nhật lần cuối {time}"
-
-#: app/src/ui/calendar/words.rs:450 app/src/ui/sidebar.rs:2624
-msgid "Offline"
-msgstr "Ngoại tuyến"
-
-#: app/src/ui/calendar/words.rs:472
-msgid "{weekday} {time}"
-msgstr "{weekday} {time}"
-
-#: app/src/ui/calendar/words.rs:493
-msgid "{day}, {time}"
-msgstr "{day}, {time}"
-
-#: app/src/ui/calendar/words.rs:515
-msgid "Open the invitation for “{title}” in Mail"
-msgstr "Mở lời mời cho “{title}” trong Thư"
-
-#: app/src/ui/calendar/words.rs:527
-msgid "At the start"
-msgstr "Lúc bắt đầu"
-
-#: app/src/ui/calendar/words.rs:529
-msgid "{count} week before"
-msgid_plural "{count} weeks before"
-msgstr[0] "Trước {count} tuần"
-
-#: app/src/ui/calendar/words.rs:535
-msgid "{count} day before"
-msgid_plural "{count} days before"
-msgstr[0] "Trước {count} ngày"
-
-#: app/src/ui/calendar/words.rs:541
-msgid "{count} hour before"
-msgid_plural "{count} hours before"
-msgstr[0] "Trước {count} giờ"
-
-#: app/src/ui/calendar/words.rs:547
-msgid "{count} minute before"
-msgid_plural "{count} minutes before"
-msgstr[0] "Trước {count} phút"
-
-#: app/src/ui/calendar/words.rs:566
-msgid "Every weekday"
-msgstr "Mỗi ngày làm việc"
-
-#: app/src/ui/calendar/words.rs:571
-msgid "A rule set in another app"
-msgstr "Quy tắc được đặt trong ứng dụng khác"
-
-#: app/src/ui/calendar/words.rs:654
-msgid "Organizer"
-msgstr "Người tổ chức"
-
-#: app/src/ui/calendar/words.rs:666
-msgid "No answer yet"
-msgstr "Chưa có câu trả lời"
-
-#: app/src/ui/calendar/words.rs:799
-msgid "{time} {city}"
-msgstr "{time} {city}"
-
-#: app/src/ui/calendar/words.rs:848
-msgid "None"
-msgstr "Không có"
-
-#: app/src/ui/calendar/words.rs:849
-msgid "New only"
-msgstr "Chỉ mới"
-
-#: app/src/ui/calendar/words.rs:850
-msgid "New and existing"
-msgstr "Mới và hiện có"
-
-#: app/src/ui/calendar/words.rs:887
-msgid "day"
-msgid_plural "days"
-msgstr[0] "ngày"
-
-#: app/src/ui/calendar/words.rs:888
-msgid "week"
-msgid_plural "weeks"
-msgstr[0] "tuần"
-
-#: app/src/ui/calendar/words.rs:889
-msgid "month"
-msgid_plural "months"
-msgstr[0] "tháng"
-
-#: app/src/ui/calendar/words.rs:890
-msgid "year"
-msgid_plural "years"
-msgstr[0] "năm"
-
-#: app/src/ui/calendar/words.rs:901
-msgid "Tuesday"
-msgstr "Thứ Ba"
-
-#: app/src/ui/calendar/words.rs:902
-msgid "Wednesday"
-msgstr "Thứ Tư"
-
-#: app/src/ui/calendar/words.rs:903
-msgid "Thursday"
-msgstr "Thứ Năm"
-
-#: app/src/ui/calendar/words.rs:904
-msgid "Friday"
-msgstr "Thứ Sáu"
-
-#: app/src/ui/calendar/words.rs:905
-msgid "Saturday"
-msgstr "Thứ Bảy"
-
-#: app/src/ui/calendar/words.rs:919
-msgid "Lavender"
-msgstr "Oải hương"
-
-#: app/src/ui/calendar/words.rs:920
-msgid "Sage"
-msgstr "Xanh xô thơm"
-
-#: app/src/ui/calendar/words.rs:921
-msgid "Grape"
-msgstr "Nho"
-
-#: app/src/ui/calendar/words.rs:922
-msgid "Flamingo"
-msgstr "Hồng hạc"
-
-#: app/src/ui/calendar/words.rs:923
-msgid "Banana"
-msgstr "Chuối"
-
-#: app/src/ui/calendar/words.rs:924
-msgid "Tangerine"
-msgstr "Quýt"
-
-#: app/src/ui/calendar/words.rs:925
-msgid "Peacock"
-msgstr "Xanh công"
-
-#: app/src/ui/calendar/words.rs:926
-msgid "Graphite"
-msgstr "Than chì"
-
-#: app/src/ui/calendar/words.rs:927
-msgid "Blueberry"
-msgstr "Việt quất"
-
-#: app/src/ui/calendar/words.rs:928
-msgid "Basil"
-msgstr "Húng quế"
-
-#: app/src/ui/calendar/words.rs:929
-msgid "Tomato"
-msgstr "Cà chua"
-
-#: app/src/ui/calendar/words.rs:937 app/src/ui/calendar/words.rs:1392
-msgid "By email"
-msgstr "Qua email"
-
-#: app/src/ui/calendar/words.rs:938 app/src/ui/calendar/words.rs:1388
-#: app/src/ui/calendar/words.rs:1392
-msgid "Reminder"
-msgstr "Lời nhắc"
-
-#: app/src/ui/calendar/words.rs:944
-msgid "Uses the calendar's default"
-msgstr "Dùng mặc định của lịch"
 
 #: app/src/ui/composer/clipboard.rs:50
 msgid "Could not paste the image"
@@ -9235,13 +9680,6 @@ msgstr ""
 "ảnh bên cạnh thư và điền thẻ liên hệ sau tên người gửi. Dữ liệu được giữ "
 "trên máy tính này; tắt tài khoản sẽ xóa danh bạ của nó."
 
-#: app/src/ui/conversation.rs:265 app/src/ui/conversation.rs:609
-#: app/src/ui/window/message_menu.rs:159
-#, fuzzy
-#| msgid "No Mail"
-msgid "Copy Mail ID"
-msgstr "Không có thư"
-
 #: app/src/ui/conversation.rs:418
 msgid "No Conversation Selected"
 msgstr "Chưa chọn cuộc hội thoại"
@@ -9362,18 +9800,6 @@ msgstr "{color} (Ctrl+Alt+{number})"
 msgid "Copied"
 msgstr "Đã sao chép"
 
-#: app/src/ui/eml_file.rs:31 app/src/ui/eml_file.rs:38
-msgid "This file is too large to be a message."
-msgstr "Tệp này quá lớn để là một thư."
-
-#: app/src/ui/eml_file.rs:41
-msgid "This file is empty."
-msgstr "Tệp này trống."
-
-#: app/src/ui/eml_file.rs:53
-msgid "This file does not hold a message."
-msgstr "Tệp này không chứa thư."
-
 #. Translators: Google is a name; keep it as it is. App passwords is the name of
 #. Google's page; use the words Google's own page shows in your language.
 #: app/src/ui/gmail_password_page.rs:92
@@ -9440,221 +9866,66 @@ msgstr ""
 "Penguin Mail đọc Gmail qua Tài khoản trực tuyến của máy tính bạn. Hãy thêm "
 "<b>{address}</b> ở đó, rồi quay lại."
 
-#: app/src/ui/hide_my_email.rs:24
-msgid ""
-"Gmail delivers mail sent to these addresses to your inbox. Each one shows "
-"which site shared your address, and you can turn one off when the spam "
-"starts. Your real address is part of each one, so anyone who removes the tag "
-"can still reach you, and your replies come from your main address."
-msgstr ""
-"Gmail chuyển thư gửi tới các địa chỉ này vào hộp thư đến. Mỗi địa chỉ cho "
-"biết trang nào đã chia sẻ địa chỉ của bạn; bạn có thể tắt địa chỉ khi có thư "
-"rác. Địa chỉ thật nằm trong mỗi địa chỉ này nên ai bỏ phần thẻ vẫn có thể "
-"liên hệ với bạn; thư trả lời được gửi từ địa chỉ chính."
-
-#: app/src/ui/hide_my_email.rs:34
-msgid ""
-"Addresses that hide your own. Each one shows which site you gave it to, and "
-"you can turn one off when the spam starts."
-msgstr ""
-"Địa chỉ che giấu địa chỉ thật của bạn. Mỗi địa chỉ cho biết trang bạn đã "
-"cung cấp nó; bạn có thể tắt địa chỉ khi có thư rác."
-
-#: app/src/ui/hide_my_email.rs:67
-msgid "Off: mail to it is dropped"
-msgstr "Tắt: thư gửi tới bị loại bỏ"
-
-#: app/src/ui/hide_my_email.rs:68
-msgid "Waiting for its first message"
-msgstr "Đang chờ thư đầu tiên"
-
-#: app/src/ui/hide_my_email.rs:193
-msgid "Created {date}"
-msgstr "Tạo vào {date}"
-
-#: app/src/ui/hide_my_email.rs:411 app/src/ui/hide_my_email.rs:498
+#: app/src/ui/hide_my_email.rs:344 app/src/ui/hide_my_email.rs:431
 msgid "Copy {address}"
 msgstr "Sao chép {address}"
 
-#: app/src/ui/hide_my_email.rs:630
+#: app/src/ui/hide_my_email.rs:563
 msgid "Allow Hide My Email"
 msgstr "Cho phép Ẩn email của tôi"
 
-#: app/src/ui/hide_my_email.rs:652 app/src/ui/window.rs:3690
+#: app/src/ui/hide_my_email.rs:585 app/src/ui/window.rs:3543
 msgid "Add an account first"
 msgstr "Thêm tài khoản trước"
 
-#: app/src/ui/ics_file.rs:47
-msgid "This file is too large to be a calendar."
-msgstr "Tệp này quá lớn để làm tệp lịch."
-
-#: app/src/ui/ics_file.rs:151
+#: app/src/ui/ics_file.rs:112
 msgid "A file has nobody to answer to"
 msgstr "Tệp không có người tổ chức để trả lời"
 
-#: app/src/ui/invitation.rs:262
+#: app/src/ui/invitation.rs:261
 msgid "What the answer covers"
 msgstr "Phạm vi câu trả lời"
 
-#: app/src/ui/invitation.rs:303 app/src/ui/invitation.rs:308
+#: app/src/ui/invitation.rs:302 app/src/ui/invitation.rs:307
 msgid "More Answers"
 msgstr "Thêm lựa chọn trả lời"
 
-#: app/src/ui/invitation.rs:337
+#: app/src/ui/invitation.rs:336
 msgid "Events to add"
 msgstr "Sự kiện cần thêm"
 
-#: app/src/ui/invitation.rs:997
+#: app/src/ui/invitation.rs:996
 msgid "Pick a Time…"
 msgstr "Chọn thời gian…"
 
-#: app/src/ui/invitation.rs:1110
-msgid "Half an Hour Later"
-msgstr "Muộn hơn nửa giờ"
-
-#: app/src/ui/invitation.rs:1113
-msgid "An Hour Later"
-msgstr "Muộn hơn một giờ"
-
-#: app/src/ui/invitation.rs:1115
-msgid "Same Time Tomorrow"
-msgstr "Cùng giờ ngày mai"
-
-#: app/src/ui/invitation.rs:1119
-msgid "Same Time Next Week"
-msgstr "Cùng giờ tuần sau"
-
-#: app/src/ui/invitation.rs:1134
-msgid "You have {event} then"
-msgstr "Bạn có {event} vào lúc đó"
-
-#: app/src/ui/invitation.rs:1136
-msgid "You have {event} and {other} then"
-msgstr "Bạn có {event} và {other} vào lúc đó"
-
-#: app/src/ui/invitation.rs:1140
-msgid "You have {event} and {count} more then"
-msgid_plural "You have {event} and {count} more then"
-msgstr[0] "Bạn có {event} và {count} sự kiện khác vào lúc đó"
-
-#: app/src/ui/invitation.rs:1153
-msgid "Reply to the invitation from {organizer}"
-msgstr "Trả lời lời mời từ {organizer}"
-
-#: app/src/ui/invitation.rs:1261
+#: app/src/ui/invitation.rs:1188
 msgid "{count} yes"
 msgid_plural "{count} yes"
 msgstr[0] "{count} đồng ý"
 
-#: app/src/ui/invitation.rs:1269
+#: app/src/ui/invitation.rs:1196
 msgid "{count} no"
 msgid_plural "{count} no"
 msgstr[0] "{count} từ chối"
 
-#: app/src/ui/invitation.rs:1277
+#: app/src/ui/invitation.rs:1204
 msgid "{count} maybe"
 msgid_plural "{count} maybe"
 msgstr[0] "{count} có thể"
 
-#: app/src/ui/invitation.rs:1285
+#: app/src/ui/invitation.rs:1212
 msgid "{count} awaiting"
 msgid_plural "{count} awaiting"
 msgstr[0] "{count} đang chờ"
 
-#: app/src/ui/invitation.rs:1293
+#: app/src/ui/invitation.rs:1220
 msgid "{count} guest"
 msgid_plural "{count} guests"
 msgstr[0] "{count} khách"
 
-#: app/src/ui/invitation.rs:1299
+#: app/src/ui/invitation.rs:1226
 msgid "{guests} · {answers}"
 msgstr "{guests} · {answers}"
-
-#: app/src/ui/key_import.rs:279
-msgid "Key Not Imported"
-msgstr "Chưa nhập khóa"
-
-#: app/src/ui/key_import.rs:280
-msgid "Certificate Not Imported"
-msgstr "Chưa nhập chứng chỉ"
-
-#: app/src/ui/key_import.rs:298
-msgid "Already Imported"
-msgstr "Đã nhập trước đó"
-
-#: app/src/ui/key_import.rs:300
-msgid "Key Imported"
-msgid_plural "{count} Keys Imported"
-msgstr[0] "Đã nhập {count} khóa"
-
-#: app/src/ui/key_import.rs:306
-msgid "Certificate Imported"
-msgid_plural "{count} Certificates Imported"
-msgstr[0] "Đã nhập {count} chứng chỉ"
-
-#: app/src/ui/key_import.rs:313
-msgid "gpg already holds everything in this file."
-msgstr "gpg đã có mọi dữ liệu trong tệp này."
-
-#: app/src/ui/key_import.rs:314
-msgid "gpgsm already holds everything in this file."
-msgstr "gpgsm đã có mọi dữ liệu trong tệp này."
-
-#: app/src/ui/key_import.rs:316
-msgid ""
-"You can sign and decrypt with the secret key now. gpg asks for its "
-"passphrase the first time."
-msgstr ""
-"Bạn có thể ký và giải mã bằng khóa bí mật. gpg sẽ hỏi cụm mật khẩu lần đầu."
-
-#: app/src/ui/key_import.rs:319
-msgid "You can sign and decrypt with the secret key now."
-msgstr "Bạn có thể ký và giải mã bằng khóa bí mật."
-
-#: app/src/ui/key_import.rs:321
-msgid "You can encrypt to this person and check their signatures."
-msgid_plural "You can encrypt to these people and check their signatures."
-msgstr[0] ""
-"Bạn có thể mã hóa thư cho những người này và kiểm tra chữ ký của họ."
-
-#: app/src/ui/key_import.rs:327
-msgid "Penguin Mail can check signatures made with this certificate."
-msgid_plural "Penguin Mail can check signatures made with these certificates."
-msgstr[0] ""
-"Penguin Mail có thể kiểm tra chữ ký được tạo bằng các chứng chỉ này."
-
-#: app/src/ui/key_import.rs:350
-msgid "New, with secret key"
-msgstr "Mới, có khóa bí mật"
-
-#: app/src/ui/key_import.rs:351
-msgid "New"
-msgstr "Mới"
-
-#: app/src/ui/key_import.rs:352
-msgid "Updated"
-msgstr "Đã cập nhật"
-
-#: app/src/ui/key_import.rs:353
-msgid "Already here"
-msgstr "Đã có"
-
-#: app/src/ui/key_import.rs:378
-msgid "And {count} more"
-msgid_plural "And {count} more"
-msgstr[0] "Và {count} khác"
-
-#: app/src/ui/key_import.rs:388
-msgid "Could not read {file}: {reason}"
-msgstr "Không thể đọc {file}: {reason}"
-
-#: app/src/ui/mod.rs:551
-msgid "Gray"
-msgstr "Xám"
-
-#: app/src/ui/moving.rs:101
-msgid "The mail is already in All Mail"
-msgstr "Thư đã ở trong Tất cả thư"
 
 #: app/src/ui/preferences.rs:463
 msgid ""
@@ -9757,15 +10028,7 @@ msgstr "Di chuyển {account} lên"
 msgid "Move {account} Down"
 msgstr "Di chuyển {account} xuống"
 
-#: app/src/ui/preferences/google_route.rs:49
-msgid ""
-"Filters, aliases and the automatic reply need Gmail's own connection, which "
-"this computer's Google sign-in doesn't offer."
-msgstr ""
-"Bộ lọc, bí danh và trả lời tự động cần kết nối riêng của Gmail, mà đăng nhập "
-"Google của máy tính này không có."
-
-#: app/src/ui/preferences/google_route.rs:197
+#: app/src/ui/preferences/google_route.rs:146
 msgid "Connected"
 msgstr "Đã kết nối"
 
@@ -9781,7 +10044,7 @@ msgstr "Thư này chưa được gửi"
 msgid "This message is waiting to be sent"
 msgstr "Thư này đang chờ gửi"
 
-#: app/src/ui/rules.rs:203 app/src/ui/vacation.rs:100
+#: app/src/ui/rules.rs:203 app/src/ui/vacation.rs:101
 msgid "This account is not syncing yet."
 msgstr "Tài khoản này chưa đồng bộ."
 
@@ -9870,7 +10133,7 @@ msgstr ""
 msgid "Default sender"
 msgstr "Người gửi mặc định"
 
-#: app/src/ui/sender_prefs.rs:121 app/src/ui/sidebar.rs:2430
+#: app/src/ui/sender_prefs.rs:121 app/src/ui/sidebar.rs:2293
 msgid "Signature…"
 msgstr "Chữ ký…"
 
@@ -9922,118 +10185,118 @@ msgstr ""
 "Hỗ trợ Markdown. <email> trở thành địa chỉ gửi, kể cả hậu tố; <domain> trở "
 "thành tên miền của nó."
 
-#: app/src/ui/sidebar.rs:75
+#: app/src/ui/sidebar.rs:74
 msgid "Stop the message from going out"
 msgstr "Ngăn gửi thư"
 
-#: app/src/ui/sidebar.rs:494 app/src/ui/sidebar.rs:548
-#: app/src/ui/sidebar.rs:1903 app/src/ui/thread_list.rs:372
+#: app/src/ui/sidebar.rs:493 app/src/ui/sidebar.rs:547
+#: app/src/ui/sidebar.rs:1902 app/src/ui/thread_list.rs:372
 msgid "Mail"
 msgstr "Thư"
 
-#: app/src/ui/sidebar.rs:537 app/src/ui/sidebar.rs:1894
-#: app/src/ui/sidebar.rs:3122
+#: app/src/ui/sidebar.rs:536 app/src/ui/sidebar.rs:1893
+#: app/src/ui/sidebar.rs:2985
 msgid "99+"
 msgstr "99+"
 
-#: app/src/ui/sidebar.rs:899
+#: app/src/ui/sidebar.rs:898
 msgid "Calendars"
 msgstr "Lịch"
 
-#: app/src/ui/sidebar.rs:1532
+#: app/src/ui/sidebar.rs:1531
 msgid "Holds folders, not mail"
 msgstr "Chứa thư mục, không chứa thư"
 
-#: app/src/ui/sidebar.rs:1761
+#: app/src/ui/sidebar.rs:1760
 msgid "Approximate unread message count from downloaded mail"
 msgstr ""
 
-#: app/src/ui/sidebar.rs:1764
+#: app/src/ui/sidebar.rs:1763
 #, fuzzy
 #| msgid "The message is larger than the server sends."
 msgid "Unread messages counted on the server"
 msgstr "Thư lớn hơn giới hạn gửi của máy chủ."
 
-#: app/src/ui/sidebar.rs:1767
+#: app/src/ui/sidebar.rs:1766
 #, fuzzy
 #| msgid "{count} unread message"
 #| msgid_plural "{count} unread messages"
 msgid "Counting unread messages on the server…"
 msgstr "{count} thư chưa đọc"
 
-#: app/src/ui/sidebar.rs:1770
+#: app/src/ui/sidebar.rs:1769
 msgid ""
 "Unread count unavailable. The account may be offline or the server may not "
 "support these conditions."
 msgstr ""
 
-#: app/src/ui/sidebar.rs:1853
+#: app/src/ui/sidebar.rs:1852
 msgid "{mailbox}, {count} unread message"
 msgid_plural "{mailbox}, {count} unread messages"
 msgstr[0] "{mailbox}, {count} thư chưa đọc"
 
-#: app/src/ui/sidebar.rs:1859
+#: app/src/ui/sidebar.rs:1858
 msgid "{mailbox}, {count} message"
 msgid_plural "{mailbox}, {count} messages"
 msgstr[0] "{mailbox}, {count} thư"
 
-#: app/src/ui/sidebar.rs:1906
+#: app/src/ui/sidebar.rs:1905
 msgid "Mail, {count} unread"
 msgid_plural "Mail, {count} unread"
 msgstr[0] "Thư, {count} chưa đọc"
 
-#: app/src/ui/sidebar.rs:1912
+#: app/src/ui/sidebar.rs:1911
 msgid "Calendar, {count} waiting for your answer"
 msgid_plural "Calendar, {count} waiting for your answer"
 msgstr[0] "Lịch, {count} đang chờ bạn trả lời"
 
-#: app/src/ui/sidebar.rs:2276
+#: app/src/ui/sidebar.rs:2139
 msgid "Empty Trash…"
 msgstr "Dọn thùng rác…"
 
-#: app/src/ui/sidebar.rs:2441
+#: app/src/ui/sidebar.rs:2304
 msgid "On this computer"
 msgstr "Trên máy tính này"
 
-#: app/src/ui/sidebar.rs:2449
+#: app/src/ui/sidebar.rs:2312
 msgid "On this computer. Show or hide this account's mailboxes"
 msgstr "Trên máy tính này. Hiện hoặc ẩn hộp thư của tài khoản"
 
-#: app/src/ui/sidebar.rs:2450
+#: app/src/ui/sidebar.rs:2313
 msgid "Show or hide this account's mailboxes"
 msgstr "Hiện hoặc ẩn hộp thư của tài khoản này"
 
-#: app/src/ui/sidebar.rs:2545
+#: app/src/ui/sidebar.rs:2408
 msgid "Switch to JMAP…"
 msgstr "Chuyển sang JMAP…"
 
-#: app/src/ui/sidebar.rs:2547
+#: app/src/ui/sidebar.rs:2410
 msgid "Messages That Will Not Download…"
 msgstr "Thư không thể tải…"
 
-#: app/src/ui/sidebar.rs:2622
+#: app/src/ui/sidebar.rs:2485
 msgid "Sign in again to keep syncing"
 msgstr "Đăng nhập lại để tiếp tục đồng bộ"
 
-#: app/src/ui/sidebar.rs:2628
+#: app/src/ui/sidebar.rs:2491
 msgid "{provider} is not responding; retrying"
 msgstr "{provider} chưa phản hồi; đang thử lại"
 
-#: app/src/ui/sidebar.rs:2639
+#: app/src/ui/sidebar.rs:2502
 msgid "The keyring is not responding; retrying"
 msgstr "Kho khóa chưa phản hồi; đang thử lại"
 
-#: app/src/ui/sidebar.rs:2642
+#: app/src/ui/sidebar.rs:2505
 msgid "Downloading mail"
 msgstr "Đang tải thư"
 
-#: app/src/ui/sidebar.rs:2646
+#: app/src/ui/sidebar.rs:2509
 msgid "Syncing stopped after an error; restart Penguin Mail to try again"
 msgstr "Đồng bộ dừng sau lỗi; khởi động lại Penguin Mail để thử lại"
 
 #. Translators: the line beside a Gmail account when Gmail
 #. stopped handing out mail for the day.
-#: app/src/ui/sidebar.rs:2653
+#: app/src/ui/sidebar.rs:2516
 msgid ""
 "Gmail limits how much mail an app can download each day. Penguin Mail tries "
 "again later."
@@ -10128,301 +10391,98 @@ msgstr "Lọc thư (đang bật)"
 msgid "Pull to check for mail"
 msgstr "Kiểm tra thư"
 
-#: app/src/ui/thread_row.rs:330
-msgid "Unread invitation, {sender}, {subject}, {snippet}"
-msgstr "Lời mời chưa đọc, {sender}, {subject}, {snippet}"
-
-#: app/src/ui/thread_row.rs:331
-msgid "Unread, {sender}, {subject}, {snippet}"
-msgstr "Chưa đọc, {sender}, {subject}, {snippet}"
-
-#: app/src/ui/thread_row.rs:332
-msgid "Invitation, {sender}, {subject}, {snippet}"
-msgstr "Lời mời, {sender}, {subject}, {snippet}"
-
-#: app/src/ui/thread_row.rs:333
-msgid "{sender}, {subject}, {snippet}"
-msgstr "{sender}, {subject}, {snippet}"
-
-#: app/src/ui/unsubscribe.rs:251
-msgid "Unsubscribe from {count} list?"
-msgid_plural "Unsubscribe from {count} lists?"
-msgstr[0] "Hủy đăng ký {count} danh sách?"
-
-#: app/src/ui/unsubscribe.rs:275
-msgid "send this request from {address}"
-msgstr "gửi yêu cầu này từ {address}"
-
-#: app/src/ui/unsubscribe.rs:304
-msgid "To: {address}"
-msgstr "Đến: {address}"
-
-#: app/src/ui/unsubscribe.rs:305
-msgid "Subject: {subject}"
-msgstr "Tiêu đề: {subject}"
-
-#: app/src/ui/unsubscribe.rs:315
-msgid "nothing: the page says you are off the list already"
-msgstr "không làm gì: trang báo bạn đã rời danh sách"
-
-#: app/src/ui/unsubscribe.rs:329
-msgid "press “{button}” on {site} with {address}, all emails"
-msgstr "nhấn “{button}” trên {site} với {address}, cho mọi email"
-
-#: app/src/ui/unsubscribe.rs:333
-msgid "press “{button}” on {site} with {address}"
-msgstr "nhấn “{button}” trên {site} với {address}"
-
-#: app/src/ui/unsubscribe.rs:336
-msgid "press “{button}” on {site}, all emails"
-msgstr "nhấn “{button}” trên {site}, cho mọi email"
-
-#: app/src/ui/unsubscribe.rs:337
-msgid "press “{button}” on {site}"
-msgstr "nhấn “{button}” trên {site}"
-
-#: app/src/ui/unsubscribe.rs:346
-msgid "Sent, but the page did not say it worked"
-msgstr "Đã gửi nhưng trang không xác nhận thành công"
-
-#: app/src/ui/unsubscribe.rs:347
-msgid "The page needs you to finish it"
-msgstr "Trang cần bạn hoàn tất"
-
-#: app/src/ui/vacation.rs:204
-msgid "Your mail server"
-msgstr "Máy chủ thư của bạn"
-
-#: app/src/ui/vacation.rs:209
-msgid ""
-"{provider} answers new mail while you are away, even when this computer is "
-"off"
-msgstr ""
-"{provider} trả lời thư mới khi bạn vắng mặt, kể cả khi máy tính này tắt"
-
-#: app/src/ui/vacation.rs:271
+#: app/src/ui/vacation.rs:248
 msgid "Dates"
 msgstr "Ngày"
 
-#: app/src/ui/window.rs:289
-msgid "Deleted forever"
-msgstr "Đã xóa vĩnh viễn"
-
-#: app/src/ui/window.rs:291
-msgid "Deleted {count} conversation forever"
-msgid_plural "Deleted {count} conversations forever"
-msgstr[0] "Đã xóa vĩnh viễn {count} cuộc hội thoại"
-
-#: app/src/ui/window.rs:297
-msgid "Deleted {count} message forever"
-msgid_plural "Deleted {count} messages forever"
-msgstr[0] "Đã xóa vĩnh viễn {count} thư"
-
-#: app/src/ui/window.rs:310
+#: app/src/ui/window.rs:292
 msgid "{label}, on this mail"
 msgstr "{label}, trên thư này"
 
-#: app/src/ui/window.rs:346
+#: app/src/ui/window.rs:328
 msgid "Could not load mail: {reason}"
 msgstr "Không thể tải thư: {reason}"
 
-#: app/src/ui/window.rs:356
+#: app/src/ui/window.rs:338
 msgid "Added {account}. Downloading mail…"
 msgstr "Đã thêm {account}. Đang tải thư…"
 
-#: app/src/ui/window.rs:379
+#: app/src/ui/window.rs:361
 msgid "Made a folder called “{name}” on {provider} for archived mail"
 msgstr "Đã tạo thư mục “{name}” trên {provider} cho thư lưu trữ"
 
-#: app/src/ui/window.rs:388
-msgid "Flagged red"
-msgstr "Đã gắn cờ đỏ"
-
-#: app/src/ui/window.rs:389
-msgid "Flagged orange"
-msgstr "Đã gắn cờ cam"
-
-#: app/src/ui/window.rs:390
-msgid "Flagged yellow"
-msgstr "Đã gắn cờ vàng"
-
-#: app/src/ui/window.rs:391
-msgid "Flagged green"
-msgstr "Đã gắn cờ xanh lá"
-
-#: app/src/ui/window.rs:392
-msgid "Flagged blue"
-msgstr "Đã gắn cờ xanh dương"
-
-#: app/src/ui/window.rs:393
-msgid "Flagged purple"
-msgstr "Đã gắn cờ tím"
-
-#: app/src/ui/window.rs:394
-msgid "Flagged gray"
-msgstr "Đã gắn cờ xám"
-
-#: app/src/ui/window.rs:412 app/src/ui/window.rs:512
-msgid "Labels changed"
-msgstr "Đã đổi nhãn"
-
-#: app/src/ui/window.rs:416
-msgid "Unmuted"
-msgstr "Đã bật lại thông báo"
-
-#: app/src/ui/window.rs:418
-msgid "Muted {count} conversation"
-msgid_plural "Muted {count} conversations"
-msgstr[0] "Đã tắt thông báo {count} cuộc hội thoại"
-
-#: app/src/ui/window.rs:424
-msgid "Muted {count} message"
-msgid_plural "Muted {count} messages"
-msgstr[0] "Đã tắt thông báo {count} thư"
-
-#: app/src/ui/window.rs:430
-msgid "Unmuted {count} conversation"
-msgid_plural "Unmuted {count} conversations"
-msgstr[0] "Đã bật lại thông báo {count} cuộc hội thoại"
-
-#: app/src/ui/window.rs:436
-msgid "Unmuted {count} message"
-msgid_plural "Unmuted {count} messages"
-msgstr[0] "Đã bật lại thông báo {count} thư"
-
-#: app/src/ui/window.rs:448
-msgid "Dismissed {count} follow-up"
-msgid_plural "Dismissed {count} follow-ups"
-msgstr[0] "Đã bỏ {count} mục theo dõi"
-
-#: app/src/ui/window.rs:457
-msgid "Archived"
-msgstr "Đã lưu trữ"
-
-#: app/src/ui/window.rs:459
-msgid "Archived {count} conversation"
-msgid_plural "Archived {count} conversations"
-msgstr[0] "Đã lưu trữ {count} cuộc hội thoại"
-
-#: app/src/ui/window.rs:465
-msgid "Archived {count} message"
-msgid_plural "Archived {count} messages"
-msgstr[0] "Đã lưu trữ {count} thư"
-
-#: app/src/ui/window.rs:470
-msgid "Moved to Trash"
-msgstr "Đã chuyển vào Thùng rác"
-
-#: app/src/ui/window.rs:472
-msgid "Moved {count} conversation to Trash"
-msgid_plural "Moved {count} conversations to Trash"
-msgstr[0] "Đã chuyển {count} cuộc hội thoại vào Thùng rác"
-
-#: app/src/ui/window.rs:478
-msgid "Moved {count} message to Trash"
-msgid_plural "Moved {count} messages to Trash"
-msgstr[0] "Đã chuyển {count} thư vào Thùng rác"
-
-#: app/src/ui/window.rs:483
-msgid "Marked as junk"
-msgstr "Đã đánh dấu thư rác"
-
-#: app/src/ui/window.rs:485
-msgid "Marked {count} conversation as junk"
-msgid_plural "Marked {count} conversations as junk"
-msgstr[0] "Đã đánh dấu {count} cuộc hội thoại là thư rác"
-
-#: app/src/ui/window.rs:491
-msgid "Marked {count} message as junk"
-msgid_plural "Marked {count} messages as junk"
-msgstr[0] "Đã đánh dấu {count} thư là thư rác"
-
-#: app/src/ui/window.rs:496
-msgid "Moved to the Inbox"
-msgstr "Đã chuyển vào Hộp thư đến"
-
-#: app/src/ui/window.rs:498
-msgid "Moved {count} conversation to the Inbox"
-msgid_plural "Moved {count} conversations to the Inbox"
-msgstr[0] "Đã chuyển {count} cuộc hội thoại vào Hộp thư đến"
-
-#: app/src/ui/window.rs:504
-msgid "Moved {count} message to the Inbox"
-msgid_plural "Moved {count} messages to the Inbox"
-msgstr[0] "Đã chuyển {count} thư vào Hộp thư đến"
-
-#: app/src/ui/window.rs:1253
+#: app/src/ui/window.rs:1106
 msgid "Could not read accounts: {reason}"
 msgstr "Không thể đọc tài khoản: {reason}"
 
-#: app/src/ui/window.rs:2008
+#: app/src/ui/window.rs:1861
 msgid "Could not delete the mail: {reason}"
 msgstr "Không thể xóa thư: {reason}"
 
-#: app/src/ui/window.rs:2115
+#: app/src/ui/window.rs:1968
 msgid "Turn On the {service}"
 msgstr "Bật {service}"
 
-#: app/src/ui/window.rs:2299 app/src/ui/window.rs:2302
+#: app/src/ui/window.rs:2152 app/src/ui/window.rs:2155
 msgid "Move to Inbox"
 msgstr "Chuyển vào Hộp thư đến"
 
-#: app/src/ui/window.rs:2470 app/src/ui/window.rs:2475
+#: app/src/ui/window.rs:2323 app/src/ui/window.rs:2328
 #, fuzzy
 #| msgid "Search models"
 msgid "Search all folders"
 msgstr "Tìm mô hình"
 
-#: app/src/ui/window.rs:2754
+#: app/src/ui/window.rs:2607
 msgid "Could not include {file}: {reason}"
 msgstr "Không thể thêm {file}: {reason}"
 
-#: app/src/ui/window.rs:3156
+#: app/src/ui/window.rs:3009
 msgid "Continue in your browser"
 msgstr "Tiếp tục trong trình duyệt"
 
-#: app/src/ui/window.rs:3206
+#: app/src/ui/window.rs:3059
 msgid "This copy of Penguin Mail was built without Google sign-in."
 msgstr ""
 "Bản Penguin Mail này được xây dựng không có chức năng đăng nhập Google."
 
-#: app/src/ui/window.rs:3228
+#: app/src/ui/window.rs:3081
 msgid "Get a Release"
 msgstr "Tải bản phát hành"
 
-#: app/src/ui/window.rs:3587
+#: app/src/ui/window.rs:3440
 msgid "Refresh"
 msgstr "Làm mới"
 
-#: app/src/ui/window.rs:3591
+#: app/src/ui/window.rs:3444
 msgid "Show Declined Events"
 msgstr "Hiện sự kiện đã từ chối"
 
-#: app/src/ui/window.rs:3600
+#: app/src/ui/window.rs:3453
 msgid "New Smart Mailbox…"
 msgstr "Hộp thư thông minh mới…"
 
-#: app/src/ui/window.rs:3625 app/src/ui/window.rs:3627
+#: app/src/ui/window.rs:3478 app/src/ui/window.rs:3480
 msgid "Main Menu"
 msgstr "Trình đơn chính"
 
-#: app/src/ui/window.rs:3691
+#: app/src/ui/window.rs:3544
 msgid "Add a mail account first"
 msgstr "Thêm tài khoản thư trước"
 
-#: app/src/ui/window.rs:4031
+#: app/src/ui/window.rs:3884
 msgid "Open a message from the person first"
 msgstr "Mở thư từ người đó trước"
 
-#: app/src/ui/window.rs:4188
+#: app/src/ui/window.rs:4041
 msgid "Show Rules"
 msgstr "Hiện quy tắc"
 
-#: app/src/ui/window.rs:4214
+#: app/src/ui/window.rs:4067
 msgid "Messages That Will Not Download"
 msgstr "Thư không thể tải"
 
-#: app/src/ui/window.rs:4216
+#: app/src/ui/window.rs:4069
 msgid ""
 "Penguin Mail could not download these from {address}'s server. It tries "
 "again at each check, except for a message too large to download."
@@ -10433,11 +10493,6 @@ msgstr ""
 #: app/src/ui/window/attachments.rs:126
 msgid "Save Attachments"
 msgstr "Lưu tệp đính kèm"
-
-#: app/src/ui/window/categories/chip.rs:27
-msgid "{name}, {count} unread"
-msgid_plural "{name}, {count} unread"
-msgstr[0] "{name}, {count} chưa đọc"
 
 #: app/src/ui/window/detached.rs:41 app/src/ui/window/export.rs:79
 #: app/src/ui/window/export.rs:136 app/src/ui/window/export.rs:196
@@ -10502,57 +10557,13 @@ msgstr "Luôn tải hình ảnh từ {sender}?"
 msgid "Always"
 msgstr "Luôn luôn"
 
-#: app/src/ui/window/invitation.rs:288
+#: app/src/ui/window/invitation.rs:289
 msgid "No app on this desktop opens invitations: {reason}"
 msgstr "Không có ứng dụng nào trên máy tính mở được lời mời: {reason}"
-
-#: app/src/ui/window/invitation.rs:388
-msgid "Replied Yes"
-msgstr "Đã trả lời Đồng ý"
-
-#: app/src/ui/window/invitation.rs:389
-msgid "Replied No"
-msgstr "Đã trả lời Từ chối"
-
-#: app/src/ui/window/invitation.rs:390
-msgid "Replied Maybe"
-msgstr "Đã trả lời Có thể"
-
-#: app/src/ui/window/invitation.rs:393
-msgid "{answer}. The organizer has been told."
-msgstr "{answer}. Đã thông báo cho người tổ chức."
-
-#: app/src/ui/window/invitation.rs:394
-msgid "{answer}. Your reply is on its way to the organizer."
-msgstr "{answer}. Câu trả lời đang được gửi tới người tổ chức."
-
-#: app/src/ui/window/invitation.rs:404
-msgid "Answered on your calendar"
-msgstr "Đã trả lời trên lịch của bạn"
-
-#: app/src/ui/window/invitation.rs:406
-msgid "Replied by email to {organizer}"
-msgstr "Đã trả lời qua email tới {organizer}"
-
-#: app/src/ui/window/invitation.rs:409
-msgid "Replied by email"
-msgstr "Đã trả lời qua email"
 
 #: app/src/ui/window/loose.rs:168
 msgid "Attached to {subject}"
 msgstr "Đính kèm trong {subject}"
-
-#: app/src/ui/window/message_menu.rs:153
-msgid "Flag Color"
-msgstr "Màu cờ"
-
-#: app/src/ui/window/message_menu.rs:249
-msgid "Message from {sender}"
-msgstr "Thư từ {sender}"
-
-#: app/src/ui/window/message_menu.rs:250
-msgid "This Message"
-msgstr "Thư này"
 
 #: app/src/ui/window/organize.rs:365
 msgid "Only Where It Exists"
@@ -10915,14 +10926,6 @@ msgstr "Thay đổi của bạn cho “{title}” chưa được lưu: {reason}"
 msgid "Show Event"
 msgstr "Hiện sự kiện"
 
-#: app/src/ui/window/storage.rs:30
-msgid "{address} is full and may refuse new mail"
-msgstr "{address} đã đầy và có thể từ chối thư mới"
-
-#: app/src/ui/window/storage.rs:35
-msgid "{address} is {percent}% full"
-msgstr "{address} đã dùng {percent}% dung lượng"
-
 #: app/src/ui/window/thread.rs:602
 msgid "The account is not connected yet."
 msgstr "Tài khoản chưa kết nối."
@@ -10961,27 +10964,27 @@ msgid "Deleted {count} message from Trash for {account}"
 msgid_plural "Deleted {count} messages from Trash for {account}"
 msgstr[0] "Đã xóa {count} thư khỏi thùng rác của {account}"
 
-#: app/src/unsubscribe_page.rs:179
+#: app/src/unsubscribe_page.rs:226
 msgid "the page took longer than 20 seconds"
 msgstr "trang mất hơn 20 giây"
 
-#: app/src/unsubscribe_page.rs:181
+#: app/src/unsubscribe_page.rs:228
 msgid "the page did not load: {reason}"
 msgstr "trang không tải được: {reason}"
 
-#: app/src/unsubscribe_page.rs:185
+#: app/src/unsubscribe_page.rs:232
 msgid "the page could not be read: {reason}"
 msgstr "không thể đọc trang: {reason}"
 
-#: app/src/unsubscribe_page.rs:188
+#: app/src/unsubscribe_page.rs:235
 msgid "the page changed while it was waiting to be asked"
 msgstr "trang thay đổi trong lúc chờ yêu cầu"
 
-#: app/src/unsubscribe_page/hidden.rs:237
+#: app/src/unsubscribe_page/hidden.rs:236
 msgid "the view went away"
 msgstr "chế độ xem đã đóng"
 
-#: app/src/unsubscribe_page/hidden.rs:329
+#: app/src/unsubscribe_page/hidden.rs:328
 msgid "the plan would type something other than the address"
 msgstr "kế hoạch sẽ nhập nội dung khác ngoài địa chỉ"
 

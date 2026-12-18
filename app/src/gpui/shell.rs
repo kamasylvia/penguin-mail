@@ -17605,7 +17605,7 @@ impl MailShell {
         // The hidden page is GTK's own web view on Linux, which needs the
         // toolkit running; macOS builds a WKWebView without it.
         #[cfg(target_os = "linux")]
-        if let Err(err) = gtk::init() {
+        if let Err(err) = crate::unsubscribe_page::init() {
             tracing::warn!(error = %err, "the toolkit would not start for the hidden page");
             self.pending_unsubscribe = Some(UnsubscribeAsk::Ready {
                 index,
@@ -48485,7 +48485,7 @@ fn spelling_menu(
 /// run loop leaves this thread unowned however main it is, so the pump
 /// claims the context for as long as the run lasts.
 async fn pump_glib<T>(cx: &mut gpui_kit::AsyncApp, future: impl Future<Output = T>) -> T {
-    let context = gtk::glib::MainContext::default();
+    let context = glib::MainContext::default();
     // The claim holds until the run ends and gives the context back then.
     let _claimed = match context.is_owner() {
         true => None,

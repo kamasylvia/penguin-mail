@@ -98,7 +98,7 @@ done
 find_at_spi measure.sh
 
 if [ "$build" = 1 ]; then
-    cargo build --release --quiet -p mailrs --bin penguin-mail
+    cargo build --release --quiet --features gtk -p mailrs --bin penguin-mail
 fi
 target=${CARGO_TARGET_DIR:-$PWD/target}
 app=$target/release/penguin-mail

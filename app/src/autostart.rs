@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 
 #[cfg(target_os = "linux")]
-use gtk::{gio, glib, prelude::*};
+use gio::prelude::*;
 #[cfg(target_os = "linux")]
 use mailrs_domain::translate::gettext;
 

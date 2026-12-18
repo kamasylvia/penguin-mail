@@ -21,6 +21,7 @@ use mailrs_domain::translate::{fill, gettext};
 use super::draft::{self, TypeChoice};
 use super::tint;
 use crate::ui::name;
+pub(crate) use crate::shared::calendar::quick::*;
 
 /// Runs with the title, the index of the calendar picked among the
 /// choices `show` was given, and the type picked.
@@ -31,63 +32,6 @@ type OnTitle = dyn Fn(String, usize, TypeChoice);
 /// out of office. The view marks the new span on its grid meanwhile.
 type When = dyn Fn(TypeChoice) -> String;
 
-/// The name the type switch gives each toggle, and back.
-fn toggle_name(choice: TypeChoice) -> &'static str {
-    match choice {
-        TypeChoice::Event => "event",
-        TypeChoice::Focus => "focus",
-        TypeChoice::OutOfOffice => "away",
-    }
-}
-
-fn toggle_choice(name: &str) -> TypeChoice {
-    match name {
-        "focus" => TypeChoice::Focus,
-        "away" => TypeChoice::OutOfOffice,
-        _ => TypeChoice::Event,
-    }
-}
-
-/// The type switch's words for `choice`, a button's, so in title case.
-pub fn type_label(choice: TypeChoice) -> String {
-    match choice {
-        TypeChoice::Event => gettext("Event"),
-        TypeChoice::Focus => gettext("Focus Time"),
-        TypeChoice::OutOfOffice => gettext("Out of Office"),
-    }
-}
-
-/// The title the field shows after the type changes from `from` to `to`:
-/// the new type's own name when the field is empty or still holds the
-/// old type's, else `None`, keeping what the person typed.
-pub fn retitled(text: &str, from: TypeChoice, to: TypeChoice) -> Option<String> {
-    (text.trim().is_empty() || text == draft::type_title(from)).then(|| draft::type_title(to))
-}
-
-/// The lines the calendar button and its list show for each choice: its
-/// name, and under it the account's address once the choices span more
-/// than one account, where two may share a name such as "Personal".
-pub fn choice_lines(choices: &[(AccountId, String, Calendar)]) -> Vec<(String, Option<String>)> {
-    let several = choices
-        .iter()
-        .any(|(a, _, _)| Some(a) != choices.first().map(|(a, _, _)| a));
-    choices
-        .iter()
-        .map(|(_, address, calendar)| (calendar.name.clone(), several.then(|| address.clone())))
-        .collect()
-}
-
-/// A choice as a screen reader says it: the name, then the account
-/// where the list shows one.
-pub fn spoken_choice(name: &str, account: Option<&str>) -> String {
-    match account {
-        Some(account) => fill(
-            &gettext("{name}, {account}"),
-            &[("name", name), ("account", account)],
-        ),
-        None => name.to_string(),
-    }
-}
 
 /// A calendar as the button and the list draw it: the calendar's dot,
 /// its name, and the account under it when there is one to tell apart.
@@ -491,17 +435,6 @@ impl Quick {
     }
 }
 
-/// The scroll that shows a slot from `top` to `bottom` in a view `page`
-/// tall scrolled to `value`, over content `upper` tall: `value` itself
-/// when the slot already shows, else the slot in the middle of the view,
-/// within the content's ends.
-pub fn reveal(top: f64, bottom: f64, value: f64, page: f64, upper: f64) -> f64 {
-    if top >= value && bottom <= value + page {
-        return value;
-    }
-    let middle = (top + bottom) / 2.0 - page / 2.0;
-    middle.min(upper - page).max(0.0)
-}
 
 /// The side of its slot quick create opens on: the right, unless the
 /// slot's middle `x` sits in the right half of a grid `width` wide,
@@ -514,14 +447,6 @@ pub fn side(x: f64, width: f64) -> gtk::PositionType {
     }
 }
 
-/// The part of a span from `y`, `height` tall, that falls inside a view
-/// `page` tall, at least one pixel, so the popover's arrow points at
-/// what shows.
-pub fn clamp_span(y: f64, height: f64, page: f64) -> (f64, f64) {
-    let top = y.clamp(0.0, (page - 1.0).max(0.0));
-    let bottom = (y + height).min(page).max(top + 1.0);
-    (top, bottom - top)
-}
 
 #[cfg(test)]
 mod tests {

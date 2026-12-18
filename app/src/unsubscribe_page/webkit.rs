@@ -41,7 +41,7 @@ impl Engine for WebkitEngine {
         settings.set_enable_back_forward_navigation_gestures(false);
         settings.set_allow_file_access_from_file_urls(false);
         settings.set_allow_universal_access_from_file_urls(false);
-        crate::web::apply_rendering(&settings);
+        crate::shared::web_rendering::apply_rendering(&settings);
         // The page is read as text, so its pictures would be requests
         // with nothing to show for them.
         settings.set_auto_load_images(false);
@@ -159,5 +159,21 @@ impl Engine for WebkitEngine {
                 .map(|answer| answer.to_str().to_string())
                 .map_err(|err| err.to_string())
         })
+    }
+}
+
+/// Starts GTK for the hidden WebKitGTK view. WebKitGTK refuses to build a
+/// view before the toolkit is up, and the GPUI shell has no GtkApplication
+/// to do it.
+pub fn init() -> Result<(), String> {
+    unsafe extern "C" {
+        fn gtk_init_check() -> i32;
+    }
+    // SAFETY: gtk_init_check only reads the display environment and starts
+    // GTK's own state; calling it before GTK is up is what it is for.
+    let ok = unsafe { gtk_init_check() } != 0;
+    match ok {
+        true => Ok(()),
+        false => Err("GTK could not open a display".to_string()),
     }
 }

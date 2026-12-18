@@ -44,7 +44,7 @@ fi
 . scripts/at-spi.sh
 find_at_spi screenshots.sh
 
-cargo build --quiet -p mailrs
+cargo build --quiet -p mailrs --features gtk
 
 # The same sandbox a11y-names.sh uses: its own home and runtime directory,
 # so the settings and keyring of the copy you use stay out of the run.

@@ -7,7 +7,6 @@
 
 use std::sync::Mutex;
 
-use gtk::{gio, glib};
 use mailrs_domain::translate::{fill, gettext};
 use mailrs_sync::passwords::PasswordError;
 use mailrs_sync::sign_in::{ImapSignInError, SignInError};

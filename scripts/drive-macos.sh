@@ -11,7 +11,7 @@ script=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 shots=${2:-$(dirname "$script")}
 mkdir -p "$shots"
 cd "$(dirname "$0")/.."
-cargo build -q -p mailrs --ignore-rust-version
+cargo build -q -p mailrs --features gtk --ignore-rust-version
 cleanup() {
     [ -z "${runner:-}" ] || kill "$runner" 2>/dev/null || true
     [ -z "${watchdog:-}" ] || kill "$watchdog" 2>/dev/null || true

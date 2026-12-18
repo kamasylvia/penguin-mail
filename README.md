@@ -33,7 +33,8 @@ accounts talk to Microsoft Graph, so no other server sees your mail.
 
 Its window is drawn with GPUI, and it fits best on GNOME. It also runs on
 other Linux desktops and macOS. On macOS, Settings lives in the native app
-menu. The older GTK window is still available with `--gtk` for now.
+menu. The older GTK window is still available when built with `--features gtk`,
+and opened with `--gtk`, for now.
 
 A new Gmail account signs in one of two ways, and you pick one for it:
 
@@ -459,7 +460,8 @@ penguin-mail mailto:ann@example.com   # new message to Ann
 penguin-mail --version
 ```
 
-The older GTK window can be opened instead with `--gtk`.
+The older GTK window can be opened instead with `--gtk` when the app is built
+with `--features gtk`.
 
 On Linux, to make Penguin Mail open `mailto:` links:
 
@@ -467,7 +469,7 @@ On Linux, to make Penguin Mail open `mailto:` links:
 xdg-mime default io.github.c9dev.PenguinMail.desktop x-scheme-handler/mailto
 ```
 
-With `--gtk`, the running GTK window answers D-Bus actions, for custom
+With a `--features gtk` build and `--gtk`, the running GTK window answers D-Bus actions, for custom
 shortcuts:
 
 ```sh

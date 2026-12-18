@@ -855,11 +855,11 @@ msgstr "{provider} signs in through your browser"
 msgid "Continue opens {provider}'s sign-in page in your browser."
 msgstr "Continue opens {provider}'s sign-in page in your browser."
 
-#: app/src/app.rs:424
+#: app/src/app.rs:421
 msgid "Could not mark all mail as read: {reason}"
 msgstr "Could not mark all mail as read: {reason}"
 
-#: app/src/app.rs:471
+#: app/src/app.rs:468
 msgid "Your preferences could not be read, so Penguin Mail started from the defaults. The old file is kept as {file}."
 msgstr "Your preferences could not be read, so Penguin Mail started from the defaults. The old file is kept as {file}."
 
@@ -867,21 +867,11 @@ msgstr "Your preferences could not be read, so Penguin Mail started from the def
 msgid "This file could not be read."
 msgstr "This file could not be read."
 
-#: app/src/app/notifications/linux.rs:269
-#: app/src/app/notifications/linux.rs:322
-#: app/src/app/notifications/linux.rs:342
-msgid "Open"
-msgstr "Open"
-
-#: app/src/app/notifications/linux.rs:323
-msgid "Mark as Read"
-msgstr "Mark as Read"
-
 #: app/src/app/sending.rs:31
 msgid "That account is not connected. Check its status in the sidebar."
 msgstr "That account is not connected. Check its status in the sidebar."
 
-#: app/src/app/sending.rs:123 app/src/app/sending.rs:388
+#: app/src/app/sending.rs:123
 msgid "Could not build the message: {reason}"
 msgstr "Could not build the message: {reason}"
 
@@ -915,19 +905,11 @@ msgstr "Sent {message}"
 msgid "Still in the Outbox: {message}"
 msgstr "Still in the Outbox: {message}"
 
-#: app/src/app/sending.rs:409 app/src/app/sending.rs:459
-msgid "Not encrypted, so not sent: {reason}"
-msgstr "Not encrypted, so not sent: {reason}"
-
-#: app/src/app/sending.rs:460
-msgid "Not signed, so not sent: {reason}"
-msgstr "Not signed, so not sent: {reason}"
-
-#: app/src/app/sending.rs:510
+#: app/src/app/sending.rs:378
 msgid "your message"
 msgstr "your message"
 
-#: app/src/app/sending.rs:512
+#: app/src/app/sending.rs:380
 msgid "“{subject}”"
 msgstr "“{subject}”"
 
@@ -2149,6 +2131,11 @@ msgstr "Suggest Follow-Ups"
 #: app/src/gpui/shell.rs:15899 app/src/gpui/shell.rs:38699
 msgid "List mail you sent that has had no reply for three days"
 msgstr "List mail you sent that has had no reply for three days"
+
+#: app/src/gpui/shell.rs:15902 app/src/gpui/shell.rs:35229
+#: app/src/gpui/shell.rs:38729 app/src/gpui/shell.rs:45138
+msgid "Mark as Read"
+msgstr "Mark as Read"
 
 #: app/src/gpui/shell.rs:15904 app/src/gpui/shell.rs:38737
 msgid "Follow Navigation After Removing Mail"
@@ -5086,6 +5073,10 @@ msgstr "Loading a page tells the sender you acted, as opening it yourself does."
 msgid "Unsubscribe from {sender}?"
 msgstr "Unsubscribe from {sender}?"
 
+#: app/src/gpui/shell.rs:48202 app/src/gpui/shell.rs:52138
+msgid "Open"
+msgstr "Open"
+
 #: app/src/gpui/shell.rs:48280
 msgid "Also Move Sent Messages to Trash?"
 msgstr "Also Move Sent Messages to Trash?"
@@ -5312,7 +5303,7 @@ msgstr "gpg holds no key for {addresses}."
 msgid "The mail is already there"
 msgstr "The mail is already there"
 
-#: app/src/keyring_plug.rs:160
+#: app/src/keyring_plug.rs:159
 msgid "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run {command} in a terminal, then restart Penguin Mail."
 msgstr "Penguin Mail cannot save sign-ins until the snap can reach your keyring. Run {command} in a terminal, then restart Penguin Mail."
 
@@ -5320,7 +5311,7 @@ msgstr "Penguin Mail cannot save sign-ins until the snap can reach your keyring.
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:104
+#: app/src/main.rs:162
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] [FILE.ics]\n"
 "\n"
@@ -5340,19 +5331,23 @@ msgstr ""
 "  mailto:...     the same as --compose mailto:...\n"
 "  FILE.ics       open a calendar file, to add its events to a calendar"
 
-#: app/src/main.rs:221
+#: app/src/main.rs:279
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: unknown option {option}"
 
-#: app/src/main.rs:260
+#: app/src/main.rs:323
+msgid "penguin-mail: built without the GTK window; rebuild with --features gtk"
+msgstr "penguin-mail: built without the GTK window; rebuild with --features gtk"
+
+#: app/src/main.rs:333
 msgid "penguin-mail: built without the GPUI shell"
 msgstr "penguin-mail: built without the GPUI shell"
 
-#: app/src/main.rs:527
+#: app/src/main.rs:607
 msgid "Penguin Mail Could Not Start"
 msgstr "Penguin Mail Could Not Start"
 
-#: app/src/main.rs:532 app/src/ui/about.rs:181
+#: app/src/main.rs:612 app/src/ui/about.rs:180
 msgid "Report a Problem"
 msgstr "Report a Problem"
 
@@ -5366,7 +5361,7 @@ msgstr[1] "{count} new messages"
 msgid "New message"
 msgstr "New message"
 
-#: app/src/notify.rs:187 app/src/render.rs:181 app/src/ui/thread_row.rs:475
+#: app/src/notify.rs:187 app/src/render.rs:181 app/src/ui/thread_row.rs:443
 msgid "(no subject)"
 msgstr "(no subject)"
 
@@ -6625,7 +6620,7 @@ msgid_plural "{count} messages"
 msgstr[0] "{count} message"
 msgstr[1] "{count} messages"
 
-#: app/src/render.rs:274 app/src/ui/thread_row.rs:453
+#: app/src/render.rs:274 app/src/ui/thread_row.rs:421
 msgid "Unknown sender"
 msgstr "Unknown sender"
 
@@ -6743,7 +6738,7 @@ msgid "Quickest. About 2 minutes"
 msgstr "Quickest. About 2 minutes"
 
 #. Translators: Google is a name; keep it as it is.
-#: app/src/route_choice.rs:161 app/src/ui/add_account.rs:3880
+#: app/src/route_choice.rs:161 app/src/ui/add_account.rs:3876
 msgid "Use your Google project again"
 msgstr "Use your Google project again"
 
@@ -6757,7 +6752,7 @@ msgid "Set up a different project"
 msgstr "Set up a different project"
 
 #. Translators: Google is a name; keep it as it is.
-#: app/src/route_choice.rs:175 app/src/ui/window.rs:3209
+#: app/src/route_choice.rs:175 app/src/ui/window.rs:3062
 msgid "Set up your own Google project"
 msgstr "Set up your own Google project"
 
@@ -6890,11 +6885,11 @@ msgstr "Rich text"
 msgid "Markdown"
 msgstr "Markdown"
 
-#: app/src/settings/mod.rs:313 app/src/ui/calendar/words.rs:900
+#: app/src/settings/mod.rs:313 app/src/shared/calendar/words.rs:900
 msgid "Monday"
 msgstr "Monday"
 
-#: app/src/settings/mod.rs:314 app/src/ui/calendar/words.rs:906
+#: app/src/settings/mod.rs:314 app/src/shared/calendar/words.rs:906
 msgid "Sunday"
 msgstr "Sunday"
 
@@ -7050,6 +7045,1126 @@ msgstr "1 GB"
 msgid "4 GB"
 msgstr "4 GB"
 
+#: app/src/shared/app/sending.rs:46 app/src/shared/app/sending.rs:96
+msgid "Not encrypted, so not sent: {reason}"
+msgstr "Not encrypted, so not sent: {reason}"
+
+#: app/src/shared/app/sending.rs:97
+msgid "Not signed, so not sent: {reason}"
+msgstr "Not signed, so not sent: {reason}"
+
+#: app/src/shared/calendar/attachments.rs:92
+msgid "Untitled file"
+msgstr "Untitled file"
+
+#: app/src/shared/calendar/attachments.rs:100
+msgid "Uploads when you are back online"
+msgstr "Uploads when you are back online"
+
+#: app/src/shared/calendar/attachments.rs:101
+msgid "Waiting for access"
+msgstr "Waiting for access"
+
+#: app/src/shared/calendar/attachments.rs:102
+msgid "File not found"
+msgstr "File not found"
+
+#: app/src/shared/calendar/attachments.rs:104
+msgid "Could not upload: {reason}"
+msgstr "Could not upload: {reason}"
+
+#: app/src/shared/calendar/attachments.rs:114
+msgid "Guests can open this file"
+msgstr "Guests can open this file"
+
+#: app/src/shared/calendar/attachments.rs:115
+msgid "Not shared with the guests"
+msgstr "Not shared with the guests"
+
+#: app/src/shared/calendar/draft.rs:121 app/src/shared/calendar/kinds.rs:59
+#: app/src/shared/calendar/words.rs:840
+msgid "Out of office"
+msgstr "Out of office"
+
+#: app/src/shared/calendar/draft.rs:122 app/src/shared/calendar/kinds.rs:60
+#: app/src/shared/calendar/words.rs:839
+msgid "Focus time"
+msgstr "Focus time"
+
+#: app/src/shared/calendar/draft.rs:425
+msgid "Declined because I am out of office"
+msgstr "Declined because I am out of office"
+
+#: app/src/shared/calendar/holidays.rs:25
+msgid "Holidays in {region}"
+msgstr "Holidays in {region}"
+
+#: app/src/shared/calendar/holidays.rs:37
+msgid "Australia"
+msgstr "Australia"
+
+#: app/src/shared/calendar/holidays.rs:38
+msgid "Austria"
+msgstr "Austria"
+
+#: app/src/shared/calendar/holidays.rs:39
+msgid "Brazil"
+msgstr "Brazil"
+
+#: app/src/shared/calendar/holidays.rs:40
+msgid "Canada"
+msgstr "Canada"
+
+#: app/src/shared/calendar/holidays.rs:41
+msgid "China"
+msgstr "China"
+
+#: app/src/shared/calendar/holidays.rs:42
+msgid "Denmark"
+msgstr "Denmark"
+
+#: app/src/shared/calendar/holidays.rs:43
+msgid "Netherlands"
+msgstr "Netherlands"
+
+#: app/src/shared/calendar/holidays.rs:44
+msgid "Finland"
+msgstr "Finland"
+
+#: app/src/shared/calendar/holidays.rs:45
+msgid "France"
+msgstr "France"
+
+#: app/src/shared/calendar/holidays.rs:46
+msgid "Germany"
+msgstr "Germany"
+
+#: app/src/shared/calendar/holidays.rs:47
+msgid "Greece"
+msgstr "Greece"
+
+#: app/src/shared/calendar/holidays.rs:48
+msgid "Hong Kong"
+msgstr "Hong Kong"
+
+#: app/src/shared/calendar/holidays.rs:49
+msgid "India"
+msgstr "India"
+
+#: app/src/shared/calendar/holidays.rs:50
+msgid "Indonesia"
+msgstr "Indonesia"
+
+#: app/src/shared/calendar/holidays.rs:51
+msgid "Ireland"
+msgstr "Ireland"
+
+#: app/src/shared/calendar/holidays.rs:52
+msgid "Italy"
+msgstr "Italy"
+
+#: app/src/shared/calendar/holidays.rs:53
+msgid "Japan"
+msgstr "Japan"
+
+#: app/src/shared/calendar/holidays.rs:54
+msgid "Malaysia"
+msgstr "Malaysia"
+
+#: app/src/shared/calendar/holidays.rs:55
+msgid "Mexico"
+msgstr "Mexico"
+
+#: app/src/shared/calendar/holidays.rs:56
+msgid "New Zealand"
+msgstr "New Zealand"
+
+#: app/src/shared/calendar/holidays.rs:57
+msgid "Norway"
+msgstr "Norway"
+
+#: app/src/shared/calendar/holidays.rs:58
+msgid "Philippines"
+msgstr "Philippines"
+
+#: app/src/shared/calendar/holidays.rs:59
+msgid "Poland"
+msgstr "Poland"
+
+#: app/src/shared/calendar/holidays.rs:60
+msgid "Portugal"
+msgstr "Portugal"
+
+#: app/src/shared/calendar/holidays.rs:61
+msgid "Russia"
+msgstr "Russia"
+
+#: app/src/shared/calendar/holidays.rs:62
+msgid "South Africa"
+msgstr "South Africa"
+
+#: app/src/shared/calendar/holidays.rs:63
+msgid "Singapore"
+msgstr "Singapore"
+
+#: app/src/shared/calendar/holidays.rs:64
+msgid "South Korea"
+msgstr "South Korea"
+
+#: app/src/shared/calendar/holidays.rs:65
+msgid "Spain"
+msgstr "Spain"
+
+#: app/src/shared/calendar/holidays.rs:66
+msgid "Sweden"
+msgstr "Sweden"
+
+#: app/src/shared/calendar/holidays.rs:67
+msgid "Taiwan"
+msgstr "Taiwan"
+
+#: app/src/shared/calendar/holidays.rs:68
+msgid "Thailand"
+msgstr "Thailand"
+
+#: app/src/shared/calendar/holidays.rs:69
+msgid "United Kingdom"
+msgstr "United Kingdom"
+
+#: app/src/shared/calendar/holidays.rs:70
+msgid "United States"
+msgstr "United States"
+
+#: app/src/shared/calendar/holidays.rs:71
+msgid "Vietnam"
+msgstr "Vietnam"
+
+#: app/src/shared/calendar/kinds.rs:61
+msgid "Working location"
+msgstr "Working location"
+
+#: app/src/shared/calendar/kinds.rs:62
+msgid "Birthday"
+msgstr "Birthday"
+
+#: app/src/shared/calendar/kinds.rs:69
+msgid "Home"
+msgstr "Home"
+
+#: app/src/shared/calendar/kinds.rs:70
+msgid "Office"
+msgstr "Office"
+
+#: app/src/shared/calendar/kinds.rs:72
+msgid "Elsewhere"
+msgstr "Elsewhere"
+
+#: app/src/shared/calendar/kinds.rs:135
+msgid "{date}, working from {place}"
+msgstr "{date}, working from {place}"
+
+#: app/src/shared/calendar/kinds.rs:151
+msgid "{kind}. Declines new meetings."
+msgstr "{kind}. Declines new meetings."
+
+#: app/src/shared/calendar/kinds.rs:155
+msgid "{kind}. Declines new and existing meetings."
+msgstr "{kind}. Declines new and existing meetings."
+
+#: app/src/shared/calendar/kinds.rs:162
+msgid "Birthday. Google Calendar makes it from your contacts, so you can only change it there."
+msgstr "Birthday. Google Calendar makes it from your contacts, so you can only change it there."
+
+#: app/src/shared/calendar/kinds.rs:165
+msgid "Working location. Google Calendar sets it, so you can only change it there."
+msgstr "Working location. Google Calendar sets it, so you can only change it there."
+
+#: app/src/shared/calendar/manage.rs:13
+msgid "The calendar is deleted on every device. This cannot be undone."
+msgstr "The calendar is deleted on every device. This cannot be undone."
+
+#: app/src/shared/calendar/manage.rs:15
+msgid "The calendar and its {count} event are deleted on every device. This cannot be undone."
+msgid_plural "The calendar and its {count} events are deleted on every device. This cannot be undone."
+msgstr[0] "The calendar and its {count} event are deleted on every device. This cannot be undone."
+msgstr[1] "The calendar and its {count} events are deleted on every device. This cannot be undone."
+
+#: app/src/shared/calendar/manage.rs:25
+msgid "A calendar of your own on {account}, on every device."
+msgstr "A calendar of your own on {account}, on every device."
+
+#: app/src/shared/calendar/next.rs:92
+msgid "{title} · {start}"
+msgstr "{title} · {start}"
+
+#: app/src/shared/calendar/next.rs:97
+msgid "Now · until {end}"
+msgstr "Now · until {end}"
+
+#: app/src/shared/calendar/next.rs:107
+msgid "Next · in {minutes} min"
+msgstr "Next · in {minutes} min"
+
+#: app/src/shared/calendar/next.rs:111
+msgid "Next · in {hours} h"
+msgstr "Next · in {hours} h"
+
+#: app/src/shared/calendar/next.rs:115
+msgid "Next · in {hours} h {minutes} min"
+msgstr "Next · in {hours} h {minutes} min"
+
+#: app/src/shared/calendar/next.rs:127
+msgid "{when}: {what}"
+msgstr "{when}: {what}"
+
+#: app/src/shared/calendar/quick.rs:31 app/src/shared/calendar/words.rs:838
+#: app/src/ui/calendar/mod.rs:2409
+msgid "Event"
+msgstr "Event"
+
+#: app/src/shared/calendar/quick.rs:32 app/src/ui/calendar/mod.rs:2410
+msgid "Focus Time"
+msgstr "Focus Time"
+
+#: app/src/shared/calendar/quick.rs:33 app/src/ui/calendar/mod.rs:2411
+msgid "Out of Office"
+msgstr "Out of Office"
+
+#: app/src/shared/calendar/quick.rs:62
+msgid "{name}, {account}"
+msgstr "{name}, {account}"
+
+#: app/src/shared/calendar/range.rs:112 app/src/shared/calendar/words.rs:35
+msgid "%A %-d"
+msgstr "%A %-d"
+
+#: app/src/shared/calendar/range.rs:123 app/src/shared/calendar/range.rs:154
+msgid "%B"
+msgstr "%B"
+
+#: app/src/shared/calendar/range.rs:127 app/src/shared/calendar/words.rs:278
+msgid "{first} – {last}"
+msgstr "{first} – {last}"
+
+#: app/src/shared/calendar/range.rs:133 app/src/shared/calendar/range.rs:139
+msgid "%b"
+msgstr "%b"
+
+#: app/src/shared/calendar/range.rs:146 app/src/shared/calendar/range.rs:157
+msgid "%Y"
+msgstr "%Y"
+
+#: app/src/shared/calendar/range.rs:220
+msgid "W{week}"
+msgstr "W{week}"
+
+#: app/src/shared/calendar/scope.rs:80
+msgid "This event only"
+msgstr "This event only"
+
+#: app/src/shared/calendar/scope.rs:81
+msgid "This and following events"
+msgstr "This and following events"
+
+#: app/src/shared/calendar/scope.rs:82
+msgid "All events"
+msgstr "All events"
+
+#: app/src/shared/calendar/scope.rs:94
+msgid "Keep Old Time"
+msgstr "Keep Old Time"
+
+#: app/src/shared/calendar/scope.rs:99 app/src/shared/calendar/scope.rs:148
+msgid "Move"
+msgstr "Move"
+
+#: app/src/shared/calendar/scope.rs:118
+msgid "Don't send"
+msgstr "Don't send"
+
+#: app/src/shared/calendar/scope.rs:126
+msgid "Send a cancellation to the guests"
+msgstr "Send a cancellation to the guests"
+
+#: app/src/shared/calendar/scope.rs:253
+msgid "Move “{title}”?"
+msgstr "Move “{title}”?"
+
+#: app/src/shared/calendar/scope.rs:254
+msgid "Delete “{title}”?"
+msgstr "Delete “{title}”?"
+
+#: app/src/shared/calendar/scope.rs:255
+msgid "Move a repeating event"
+msgstr "Move a repeating event"
+
+#: app/src/shared/calendar/scope.rs:256
+msgid "Delete a repeating event"
+msgstr "Delete a repeating event"
+
+#: app/src/shared/calendar/scope.rs:257
+msgid "Save changes to “{title}”?"
+msgstr "Save changes to “{title}”?"
+
+#: app/src/shared/calendar/scope.rs:258
+msgid "Change a repeating event"
+msgstr "Change a repeating event"
+
+#: app/src/shared/calendar/scope.rs:259
+msgid "Answer “{title}”?"
+msgstr "Answer “{title}”?"
+
+#: app/src/shared/calendar/scope.rs:260
+msgid "Answer a repeating event"
+msgstr "Answer a repeating event"
+
+#: app/src/shared/calendar/shown.rs:112
+msgid "Next Day"
+msgstr "Next Day"
+
+#: app/src/shared/calendar/shown.rs:112
+msgid "Previous Day"
+msgstr "Previous Day"
+
+#: app/src/shared/calendar/shown.rs:113
+msgid "Next Week"
+msgstr "Next Week"
+
+#: app/src/shared/calendar/shown.rs:113
+msgid "Previous Week"
+msgstr "Previous Week"
+
+#: app/src/shared/calendar/sidebar.rs:418
+msgid "{address}. You can only read this calendar"
+msgstr "{address}. You can only read this calendar"
+
+#: app/src/shared/calendar/words.rs:68 app/src/shared/calendar/words.rs:244
+#: app/src/ui/calendar/block.rs:606
+msgid "{start}–{end}"
+msgstr "{start}–{end}"
+
+#: app/src/shared/calendar/words.rs:75
+msgid "Monday to Friday"
+msgstr "Monday to Friday"
+
+#: app/src/shared/calendar/words.rs:76
+msgid "Every day of the week"
+msgstr "Every day of the week"
+
+#: app/src/shared/calendar/words.rs:77
+msgid "No days"
+msgstr "No days"
+
+#: app/src/shared/calendar/words.rs:84
+msgid ", "
+msgstr ", "
+
+#: app/src/shared/calendar/words.rs:87
+msgid "{time}, {days}"
+msgstr "{time}, {days}"
+
+#: app/src/shared/calendar/words.rs:205
+msgid "{title}, {days}, all day, {calendar}"
+msgstr "{title}, {days}, all day, {calendar}"
+
+#: app/src/shared/calendar/words.rs:223 app/src/ui/calendar/block.rs:664
+msgid "{title}, {start} to {end}, {calendar}"
+msgstr "{title}, {start} to {end}, {calendar}"
+
+#: app/src/shared/calendar/words.rs:259
+msgid "{place} · {calendar}"
+msgstr "{place} · {calendar}"
+
+#: app/src/shared/calendar/words.rs:301
+msgid "{yes} of {count} said yes"
+msgid_plural "{yes} of {count} said yes"
+msgstr[0] "{yes} of {count} said yes"
+msgstr[1] "{yes} of {count} said yes"
+
+#. The calendar's popover words its people line the same way.
+#: app/src/shared/calendar/words.rs:317 app/src/shared/calendar/words.rs:692
+#: app/src/shared/invitation.rs:69
+msgid "{name}, organizer"
+msgstr "{name}, organiser"
+
+#: app/src/shared/calendar/words.rs:321
+msgid "{organizer} · {answers}"
+msgstr "{organizer} · {answers}"
+
+#: app/src/shared/calendar/words.rs:333
+msgid "Could not undo, so the change stays: {reason}"
+msgstr "Could not undo, so the change stays: {reason}"
+
+#: app/src/shared/calendar/words.rs:342
+msgid "and {count} more"
+msgid_plural "and {count} more"
+msgstr[0] "and {count} more"
+msgstr[1] "and {count} more"
+
+#: app/src/shared/calendar/words.rs:353
+msgid "Join with Google Meet"
+msgstr "Join with Google Meet"
+
+#: app/src/shared/calendar/words.rs:355
+msgid "Join Call"
+msgstr "Join Call"
+
+#: app/src/shared/calendar/words.rs:371
+msgid "Google Meet"
+msgstr "Google Meet"
+
+#: app/src/shared/calendar/words.rs:373
+msgid "Microsoft Teams"
+msgstr "Microsoft Teams"
+
+#: app/src/shared/calendar/words.rs:375
+msgid "Zoom"
+msgstr "Zoom"
+
+#: app/src/shared/calendar/words.rs:377
+msgid "Video Call"
+msgstr "Video Call"
+
+#: app/src/shared/calendar/words.rs:389
+msgid "Open {place} in Maps"
+msgstr "Open {place} in Maps"
+
+#: app/src/shared/calendar/words.rs:404
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} more"
+msgstr[1] "{count} more"
+
+#: app/src/shared/calendar/words.rs:415
+msgid "{count} more event on {date}"
+msgid_plural "{count} more events on {date}"
+msgstr[0] "{count} more event on {date}"
+msgstr[1] "{count} more events on {date}"
+
+#: app/src/shared/calendar/words.rs:430
+msgid "{date}, has events"
+msgstr "{date}, has events"
+
+#: app/src/shared/calendar/words.rs:449
+msgid "Offline, last updated {time}"
+msgstr "Offline, last updated {time}"
+
+#: app/src/shared/calendar/words.rs:450 app/src/ui/sidebar.rs:2487
+msgid "Offline"
+msgstr "Offline"
+
+#: app/src/shared/calendar/words.rs:472
+msgid "{weekday} {time}"
+msgstr "{weekday} {time}"
+
+#: app/src/shared/calendar/words.rs:493
+msgid "{day}, {time}"
+msgstr "{day}, {time}"
+
+#: app/src/shared/calendar/words.rs:515
+msgid "Open the invitation for “{title}” in Mail"
+msgstr "Open the invitation for “{title}” in Mail"
+
+#: app/src/shared/calendar/words.rs:527
+msgid "At the start"
+msgstr "At the start"
+
+#: app/src/shared/calendar/words.rs:529
+msgid "{count} week before"
+msgid_plural "{count} weeks before"
+msgstr[0] "{count} week before"
+msgstr[1] "{count} weeks before"
+
+#: app/src/shared/calendar/words.rs:535
+msgid "{count} day before"
+msgid_plural "{count} days before"
+msgstr[0] "{count} day before"
+msgstr[1] "{count} days before"
+
+#: app/src/shared/calendar/words.rs:541
+msgid "{count} hour before"
+msgid_plural "{count} hours before"
+msgstr[0] "{count} hour before"
+msgstr[1] "{count} hours before"
+
+#: app/src/shared/calendar/words.rs:547
+msgid "{count} minute before"
+msgid_plural "{count} minutes before"
+msgstr[0] "{count} minute before"
+msgstr[1] "{count} minutes before"
+
+#: app/src/shared/calendar/words.rs:566
+msgid "Every weekday"
+msgstr "Every weekday"
+
+#: app/src/shared/calendar/words.rs:571
+msgid "A rule set in another app"
+msgstr "A rule set in another app"
+
+#: app/src/shared/calendar/words.rs:654
+msgid "Organizer"
+msgstr "Organiser"
+
+#: app/src/shared/calendar/words.rs:666
+msgid "No answer yet"
+msgstr "No answer yet"
+
+#: app/src/shared/calendar/words.rs:799
+msgid "{time} {city}"
+msgstr "{time} {city}"
+
+#: app/src/shared/calendar/words.rs:848
+msgid "None"
+msgstr "None"
+
+#: app/src/shared/calendar/words.rs:849
+msgid "New only"
+msgstr "New only"
+
+#: app/src/shared/calendar/words.rs:850
+msgid "New and existing"
+msgstr "New and existing"
+
+#: app/src/shared/calendar/words.rs:887
+msgid "day"
+msgid_plural "days"
+msgstr[0] "day"
+msgstr[1] "days"
+
+#: app/src/shared/calendar/words.rs:888
+msgid "week"
+msgid_plural "weeks"
+msgstr[0] "week"
+msgstr[1] "weeks"
+
+#: app/src/shared/calendar/words.rs:889
+msgid "month"
+msgid_plural "months"
+msgstr[0] "month"
+msgstr[1] "months"
+
+#: app/src/shared/calendar/words.rs:890
+msgid "year"
+msgid_plural "years"
+msgstr[0] "year"
+msgstr[1] "years"
+
+#: app/src/shared/calendar/words.rs:901
+msgid "Tuesday"
+msgstr "Tuesday"
+
+#: app/src/shared/calendar/words.rs:902
+msgid "Wednesday"
+msgstr "Wednesday"
+
+#: app/src/shared/calendar/words.rs:903
+msgid "Thursday"
+msgstr "Thursday"
+
+#: app/src/shared/calendar/words.rs:904
+msgid "Friday"
+msgstr "Friday"
+
+#: app/src/shared/calendar/words.rs:905
+msgid "Saturday"
+msgstr "Saturday"
+
+#: app/src/shared/calendar/words.rs:919
+msgid "Lavender"
+msgstr "Lavender"
+
+#: app/src/shared/calendar/words.rs:920
+msgid "Sage"
+msgstr "Sage"
+
+#: app/src/shared/calendar/words.rs:921
+msgid "Grape"
+msgstr "Grape"
+
+#: app/src/shared/calendar/words.rs:922
+msgid "Flamingo"
+msgstr "Flamingo"
+
+#: app/src/shared/calendar/words.rs:923
+msgid "Banana"
+msgstr "Banana"
+
+#: app/src/shared/calendar/words.rs:924
+msgid "Tangerine"
+msgstr "Tangerine"
+
+#: app/src/shared/calendar/words.rs:925
+msgid "Peacock"
+msgstr "Peacock"
+
+#: app/src/shared/calendar/words.rs:926
+msgid "Graphite"
+msgstr "Graphite"
+
+#: app/src/shared/calendar/words.rs:927
+msgid "Blueberry"
+msgstr "Blueberry"
+
+#: app/src/shared/calendar/words.rs:928
+msgid "Basil"
+msgstr "Basil"
+
+#: app/src/shared/calendar/words.rs:929
+msgid "Tomato"
+msgstr "Tomato"
+
+#: app/src/shared/calendar/words.rs:937 app/src/shared/calendar/words.rs:1392
+msgid "By email"
+msgstr "By email"
+
+#: app/src/shared/calendar/words.rs:938 app/src/shared/calendar/words.rs:1388
+#: app/src/shared/calendar/words.rs:1392
+msgid "Reminder"
+msgstr "Reminder"
+
+#: app/src/shared/calendar/words.rs:944
+msgid "Uses the calendar's default"
+msgstr "Uses the calendar's default"
+
+#: app/src/shared/eml_file.rs:28 app/src/shared/eml_file.rs:35
+msgid "This file is too large to be a message."
+msgstr "This file is too large to be a message."
+
+#: app/src/shared/eml_file.rs:38
+msgid "This file is empty."
+msgstr "This file is empty."
+
+#: app/src/shared/eml_file.rs:50
+msgid "This file does not hold a message."
+msgstr "This file does not hold a message."
+
+#: app/src/shared/hide_my_email.rs:12
+msgid "Gmail delivers mail sent to these addresses to your inbox. Each one shows which site shared your address, and you can turn one off when the spam starts. Your real address is part of each one, so anyone who removes the tag can still reach you, and your replies come from your main address."
+msgstr "Gmail delivers mail sent to these addresses to your inbox. Each one shows which site shared your address, and you can turn one off when the spam starts. Your real address is part of each one, so anyone who removes the tag can still reach you, and your replies come from your main address."
+
+#: app/src/shared/hide_my_email.rs:22
+msgid "Addresses that hide your own. Each one shows which site you gave it to, and you can turn one off when the spam starts."
+msgstr "Addresses that hide your own. Each one shows which site you gave it to, and you can turn one off when the spam starts."
+
+#: app/src/shared/hide_my_email.rs:55
+msgid "Off: mail to it is dropped"
+msgstr "Off: mail to it is dropped"
+
+#: app/src/shared/hide_my_email.rs:56
+msgid "Waiting for its first message"
+msgstr "Waiting for its first message"
+
+#: app/src/shared/hide_my_email.rs:66
+msgid "Created {date}"
+msgstr "Created {date}"
+
+#: app/src/shared/ics_file.rs:34
+msgid "This file is too large to be a calendar."
+msgstr "This file is too large to be a calendar."
+
+#: app/src/shared/invitation.rs:22
+msgid "Half an Hour Later"
+msgstr "Half an Hour Later"
+
+#: app/src/shared/invitation.rs:25
+msgid "An Hour Later"
+msgstr "An Hour Later"
+
+#: app/src/shared/invitation.rs:27
+msgid "Same Time Tomorrow"
+msgstr "Same Time Tomorrow"
+
+#: app/src/shared/invitation.rs:31
+msgid "Same Time Next Week"
+msgstr "Same Time Next Week"
+
+#: app/src/shared/invitation.rs:46
+msgid "You have {event} then"
+msgstr "You have {event} then"
+
+#: app/src/shared/invitation.rs:48
+msgid "You have {event} and {other} then"
+msgstr "You have {event} and {other} then"
+
+#: app/src/shared/invitation.rs:52
+msgid "You have {event} and {count} more then"
+msgid_plural "You have {event} and {count} more then"
+msgstr[0] "You have {event} and {count} more then"
+msgstr[1] "You have {event} and {count} more then"
+
+#: app/src/shared/invitation.rs:65
+msgid "Reply to the invitation from {organizer}"
+msgstr "Reply to the invitation from {organizer}"
+
+#: app/src/shared/key_import.rs:62
+msgid "Key Not Imported"
+msgstr "Key Not Imported"
+
+#: app/src/shared/key_import.rs:63
+msgid "Certificate Not Imported"
+msgstr "Certificate Not Imported"
+
+#: app/src/shared/key_import.rs:81
+msgid "Already Imported"
+msgstr "Already Imported"
+
+#: app/src/shared/key_import.rs:83
+msgid "Key Imported"
+msgid_plural "{count} Keys Imported"
+msgstr[0] "Key Imported"
+msgstr[1] "{count} Keys Imported"
+
+#: app/src/shared/key_import.rs:89
+msgid "Certificate Imported"
+msgid_plural "{count} Certificates Imported"
+msgstr[0] "Certificate Imported"
+msgstr[1] "{count} Certificates Imported"
+
+#: app/src/shared/key_import.rs:96
+msgid "gpg already holds everything in this file."
+msgstr "gpg already holds everything in this file."
+
+#: app/src/shared/key_import.rs:97
+msgid "gpgsm already holds everything in this file."
+msgstr "gpgsm already holds everything in this file."
+
+#: app/src/shared/key_import.rs:99
+msgid "You can sign and decrypt with the secret key now. gpg asks for its passphrase the first time."
+msgstr "You can sign and decrypt with the secret key now. gpg asks for its passphrase the first time."
+
+#: app/src/shared/key_import.rs:102
+msgid "You can sign and decrypt with the secret key now."
+msgstr "You can sign and decrypt with the secret key now."
+
+#: app/src/shared/key_import.rs:104
+msgid "You can encrypt to this person and check their signatures."
+msgid_plural "You can encrypt to these people and check their signatures."
+msgstr[0] "You can encrypt to this person and check their signatures."
+msgstr[1] "You can encrypt to these people and check their signatures."
+
+#: app/src/shared/key_import.rs:110
+msgid "Penguin Mail can check signatures made with this certificate."
+msgid_plural "Penguin Mail can check signatures made with these certificates."
+msgstr[0] "Penguin Mail can check signatures made with this certificate."
+msgstr[1] "Penguin Mail can check signatures made with these certificates."
+
+#: app/src/shared/key_import.rs:133
+msgid "New, with secret key"
+msgstr "New, with secret key"
+
+#: app/src/shared/key_import.rs:134
+msgid "New"
+msgstr "New"
+
+#: app/src/shared/key_import.rs:135
+msgid "Updated"
+msgstr "Updated"
+
+#: app/src/shared/key_import.rs:136
+msgid "Already here"
+msgstr "Already here"
+
+#: app/src/shared/key_import.rs:161
+msgid "And {count} more"
+msgid_plural "And {count} more"
+msgstr[0] "And {count} more"
+msgstr[1] "And {count} more"
+
+#: app/src/shared/key_import.rs:171
+msgid "Could not read {file}: {reason}"
+msgstr "Could not read {file}: {reason}"
+
+#: app/src/shared/labels.rs:30
+msgid "Gray"
+msgstr "Grey"
+
+#: app/src/shared/moving.rs:102
+msgid "The mail is already in All Mail"
+msgstr "The mail is already in All Mail"
+
+#: app/src/shared/preferences/google_route.rs:39
+msgid "Filters, aliases and the automatic reply need Gmail's own connection, which this computer's Google sign-in doesn't offer."
+msgstr "Filters, aliases and the automatic reply need Gmail's own connection, which this computer's Google sign-in doesn't offer."
+
+#: app/src/shared/thread_row.rs:26
+msgid "Unread invitation, {sender}, {subject}, {snippet}"
+msgstr "Unread invitation, {sender}, {subject}, {snippet}"
+
+#: app/src/shared/thread_row.rs:27
+msgid "Unread, {sender}, {subject}, {snippet}"
+msgstr "Unread, {sender}, {subject}, {snippet}"
+
+#: app/src/shared/thread_row.rs:28
+msgid "Invitation, {sender}, {subject}, {snippet}"
+msgstr "Invitation, {sender}, {subject}, {snippet}"
+
+#: app/src/shared/thread_row.rs:29
+msgid "{sender}, {subject}, {snippet}"
+msgstr "{sender}, {subject}, {snippet}"
+
+#: app/src/shared/unsubscribe.rs:47
+msgid "Unsubscribe from {count} list?"
+msgid_plural "Unsubscribe from {count} lists?"
+msgstr[0] "Unsubscribe from {count} list?"
+msgstr[1] "Unsubscribe from {count} lists?"
+
+#: app/src/shared/unsubscribe.rs:71
+msgid "send this request from {address}"
+msgstr "send this request from {address}"
+
+#: app/src/shared/unsubscribe.rs:100
+msgid "To: {address}"
+msgstr "To: {address}"
+
+#: app/src/shared/unsubscribe.rs:101
+msgid "Subject: {subject}"
+msgstr "Subject: {subject}"
+
+#: app/src/shared/unsubscribe.rs:111
+msgid "nothing: the page says you are off the list already"
+msgstr "nothing: the page says you are off the list already"
+
+#: app/src/shared/unsubscribe.rs:125
+msgid "press “{button}” on {site} with {address}, all emails"
+msgstr "press “{button}” on {site} with {address}, all emails"
+
+#: app/src/shared/unsubscribe.rs:129
+msgid "press “{button}” on {site} with {address}"
+msgstr "press “{button}” on {site} with {address}"
+
+#: app/src/shared/unsubscribe.rs:132
+msgid "press “{button}” on {site}, all emails"
+msgstr "press “{button}” on {site}, all emails"
+
+#: app/src/shared/unsubscribe.rs:133
+msgid "press “{button}” on {site}"
+msgstr "press “{button}” on {site}"
+
+#: app/src/shared/unsubscribe.rs:142
+msgid "Sent, but the page did not say it worked"
+msgstr "Sent, but the page did not say it worked"
+
+#: app/src/shared/unsubscribe.rs:143
+msgid "The page needs you to finish it"
+msgstr "The page needs you to finish it"
+
+#: app/src/shared/vacation.rs:12
+msgid "Your mail server"
+msgstr "Your mail server"
+
+#: app/src/shared/vacation.rs:17
+msgid "{provider} answers new mail while you are away, even when this computer is off"
+msgstr "{provider} answers new mail while you are away, even when this computer is off"
+
+#: app/src/shared/window/categories/chip.rs:27
+msgid "{name}, {count} unread"
+msgid_plural "{name}, {count} unread"
+msgstr[0] "{name}, {count} unread"
+msgstr[1] "{name}, {count} unread"
+
+#: app/src/shared/window/invitation.rs:33
+msgid "Replied Yes"
+msgstr "Replied Yes"
+
+#: app/src/shared/window/invitation.rs:34
+msgid "Replied No"
+msgstr "Replied No"
+
+#: app/src/shared/window/invitation.rs:35
+msgid "Replied Maybe"
+msgstr "Replied Maybe"
+
+#: app/src/shared/window/invitation.rs:38
+msgid "{answer}. The organizer has been told."
+msgstr "{answer}. The organiser has been told."
+
+#: app/src/shared/window/invitation.rs:39
+msgid "{answer}. Your reply is on its way to the organizer."
+msgstr "{answer}. Your reply is on its way to the organiser."
+
+#: app/src/shared/window/invitation.rs:49
+msgid "Answered on your calendar"
+msgstr "Answered on your calendar"
+
+#: app/src/shared/window/invitation.rs:51
+msgid "Replied by email to {organizer}"
+msgstr "Replied by email to {organizer}"
+
+#: app/src/shared/window/invitation.rs:54
+msgid "Replied by email"
+msgstr "Replied by email"
+
+#: app/src/shared/window/message_menu.rs:132
+msgid "Flag Color"
+msgstr "Flag Colour"
+
+#: app/src/shared/window/message_menu.rs:138 app/src/ui/conversation.rs:265
+#: app/src/ui/conversation.rs:609
+msgid "Copy Mail ID"
+msgstr "Copy Mail ID"
+
+#: app/src/shared/window/message_menu.rs:228
+msgid "Message from {sender}"
+msgstr "Message from {sender}"
+
+#: app/src/shared/window/message_menu.rs:229
+msgid "This Message"
+msgstr "This Message"
+
+#: app/src/shared/window/storage.rs:18
+msgid "{address} is full and may refuse new mail"
+msgstr "{address} is full and may refuse new mail"
+
+#: app/src/shared/window/storage.rs:23
+msgid "{address} is {percent}% full"
+msgstr "{address} is {percent}% full"
+
+#: app/src/shared/window/text.rs:12
+msgid "Flagged red"
+msgstr "Flagged red"
+
+#: app/src/shared/window/text.rs:13
+msgid "Flagged orange"
+msgstr "Flagged orange"
+
+#: app/src/shared/window/text.rs:14
+msgid "Flagged yellow"
+msgstr "Flagged yellow"
+
+#: app/src/shared/window/text.rs:15
+msgid "Flagged green"
+msgstr "Flagged green"
+
+#: app/src/shared/window/text.rs:16
+msgid "Flagged blue"
+msgstr "Flagged blue"
+
+#: app/src/shared/window/text.rs:17
+msgid "Flagged purple"
+msgstr "Flagged purple"
+
+#: app/src/shared/window/text.rs:18
+msgid "Flagged gray"
+msgstr "Flagged grey"
+
+#: app/src/shared/window/text.rs:26
+msgid "Deleted forever"
+msgstr "Deleted forever"
+
+#: app/src/shared/window/text.rs:28
+msgid "Deleted {count} conversation forever"
+msgid_plural "Deleted {count} conversations forever"
+msgstr[0] "Deleted {count} conversation forever"
+msgstr[1] "Deleted {count} conversations forever"
+
+#: app/src/shared/window/text.rs:34
+msgid "Deleted {count} message forever"
+msgid_plural "Deleted {count} messages forever"
+msgstr[0] "Deleted {count} message forever"
+msgstr[1] "Deleted {count} messages forever"
+
+#: app/src/shared/window/text.rs:48 app/src/shared/window/text.rs:148
+msgid "Labels changed"
+msgstr "Labels changed"
+
+#: app/src/shared/window/text.rs:52
+msgid "Unmuted"
+msgstr "Unmuted"
+
+#: app/src/shared/window/text.rs:54
+msgid "Muted {count} conversation"
+msgid_plural "Muted {count} conversations"
+msgstr[0] "Muted {count} conversation"
+msgstr[1] "Muted {count} conversations"
+
+#: app/src/shared/window/text.rs:60
+msgid "Muted {count} message"
+msgid_plural "Muted {count} messages"
+msgstr[0] "Muted {count} message"
+msgstr[1] "Muted {count} messages"
+
+#: app/src/shared/window/text.rs:66
+msgid "Unmuted {count} conversation"
+msgid_plural "Unmuted {count} conversations"
+msgstr[0] "Unmuted {count} conversation"
+msgstr[1] "Unmuted {count} conversations"
+
+#: app/src/shared/window/text.rs:72
+msgid "Unmuted {count} message"
+msgid_plural "Unmuted {count} messages"
+msgstr[0] "Unmuted {count} message"
+msgstr[1] "Unmuted {count} messages"
+
+#: app/src/shared/window/text.rs:84
+msgid "Dismissed {count} follow-up"
+msgid_plural "Dismissed {count} follow-ups"
+msgstr[0] "Dismissed {count} follow-up"
+msgstr[1] "Dismissed {count} follow-ups"
+
+#: app/src/shared/window/text.rs:93
+msgid "Archived"
+msgstr "Archived"
+
+#: app/src/shared/window/text.rs:95
+msgid "Archived {count} conversation"
+msgid_plural "Archived {count} conversations"
+msgstr[0] "Archived {count} conversation"
+msgstr[1] "Archived {count} conversations"
+
+#: app/src/shared/window/text.rs:101
+msgid "Archived {count} message"
+msgid_plural "Archived {count} messages"
+msgstr[0] "Archived {count} message"
+msgstr[1] "Archived {count} messages"
+
+#: app/src/shared/window/text.rs:106
+msgid "Moved to Trash"
+msgstr "Moved to Trash"
+
+#: app/src/shared/window/text.rs:108
+msgid "Moved {count} conversation to Trash"
+msgid_plural "Moved {count} conversations to Trash"
+msgstr[0] "Moved {count} conversation to Trash"
+msgstr[1] "Moved {count} conversations to Trash"
+
+#: app/src/shared/window/text.rs:114
+msgid "Moved {count} message to Trash"
+msgid_plural "Moved {count} messages to Trash"
+msgstr[0] "Moved {count} message to Trash"
+msgstr[1] "Moved {count} messages to Trash"
+
+#: app/src/shared/window/text.rs:119
+msgid "Marked as junk"
+msgstr "Marked as junk"
+
+#: app/src/shared/window/text.rs:121
+msgid "Marked {count} conversation as junk"
+msgid_plural "Marked {count} conversations as junk"
+msgstr[0] "Marked {count} conversation as junk"
+msgstr[1] "Marked {count} conversations as junk"
+
+#: app/src/shared/window/text.rs:127
+msgid "Marked {count} message as junk"
+msgid_plural "Marked {count} messages as junk"
+msgstr[0] "Marked {count} message as junk"
+msgstr[1] "Marked {count} messages as junk"
+
+#: app/src/shared/window/text.rs:132
+msgid "Moved to the Inbox"
+msgstr "Moved to the Inbox"
+
+#: app/src/shared/window/text.rs:134
+msgid "Moved {count} conversation to the Inbox"
+msgid_plural "Moved {count} conversations to the Inbox"
+msgstr[0] "Moved {count} conversation to the Inbox"
+msgstr[1] "Moved {count} conversations to the Inbox"
+
+#: app/src/shared/window/text.rs:140
+msgid "Moved {count} message to the Inbox"
+msgid_plural "Moved {count} messages to the Inbox"
+msgstr[0] "Moved {count} message to the Inbox"
+msgstr[1] "Moved {count} messages to the Inbox"
+
 #: app/src/smime.rs:93
 msgid "Add a recipient whose certificate gpgsm trusts."
 msgstr "Add a recipient whose certificate gpgsm trusts."
@@ -7120,7 +8235,7 @@ msgid_plural "{count} unread messages"
 msgstr[0] "{count} unread message"
 msgstr[1] "{count} unread messages"
 
-#: app/src/tray.rs:41 app/src/ui/sidebar.rs:1928
+#: app/src/tray.rs:41 app/src/ui/sidebar.rs:1927
 msgid "{account}, {count} unread message"
 msgid_plural "{account}, {count} unread messages"
 msgstr[0] "{account}, {count} unread message"
@@ -7146,70 +8261,70 @@ msgstr "Open Penguin Mail"
 msgid "Install Update {version}"
 msgstr "Install Update {version}"
 
-#: app/src/tray.rs:280 app/src/ui/window.rs:3619
+#: app/src/tray.rs:280 app/src/ui/window.rs:3472
 #: app/src/ui/window/shortcuts.rs:639
 msgid "Quit"
 msgstr "Quit"
 
-#: app/src/ui/about.rs:174
+#: app/src/ui/about.rs:173
 msgid "What's New"
 msgstr "What's New"
 
-#: app/src/ui/about.rs:186
+#: app/src/ui/about.rs:185
 msgid "License"
 msgstr "Licence"
 
-#: app/src/ui/about.rs:233 app/src/ui/preferences/shared_mailbox.rs:116
+#: app/src/ui/about.rs:232 app/src/ui/preferences/shared_mailbox.rs:116
 msgid "Checking…"
 msgstr "Checking…"
 
-#: app/src/ui/about.rs:239
+#: app/src/ui/about.rs:238
 msgid "Penguin Mail is up to date"
 msgstr "Penguin Mail is up to date"
 
-#: app/src/ui/about.rs:247
+#: app/src/ui/about.rs:246
 msgid "Could not reach GitHub. Check your connection and try again."
 msgstr "Could not reach GitHub. Check your connection and try again."
 
-#: app/src/ui/about.rs:252
+#: app/src/ui/about.rs:251
 msgid "Install {version}"
 msgstr "Install {version}"
 
-#: app/src/ui/about.rs:259
+#: app/src/ui/about.rs:258
 msgid "Version {version} is available"
 msgstr "Version {version} is available"
 
-#: app/src/ui/about.rs:264
+#: app/src/ui/about.rs:263
 msgid "Installing…"
 msgstr "Installing…"
 
-#: app/src/ui/about.rs:269
+#: app/src/ui/about.rs:268
 msgid "Installing version {version}"
 msgstr "Installing version {version}"
 
-#: app/src/ui/about.rs:274 app/src/update/mod.rs:104
+#: app/src/ui/about.rs:273 app/src/update/mod.rs:104
 msgid "Restart to Update"
 msgstr "Restart to Update"
 
-#: app/src/ui/about.rs:279
+#: app/src/ui/about.rs:278
 msgid "Version {version} is installed"
 msgstr "Version {version} is installed"
 
-#: app/src/ui/about.rs:284 app/src/update/mod.rs:137
+#: app/src/ui/about.rs:283 app/src/update/mod.rs:137
 msgid "Show Log"
 msgstr "Show Log"
 
-#: app/src/ui/about.rs:289 app/src/update/mod.rs:134
+#: app/src/ui/about.rs:288 app/src/update/mod.rs:134
 msgid "The update to {version} failed"
 msgstr "The update to {version} failed"
 
 #: app/src/ui/add_account.rs:515 app/src/ui/sandbox_setup.rs:129
-#: app/src/ui/sandbox_setup.rs:136 app/src/ui/window.rs:1433
+#: app/src/ui/sandbox_setup.rs:136 app/src/ui/window.rs:1286
 msgid "Copy Command"
 msgstr "Copy Command"
 
 #: app/src/ui/add_account.rs:525 app/src/ui/sandbox_setup.rs:143
-#: app/src/ui/window.rs:1438
+#: app/src/ui/window.rs:1291
 msgid "Command copied"
 msgstr "Command copied"
 
@@ -7248,7 +8363,7 @@ msgstr "Sign In in Your Browser"
 msgid "Time left"
 msgstr "Time left"
 
-#: app/src/ui/add_account.rs:921 app/src/ui/add_account.rs:3965
+#: app/src/ui/add_account.rs:921 app/src/ui/add_account.rs:3961
 msgid "Penguin Mail stops waiting after five minutes."
 msgstr "Penguin Mail stops waiting after five minutes."
 
@@ -7281,11 +8396,11 @@ msgid "Keep this account's mail on this computer alone"
 msgstr "Keep this account's mail on this computer alone"
 
 #: app/src/ui/add_account.rs:1196 app/src/ui/add_account.rs:1198
-#: app/src/ui/add_account.rs:2805 app/src/ui/add_account.rs:2809
+#: app/src/ui/add_account.rs:2801 app/src/ui/add_account.rs:2805
 msgid "Use these servers"
 msgstr "Use these servers"
 
-#: app/src/ui/add_account.rs:1200 app/src/ui/add_account.rs:2807
+#: app/src/ui/add_account.rs:1200 app/src/ui/add_account.rs:2803
 msgid "Penguin Mail guessed these servers. Your password goes to them only after you check the box."
 msgstr "Penguin Mail guessed these servers. Your password goes to them only after you check the box."
 
@@ -7337,60 +8452,60 @@ msgstr "Leave it empty to use the incoming user name."
 msgid "Leave the user name empty to sign in with your address."
 msgstr "Leave the user name empty to sign in with your address."
 
-#: app/src/ui/add_account.rs:2567 app/src/ui/add_account.rs:4688
+#: app/src/ui/add_account.rs:2563 app/src/ui/add_account.rs:4684
 msgid "Looking up {domain}"
 msgstr "Looking up {domain}"
 
-#: app/src/ui/add_account.rs:2836
+#: app/src/ui/add_account.rs:2832
 msgid "{domain} uses {provider}"
 msgstr "{domain} uses {provider}"
 
-#: app/src/ui/add_account.rs:2860
+#: app/src/ui/add_account.rs:2856
 msgid "Not your {provider} website password. Make one with mail access in {provider}'s settings and paste it here."
 msgstr "Not your {provider} website password. Make one with mail access in {provider}'s settings and paste it here."
 
-#: app/src/ui/add_account.rs:3331
+#: app/src/ui/add_account.rs:3327
 msgid "Could not reach {host}"
 msgstr "Could not reach {host}"
 
-#: app/src/ui/add_account.rs:3333
+#: app/src/ui/add_account.rs:3329
 msgid "Your password was not sent."
 msgstr "Your password was not sent."
 
-#: app/src/ui/add_account.rs:3953 app/src/ui/add_account.rs:4329
+#: app/src/ui/add_account.rs:3949 app/src/ui/add_account.rs:4325
 msgid "Sign in with {provider} in your browser"
 msgstr "Sign in with {provider} in your browser"
 
-#: app/src/ui/add_account.rs:3958 app/src/ui/add_account.rs:4334
+#: app/src/ui/add_account.rs:3954 app/src/ui/add_account.rs:4330
 msgid "{provider}'s sign-in page is open in your browser. When you finish there, this window moves on."
 msgstr "{provider}'s sign-in page is open in your browser. When you finish there, this window moves on."
 
-#: app/src/ui/add_account.rs:3985
+#: app/src/ui/add_account.rs:3981
 msgid "This copy of Penguin Mail was built without Microsoft sign-in. Get a release from github.com/c9dev/penguin-mail/releases."
 msgstr "This copy of Penguin Mail was built without Microsoft sign-in. Get a release from github.com/c9dev/penguin-mail/releases."
 
-#: app/src/ui/add_account.rs:3998
+#: app/src/ui/add_account.rs:3994
 msgid "Signing in with your own Google client. Google's sign-in page is open in your browser. When you finish there, this window moves on."
 msgstr "Signing in with your own Google client. Google's sign-in page is open in your browser. When you finish there, this window moves on."
 
-#: app/src/ui/add_account.rs:4214
+#: app/src/ui/add_account.rs:4210
 msgid "Link copied"
 msgstr "Link copied"
 
-#: app/src/ui/add_account.rs:4341
+#: app/src/ui/add_account.rs:4337
 msgid "Penguin Mail stops waiting after ten minutes."
 msgstr "Penguin Mail stops waiting after ten minutes."
 
-#: app/src/ui/add_account.rs:4364
+#: app/src/ui/add_account.rs:4360
 msgid "Canceling…"
 msgstr "Cancelling…"
 
 #. Translators: the button that goes back to a step of the Google project setup.
-#: app/src/ui/add_account.rs:4606
+#: app/src/ui/add_account.rs:4602
 msgid "Go to Step {number}"
 msgstr "Go to Step {number}"
 
-#: app/src/ui/add_account.rs:4762
+#: app/src/ui/add_account.rs:4758
 msgid "This server cannot tell its messages apart, so Penguin Mail cannot download from it safely."
 msgstr "This server cannot tell its messages apart, so Penguin Mail cannot download from it safely."
 
@@ -7398,341 +8513,55 @@ msgstr "This server cannot tell its messages apart, so Penguin Mail cannot downl
 msgid "Nothing earlier on this computer"
 msgstr "Nothing earlier on this computer"
 
-#: app/src/ui/calendar/attachments.rs:96
-msgid "Untitled file"
-msgstr "Untitled file"
-
-#: app/src/ui/calendar/attachments.rs:104
-msgid "Uploads when you are back online"
-msgstr "Uploads when you are back online"
-
-#: app/src/ui/calendar/attachments.rs:105
-msgid "Waiting for access"
-msgstr "Waiting for access"
-
-#: app/src/ui/calendar/attachments.rs:106
-msgid "File not found"
-msgstr "File not found"
-
-#: app/src/ui/calendar/attachments.rs:108
-msgid "Could not upload: {reason}"
-msgstr "Could not upload: {reason}"
-
-#: app/src/ui/calendar/attachments.rs:118
-msgid "Guests can open this file"
-msgstr "Guests can open this file"
-
-#: app/src/ui/calendar/attachments.rs:119
-msgid "Not shared with the guests"
-msgstr "Not shared with the guests"
-
-#: app/src/ui/calendar/block.rs:568
+#: app/src/ui/calendar/block.rs:561
 msgid "Waiting to be sent"
 msgstr "Waiting to be sent"
 
-#: app/src/ui/calendar/block.rs:572
+#: app/src/ui/calendar/block.rs:565
 msgid "Declined"
 msgstr "Declined"
 
-#: app/src/ui/calendar/block.rs:613 app/src/ui/calendar/words.rs:68
-#: app/src/ui/calendar/words.rs:244
-msgid "{start}–{end}"
-msgstr "{start}–{end}"
-
-#: app/src/ui/calendar/block.rs:659
+#: app/src/ui/calendar/block.rs:652
 msgid "{title}, {day}"
 msgstr "{title}, {day}"
 
-#: app/src/ui/calendar/block.rs:666
+#: app/src/ui/calendar/block.rs:659
 msgid "{title}, all day, {calendar}"
 msgstr "{title}, all day, {calendar}"
-
-#: app/src/ui/calendar/block.rs:671 app/src/ui/calendar/words.rs:223
-msgid "{title}, {start} to {end}, {calendar}"
-msgstr "{title}, {start} to {end}, {calendar}"
-
-#: app/src/ui/calendar/draft.rs:121 app/src/ui/calendar/kinds.rs:59
-#: app/src/ui/calendar/words.rs:840
-msgid "Out of office"
-msgstr "Out of office"
-
-#: app/src/ui/calendar/draft.rs:122 app/src/ui/calendar/kinds.rs:60
-#: app/src/ui/calendar/words.rs:839
-msgid "Focus time"
-msgstr "Focus time"
-
-#: app/src/ui/calendar/draft.rs:425
-msgid "Declined because I am out of office"
-msgstr "Declined because I am out of office"
 
 #: app/src/ui/calendar/editor.rs:1114
 msgid "Number of times"
 msgstr "Number of times"
 
-#: app/src/ui/calendar/holidays.rs:25
-msgid "Holidays in {region}"
-msgstr "Holidays in {region}"
-
-#: app/src/ui/calendar/holidays.rs:37
-msgid "Australia"
-msgstr "Australia"
-
-#: app/src/ui/calendar/holidays.rs:38
-msgid "Austria"
-msgstr "Austria"
-
-#: app/src/ui/calendar/holidays.rs:39
-msgid "Brazil"
-msgstr "Brazil"
-
-#: app/src/ui/calendar/holidays.rs:40
-msgid "Canada"
-msgstr "Canada"
-
-#: app/src/ui/calendar/holidays.rs:41
-msgid "China"
-msgstr "China"
-
-#: app/src/ui/calendar/holidays.rs:42
-msgid "Denmark"
-msgstr "Denmark"
-
-#: app/src/ui/calendar/holidays.rs:43
-msgid "Netherlands"
-msgstr "Netherlands"
-
-#: app/src/ui/calendar/holidays.rs:44
-msgid "Finland"
-msgstr "Finland"
-
-#: app/src/ui/calendar/holidays.rs:45
-msgid "France"
-msgstr "France"
-
-#: app/src/ui/calendar/holidays.rs:46
-msgid "Germany"
-msgstr "Germany"
-
-#: app/src/ui/calendar/holidays.rs:47
-msgid "Greece"
-msgstr "Greece"
-
-#: app/src/ui/calendar/holidays.rs:48
-msgid "Hong Kong"
-msgstr "Hong Kong"
-
-#: app/src/ui/calendar/holidays.rs:49
-msgid "India"
-msgstr "India"
-
-#: app/src/ui/calendar/holidays.rs:50
-msgid "Indonesia"
-msgstr "Indonesia"
-
-#: app/src/ui/calendar/holidays.rs:51
-msgid "Ireland"
-msgstr "Ireland"
-
-#: app/src/ui/calendar/holidays.rs:52
-msgid "Italy"
-msgstr "Italy"
-
-#: app/src/ui/calendar/holidays.rs:53
-msgid "Japan"
-msgstr "Japan"
-
-#: app/src/ui/calendar/holidays.rs:54
-msgid "Malaysia"
-msgstr "Malaysia"
-
-#: app/src/ui/calendar/holidays.rs:55
-msgid "Mexico"
-msgstr "Mexico"
-
-#: app/src/ui/calendar/holidays.rs:56
-msgid "New Zealand"
-msgstr "New Zealand"
-
-#: app/src/ui/calendar/holidays.rs:57
-msgid "Norway"
-msgstr "Norway"
-
-#: app/src/ui/calendar/holidays.rs:58
-msgid "Philippines"
-msgstr "Philippines"
-
-#: app/src/ui/calendar/holidays.rs:59
-msgid "Poland"
-msgstr "Poland"
-
-#: app/src/ui/calendar/holidays.rs:60
-msgid "Portugal"
-msgstr "Portugal"
-
-#: app/src/ui/calendar/holidays.rs:61
-msgid "Russia"
-msgstr "Russia"
-
-#: app/src/ui/calendar/holidays.rs:62
-msgid "South Africa"
-msgstr "South Africa"
-
-#: app/src/ui/calendar/holidays.rs:63
-msgid "Singapore"
-msgstr "Singapore"
-
-#: app/src/ui/calendar/holidays.rs:64
-msgid "South Korea"
-msgstr "South Korea"
-
-#: app/src/ui/calendar/holidays.rs:65
-msgid "Spain"
-msgstr "Spain"
-
-#: app/src/ui/calendar/holidays.rs:66
-msgid "Sweden"
-msgstr "Sweden"
-
-#: app/src/ui/calendar/holidays.rs:67
-msgid "Taiwan"
-msgstr "Taiwan"
-
-#: app/src/ui/calendar/holidays.rs:68
-msgid "Thailand"
-msgstr "Thailand"
-
-#: app/src/ui/calendar/holidays.rs:69
-msgid "United Kingdom"
-msgstr "United Kingdom"
-
-#: app/src/ui/calendar/holidays.rs:70
-msgid "United States"
-msgstr "United States"
-
-#: app/src/ui/calendar/holidays.rs:71
-msgid "Vietnam"
-msgstr "Vietnam"
-
-#: app/src/ui/calendar/kinds.rs:61
-msgid "Working location"
-msgstr "Working location"
-
-#: app/src/ui/calendar/kinds.rs:62
-msgid "Birthday"
-msgstr "Birthday"
-
-#: app/src/ui/calendar/kinds.rs:69
-msgid "Home"
-msgstr "Home"
-
-#: app/src/ui/calendar/kinds.rs:70
-msgid "Office"
-msgstr "Office"
-
-#: app/src/ui/calendar/kinds.rs:72
-msgid "Elsewhere"
-msgstr "Elsewhere"
-
-#: app/src/ui/calendar/kinds.rs:135
-msgid "{date}, working from {place}"
-msgstr "{date}, working from {place}"
-
-#: app/src/ui/calendar/kinds.rs:151
-msgid "{kind}. Declines new meetings."
-msgstr "{kind}. Declines new meetings."
-
-#: app/src/ui/calendar/kinds.rs:155
-msgid "{kind}. Declines new and existing meetings."
-msgstr "{kind}. Declines new and existing meetings."
-
-#: app/src/ui/calendar/kinds.rs:162
-msgid "Birthday. Google Calendar makes it from your contacts, so you can only change it there."
-msgstr "Birthday. Google Calendar makes it from your contacts, so you can only change it there."
-
-#: app/src/ui/calendar/kinds.rs:165
-msgid "Working location. Google Calendar sets it, so you can only change it there."
-msgstr "Working location. Google Calendar sets it, so you can only change it there."
-
-#: app/src/ui/calendar/manage.rs:36
-msgid "The calendar is deleted on every device. This cannot be undone."
-msgstr "The calendar is deleted on every device. This cannot be undone."
-
-#: app/src/ui/calendar/manage.rs:38
-msgid "The calendar and its {count} event are deleted on every device. This cannot be undone."
-msgid_plural "The calendar and its {count} events are deleted on every device. This cannot be undone."
-msgstr[0] "The calendar and its {count} event are deleted on every device. This cannot be undone."
-msgstr[1] "The calendar and its {count} events are deleted on every device. This cannot be undone."
-
-#: app/src/ui/calendar/manage.rs:74
-msgid "A calendar of your own on {account}, on every device."
-msgstr "A calendar of your own on {account}, on every device."
-
-#: app/src/ui/calendar/mod.rs:330 app/src/ui/calendar/mod.rs:350
+#: app/src/ui/calendar/mod.rs:323 app/src/ui/calendar/mod.rs:343
 msgid "View"
 msgstr "View"
 
-#: app/src/ui/calendar/mod.rs:370
+#: app/src/ui/calendar/mod.rs:363
 msgid "New Focus Time or Out of Office"
 msgstr "New Focus Time or Out of Office"
 
-#: app/src/ui/calendar/mod.rs:384 app/src/ui/calendar/mod.rs:387
+#: app/src/ui/calendar/mod.rs:377 app/src/ui/calendar/mod.rs:380
 msgid "Show Calendars"
 msgstr "Show Calendars"
 
-#: app/src/ui/calendar/mod.rs:487 app/src/ui/calendar/ports.rs:471
+#: app/src/ui/calendar/mod.rs:480 app/src/ui/calendar/ports.rs:471
 msgid "Loading older events"
 msgstr "Loading older events"
 
-#: app/src/ui/calendar/mod.rs:915 app/src/ui/window/shortcuts.rs:575
+#: app/src/ui/calendar/mod.rs:908 app/src/ui/window/shortcuts.rs:575
 msgid "Go to date"
 msgstr "Go to date"
 
-#: app/src/ui/calendar/mod.rs:1489
+#: app/src/ui/calendar/mod.rs:1482
 msgid "All-day events"
 msgstr "All-day events"
-
-#: app/src/ui/calendar/mod.rs:2416 app/src/ui/calendar/quick.rs:54
-#: app/src/ui/calendar/words.rs:838
-msgid "Event"
-msgstr "Event"
-
-#: app/src/ui/calendar/mod.rs:2417 app/src/ui/calendar/quick.rs:55
-msgid "Focus Time"
-msgstr "Focus Time"
-
-#: app/src/ui/calendar/mod.rs:2418 app/src/ui/calendar/quick.rs:56
-msgid "Out of Office"
-msgstr "Out of Office"
-
-#: app/src/ui/calendar/next.rs:92
-msgid "{title} · {start}"
-msgstr "{title} · {start}"
-
-#: app/src/ui/calendar/next.rs:97
-msgid "Now · until {end}"
-msgstr "Now · until {end}"
-
-#: app/src/ui/calendar/next.rs:107
-msgid "Next · in {minutes} min"
-msgstr "Next · in {minutes} min"
-
-#: app/src/ui/calendar/next.rs:111
-msgid "Next · in {hours} h"
-msgstr "Next · in {hours} h"
-
-#: app/src/ui/calendar/next.rs:115
-msgid "Next · in {hours} h {minutes} min"
-msgstr "Next · in {hours} h {minutes} min"
-
-#: app/src/ui/calendar/next.rs:127
-msgid "{when}: {what}"
-msgstr "{when}: {what}"
 
 #: app/src/ui/calendar/popover.rs:246
 msgid "Open in Maps"
 msgstr "Open in Maps"
 
-#: app/src/ui/calendar/popover.rs:349 app/src/ui/invitation.rs:254
+#: app/src/ui/calendar/popover.rs:349 app/src/ui/invitation.rs:253
 msgid "The organizer reads it with your answer"
 msgstr "The organiser reads it with your answer"
 
@@ -7744,414 +8573,27 @@ msgstr "Your answer"
 msgid "Older events can't load while offline"
 msgstr "Older events can't load while offline"
 
-#: app/src/ui/calendar/quick.rs:85
-msgid "{name}, {account}"
-msgstr "{name}, {account}"
-
-#: app/src/ui/calendar/range.rs:112 app/src/ui/calendar/words.rs:35
-msgid "%A %-d"
-msgstr "%A %-d"
-
-#: app/src/ui/calendar/range.rs:123 app/src/ui/calendar/range.rs:154
-msgid "%B"
-msgstr "%B"
-
-#: app/src/ui/calendar/range.rs:127 app/src/ui/calendar/words.rs:278
-msgid "{first} – {last}"
-msgstr "{first} – {last}"
-
-#: app/src/ui/calendar/range.rs:133 app/src/ui/calendar/range.rs:139
-msgid "%b"
-msgstr "%b"
-
-#: app/src/ui/calendar/range.rs:146 app/src/ui/calendar/range.rs:157
-msgid "%Y"
-msgstr "%Y"
-
-#: app/src/ui/calendar/range.rs:220
-msgid "W{week}"
-msgstr "W{week}"
-
-#: app/src/ui/calendar/scope.rs:81
-msgid "This event only"
-msgstr "This event only"
-
-#: app/src/ui/calendar/scope.rs:82
-msgid "This and following events"
-msgstr "This and following events"
-
-#: app/src/ui/calendar/scope.rs:83
-msgid "All events"
-msgstr "All events"
-
-#: app/src/ui/calendar/scope.rs:95
-msgid "Keep Old Time"
-msgstr "Keep Old Time"
-
-#: app/src/ui/calendar/scope.rs:100 app/src/ui/calendar/scope.rs:149
-msgid "Move"
-msgstr "Move"
-
-#: app/src/ui/calendar/scope.rs:119
-msgid "Don't send"
-msgstr "Don't send"
-
-#: app/src/ui/calendar/scope.rs:127
-msgid "Send a cancellation to the guests"
-msgstr "Send a cancellation to the guests"
-
-#: app/src/ui/calendar/scope.rs:254
-msgid "Move “{title}”?"
-msgstr "Move “{title}”?"
-
-#: app/src/ui/calendar/scope.rs:255
-msgid "Delete “{title}”?"
-msgstr "Delete “{title}”?"
-
-#: app/src/ui/calendar/scope.rs:256
-msgid "Move a repeating event"
-msgstr "Move a repeating event"
-
-#: app/src/ui/calendar/scope.rs:257
-msgid "Delete a repeating event"
-msgstr "Delete a repeating event"
-
-#: app/src/ui/calendar/scope.rs:258
-msgid "Save changes to “{title}”?"
-msgstr "Save changes to “{title}”?"
-
-#: app/src/ui/calendar/scope.rs:259
-msgid "Change a repeating event"
-msgstr "Change a repeating event"
-
-#: app/src/ui/calendar/scope.rs:260
-msgid "Answer “{title}”?"
-msgstr "Answer “{title}”?"
-
-#: app/src/ui/calendar/scope.rs:261
-msgid "Answer a repeating event"
-msgstr "Answer a repeating event"
-
-#: app/src/ui/calendar/shown.rs:112
-msgid "Next Day"
-msgstr "Next Day"
-
-#: app/src/ui/calendar/shown.rs:112
-msgid "Previous Day"
-msgstr "Previous Day"
-
-#: app/src/ui/calendar/shown.rs:113
-msgid "Next Week"
-msgstr "Next Week"
-
-#: app/src/ui/calendar/shown.rs:113
-msgid "Previous Week"
-msgstr "Previous Week"
-
-#: app/src/ui/calendar/sidebar.rs:1110
+#: app/src/ui/calendar/sidebar.rs:720
 msgid "Show or hide this account's calendars"
 msgstr "Show or hide this account's calendars"
 
-#: app/src/ui/calendar/sidebar.rs:1190
+#: app/src/ui/calendar/sidebar.rs:800
 msgid "Calendar options"
 msgstr "Calendar options"
 
-#: app/src/ui/calendar/sidebar.rs:1416
-msgid "{address}. You can only read this calendar"
-msgstr "{address}. You can only read this calendar"
-
-#: app/src/ui/calendar/time_grid.rs:321
+#: app/src/ui/calendar/time_grid.rs:317
 msgid "{count} more event"
 msgid_plural "{count} more events"
 msgstr[0] "{count} more event"
 msgstr[1] "{count} more events"
 
-#: app/src/ui/calendar/time_grid.rs:347
+#: app/src/ui/calendar/time_grid.rs:343
 msgid "Shift+Up or Shift+Down moves it; Shift+Alt+Up or Shift+Alt+Down changes when it ends."
 msgstr "Shift+Up or Shift+Down moves it; Shift+Alt+Up or Shift+Alt+Down changes when it ends."
 
-#: app/src/ui/calendar/time_grid.rs:353
+#: app/src/ui/calendar/time_grid.rs:349
 msgid "{base} {hint}"
 msgstr "{base} {hint}"
-
-#: app/src/ui/calendar/words.rs:75
-msgid "Monday to Friday"
-msgstr "Monday to Friday"
-
-#: app/src/ui/calendar/words.rs:76
-msgid "Every day of the week"
-msgstr "Every day of the week"
-
-#: app/src/ui/calendar/words.rs:77
-msgid "No days"
-msgstr "No days"
-
-#: app/src/ui/calendar/words.rs:84
-msgid ", "
-msgstr ", "
-
-#: app/src/ui/calendar/words.rs:87
-msgid "{time}, {days}"
-msgstr "{time}, {days}"
-
-#: app/src/ui/calendar/words.rs:205
-msgid "{title}, {days}, all day, {calendar}"
-msgstr "{title}, {days}, all day, {calendar}"
-
-#: app/src/ui/calendar/words.rs:259
-msgid "{place} · {calendar}"
-msgstr "{place} · {calendar}"
-
-#: app/src/ui/calendar/words.rs:301
-msgid "{yes} of {count} said yes"
-msgid_plural "{yes} of {count} said yes"
-msgstr[0] "{yes} of {count} said yes"
-msgstr[1] "{yes} of {count} said yes"
-
-#. The calendar's popover words its people line the same way.
-#: app/src/ui/calendar/words.rs:317 app/src/ui/calendar/words.rs:692
-#: app/src/ui/invitation.rs:1157
-msgid "{name}, organizer"
-msgstr "{name}, organiser"
-
-#: app/src/ui/calendar/words.rs:321
-msgid "{organizer} · {answers}"
-msgstr "{organizer} · {answers}"
-
-#: app/src/ui/calendar/words.rs:333
-msgid "Could not undo, so the change stays: {reason}"
-msgstr "Could not undo, so the change stays: {reason}"
-
-#: app/src/ui/calendar/words.rs:342
-msgid "and {count} more"
-msgid_plural "and {count} more"
-msgstr[0] "and {count} more"
-msgstr[1] "and {count} more"
-
-#: app/src/ui/calendar/words.rs:353
-msgid "Join with Google Meet"
-msgstr "Join with Google Meet"
-
-#: app/src/ui/calendar/words.rs:355
-msgid "Join Call"
-msgstr "Join Call"
-
-#: app/src/ui/calendar/words.rs:371
-msgid "Google Meet"
-msgstr "Google Meet"
-
-#: app/src/ui/calendar/words.rs:373
-msgid "Microsoft Teams"
-msgstr "Microsoft Teams"
-
-#: app/src/ui/calendar/words.rs:375
-msgid "Zoom"
-msgstr "Zoom"
-
-#: app/src/ui/calendar/words.rs:377
-msgid "Video Call"
-msgstr "Video Call"
-
-#: app/src/ui/calendar/words.rs:389
-msgid "Open {place} in Maps"
-msgstr "Open {place} in Maps"
-
-#: app/src/ui/calendar/words.rs:404
-msgid "{count} more"
-msgid_plural "{count} more"
-msgstr[0] "{count} more"
-msgstr[1] "{count} more"
-
-#: app/src/ui/calendar/words.rs:415
-msgid "{count} more event on {date}"
-msgid_plural "{count} more events on {date}"
-msgstr[0] "{count} more event on {date}"
-msgstr[1] "{count} more events on {date}"
-
-#: app/src/ui/calendar/words.rs:430
-msgid "{date}, has events"
-msgstr "{date}, has events"
-
-#: app/src/ui/calendar/words.rs:449
-msgid "Offline, last updated {time}"
-msgstr "Offline, last updated {time}"
-
-#: app/src/ui/calendar/words.rs:450 app/src/ui/sidebar.rs:2624
-msgid "Offline"
-msgstr "Offline"
-
-#: app/src/ui/calendar/words.rs:472
-msgid "{weekday} {time}"
-msgstr "{weekday} {time}"
-
-#: app/src/ui/calendar/words.rs:493
-msgid "{day}, {time}"
-msgstr "{day}, {time}"
-
-#: app/src/ui/calendar/words.rs:515
-msgid "Open the invitation for “{title}” in Mail"
-msgstr "Open the invitation for “{title}” in Mail"
-
-#: app/src/ui/calendar/words.rs:527
-msgid "At the start"
-msgstr "At the start"
-
-#: app/src/ui/calendar/words.rs:529
-msgid "{count} week before"
-msgid_plural "{count} weeks before"
-msgstr[0] "{count} week before"
-msgstr[1] "{count} weeks before"
-
-#: app/src/ui/calendar/words.rs:535
-msgid "{count} day before"
-msgid_plural "{count} days before"
-msgstr[0] "{count} day before"
-msgstr[1] "{count} days before"
-
-#: app/src/ui/calendar/words.rs:541
-msgid "{count} hour before"
-msgid_plural "{count} hours before"
-msgstr[0] "{count} hour before"
-msgstr[1] "{count} hours before"
-
-#: app/src/ui/calendar/words.rs:547
-msgid "{count} minute before"
-msgid_plural "{count} minutes before"
-msgstr[0] "{count} minute before"
-msgstr[1] "{count} minutes before"
-
-#: app/src/ui/calendar/words.rs:566
-msgid "Every weekday"
-msgstr "Every weekday"
-
-#: app/src/ui/calendar/words.rs:571
-msgid "A rule set in another app"
-msgstr "A rule set in another app"
-
-#: app/src/ui/calendar/words.rs:654
-msgid "Organizer"
-msgstr "Organiser"
-
-#: app/src/ui/calendar/words.rs:666
-msgid "No answer yet"
-msgstr "No answer yet"
-
-#: app/src/ui/calendar/words.rs:799
-msgid "{time} {city}"
-msgstr "{time} {city}"
-
-#: app/src/ui/calendar/words.rs:848
-msgid "None"
-msgstr "None"
-
-#: app/src/ui/calendar/words.rs:849
-msgid "New only"
-msgstr "New only"
-
-#: app/src/ui/calendar/words.rs:850
-msgid "New and existing"
-msgstr "New and existing"
-
-#: app/src/ui/calendar/words.rs:887
-msgid "day"
-msgid_plural "days"
-msgstr[0] "day"
-msgstr[1] "days"
-
-#: app/src/ui/calendar/words.rs:888
-msgid "week"
-msgid_plural "weeks"
-msgstr[0] "week"
-msgstr[1] "weeks"
-
-#: app/src/ui/calendar/words.rs:889
-msgid "month"
-msgid_plural "months"
-msgstr[0] "month"
-msgstr[1] "months"
-
-#: app/src/ui/calendar/words.rs:890
-msgid "year"
-msgid_plural "years"
-msgstr[0] "year"
-msgstr[1] "years"
-
-#: app/src/ui/calendar/words.rs:901
-msgid "Tuesday"
-msgstr "Tuesday"
-
-#: app/src/ui/calendar/words.rs:902
-msgid "Wednesday"
-msgstr "Wednesday"
-
-#: app/src/ui/calendar/words.rs:903
-msgid "Thursday"
-msgstr "Thursday"
-
-#: app/src/ui/calendar/words.rs:904
-msgid "Friday"
-msgstr "Friday"
-
-#: app/src/ui/calendar/words.rs:905
-msgid "Saturday"
-msgstr "Saturday"
-
-#: app/src/ui/calendar/words.rs:919
-msgid "Lavender"
-msgstr "Lavender"
-
-#: app/src/ui/calendar/words.rs:920
-msgid "Sage"
-msgstr "Sage"
-
-#: app/src/ui/calendar/words.rs:921
-msgid "Grape"
-msgstr "Grape"
-
-#: app/src/ui/calendar/words.rs:922
-msgid "Flamingo"
-msgstr "Flamingo"
-
-#: app/src/ui/calendar/words.rs:923
-msgid "Banana"
-msgstr "Banana"
-
-#: app/src/ui/calendar/words.rs:924
-msgid "Tangerine"
-msgstr "Tangerine"
-
-#: app/src/ui/calendar/words.rs:925
-msgid "Peacock"
-msgstr "Peacock"
-
-#: app/src/ui/calendar/words.rs:926
-msgid "Graphite"
-msgstr "Graphite"
-
-#: app/src/ui/calendar/words.rs:927
-msgid "Blueberry"
-msgstr "Blueberry"
-
-#: app/src/ui/calendar/words.rs:928
-msgid "Basil"
-msgstr "Basil"
-
-#: app/src/ui/calendar/words.rs:929
-msgid "Tomato"
-msgstr "Tomato"
-
-#: app/src/ui/calendar/words.rs:937 app/src/ui/calendar/words.rs:1392
-msgid "By email"
-msgstr "By email"
-
-#: app/src/ui/calendar/words.rs:938 app/src/ui/calendar/words.rs:1388
-#: app/src/ui/calendar/words.rs:1392
-msgid "Reminder"
-msgstr "Reminder"
-
-#: app/src/ui/calendar/words.rs:944
-msgid "Uses the calendar's default"
-msgstr "Uses the calendar's default"
 
 #: app/src/ui/composer/clipboard.rs:50
 msgid "Could not paste the image"
@@ -8410,11 +8852,6 @@ msgstr "Picture"
 msgid "Penguin Mail can read an account's contacts: names, email addresses, photos, organizations, and phone numbers. It uses them to suggest recipients, to show faces beside mail, and to fill the card behind a sender's name. What it reads stays on this computer, and turning an account off deletes its contacts."
 msgstr "Penguin Mail can read an account's contacts: names, email addresses, photos, organisations, and phone numbers. It uses them to suggest recipients, to show faces beside mail, and to fill the card behind a sender's name. What it reads stays on this computer, and turning an account off deletes its contacts."
 
-#: app/src/ui/conversation.rs:265 app/src/ui/conversation.rs:609
-#: app/src/ui/window/message_menu.rs:159
-msgid "Copy Mail ID"
-msgstr "Copy Mail ID"
-
 #: app/src/ui/conversation.rs:418
 msgid "No Conversation Selected"
 msgstr "No Conversation Selected"
@@ -8537,18 +8974,6 @@ msgstr "{color} (Ctrl+Alt+{number})"
 msgid "Copied"
 msgstr "Copied"
 
-#: app/src/ui/eml_file.rs:31 app/src/ui/eml_file.rs:38
-msgid "This file is too large to be a message."
-msgstr "This file is too large to be a message."
-
-#: app/src/ui/eml_file.rs:41
-msgid "This file is empty."
-msgstr "This file is empty."
-
-#: app/src/ui/eml_file.rs:53
-msgid "This file does not hold a message."
-msgstr "This file does not hold a message."
-
 #. Translators: Google is a name; keep it as it is. App passwords is the name of
 #. Google's page; use the words Google's own page shows in your language.
 #: app/src/ui/gmail_password_page.rs:92
@@ -8599,215 +9024,71 @@ msgstr "Open <b>Online Accounts</b> from your applications menu, add your Google
 msgid "Penguin Mail reads Gmail through your computer's Online Accounts. Add <b>{address}</b> there, then come back."
 msgstr "Penguin Mail reads Gmail through your computer's Online Accounts. Add <b>{address}</b> there, then come back."
 
-#: app/src/ui/hide_my_email.rs:24
-msgid "Gmail delivers mail sent to these addresses to your inbox. Each one shows which site shared your address, and you can turn one off when the spam starts. Your real address is part of each one, so anyone who removes the tag can still reach you, and your replies come from your main address."
-msgstr "Gmail delivers mail sent to these addresses to your inbox. Each one shows which site shared your address, and you can turn one off when the spam starts. Your real address is part of each one, so anyone who removes the tag can still reach you, and your replies come from your main address."
-
-#: app/src/ui/hide_my_email.rs:34
-msgid "Addresses that hide your own. Each one shows which site you gave it to, and you can turn one off when the spam starts."
-msgstr "Addresses that hide your own. Each one shows which site you gave it to, and you can turn one off when the spam starts."
-
-#: app/src/ui/hide_my_email.rs:67
-msgid "Off: mail to it is dropped"
-msgstr "Off: mail to it is dropped"
-
-#: app/src/ui/hide_my_email.rs:68
-msgid "Waiting for its first message"
-msgstr "Waiting for its first message"
-
-#: app/src/ui/hide_my_email.rs:193
-msgid "Created {date}"
-msgstr "Created {date}"
-
-#: app/src/ui/hide_my_email.rs:411 app/src/ui/hide_my_email.rs:498
+#: app/src/ui/hide_my_email.rs:344 app/src/ui/hide_my_email.rs:431
 msgid "Copy {address}"
 msgstr "Copy {address}"
 
-#: app/src/ui/hide_my_email.rs:630
+#: app/src/ui/hide_my_email.rs:563
 msgid "Allow Hide My Email"
 msgstr "Allow Hide My Email"
 
-#: app/src/ui/hide_my_email.rs:652 app/src/ui/window.rs:3690
+#: app/src/ui/hide_my_email.rs:585 app/src/ui/window.rs:3543
 msgid "Add an account first"
 msgstr "Add an account first"
 
-#: app/src/ui/ics_file.rs:47
-msgid "This file is too large to be a calendar."
-msgstr "This file is too large to be a calendar."
-
-#: app/src/ui/ics_file.rs:151
+#: app/src/ui/ics_file.rs:112
 msgid "A file has nobody to answer to"
 msgstr "A file has nobody to answer to"
 
-#: app/src/ui/invitation.rs:262
+#: app/src/ui/invitation.rs:261
 msgid "What the answer covers"
 msgstr "What the answer covers"
 
-#: app/src/ui/invitation.rs:303 app/src/ui/invitation.rs:308
+#: app/src/ui/invitation.rs:302 app/src/ui/invitation.rs:307
 msgid "More Answers"
 msgstr "More Answers"
 
-#: app/src/ui/invitation.rs:337
+#: app/src/ui/invitation.rs:336
 msgid "Events to add"
 msgstr "Events to add"
 
-#: app/src/ui/invitation.rs:997
+#: app/src/ui/invitation.rs:996
 msgid "Pick a Time…"
 msgstr "Pick a Time…"
 
-#: app/src/ui/invitation.rs:1110
-msgid "Half an Hour Later"
-msgstr "Half an Hour Later"
-
-#: app/src/ui/invitation.rs:1113
-msgid "An Hour Later"
-msgstr "An Hour Later"
-
-#: app/src/ui/invitation.rs:1115
-msgid "Same Time Tomorrow"
-msgstr "Same Time Tomorrow"
-
-#: app/src/ui/invitation.rs:1119
-msgid "Same Time Next Week"
-msgstr "Same Time Next Week"
-
-#: app/src/ui/invitation.rs:1134
-msgid "You have {event} then"
-msgstr "You have {event} then"
-
-#: app/src/ui/invitation.rs:1136
-msgid "You have {event} and {other} then"
-msgstr "You have {event} and {other} then"
-
-#: app/src/ui/invitation.rs:1140
-msgid "You have {event} and {count} more then"
-msgid_plural "You have {event} and {count} more then"
-msgstr[0] "You have {event} and {count} more then"
-msgstr[1] "You have {event} and {count} more then"
-
-#: app/src/ui/invitation.rs:1153
-msgid "Reply to the invitation from {organizer}"
-msgstr "Reply to the invitation from {organizer}"
-
-#: app/src/ui/invitation.rs:1261
+#: app/src/ui/invitation.rs:1188
 msgid "{count} yes"
 msgid_plural "{count} yes"
 msgstr[0] "{count} yes"
 msgstr[1] "{count} yes"
 
-#: app/src/ui/invitation.rs:1269
+#: app/src/ui/invitation.rs:1196
 msgid "{count} no"
 msgid_plural "{count} no"
 msgstr[0] "{count} no"
 msgstr[1] "{count} no"
 
-#: app/src/ui/invitation.rs:1277
+#: app/src/ui/invitation.rs:1204
 msgid "{count} maybe"
 msgid_plural "{count} maybe"
 msgstr[0] "{count} maybe"
 msgstr[1] "{count} maybe"
 
-#: app/src/ui/invitation.rs:1285
+#: app/src/ui/invitation.rs:1212
 msgid "{count} awaiting"
 msgid_plural "{count} awaiting"
 msgstr[0] "{count} awaiting"
 msgstr[1] "{count} awaiting"
 
-#: app/src/ui/invitation.rs:1293
+#: app/src/ui/invitation.rs:1220
 msgid "{count} guest"
 msgid_plural "{count} guests"
 msgstr[0] "{count} guest"
 msgstr[1] "{count} guests"
 
-#: app/src/ui/invitation.rs:1299
+#: app/src/ui/invitation.rs:1226
 msgid "{guests} · {answers}"
 msgstr "{guests} · {answers}"
-
-#: app/src/ui/key_import.rs:279
-msgid "Key Not Imported"
-msgstr "Key Not Imported"
-
-#: app/src/ui/key_import.rs:280
-msgid "Certificate Not Imported"
-msgstr "Certificate Not Imported"
-
-#: app/src/ui/key_import.rs:298
-msgid "Already Imported"
-msgstr "Already Imported"
-
-#: app/src/ui/key_import.rs:300
-msgid "Key Imported"
-msgid_plural "{count} Keys Imported"
-msgstr[0] "Key Imported"
-msgstr[1] "{count} Keys Imported"
-
-#: app/src/ui/key_import.rs:306
-msgid "Certificate Imported"
-msgid_plural "{count} Certificates Imported"
-msgstr[0] "Certificate Imported"
-msgstr[1] "{count} Certificates Imported"
-
-#: app/src/ui/key_import.rs:313
-msgid "gpg already holds everything in this file."
-msgstr "gpg already holds everything in this file."
-
-#: app/src/ui/key_import.rs:314
-msgid "gpgsm already holds everything in this file."
-msgstr "gpgsm already holds everything in this file."
-
-#: app/src/ui/key_import.rs:316
-msgid "You can sign and decrypt with the secret key now. gpg asks for its passphrase the first time."
-msgstr "You can sign and decrypt with the secret key now. gpg asks for its passphrase the first time."
-
-#: app/src/ui/key_import.rs:319
-msgid "You can sign and decrypt with the secret key now."
-msgstr "You can sign and decrypt with the secret key now."
-
-#: app/src/ui/key_import.rs:321
-msgid "You can encrypt to this person and check their signatures."
-msgid_plural "You can encrypt to these people and check their signatures."
-msgstr[0] "You can encrypt to this person and check their signatures."
-msgstr[1] "You can encrypt to these people and check their signatures."
-
-#: app/src/ui/key_import.rs:327
-msgid "Penguin Mail can check signatures made with this certificate."
-msgid_plural "Penguin Mail can check signatures made with these certificates."
-msgstr[0] "Penguin Mail can check signatures made with this certificate."
-msgstr[1] "Penguin Mail can check signatures made with these certificates."
-
-#: app/src/ui/key_import.rs:350
-msgid "New, with secret key"
-msgstr "New, with secret key"
-
-#: app/src/ui/key_import.rs:351
-msgid "New"
-msgstr "New"
-
-#: app/src/ui/key_import.rs:352
-msgid "Updated"
-msgstr "Updated"
-
-#: app/src/ui/key_import.rs:353
-msgid "Already here"
-msgstr "Already here"
-
-#: app/src/ui/key_import.rs:378
-msgid "And {count} more"
-msgid_plural "And {count} more"
-msgstr[0] "And {count} more"
-msgstr[1] "And {count} more"
-
-#: app/src/ui/key_import.rs:388
-msgid "Could not read {file}: {reason}"
-msgstr "Could not read {file}: {reason}"
-
-#: app/src/ui/mod.rs:551
-msgid "Gray"
-msgstr "Grey"
-
-#: app/src/ui/moving.rs:101
-msgid "The mail is already in All Mail"
-msgstr "The mail is already in All Mail"
 
 #: app/src/ui/preferences.rs:463
 msgid "Signature, addresses you send from, servers, contacts, and the space the server reports."
@@ -8894,11 +9175,7 @@ msgstr "Move {account} Up"
 msgid "Move {account} Down"
 msgstr "Move {account} Down"
 
-#: app/src/ui/preferences/google_route.rs:49
-msgid "Filters, aliases and the automatic reply need Gmail's own connection, which this computer's Google sign-in doesn't offer."
-msgstr "Filters, aliases and the automatic reply need Gmail's own connection, which this computer's Google sign-in doesn't offer."
-
-#: app/src/ui/preferences/google_route.rs:197
+#: app/src/ui/preferences/google_route.rs:146
 msgid "Connected"
 msgstr "Connected"
 
@@ -8914,7 +9191,7 @@ msgstr "This message has not been sent"
 msgid "This message is waiting to be sent"
 msgstr "This message is waiting to be sent"
 
-#: app/src/ui/rules.rs:203 app/src/ui/vacation.rs:100
+#: app/src/ui/rules.rs:203 app/src/ui/vacation.rs:101
 msgid "This account is not syncing yet."
 msgstr "This account is not syncing yet."
 
@@ -8984,7 +9261,7 @@ msgstr "Gmail sends only from addresses you added in Gmail's Send mail as settin
 msgid "Default sender"
 msgstr "Default sender"
 
-#: app/src/ui/sender_prefs.rs:121 app/src/ui/sidebar.rs:2430
+#: app/src/ui/sender_prefs.rs:121 app/src/ui/sidebar.rs:2293
 msgid "Signature…"
 msgstr "Signature…"
 
@@ -9024,115 +9301,115 @@ msgstr "Enter a valid address that is not already listed."
 msgid "Markdown or HTML works. <email> becomes the sending address, including its suffix; <domain> becomes its domain."
 msgstr "Markdown or HTML works. <email> becomes the sending address, including its suffix; <domain> becomes its domain."
 
-#: app/src/ui/sidebar.rs:75
+#: app/src/ui/sidebar.rs:74
 msgid "Stop the message from going out"
 msgstr "Stop the message from going out"
 
-#: app/src/ui/sidebar.rs:494 app/src/ui/sidebar.rs:548
-#: app/src/ui/sidebar.rs:1903 app/src/ui/thread_list.rs:372
+#: app/src/ui/sidebar.rs:493 app/src/ui/sidebar.rs:547
+#: app/src/ui/sidebar.rs:1902 app/src/ui/thread_list.rs:372
 msgid "Mail"
 msgstr "Mail"
 
-#: app/src/ui/sidebar.rs:537 app/src/ui/sidebar.rs:1894
-#: app/src/ui/sidebar.rs:3122
+#: app/src/ui/sidebar.rs:536 app/src/ui/sidebar.rs:1893
+#: app/src/ui/sidebar.rs:2985
 msgid "99+"
 msgstr "99+"
 
-#: app/src/ui/sidebar.rs:899
+#: app/src/ui/sidebar.rs:898
 msgid "Calendars"
 msgstr "Calendars"
 
-#: app/src/ui/sidebar.rs:1532
+#: app/src/ui/sidebar.rs:1531
 msgid "Holds folders, not mail"
 msgstr "Holds folders, not mail"
 
-#: app/src/ui/sidebar.rs:1761
+#: app/src/ui/sidebar.rs:1760
 msgid "Approximate unread message count from downloaded mail"
 msgstr "Approximate unread message count from downloaded mail"
 
-#: app/src/ui/sidebar.rs:1764
+#: app/src/ui/sidebar.rs:1763
 msgid "Unread messages counted on the server"
 msgstr "Unread messages counted on the server"
 
-#: app/src/ui/sidebar.rs:1767
+#: app/src/ui/sidebar.rs:1766
 msgid "Counting unread messages on the server…"
 msgstr "Counting unread messages on the server…"
 
-#: app/src/ui/sidebar.rs:1770
+#: app/src/ui/sidebar.rs:1769
 msgid "Unread count unavailable. The account may be offline or the server may not support these conditions."
 msgstr "Unread count unavailable. The account may be offline or the server may not support these conditions."
 
-#: app/src/ui/sidebar.rs:1853
+#: app/src/ui/sidebar.rs:1852
 msgid "{mailbox}, {count} unread message"
 msgid_plural "{mailbox}, {count} unread messages"
 msgstr[0] "{mailbox}, {count} unread message"
 msgstr[1] "{mailbox}, {count} unread messages"
 
-#: app/src/ui/sidebar.rs:1859
+#: app/src/ui/sidebar.rs:1858
 msgid "{mailbox}, {count} message"
 msgid_plural "{mailbox}, {count} messages"
 msgstr[0] "{mailbox}, {count} message"
 msgstr[1] "{mailbox}, {count} messages"
 
-#: app/src/ui/sidebar.rs:1906
+#: app/src/ui/sidebar.rs:1905
 msgid "Mail, {count} unread"
 msgid_plural "Mail, {count} unread"
 msgstr[0] "Mail, {count} unread"
 msgstr[1] "Mail, {count} unread"
 
-#: app/src/ui/sidebar.rs:1912
+#: app/src/ui/sidebar.rs:1911
 msgid "Calendar, {count} waiting for your answer"
 msgid_plural "Calendar, {count} waiting for your answer"
 msgstr[0] "Calendar, {count} waiting for your answer"
 msgstr[1] "Calendar, {count} waiting for your answer"
 
-#: app/src/ui/sidebar.rs:2276
+#: app/src/ui/sidebar.rs:2139
 msgid "Empty Trash…"
 msgstr "Empty Trash…"
 
-#: app/src/ui/sidebar.rs:2441
+#: app/src/ui/sidebar.rs:2304
 msgid "On this computer"
 msgstr "On this computer"
 
-#: app/src/ui/sidebar.rs:2449
+#: app/src/ui/sidebar.rs:2312
 msgid "On this computer. Show or hide this account's mailboxes"
 msgstr "On this computer. Show or hide this account's mailboxes"
 
-#: app/src/ui/sidebar.rs:2450
+#: app/src/ui/sidebar.rs:2313
 msgid "Show or hide this account's mailboxes"
 msgstr "Show or hide this account's mailboxes"
 
-#: app/src/ui/sidebar.rs:2545
+#: app/src/ui/sidebar.rs:2408
 msgid "Switch to JMAP…"
 msgstr "Switch to JMAP…"
 
-#: app/src/ui/sidebar.rs:2547
+#: app/src/ui/sidebar.rs:2410
 msgid "Messages That Will Not Download…"
 msgstr "Messages That Will Not Download…"
 
-#: app/src/ui/sidebar.rs:2622
+#: app/src/ui/sidebar.rs:2485
 msgid "Sign in again to keep syncing"
 msgstr "Sign in again to keep syncing"
 
-#: app/src/ui/sidebar.rs:2628
+#: app/src/ui/sidebar.rs:2491
 msgid "{provider} is not responding; retrying"
 msgstr "{provider} is not responding; retrying"
 
-#: app/src/ui/sidebar.rs:2639
+#: app/src/ui/sidebar.rs:2502
 msgid "The keyring is not responding; retrying"
 msgstr "The keyring is not responding; retrying"
 
-#: app/src/ui/sidebar.rs:2642
+#: app/src/ui/sidebar.rs:2505
 msgid "Downloading mail"
 msgstr "Downloading mail"
 
-#: app/src/ui/sidebar.rs:2646
+#: app/src/ui/sidebar.rs:2509
 msgid "Syncing stopped after an error; restart Penguin Mail to try again"
 msgstr "Syncing stopped after an error; restart Penguin Mail to try again"
 
 #. Translators: the line beside a Gmail account when Gmail
 #. stopped handing out mail for the day.
-#: app/src/ui/sidebar.rs:2653
+#: app/src/ui/sidebar.rs:2516
 msgid "Gmail limits how much mail an app can download each day. Penguin Mail tries again later."
 msgstr "Gmail limits how much mail an app can download each day. Penguin Mail tries again later."
 
@@ -9219,323 +9496,101 @@ msgstr "Filter Messages (Active)"
 msgid "Pull to check for mail"
 msgstr "Pull to check for mail"
 
-#: app/src/ui/thread_row.rs:330
-msgid "Unread invitation, {sender}, {subject}, {snippet}"
-msgstr "Unread invitation, {sender}, {subject}, {snippet}"
-
-#: app/src/ui/thread_row.rs:331
-msgid "Unread, {sender}, {subject}, {snippet}"
-msgstr "Unread, {sender}, {subject}, {snippet}"
-
-#: app/src/ui/thread_row.rs:332
-msgid "Invitation, {sender}, {subject}, {snippet}"
-msgstr "Invitation, {sender}, {subject}, {snippet}"
-
-#: app/src/ui/thread_row.rs:333
-msgid "{sender}, {subject}, {snippet}"
-msgstr "{sender}, {subject}, {snippet}"
-
-#: app/src/ui/unsubscribe.rs:251
-msgid "Unsubscribe from {count} list?"
-msgid_plural "Unsubscribe from {count} lists?"
-msgstr[0] "Unsubscribe from {count} list?"
-msgstr[1] "Unsubscribe from {count} lists?"
-
-#: app/src/ui/unsubscribe.rs:275
-msgid "send this request from {address}"
-msgstr "send this request from {address}"
-
-#: app/src/ui/unsubscribe.rs:304
-msgid "To: {address}"
-msgstr "To: {address}"
-
-#: app/src/ui/unsubscribe.rs:305
-msgid "Subject: {subject}"
-msgstr "Subject: {subject}"
-
-#: app/src/ui/unsubscribe.rs:315
-msgid "nothing: the page says you are off the list already"
-msgstr "nothing: the page says you are off the list already"
-
-#: app/src/ui/unsubscribe.rs:329
-msgid "press “{button}” on {site} with {address}, all emails"
-msgstr "press “{button}” on {site} with {address}, all emails"
-
-#: app/src/ui/unsubscribe.rs:333
-msgid "press “{button}” on {site} with {address}"
-msgstr "press “{button}” on {site} with {address}"
-
-#: app/src/ui/unsubscribe.rs:336
-msgid "press “{button}” on {site}, all emails"
-msgstr "press “{button}” on {site}, all emails"
-
-#: app/src/ui/unsubscribe.rs:337
-msgid "press “{button}” on {site}"
-msgstr "press “{button}” on {site}"
-
-#: app/src/ui/unsubscribe.rs:346
-msgid "Sent, but the page did not say it worked"
-msgstr "Sent, but the page did not say it worked"
-
-#: app/src/ui/unsubscribe.rs:347
-msgid "The page needs you to finish it"
-msgstr "The page needs you to finish it"
-
-#: app/src/ui/vacation.rs:204
-msgid "Your mail server"
-msgstr "Your mail server"
-
-#: app/src/ui/vacation.rs:209
-msgid "{provider} answers new mail while you are away, even when this computer is off"
-msgstr "{provider} answers new mail while you are away, even when this computer is off"
-
-#: app/src/ui/vacation.rs:271
+#: app/src/ui/vacation.rs:248
 msgid "Dates"
 msgstr "Dates"
 
-#: app/src/ui/window.rs:289
-msgid "Deleted forever"
-msgstr "Deleted forever"
-
-#: app/src/ui/window.rs:291
-msgid "Deleted {count} conversation forever"
-msgid_plural "Deleted {count} conversations forever"
-msgstr[0] "Deleted {count} conversation forever"
-msgstr[1] "Deleted {count} conversations forever"
-
-#: app/src/ui/window.rs:297
-msgid "Deleted {count} message forever"
-msgid_plural "Deleted {count} messages forever"
-msgstr[0] "Deleted {count} message forever"
-msgstr[1] "Deleted {count} messages forever"
-
-#: app/src/ui/window.rs:310
+#: app/src/ui/window.rs:292
 msgid "{label}, on this mail"
 msgstr "{label}, on this mail"
 
-#: app/src/ui/window.rs:346
+#: app/src/ui/window.rs:328
 msgid "Could not load mail: {reason}"
 msgstr "Could not load mail: {reason}"
 
-#: app/src/ui/window.rs:356
+#: app/src/ui/window.rs:338
 msgid "Added {account}. Downloading mail…"
 msgstr "Added {account}. Downloading mail…"
 
-#: app/src/ui/window.rs:379
+#: app/src/ui/window.rs:361
 msgid "Made a folder called “{name}” on {provider} for archived mail"
 msgstr "Made a folder called “{name}” on {provider} for archived mail"
 
-#: app/src/ui/window.rs:388
-msgid "Flagged red"
-msgstr "Flagged red"
-
-#: app/src/ui/window.rs:389
-msgid "Flagged orange"
-msgstr "Flagged orange"
-
-#: app/src/ui/window.rs:390
-msgid "Flagged yellow"
-msgstr "Flagged yellow"
-
-#: app/src/ui/window.rs:391
-msgid "Flagged green"
-msgstr "Flagged green"
-
-#: app/src/ui/window.rs:392
-msgid "Flagged blue"
-msgstr "Flagged blue"
-
-#: app/src/ui/window.rs:393
-msgid "Flagged purple"
-msgstr "Flagged purple"
-
-#: app/src/ui/window.rs:394
-msgid "Flagged gray"
-msgstr "Flagged grey"
-
-#: app/src/ui/window.rs:412 app/src/ui/window.rs:512
-msgid "Labels changed"
-msgstr "Labels changed"
-
-#: app/src/ui/window.rs:416
-msgid "Unmuted"
-msgstr "Unmuted"
-
-#: app/src/ui/window.rs:418
-msgid "Muted {count} conversation"
-msgid_plural "Muted {count} conversations"
-msgstr[0] "Muted {count} conversation"
-msgstr[1] "Muted {count} conversations"
-
-#: app/src/ui/window.rs:424
-msgid "Muted {count} message"
-msgid_plural "Muted {count} messages"
-msgstr[0] "Muted {count} message"
-msgstr[1] "Muted {count} messages"
-
-#: app/src/ui/window.rs:430
-msgid "Unmuted {count} conversation"
-msgid_plural "Unmuted {count} conversations"
-msgstr[0] "Unmuted {count} conversation"
-msgstr[1] "Unmuted {count} conversations"
-
-#: app/src/ui/window.rs:436
-msgid "Unmuted {count} message"
-msgid_plural "Unmuted {count} messages"
-msgstr[0] "Unmuted {count} message"
-msgstr[1] "Unmuted {count} messages"
-
-#: app/src/ui/window.rs:448
-msgid "Dismissed {count} follow-up"
-msgid_plural "Dismissed {count} follow-ups"
-msgstr[0] "Dismissed {count} follow-up"
-msgstr[1] "Dismissed {count} follow-ups"
-
-#: app/src/ui/window.rs:457
-msgid "Archived"
-msgstr "Archived"
-
-#: app/src/ui/window.rs:459
-msgid "Archived {count} conversation"
-msgid_plural "Archived {count} conversations"
-msgstr[0] "Archived {count} conversation"
-msgstr[1] "Archived {count} conversations"
-
-#: app/src/ui/window.rs:465
-msgid "Archived {count} message"
-msgid_plural "Archived {count} messages"
-msgstr[0] "Archived {count} message"
-msgstr[1] "Archived {count} messages"
-
-#: app/src/ui/window.rs:470
-msgid "Moved to Trash"
-msgstr "Moved to Trash"
-
-#: app/src/ui/window.rs:472
-msgid "Moved {count} conversation to Trash"
-msgid_plural "Moved {count} conversations to Trash"
-msgstr[0] "Moved {count} conversation to Trash"
-msgstr[1] "Moved {count} conversations to Trash"
-
-#: app/src/ui/window.rs:478
-msgid "Moved {count} message to Trash"
-msgid_plural "Moved {count} messages to Trash"
-msgstr[0] "Moved {count} message to Trash"
-msgstr[1] "Moved {count} messages to Trash"
-
-#: app/src/ui/window.rs:483
-msgid "Marked as junk"
-msgstr "Marked as junk"
-
-#: app/src/ui/window.rs:485
-msgid "Marked {count} conversation as junk"
-msgid_plural "Marked {count} conversations as junk"
-msgstr[0] "Marked {count} conversation as junk"
-msgstr[1] "Marked {count} conversations as junk"
-
-#: app/src/ui/window.rs:491
-msgid "Marked {count} message as junk"
-msgid_plural "Marked {count} messages as junk"
-msgstr[0] "Marked {count} message as junk"
-msgstr[1] "Marked {count} messages as junk"
-
-#: app/src/ui/window.rs:496
-msgid "Moved to the Inbox"
-msgstr "Moved to the Inbox"
-
-#: app/src/ui/window.rs:498
-msgid "Moved {count} conversation to the Inbox"
-msgid_plural "Moved {count} conversations to the Inbox"
-msgstr[0] "Moved {count} conversation to the Inbox"
-msgstr[1] "Moved {count} conversations to the Inbox"
-
-#: app/src/ui/window.rs:504
-msgid "Moved {count} message to the Inbox"
-msgid_plural "Moved {count} messages to the Inbox"
-msgstr[0] "Moved {count} message to the Inbox"
-msgstr[1] "Moved {count} messages to the Inbox"
-
-#: app/src/ui/window.rs:1253
+#: app/src/ui/window.rs:1106
 msgid "Could not read accounts: {reason}"
 msgstr "Could not read accounts: {reason}"
 
-#: app/src/ui/window.rs:2008
+#: app/src/ui/window.rs:1861
 msgid "Could not delete the mail: {reason}"
 msgstr "Could not delete the mail: {reason}"
 
-#: app/src/ui/window.rs:2115
+#: app/src/ui/window.rs:1968
 msgid "Turn On the {service}"
 msgstr "Turn On the {service}"
 
-#: app/src/ui/window.rs:2299 app/src/ui/window.rs:2302
+#: app/src/ui/window.rs:2152 app/src/ui/window.rs:2155
 msgid "Move to Inbox"
 msgstr "Move to Inbox"
 
-#: app/src/ui/window.rs:2470 app/src/ui/window.rs:2475
+#: app/src/ui/window.rs:2323 app/src/ui/window.rs:2328
 msgid "Search all folders"
 msgstr "Search all folders"
 
-#: app/src/ui/window.rs:2754
+#: app/src/ui/window.rs:2607
 msgid "Could not include {file}: {reason}"
 msgstr "Could not include {file}: {reason}"
 
-#: app/src/ui/window.rs:3156
+#: app/src/ui/window.rs:3009
 msgid "Continue in your browser"
 msgstr "Continue in your browser"
 
-#: app/src/ui/window.rs:3206
+#: app/src/ui/window.rs:3059
 msgid "This copy of Penguin Mail was built without Google sign-in."
 msgstr "This copy of Penguin Mail was built without Google sign-in."
 
-#: app/src/ui/window.rs:3228
+#: app/src/ui/window.rs:3081
 msgid "Get a Release"
 msgstr "Get a Release"
 
-#: app/src/ui/window.rs:3587
+#: app/src/ui/window.rs:3440
 msgid "Refresh"
 msgstr "Refresh"
 
-#: app/src/ui/window.rs:3591
+#: app/src/ui/window.rs:3444
 msgid "Show Declined Events"
 msgstr "Show Declined Events"
 
-#: app/src/ui/window.rs:3600
+#: app/src/ui/window.rs:3453
 msgid "New Smart Mailbox…"
 msgstr "New Smart Mailbox…"
 
-#: app/src/ui/window.rs:3625 app/src/ui/window.rs:3627
+#: app/src/ui/window.rs:3478 app/src/ui/window.rs:3480
 msgid "Main Menu"
 msgstr "Main Menu"
 
-#: app/src/ui/window.rs:3691
+#: app/src/ui/window.rs:3544
 msgid "Add a mail account first"
 msgstr "Add a mail account first"
 
-#: app/src/ui/window.rs:4031
+#: app/src/ui/window.rs:3884
 msgid "Open a message from the person first"
 msgstr "Open a message from the person first"
 
-#: app/src/ui/window.rs:4188
+#: app/src/ui/window.rs:4041
 msgid "Show Rules"
 msgstr "Show Rules"
 
-#: app/src/ui/window.rs:4214
+#: app/src/ui/window.rs:4067
 msgid "Messages That Will Not Download"
 msgstr "Messages That Will Not Download"
 
-#: app/src/ui/window.rs:4216
+#: app/src/ui/window.rs:4069
 msgid "Penguin Mail could not download these from {address}'s server. It tries again at each check, except for a message too large to download."
 msgstr "Penguin Mail could not download these from {address}'s server. It tries again at each check, except for a message too large to download."
 
 #: app/src/ui/window/attachments.rs:126
 msgid "Save Attachments"
 msgstr "Save Attachments"
-
-#: app/src/ui/window/categories/chip.rs:27
-msgid "{name}, {count} unread"
-msgid_plural "{name}, {count} unread"
-msgstr[0] "{name}, {count} unread"
-msgstr[1] "{name}, {count} unread"
 
 #: app/src/ui/window/detached.rs:41 app/src/ui/window/export.rs:79
 #: app/src/ui/window/export.rs:136 app/src/ui/window/export.rs:196
@@ -9599,57 +9654,13 @@ msgstr "Always load images from {sender}?"
 msgid "Always"
 msgstr "Always"
 
-#: app/src/ui/window/invitation.rs:288
+#: app/src/ui/window/invitation.rs:289
 msgid "No app on this desktop opens invitations: {reason}"
 msgstr "No app on this desktop opens invitations: {reason}"
-
-#: app/src/ui/window/invitation.rs:388
-msgid "Replied Yes"
-msgstr "Replied Yes"
-
-#: app/src/ui/window/invitation.rs:389
-msgid "Replied No"
-msgstr "Replied No"
-
-#: app/src/ui/window/invitation.rs:390
-msgid "Replied Maybe"
-msgstr "Replied Maybe"
-
-#: app/src/ui/window/invitation.rs:393
-msgid "{answer}. The organizer has been told."
-msgstr "{answer}. The organiser has been told."
-
-#: app/src/ui/window/invitation.rs:394
-msgid "{answer}. Your reply is on its way to the organizer."
-msgstr "{answer}. Your reply is on its way to the organiser."
-
-#: app/src/ui/window/invitation.rs:404
-msgid "Answered on your calendar"
-msgstr "Answered on your calendar"
-
-#: app/src/ui/window/invitation.rs:406
-msgid "Replied by email to {organizer}"
-msgstr "Replied by email to {organizer}"
-
-#: app/src/ui/window/invitation.rs:409
-msgid "Replied by email"
-msgstr "Replied by email"
 
 #: app/src/ui/window/loose.rs:168
 msgid "Attached to {subject}"
 msgstr "Attached to {subject}"
-
-#: app/src/ui/window/message_menu.rs:153
-msgid "Flag Color"
-msgstr "Flag Colour"
-
-#: app/src/ui/window/message_menu.rs:249
-msgid "Message from {sender}"
-msgstr "Message from {sender}"
-
-#: app/src/ui/window/message_menu.rs:250
-msgid "This Message"
-msgstr "This Message"
 
 #: app/src/ui/window/organize.rs:365
 msgid "Only Where It Exists"
@@ -9981,14 +9992,6 @@ msgstr "Your change to “{title}” was not saved: {reason}"
 msgid "Show Event"
 msgstr "Show Event"
 
-#: app/src/ui/window/storage.rs:30
-msgid "{address} is full and may refuse new mail"
-msgstr "{address} is full and may refuse new mail"
-
-#: app/src/ui/window/storage.rs:35
-msgid "{address} is {percent}% full"
-msgstr "{address} is {percent}% full"
-
 #: app/src/ui/window/thread.rs:602
 msgid "The account is not connected yet."
 msgstr "The account is not connected yet."
@@ -10026,27 +10029,27 @@ msgid_plural "Deleted {count} messages from Trash for {account}"
 msgstr[0] "Deleted {count} message from Trash for {account}"
 msgstr[1] "Deleted {count} messages from Trash for {account}"
 
-#: app/src/unsubscribe_page.rs:179
+#: app/src/unsubscribe_page.rs:226
 msgid "the page took longer than 20 seconds"
 msgstr "the page took longer than 20 seconds"
 
-#: app/src/unsubscribe_page.rs:181
+#: app/src/unsubscribe_page.rs:228
 msgid "the page did not load: {reason}"
 msgstr "the page did not load: {reason}"
 
-#: app/src/unsubscribe_page.rs:185
+#: app/src/unsubscribe_page.rs:232
 msgid "the page could not be read: {reason}"
 msgstr "the page could not be read: {reason}"
 
-#: app/src/unsubscribe_page.rs:188
+#: app/src/unsubscribe_page.rs:235
 msgid "the page changed while it was waiting to be asked"
 msgstr "the page changed while it was waiting to be asked"
 
-#: app/src/unsubscribe_page/hidden.rs:237
+#: app/src/unsubscribe_page/hidden.rs:236
 msgid "the view went away"
 msgstr "the view went away"
 
-#: app/src/unsubscribe_page/hidden.rs:329
+#: app/src/unsubscribe_page/hidden.rs:328
 msgid "the plan would type something other than the address"
 msgstr "the plan would type something other than the address"
 

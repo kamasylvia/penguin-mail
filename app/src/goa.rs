@@ -3,9 +3,8 @@
 //! client and its tokens live in `mailrs_sync::goa`; the window reaches
 //! them only through `Core`.
 
-use gtk::gio::prelude::AppInfoExt;
-use gtk::glib::prelude::ToVariant;
-use gtk::{gio, glib};
+use gio::prelude::AppInfoExt;
+use glib::prelude::ToVariant;
 
 use crate::core::Core;
 use crate::packaging::Packaging;

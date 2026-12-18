@@ -12,8 +12,7 @@ use std::cell::Cell;
 use crate::settings::CalendarClock;
 
 use chrono::NaiveTime;
-use gtk::gio;
-use gtk::gio::prelude::SettingsExt;
+use gio::prelude::SettingsExt;
 use mailrs_domain::calendar::clock::ClockFormat;
 use mailrs_domain::translate::date_locale;
 

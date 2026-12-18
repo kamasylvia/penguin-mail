@@ -1,10 +1,11 @@
 # Penguin Mail
 
 Mail and calendar for Linux, in Rust: GPUI (the default window), GTK4 and
-libadwaita (the older window, still compiled), WebKitGTK 6, a tray
-icon, several accounts synced into SQLite. Targets Ubuntu 26.04 and Rust
-1.100. The crate map is in `CONTRIBUTING.md` under "How it is built"; the words
-the code uses are in `CONTEXT.md`. Read both before changing behaviour.
+libadwaita (the older window, behind the optional `gtk` feature), WebKitGTK 6,
+a tray icon, several accounts synced into SQLite. Targets Ubuntu 26.04 and
+Rust 1.100. The crate map is in `CONTRIBUTING.md` under "How it is built";
+the words the code uses are in `CONTEXT.md`. Read both before changing
+behaviour.
 
 ## Where to look
 
@@ -28,9 +29,13 @@ scripts/a11y-names.sh             # only when you touched the UI; exits 1 on an 
 ```
 
 GPUI is in the default feature set, so the plain workspace commands compile
-and test `app/src/gpui/`. The GTK window remains compiled too and is reached
-with `--gtk`; `a11y-names.sh` still walks it until the GTK frontend is
-removed. A build with `--no-default-features` is GTK-only.
+and test `app/src/gpui/` without the GTK frontend. The GTK window is behind
+the optional `gtk` feature: build with `--features gtk` and pass `--gtk`.
+Without that feature `--gtk` reports that the GTK window was not built. The
+GTK-only scripts (`a11y-names.sh`, `demo-shot.sh`, `screenshots.sh`,
+`demo-video.sh`, `drive-macos.sh`) pass `--features gtk` themselves, and
+`drive-gpui-linux.sh` enables it for WebKitGTK's hidden unsubscribe page. A
+build with `--no-default-features --features gtk` is GTK-only.
 
 Any edit to a file holding translatable strings moves line numbers in
 `po/penguin-mail.pot`, so `--check` goes stale from edits that change no

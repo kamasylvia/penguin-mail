@@ -48,15 +48,17 @@ sudo apt install libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev libglib2.0-d
 scripts/install.sh
 ```
 
-The app opens its GPUI window by default. The GTK 4 window is still compiled
-and is available with `--gtk` until it is removed, which is why the GTK and
-libadwaita development packages stay listed. `scripts/install.sh` builds and
-installs into `~/.local`. `scripts/uninstall.sh` removes it again and leaves
-your mail and settings alone. A copy built from source signs in to Google
-only with a Google client compiled in;
-[docs/setup.md](docs/setup.md#building-your-own-copy) says how to give it
-one. `cargo run -p mailrs -- --demo` opens the app on sample accounts, with
-no client needed.
+The app opens its GPUI window by default. The GTK 4 window is behind the
+optional `gtk` feature and is available with `--features gtk` and `--gtk`
+until it is removed; the default build does not compile it. The GTK and
+libadwaita development packages above are needed for that feature and for
+the GTK-only scripts (`a11y-names.sh`, `demo-shot.sh`, `screenshots.sh`,
+`demo-video.sh`). `scripts/install.sh` builds and installs into `~/.local`.
+`scripts/uninstall.sh` removes it again and leaves your mail and settings
+alone. A copy built from source signs in to Google only with a Google client
+compiled in; [docs/setup.md](docs/setup.md#building-your-own-copy) says how
+to give it one. `cargo run -p mailrs -- --demo` opens the app on sample
+accounts, with no client needed.
 
 ### Debian 13
 
@@ -169,7 +171,9 @@ scripts/a11y-names.sh                                 # every control has a name
 ```
 
 CI runs those four on every push, in an Ubuntu 26.04 container set up by
-`scripts/ci-deps.sh`, validates the AppStream metainfo and the desktop
+`scripts/ci-deps.sh` (the plain commands build the default GPUI features;
+`a11y-names.sh` builds with `--features gtk` to walk the GTK window),
+validates the AppStream metainfo and the desktop
 entry, builds and starts the Flatpak, and checks the app on Apple Silicon
 and Intel macOS runners. The OpenPGP and S/MIME tests
 build a throwaway GnuPG keyring and skip when `gpg` or `gpgsm` is missing.

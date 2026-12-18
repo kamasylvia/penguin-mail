@@ -27,7 +27,7 @@ for tool in gnome-shell pipewire wireplumber gst-launch-1.0 ffmpeg rsvg-convert 
     fi
 done
 
-cargo build --quiet --release -p mailrs
+cargo build --quiet --release --features gtk -p mailrs
 app=$PWD/target/release/penguin-mail
 out=$PWD/target/demo-video
 mkdir -p "$out"

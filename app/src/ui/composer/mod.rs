@@ -11,14 +11,14 @@ mod body_view;
 mod clipboard;
 mod editor;
 mod files;
-pub(crate) mod pictures;
+pub(crate) use crate::shared::composer::pictures;
 mod recipients;
-mod removals;
+pub(crate) use crate::shared::composer::removals;
 mod richbuffer;
-mod saving;
+pub(crate) use crate::shared::composer::saving;
 pub mod spell;
 mod web_picture;
-mod work;
+pub(crate) use crate::shared::composer::work;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

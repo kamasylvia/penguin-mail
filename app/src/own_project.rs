@@ -4,7 +4,7 @@ use mailrs_domain::translate::{fill, gettext};
 use mailrs_gmail::GmailError;
 use std::path::{Path, PathBuf};
 
-use gtk::{gio, glib, prelude::*};
+use gio::prelude::*;
 use mailrs_sync::sign_in::own_client::{FILE_LIMIT, FileProblem, OwnClient, read_file};
 use mailrs_sync::sign_in::{BrowserSignInError, ClientSource};
 
@@ -677,7 +677,7 @@ mod tests {
         for step in ALL {
             for item in words(step).checklist {
                 assert!(
-                    gtk::pango::parse_markup(&item, '\0').is_ok(),
+                    pango::parse_markup(&item, '\0').is_ok(),
                     "{step:?}: {item}"
                 );
             }
@@ -768,8 +768,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("client_secret.json");
         std::fs::write(&path, DESKTOP_KEY).unwrap();
-        let file = gtk::gio::File::for_path(&path);
-        let read = gtk::glib::MainContext::new().block_on(read_key_file(&file));
+        let file = gio::File::for_path(&path);
+        let read = glib::MainContext::new().block_on(read_key_file(&file));
         let Ok(own) = read else {
             panic!("the key file did not read");
         };
@@ -786,17 +786,17 @@ mod tests {
         let mut big = DESKTOP_KEY.to_string();
         big.push_str(&" ".repeat(FILE_LIMIT * 2));
         std::fs::write(&path, big).unwrap();
-        let file = gtk::gio::File::for_path(&path);
-        let head = gtk::glib::MainContext::new().block_on(read_head(&file, FILE_LIMIT + 1));
+        let file = gio::File::for_path(&path);
+        let head = glib::MainContext::new().block_on(read_head(&file, FILE_LIMIT + 1));
         assert_eq!(head.map(|bytes| bytes.len()).ok(), Some(FILE_LIMIT + 1));
-        let read = gtk::glib::MainContext::new().block_on(read_key_file(&file));
+        let read = glib::MainContext::new().block_on(read_key_file(&file));
         assert_eq!(read.err(), Some(FileProblem::NotTheFile));
     }
 
     #[test]
     fn a_file_that_cannot_be_read_says_so() {
-        let file = gtk::gio::File::for_path("/nonexistent/penguin/key.json");
-        let read = gtk::glib::MainContext::new().block_on(read_key_file(&file));
+        let file = gio::File::for_path("/nonexistent/penguin/key.json");
+        let read = glib::MainContext::new().block_on(read_key_file(&file));
         assert_eq!(read.err(), Some(FileProblem::Unreadable));
     }
 

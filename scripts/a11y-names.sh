@@ -1414,7 +1414,7 @@ done
 . scripts/at-spi.sh
 find_at_spi a11y-names.sh
 
-cargo build --quiet -p mailrs
+cargo build --quiet -p mailrs --features gtk
 
 # The demo store, so the run touches no account and no real mail. Its own
 # home and runtime directory keep the settings of the copy you use out of

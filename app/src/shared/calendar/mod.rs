@@ -1,0 +1,20 @@
+pub mod attachments;
+pub mod block;
+pub mod draft;
+pub mod drag;
+pub mod holding;
+pub mod holidays;
+pub mod kinds;
+pub mod layout;
+pub mod manage;
+pub mod next;
+pub mod quick;
+pub mod range;
+pub mod run;
+pub mod scope;
+pub mod shown;
+pub mod sidebar;
+pub mod time_grid;
+pub mod words;
+/// The most results a search lists.
+pub(crate) const SEARCH_LIMIT: usize = 50;

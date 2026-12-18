@@ -243,7 +243,7 @@ impl Core {
                 wait = (wait * 2).min(RETRY_LONGEST);
             }
         });
-        gtk::glib::spawn_future_local(async move {
+        glib::spawn_future_local(async move {
             while rx.recv().await.is_ok() {
                 on_change();
             }

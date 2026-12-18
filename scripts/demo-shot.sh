@@ -52,7 +52,7 @@ done
 . scripts/at-spi.sh
 find_at_spi demo-shot.sh
 
-cargo build --quiet -p mailrs
+cargo build --quiet -p mailrs --features gtk
 
 # The same sandbox as scripts/a11y-names.sh: its own home and runtime
 # directory, so the run touches no settings of the copy you use, and the

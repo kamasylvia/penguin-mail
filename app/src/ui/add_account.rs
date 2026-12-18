@@ -2024,11 +2024,7 @@ fn own_setup(core: &Arc<Core>, dialog: &std::rc::Weak<Dialog>) -> Rc<OwnProject>
     )
 }
 
-/// Whether Add Account offers Microsoft: in a build with its client, and
-/// in the demo, which signs in nowhere and shows every tile.
-pub fn signs_in_to_microsoft(core: &Core) -> bool {
-    core.demo || core.built_with_sign_in(Browser::Microsoft, false)
-}
+pub use crate::shared::add_account::signs_in_to_microsoft;
 
 impl Dialog {
     fn microsoft(&self) -> bool {

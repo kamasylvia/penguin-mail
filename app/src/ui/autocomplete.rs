@@ -15,6 +15,7 @@ use mailrs_store::contacts::Suggestion;
 use crate::compose::{format_recipients, parse_recipients};
 use crate::contacts::{cue, current_token, suggest};
 use crate::format::{account_color_index, account_label};
+pub use crate::shared::autocomplete::*;
 
 /// Shared, replaceable list of people to suggest.
 pub type Contacts = Rc<RefCell<Rc<Vec<Suggestion>>>>;
@@ -213,17 +214,6 @@ impl Completion {
     }
 }
 
-/// The field's text once `chosen`, a formatted address, replaces the word
-/// being typed in `text`, followed by a comma for the next one.
-pub fn picked_text(text: &str, chosen: &str) -> String {
-    let (start, _) = current_token(text);
-    let head = text[..start].trim_end();
-    if head.is_empty() {
-        format!("{chosen}, ")
-    } else {
-        format!("{head} {chosen}, ")
-    }
-}
 
 /// Whether typing goes to `entry`. Its inner text widget holds the focus.
 fn focused(entry: &gtk::Entry) -> bool {

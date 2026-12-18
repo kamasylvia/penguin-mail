@@ -7,7 +7,6 @@ use std::rc::Rc;
 
 use block2::{DynBlock, RcBlock};
 use futures::future::LocalBoxFuture;
-use gtk::glib;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool, NSObject, ProtocolObject};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
@@ -225,7 +224,7 @@ impl Engine for WkEngine {
                 .join("content-filters");
             let filter = async {
                 std::fs::create_dir_all(&dir).map_err(|err| err.to_string())?;
-                crate::web::compile_filter(&dir, "unsubscribe-block-images", BLOCK_IMAGES).await
+                crate::shared::web_filter::compile_filter(&dir, "unsubscribe-block-images", BLOCK_IMAGES).await
             }
             .await;
             let filter = match filter {

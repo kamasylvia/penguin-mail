@@ -15,30 +15,24 @@
 pub mod agenda;
 pub mod attachments;
 pub mod block;
-pub mod draft;
 pub mod drag;
 pub mod editor;
 pub mod header;
 pub mod headings;
-pub mod holding;
-pub mod holidays;
-pub mod kinds;
-pub mod layout;
 pub(crate) mod manage;
 pub mod month;
-pub mod next;
-pub(crate) mod pager;
+pub mod pager;
+pub use crate::shared::calendar::{
+    draft, holding, holidays, kinds, layout, next, range, shown, words,
+};
 pub mod popover;
 mod ports;
 pub mod quick;
-pub mod range;
-pub mod run;
+pub use crate::shared::calendar::run;
 pub mod scope;
-pub mod shown;
 pub mod sidebar;
 pub mod time_grid;
 pub mod tint;
-pub mod words;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -76,9 +70,8 @@ use run::{CalendarRun, Changing, MOST_EVENTS, Outcome, PageId, date_of, day_span
 use shown::{Refocus, Showing};
 use sidebar::{CalendarSidebar, ListChange};
 use time_grid::{AllDayStrip, GUTTER, TimeGrid};
+pub(crate) use crate::shared::calendar::SEARCH_LIMIT;
 
-/// The most results a search lists.
-pub(crate) const SEARCH_LIMIT: usize = 50;
 
 /// The window's side of the view: what the view cannot do on its own.
 pub struct Hooks {

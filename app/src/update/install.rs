@@ -310,11 +310,11 @@ mod tests {
     /// desktop entry: the key file's string rule, `%%` as a field code,
     /// then the shell's quoting.
     fn program(entry: &Path) -> String {
-        let file = gtk::glib::KeyFile::new();
-        file.load_from_file(entry, gtk::glib::KeyFileFlags::NONE)
+        let file = glib::KeyFile::new();
+        file.load_from_file(entry, glib::KeyFileFlags::NONE)
             .unwrap();
         let exec = file.string("Desktop Entry", "Exec").unwrap();
-        let argv = gtk::glib::shell_parse_argv(exec.replace("%%", "%")).unwrap();
+        let argv = glib::shell_parse_argv(exec.replace("%%", "%")).unwrap();
         argv[0].to_str().unwrap().to_string()
     }
 

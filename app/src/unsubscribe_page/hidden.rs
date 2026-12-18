@@ -22,7 +22,6 @@ use std::time::Duration;
 
 use futures::channel::oneshot;
 use futures::future::{Either, LocalBoxFuture, select};
-use gtk::glib;
 use mailrs_domain::translate::gettext;
 
 use super::{Answer, Browser, PageError, PageForm, Plan};

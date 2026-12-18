@@ -13,8 +13,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
-use chrono::{DateTime, Days, Local, TimeDelta};
-use mailrs_domain::invitation::{Answer, Card, Invitation, Method, Scope, When};
+use chrono::Local;
+use mailrs_domain::invitation::{Answer, Card, Invitation, Scope, When};
+#[cfg(test)]
 use mailrs_domain::EpochMillis;
 use mailrs_sync::{Change, Spot};
 
@@ -23,6 +24,7 @@ use crate::ui::calendar::{tint, words};
 use crate::ui::name;
 use mailrs_domain::translate::{fill, fill_plural, gettext};
 use strip::Strip;
+pub(crate) use crate::shared::invitation::{DOT, clash, joined, nearby, organizer_line};
 
 /// What the card asks the window to do.
 pub enum Action {
@@ -143,9 +145,6 @@ fn dashed(this: bool, answer: Option<Answer>) -> bool {
 
 /// The answers in the order the card offers them.
 const ANSWERS: [Answer; 3] = [Answer::Yes, Answer::Maybe, Answer::No];
-
-/// What goes between two parts of one line on the card.
-const DOT: &str = " · ";
 
 impl EventCard {
     pub fn new(on_action: impl Fn(Action) + 'static) -> Rc<EventCard> {
@@ -1097,78 +1096,6 @@ fn calendar_button(showing: &Showing) -> CalendarButton {
     }
 }
 
-/// The times the propose list offers, each the same meeting moved whole.
-/// A day and a week go through the local calendar rather than through
-/// arithmetic on the instant, so the hour stays put across a clock change.
-pub(crate) fn nearby(starts_at: EpochMillis) -> Vec<(String, EpochMillis)> {
-    let Some(start) = DateTime::from_timestamp_millis(starts_at).map(|at| at.with_timezone(&Local))
-    else {
-        return Vec::new();
-    };
-    [
-        (
-            gettext("Half an Hour Later"),
-            Some(start + TimeDelta::minutes(30)),
-        ),
-        (gettext("An Hour Later"), Some(start + TimeDelta::hours(1))),
-        (
-            gettext("Same Time Tomorrow"),
-            start.checked_add_days(Days::new(1)),
-        ),
-        (
-            gettext("Same Time Next Week"),
-            start.checked_add_days(Days::new(7)),
-        ),
-    ]
-    .into_iter()
-    .filter_map(|(label, at)| Some((label, at?.timestamp_millis())))
-    .collect()
-}
-
-/// "You have Design crit then", for an event the user already has while
-/// this one runs. Two clashes name both; more than two name the first and
-/// count the rest, since the point is that the hour is taken.
-pub(crate) fn clash(busy: &[String]) -> Option<String> {
-    Some(match busy {
-        [] => return None,
-        [one] => fill(&gettext("You have {event} then"), &[("event", one)]),
-        [one, two] => fill(
-            &gettext("You have {event} and {other} then"),
-            &[("event", one), ("other", two)],
-        ),
-        [one, rest @ ..] => fill_plural(
-            "You have {event} and {count} more then",
-            "You have {event} and {count} more then",
-            rest.len(),
-            &[("event", one), ("count", &rest.len().to_string())],
-        ),
-    })
-}
-
-/// "Priya Raman, organizer", or nothing when the organizer is missing.
-pub(crate) fn organizer_line(event: &Invitation) -> Option<String> {
-    let who = event.organizer.as_ref()?;
-    Some(match event.method {
-        Method::Reply => fill(
-            &gettext("Reply to the invitation from {organizer}"),
-            &[("organizer", who.display())],
-        ),
-        // The calendar's popover words its people line the same way.
-        _ => fill(&gettext("{name}, organizer"), &[("name", who.display())]),
-    })
-}
-
-/// The parts of one line on the card that have words, with a dot
-/// between each two.
-pub(crate) fn joined(parts: &[Option<String>]) -> String {
-    parts
-        .iter()
-        .flatten()
-        .map(|part| part.trim())
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(DOT)
-}
 
 /// "4 of 6 said yes", which opens the guest list, in the words the
 /// calendar's event popover uses for the same event.

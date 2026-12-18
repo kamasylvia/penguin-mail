@@ -2,7 +2,7 @@
 //! One page of rows loads at a time; scrolling near the end asks for more.
 //! Every row is held once, behind an `Rc`, and shared with the list model.
 
-mod entry;
+use crate::shared::thread_list::entry;
 mod filters;
 mod pull;
 

@@ -260,11 +260,7 @@ fn strip_columns(
     date_columns(first, last, days)
 }
 
-/// Whether the strip draws `o` rather than the grid: an all-day event,
-/// or a timed entry that covers whole days (`layout::whole_days`).
-pub fn in_strip(o: &Occurrence) -> bool {
-    o.event.all_day || layout::whole_days(o.start, o.end, &chrono::Local).is_some()
-}
+pub use crate::shared::calendar::time_grid::in_strip;
 
 /// [`all_day_span`] for an all-day span from `start` to `end`.
 fn all_day_columns(

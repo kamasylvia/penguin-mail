@@ -170,6 +170,8 @@ jobs:
       # and has nothing to build.
       - name: Install xtr
         run: cargo install --locked xtr --version 0.1.11
+      # The plain workspace commands build the default GPUI features; the
+      # optional GTK frontend is exercised by the Debian job below.
       - name: Tests
         run: cargo test --workspace
       - name: Clippy
@@ -199,10 +201,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    # Debian 13 ships GTK 4.18 and libadwaita 1.7, which the app's default
-    # features do not build against; this job keeps the older paths
+    # Debian 13 ships GTK 4.18 and libadwaita 1.7, older than the Ubuntu
+    # build's gtk-4-20/adwaita-1-8 paths. packaging-debian builds both
+    # GPUI and the optional GTK frontend, so this job keeps the GTK paths
     # compiling and the .deb installable there. Pinned by digest like the
-    # gate's container.
     container: debian:13@sha256:2dc419c6d7fe3dad0a2f9fd469c34cc90b0f9ba642d8fde837fe3d7d34a0e7f1
     timeout-minutes: 90
     env:

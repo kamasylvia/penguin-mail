@@ -25,10 +25,10 @@ pub mod ics_file;
 pub mod invitation;
 pub mod key_import;
 pub mod link_preview;
-pub mod list_feed;
+pub use crate::shared::list_feed;
 pub mod manage_folders;
-pub mod moving;
-pub mod narrow_header;
+pub use crate::shared::moving;
+pub use crate::shared::narrow_header;
 pub mod own_project;
 pub mod permission;
 pub mod pgp;
@@ -63,12 +63,9 @@ use std::rc::Rc;
 use adw::prelude::ComboRowExt;
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
-use mailrs_domain::Folder;
-use mailrs_domain::translate::gettext;
 pub use mailrs_sync::Mailbox;
 pub use mailrs_sync::mailbox::Standard;
 
-use mailrs_sync::mailbox::{folder_icon, folder_name};
 
 /// The modifier the app's shortcuts use: Command on macOS and Control
 /// elsewhere. GTK reads `<Primary>` as Control everywhere, so see
@@ -507,51 +504,8 @@ fn without_mnemonic(text: &str) -> String {
     shown
 }
 
-/// How the sidebar and window show a `Folder`.
-pub trait FolderLook {
-    fn name(self) -> String;
-    fn icon(self) -> &'static str;
-}
-
-impl FolderLook for Folder {
-    fn name(self) -> String {
-        folder_name(self)
-    }
-
-    fn icon(self) -> &'static str {
-        folder_icon(self)
-    }
-}
-
-/// Label colours from Gmail's palette: background and text.
-/// [`label_color_name`] names them in the reader's language.
-pub const LABEL_COLORS: [(&str, &str); 9] = [
-    ("#fb4c2f", "#ffffff"),
-    ("#ffad47", "#ffffff"),
-    ("#fad165", "#000000"),
-    ("#16a766", "#ffffff"),
-    ("#2da2bb", "#ffffff"),
-    ("#4a86e8", "#ffffff"),
-    ("#a479e2", "#ffffff"),
-    ("#f691b3", "#ffffff"),
-    ("#999999", "#ffffff"),
-];
-
-/// What the label colour menu calls the colour at `index`.
-pub fn label_color_name(index: usize) -> String {
-    match index {
-        0 => gettext("Red"),
-        1 => gettext("Orange"),
-        2 => gettext("Yellow"),
-        3 => gettext("Green"),
-        4 => gettext("Teal"),
-        5 => gettext("Blue"),
-        6 => gettext("Purple"),
-        7 => gettext("Pink"),
-        _ => gettext("Gray"),
-    }
-}
-
+pub use crate::shared::sidebar::FolderLook;
+pub use crate::shared::labels::{LABEL_COLORS, label_color_name};
 /// A popover over `parent` holding `child`, for a picker built afresh
 /// each time it opens, such as Go to Date. It leaves `parent` once it
 /// closes, or every use would leave one more popover on the widget for

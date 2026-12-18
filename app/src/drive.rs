@@ -45,9 +45,9 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", feature = "gtk"))]
 use adw::prelude::*;
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", feature = "gtk"))]
 use gtk::{gio, glib};
 #[cfg(target_os = "macos")]
 use objc2::MainThreadMarker;
@@ -332,7 +332,7 @@ pub(crate) fn key_of(name: &str) -> Option<(u16, String)> {
 
 /// Starts the script `PENGUIN_MAIL_DRIVE` names, if it names one, once the
 /// first window is up.
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", feature = "gtk"))]
 pub fn from_env() {
     let Some((steps, shots)) = script_from_env() else {
         return;
@@ -395,7 +395,7 @@ pub(crate) async fn run_steps<S, SFut, G, GFut>(
 
 /// The steps only the GTK window answers: running a GTK action,
 /// checking the native Settings menu, and the web fixture check.
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", feature = "gtk"))]
 async fn gtk_step(step: Step) {
     match step {
         Step::CheckWeb(url) => crate::web::check_macos(&url).await,

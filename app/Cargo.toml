@@ -26,9 +26,10 @@ mailrs-mcp.workspace = true
 mailrs-sync = { workspace = true, features = ["fake"] }
 mailrs-pgp.workspace = true
 mailrs-smime.workspace = true
-# Debian 13 ships libadwaita 1.7 and GTK 4.18; the `adwaita-1-8` and
-# `gtk-4-20` features below turn on what newer ones add.
-adw = { workspace = true, features = ["v1_7"] }
+# The GTK 4 and libadwaita frontend, behind the `gtk` feature. Debian 13
+# ships libadwaita 1.7 and GTK 4.18; the `adwaita-1-8` and `gtk-4-20`
+# features below turn on what newer ones add.
+adw = { workspace = true, features = ["v1_7"], optional = true }
 ammonia.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
@@ -49,8 +50,12 @@ libc.workspace = true
 # Startup binds the text domain; the words themselves go through
 # `mailrs_domain::translate`.
 gettext-rs.workspace = true
-# Notification categories need GIO even when WebKitGTK is not linked.
-gtk = { workspace = true, features = ["gio_v2_80", "v4_18"] }
+# GLib and GIO, without GTK: the clock setting, Online Accounts, the
+# notification and Dock-badge transports, and the hidden unsubscribe page.
+gio = { version = "0.22", features = ["v2_80"] }
+glib = "0.22"
+# The GTK 4 frontend, optional; see the `gtk` feature below.
+gtk = { workspace = true, features = ["gio_v2_80", "v4_18"], optional = true }
 ksni.workspace = true
 mail-builder.workspace = true
 # The message inside an encrypted one arrives as MIME, not through Gmail.
@@ -82,7 +87,7 @@ rfd = { version = "0.18", optional = true }
 # WebKitGTK draws the conversation on Linux. It does not exist on macOS,
 # where WKWebView draws it instead; see src/web.
 [target.'cfg(target_os = "linux")'.dependencies]
-webkit.workspace = true
+webkit = { workspace = true, optional = true }
 # The Linux reader's helper client: the wire protocol and process
 # handle only; the GTK 3 renderer lives in that crate's own binary.
 mailrs-reader-helper = { workspace = true, optional = true }
@@ -109,6 +114,8 @@ tempfile.workspace = true
 # Paused time for the tests of timed coalescing, as sync's tests use.
 tokio = { workspace = true, features = ["test-util"] }
 wiremock.workspace = true
+# Pango's markup parser checks the own-project checklist's tags in its test.
+pango = "0.22"
 # The tray regression uses a private bus and a host that reads its signals.
 zbus = { version = "6", default-features = false, features = ["tokio", "proxy", "service"] }
 
@@ -118,22 +125,24 @@ zbus = { version = "6", default-features = false, features = ["tokio", "proxy", 
 # What a build against Ubuntu 26.04 uses. A build for Debian 13 passes
 # `--no-default-features --features packaging-debian`; see
 # scripts/package-debian.sh.
-default = ["gtk-4-20", "adwaita-1-8", "gpui"]
-gtk-4-20 = ["gtk/v4_20"]
-adwaita-1-8 = ["adw/v1_8"]
+default = ["gpui"]
+gtk = ["dep:gtk", "dep:adw", "dep:webkit"]
+gtk-4-20 = ["gtk", "gtk/v4_20"]
+adwaita-1-8 = ["gtk", "adw/v1_8"]
 packaging-appimage = []
 packaging-rpm = []
 # A .deb built on Debian 13; see scripts/package-debian.sh. The apt
 # repository serves Ubuntu builds, so this one leaves updates to the person.
-packaging-debian = ["gpui"]
+# Debian 13 keeps the GTK 4.18/libadwaita 1.7 path, so the older GTK
+# frontend stays in the package.
+packaging-debian = ["gpui", "gtk"]
 packaging-arch = []
 packaging-nix = []
 # Also moves the Google refresh tokens and the IMAP passwords from the
 # desktop keyring to the Secret portal; see gmail/src/secret_portal.rs.
 packaging-flatpak = ["mailrs-gmail/packaging-flatpak", "mailrs-sync/packaging-flatpak"]
 packaging-snap = []
-# The GPUI shell, the app's default window; see docs/gpui-bridge.md. GTK
-# stays compiled and is reached with `--gtk` until its frontend is removed.
+# The GPUI shell, the app's default window; see docs/gpui-bridge.md.
 gpui = ["dep:gpui-kit", "dep:gpui-webview", "dep:wry", "dep:rfd", "dep:mailrs-reader-helper"]
 # Forwards to gpui-kit's in-process driver (docs/gpui-bridge.md). A debug
 # build starts it only with GPUI_KIT_DRIVER set; pair with `gpui`.

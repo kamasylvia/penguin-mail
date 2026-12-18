@@ -11,6 +11,7 @@ use mailrs_domain::{FlagColor, ThreadSummary};
 
 use crate::format::{PALETTE, account_color_index, relative_date};
 use mailrs_domain::translate::{fill, gettext};
+pub(crate) use crate::shared::thread_row::*;
 
 mod imp {
     use super::*;
@@ -297,15 +298,6 @@ pub fn set_avatar_hue(avatar: &adw::Avatar, name: &str, address: &str) {
     }
 }
 
-/// Whose face the row shows, as a name and an address: the recipient on
-/// a row named after who its message goes to, else the newest sender.
-/// The address keys the colour, the photo and the VIP star.
-pub fn person(thread: &ThreadSummary) -> (&str, &str) {
-    match thread.recipient.as_deref() {
-        Some(to) => (to.display(), &to.email),
-        None => (&thread.from, &thread.from_email),
-    }
-}
 
 /// The name an avatar draws its initials from.
 fn display_name(thread: &ThreadSummary) -> &str {
@@ -317,30 +309,6 @@ fn flag_class(color: FlagColor) -> &'static str {
     FLAG_CLASSES[FlagColor::ALL.iter().position(|c| *c == color).unwrap_or(0)]
 }
 
-/// What the row says out loud. The dot, the bold and the calendar mark
-/// are on screen, so the words say them too.
-pub(crate) fn spoken(
-    unread: bool,
-    invitation: bool,
-    sender: &str,
-    subject: &str,
-    snippet: &str,
-) -> String {
-    let pattern = match (unread, invitation) {
-        (true, true) => gettext("Unread invitation, {sender}, {subject}, {snippet}"),
-        (true, false) => gettext("Unread, {sender}, {subject}, {snippet}"),
-        (false, true) => gettext("Invitation, {sender}, {subject}, {snippet}"),
-        (false, false) => gettext("{sender}, {subject}, {snippet}"),
-    };
-    fill(
-        &pattern,
-        &[
-            ("sender", sender),
-            ("subject", subject),
-            ("snippet", snippet),
-        ],
-    )
-}
 
 /// What opens a row's menu, at the point a click landed on, or over the
 /// whole row for `None`.
@@ -589,12 +557,6 @@ fn held_lines(snippet: &str) -> (&str, Option<&str>) {
     }
 }
 
-/// `text` as one paragraph. A label clamps its lines within each
-/// paragraph, so a preview that kept the body's line breaks would show
-/// every line of it.
-pub(crate) fn one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
 
 #[cfg(test)]
 pub(crate) fn check_appearance() {

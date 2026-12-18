@@ -1,6 +1,6 @@
 # GPUI bridge
 
-How the GPUI frontend talks to the sync core. The core crates stay untouched. GPUI is the default window; GTK and GPUI coexist in the build, with GTK reached by `--gtk` until its frontend is removed.
+How the GPUI frontend talks to the sync core. The core crates stay untouched. GPUI is the default window; the GTK frontend is behind the optional `gtk` feature and is reached with `--gtk` until it is removed.
 
 ## Where the seam sits
 
@@ -75,9 +75,9 @@ Two rules hold everywhere:
 
 ## Coexistence
 
-The `gpui` cargo feature is in the default feature set, so a plain build opens the GPUI window. The old `--gpui` flag is still accepted as a no-op for scripts. `--gtk` opens the GTK window instead; a build with `--no-default-features` is GTK-only. The `gtk-4-20` and `adwaita-1-8` features still select the newer GTK and libadwaita paths on Ubuntu 26.04; Debian 13 turns them off while `packaging-debian` keeps GPUI on.
+The `gpui` cargo feature is in the default feature set, so a plain build opens the GPUI window and does not compile the GTK frontend. The old `--gpui` flag is still accepted as a no-op for scripts. The GTK window is behind the optional `gtk` feature: build with `--features gtk` and pass `--gtk`; without the feature `--gtk` reports that the GTK window was not built. A build with `--no-default-features --features gtk` is GTK-only. The `gtk-4-20` and `adwaita-1-8` features still select the newer GTK and libadwaita paths on Ubuntu 26.04; Debian 13 turns them off while `packaging-debian` keeps the GTK frontend in the package.
 
-GTK still compiles in the default build because GPUI shares helpers in `app/src/ui/` and `app/src/app/` with it. Removing the GTK frontend means lifting those shared pieces out and putting the GTK modules behind an optional feature; until then `--gtk` is the backdoor.
+The shared helpers live in `app/src/shared/`: `app/src/ui/` and `app/src/app.rs` are behind the `gtk` feature. `crate::ui` resolves to the GTK modules when the `gtk` feature is on and to a thin facade over `shared` otherwise; `crate::app` resolves to `shared/app` in the default build.
 
 Both frontends open the same store through the same lock. Only one copy syncs a store at a time. The demo uses a throwaway store either way.
 

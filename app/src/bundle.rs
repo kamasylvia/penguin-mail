@@ -15,7 +15,7 @@ pub fn prepare() -> std::io::Result<()> {
         return Ok(());
     }
     // The signed bundle is read-only; each location gets its own loader cache.
-    let cache = gtk::glib::user_cache_dir().join("penguin-mail/bundle");
+    let cache = glib::user_cache_dir().join("penguin-mail/bundle");
     std::fs::create_dir_all(&cache)?;
     let hash: String = Sha256::digest(contents.as_os_str().as_encoded_bytes())
         .iter()

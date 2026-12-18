@@ -9,9 +9,8 @@ use adw::prelude::*;
 use mailrs_domain::translate::{fill, gettext};
 
 use crate::update::State;
+pub(crate) use crate::shared::about::{DONATE_URL, REPOSITORY};
 
-pub(crate) const REPOSITORY: &str = "https://github.com/c9dev/penguin-mail";
-pub(crate) const DONATE_URL: &str = "https://github.com/sponsors/g0shed";
 
 pub struct About {
     pub dialog: adw::Dialog,
