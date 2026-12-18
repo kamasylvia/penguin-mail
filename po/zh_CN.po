@@ -1055,7 +1055,7 @@ msgid "Could not save {count} person to contacts in {account}"
 msgid_plural "Could not save {count} people to contacts in {account}"
 msgstr[0] "无法将 {count} 位联系人保存至 {account} 的联系人"
 
-#: app/src/core.rs:234
+#: app/src/core.rs:237
 msgid ""
 "Another copy of Penguin Mail, or penguin-mail-cli sync, is syncing your "
 "mail. Stop it, then open Penguin Mail again."
@@ -1063,39 +1063,39 @@ msgstr ""
 "另一个 Penguin Mail 或 penguin-mail-cli sync 正在同步邮件。请停止该程序，再重"
 "新打开 Penguin Mail。"
 
-#: app/src/core.rs:246
+#: app/src/core.rs:249
 msgid "Penguin Mail could not update its mail store, and kept the old one."
 msgstr "Penguin Mail 无法更新邮件数据库，已保留旧数据库。"
 
-#: app/src/core.rs:936 app/src/core.rs:1009 app/src/core.rs:1085
-#: app/src/core.rs:1214 app/src/core.rs:1228 app/src/core.rs:1293
-#: app/src/core.rs:1389 app/src/core.rs:1641
+#: app/src/core.rs:940 app/src/core.rs:1013 app/src/core.rs:1089
+#: app/src/core.rs:1218 app/src/core.rs:1232 app/src/core.rs:1297
+#: app/src/core.rs:1393 app/src/core.rs:1645
 msgid "Demo mode cannot add real accounts."
 msgstr "演示模式无法添加真实账号。"
 
-#: app/src/core.rs:954 app/src/core.rs:1665 app/src/core.rs:1706
-#: app/src/core.rs:1913
+#: app/src/core.rs:958 app/src/core.rs:1669 app/src/core.rs:1710
+#: app/src/core.rs:1917
 msgid "Canceled."
 msgstr "已取消。"
 
-#: app/src/core.rs:1561 app/src/core.rs:1586
+#: app/src/core.rs:1565 app/src/core.rs:1590
 msgid "This account keeps no password a calendar or contacts server takes."
 msgstr "此账号没有保存日历或联系人服务器接受的密码。"
 
-#: app/src/core.rs:1710
+#: app/src/core.rs:1714
 msgid ""
 "Remove this account's shared mailboxes before removing its sign-in account."
 msgstr "请先移除此账户的共享邮箱，再移除用于登录的账户。"
 
-#: app/src/core.rs:1839
+#: app/src/core.rs:1843
 msgid "The demo cannot switch accounts."
 msgstr "演示模式无法切换账号。"
 
-#: app/src/core.rs:1893
+#: app/src/core.rs:1897
 msgid "The demo cannot connect a calendar."
 msgstr "演示模式下无法连接日历。"
 
-#: app/src/core.rs:1930
+#: app/src/core.rs:1934
 msgid "Gave up waiting for the browser after five minutes."
 msgstr "已等待浏览器五分钟，停止等待。"
 
@@ -1539,7 +1539,7 @@ msgid "Moved to {mailbox}"
 msgstr "已移至 {mailbox}"
 
 #: app/src/gpui/shell.rs:3179 app/src/gpui/shell.rs:3197
-#: app/src/gpui/shell.rs:53599 app/src/gpui/shell.rs:53619
+#: app/src/gpui/shell.rs:53595 app/src/gpui/shell.rs:53615
 msgid "Mail cannot go there"
 msgstr "邮件无法移至该处"
 
@@ -1953,11 +1953,11 @@ msgid "That account is not connected"
 msgstr "此账号尚未连接"
 
 #: app/src/gpui/shell.rs:12392 app/src/gpui/shell.rs:12477
-#: app/src/gpui/shell.rs:51900 app/src/gpui/shell.rs:52692
+#: app/src/gpui/shell.rs:51896 app/src/gpui/shell.rs:52688
 msgid "Saved {file}"
 msgstr "已保存 {file}"
 
-#: app/src/gpui/shell.rs:12397 app/src/gpui/shell.rs:51902
+#: app/src/gpui/shell.rs:12397 app/src/gpui/shell.rs:51898
 msgid "Could not export the mail: {reason}"
 msgstr "无法导出邮件：{reason}"
 
@@ -1966,7 +1966,7 @@ msgid "Downloading {file}…"
 msgstr "正在下载 {file}…"
 
 #: app/src/gpui/shell.rs:12457 app/src/gpui/shell.rs:12483
-#: app/src/gpui/shell.rs:52696
+#: app/src/gpui/shell.rs:52692
 msgid "Could not save {file}: {reason}"
 msgstr "无法保存 {file}：{reason}"
 
@@ -2098,7 +2098,7 @@ msgstr "已撤销 {action}"
 msgid "Penguin Mail shows the new language after a restart"
 msgstr "重新启动后，Penguin Mail 会显示新的语言"
 
-#: app/src/gpui/shell.rs:14940 app/src/gpui/shell.rs:51829
+#: app/src/gpui/shell.rs:14940 app/src/gpui/shell.rs:51825
 msgid "Find in the conversation"
 msgstr "在对话中寻找"
 
@@ -2588,27 +2588,27 @@ msgid "Will remind you {when}"
 msgstr "将于 {when} 提醒"
 
 #: app/src/gpui/shell.rs:16576 app/src/gpui/shell.rs:35111
-#: app/src/gpui/shell.rs:48837 app/src/gpui/shell.rs:52334
+#: app/src/gpui/shell.rs:48837 app/src/gpui/shell.rs:52330
 msgid "Reply"
 msgstr "回复"
 
 #: app/src/gpui/shell.rs:16577 app/src/gpui/shell.rs:35114
-#: app/src/gpui/shell.rs:48838 app/src/gpui/shell.rs:52337
+#: app/src/gpui/shell.rs:48838 app/src/gpui/shell.rs:52333
 msgid "Reply All"
 msgstr "全部回复"
 
 #: app/src/gpui/shell.rs:16578 app/src/gpui/shell.rs:35119
-#: app/src/gpui/shell.rs:48839 app/src/gpui/shell.rs:52342
+#: app/src/gpui/shell.rs:48839 app/src/gpui/shell.rs:52338
 msgid "Forward"
 msgstr "转发"
 
 #: app/src/gpui/shell.rs:16702 app/src/gpui/shell.rs:51723
-#: app/src/gpui/shell.rs:52463
+#: app/src/gpui/shell.rs:52459
 msgid "Possible phishing links"
 msgstr "可能的网络钓鱼链接"
 
 #: app/src/gpui/shell.rs:16704 app/src/gpui/shell.rs:51725
-#: app/src/gpui/shell.rs:52467
+#: app/src/gpui/shell.rs:52463
 msgid ""
 "This message contains potentially deceptive links. Check the destination "
 "before opening them."
@@ -3178,19 +3178,19 @@ msgstr "无法删除地址：{reason}"
 
 #: app/src/gpui/shell.rs:24375 app/src/gpui/shell.rs:35626
 #: app/src/gpui/shell.rs:45121 app/src/gpui/shell.rs:47369
-#: app/src/gpui/shell.rs:52311
+#: app/src/gpui/shell.rs:52307
 msgid "From"
 msgstr "发件人"
 
 #: app/src/gpui/shell.rs:24376 app/src/gpui/shell.rs:45122
-#: app/src/gpui/shell.rs:46981 app/src/gpui/shell.rs:52312
+#: app/src/gpui/shell.rs:46981 app/src/gpui/shell.rs:52308
 msgid "To"
 msgstr "收件人"
 
 #: app/src/gpui/shell.rs:24377 app/src/gpui/shell.rs:35627
 #: app/src/gpui/shell.rs:41528 app/src/gpui/shell.rs:45123
 #: app/src/gpui/shell.rs:46057 app/src/gpui/shell.rs:47056
-#: app/src/gpui/shell.rs:52313
+#: app/src/gpui/shell.rs:52309
 msgid "Subject"
 msgstr "主题"
 
@@ -3940,14 +3940,14 @@ msgstr "类别"
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:35318 app/src/gpui/shell.rs:52886
-#: app/src/gpui/shell.rs:52887 app/src/gpui/shell.rs:54601
-#: app/src/gpui/shell.rs:54603
+#: app/src/gpui/shell.rs:35318 app/src/gpui/shell.rs:52882
+#: app/src/gpui/shell.rs:52883 app/src/gpui/shell.rs:54597
+#: app/src/gpui/shell.rs:54599
 msgid "Message Source"
 msgstr "邮件源码"
 
 #: app/src/gpui/shell.rs:35326 app/src/gpui/shell.rs:48848
-#: app/src/gpui/shell.rs:48970 app/src/gpui/shell.rs:52413
+#: app/src/gpui/shell.rs:48970 app/src/gpui/shell.rs:52409
 msgid "Print…"
 msgstr "打印…"
 
@@ -4010,8 +4010,8 @@ msgid "{count} attachment"
 msgid_plural "{count} attachments"
 msgstr[0] "{count} 个附件"
 
-#: app/src/gpui/shell.rs:35974 app/src/gpui/shell.rs:52668
-#: app/src/gpui/shell.rs:52836
+#: app/src/gpui/shell.rs:35974 app/src/gpui/shell.rs:52664
+#: app/src/gpui/shell.rs:52832
 msgid "Save As…"
 msgstr "另存为…"
 
@@ -5465,7 +5465,7 @@ msgstr "加载页面会让发件人知道已采取操作，如同自行打开页
 msgid "Unsubscribe from {sender}?"
 msgstr "是否取消订阅 {sender}？"
 
-#: app/src/gpui/shell.rs:48204 app/src/gpui/shell.rs:52140
+#: app/src/gpui/shell.rs:48204 app/src/gpui/shell.rs:52136
 msgid "Open"
 msgstr "打开"
 
@@ -5523,7 +5523,7 @@ msgid "Labels or Move to Folder"
 msgstr "标签或移至文件夹"
 
 #: app/src/gpui/shell.rs:48849 app/src/gpui/shell.rs:48980
-#: app/src/gpui/shell.rs:52422
+#: app/src/gpui/shell.rs:52418
 msgid "View Source"
 msgstr "查看邮件源码"
 
@@ -5656,61 +5656,61 @@ msgstr "在邮件中打开邀请"
 msgid "attachment"
 msgstr "附件"
 
-#: app/src/gpui/shell.rs:51884
+#: app/src/gpui/shell.rs:51880
 msgid "Export Mail"
 msgstr "导出邮件"
 
-#: app/src/gpui/shell.rs:52029
+#: app/src/gpui/shell.rs:52025
 msgid "This message has no sender to remember."
 msgstr "此邮件没有可记住的发件人。"
 
-#: app/src/gpui/shell.rs:52065
+#: app/src/gpui/shell.rs:52061
 msgid "Images from anyone at {domain} will load from now on"
 msgstr "日后会加载来自 {domain} 域名的所有图片"
 
-#: app/src/gpui/shell.rs:52069
+#: app/src/gpui/shell.rs:52065
 msgid "Images from {sender} will load from now on"
 msgstr "日后会加载 {sender} 的图片"
 
-#: app/src/gpui/shell.rs:52076
+#: app/src/gpui/shell.rs:52072
 msgid "Could not remember that sender: {reason}"
 msgstr "无法记住此发件人：{reason}"
 
-#: app/src/gpui/shell.rs:52314
+#: app/src/gpui/shell.rs:52310
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "日期"
 
-#: app/src/gpui/shell.rs:52378 app/src/gpui/shell.rs:52384
+#: app/src/gpui/shell.rs:52374 app/src/gpui/shell.rs:52380
 msgid "Add an account to reply or forward"
 msgstr "添加账号后即可回复或转发"
 
-#: app/src/gpui/shell.rs:52404
+#: app/src/gpui/shell.rs:52400
 msgid "Find…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:52431
+#: app/src/gpui/shell.rs:52427
 msgid "Export…"
 msgstr "导出…"
 
-#: app/src/gpui/shell.rs:52440
+#: app/src/gpui/shell.rs:52436
 msgid "Always Load Images…"
 msgstr "始终加载图片…"
 
-#: app/src/gpui/shell.rs:52850
+#: app/src/gpui/shell.rs:52846
 msgid "Open in Another Program"
 msgstr "以其他程序打开"
 
-#: app/src/gpui/shell.rs:52875
+#: app/src/gpui/shell.rs:52871
 msgid "{file}, preview"
 msgstr "{file}，预览"
 
-#: app/src/gpui/shell.rs:53028
+#: app/src/gpui/shell.rs:53024
 msgid "gpg holds no key for {addresses}."
 msgstr "gpg 中没有 {addresses} 的密钥。"
 
-#: app/src/gpui/shell.rs:53572 app/src/gpui/shell.rs:53586
+#: app/src/gpui/shell.rs:53568 app/src/gpui/shell.rs:53582
 msgid "The mail is already there"
 msgstr "邮件已在该处"
 
@@ -5726,7 +5726,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language}（{country}）"
 
-#: app/src/main.rs:92
+#: app/src/main.rs:93
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -5748,7 +5748,7 @@ msgstr ""
 "  mailto:...     等同于 --compose mailto:...\n"
 "  FILE.ics       打开日历文件，将其中活动加入日历"
 
-#: app/src/main.rs:209
+#: app/src/main.rs:210
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail：未知选项 {option}"
 
@@ -8752,57 +8752,57 @@ msgstr "gpgsm 失败：{reason}"
 msgid "%-d %B %Y"
 msgstr "%Y 年 %B %-d 日"
 
-#: app/src/tray.rs:25
+#: app/src/tray.rs:32
 msgid "No unread mail"
 msgstr "没有未读邮件"
 
-#: app/src/tray.rs:27
+#: app/src/tray.rs:34
 msgid "{count} unread message"
 msgid_plural "{count} unread messages"
 msgstr[0] "{count} 封未读邮件"
 
-#: app/src/tray.rs:41
+#: app/src/tray.rs:49
 msgid "{account}, {count} unread message"
 msgid_plural "{account}, {count} unread messages"
 msgstr[0] "{account}，{count} 封未读邮件"
 
-#: app/src/tray.rs:134
+#: app/src/tray.rs:148
 msgid "What's New in {version}"
 msgstr "{version} 的新功能"
 
-#: app/src/tray.rs:154 app/src/tray.rs:192
+#: app/src/tray.rs:170 app/src/tray.rs:208
 msgid "Penguin Mail: {summary}"
 msgstr "Penguin Mail：{summary}"
 
-#: app/src/tray.rs:253
+#: app/src/tray.rs:269
 msgid "Mark All as Read"
 msgstr "全部标记为已读"
 
-#: app/src/tray.rs:262
+#: app/src/tray.rs:278
 msgid "Open Penguin Mail"
 msgstr "打开 Penguin Mail"
 
-#: app/src/tray.rs:268 app/src/update/mod.rs:98
+#: app/src/tray.rs:284 app/src/update/mod.rs:98
 msgid "Install Update {version}"
 msgstr "安装 {version} 更新"
 
-#: app/src/tray.rs:280
+#: app/src/tray.rs:296
 msgid "Quit"
 msgstr "退出"
 
-#: app/src/unsubscribe_page.rs:220
+#: app/src/unsubscribe_page.rs:211
 msgid "the page took longer than 20 seconds"
 msgstr "加载页面超过 20 秒"
 
-#: app/src/unsubscribe_page.rs:222
+#: app/src/unsubscribe_page.rs:213
 msgid "the page did not load: {reason}"
 msgstr "页面未加载：{reason}"
 
-#: app/src/unsubscribe_page.rs:226
+#: app/src/unsubscribe_page.rs:217
 msgid "the page could not be read: {reason}"
 msgstr "无法读取页面：{reason}"
 
-#: app/src/unsubscribe_page.rs:229
+#: app/src/unsubscribe_page.rs:220
 msgid "the page changed while it was waiting to be asked"
 msgstr "等待询问期间，页面已更改"
 

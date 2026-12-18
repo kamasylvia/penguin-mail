@@ -50,7 +50,6 @@ gettext-rs.workspace = true
 # notification and Dock-badge transports, and the hidden unsubscribe page.
 gio = { version = "0.22", features = ["v2_80"] }
 glib = "0.22"
-ksni.workspace = true
 mail-builder.workspace = true
 # The message inside an encrypted one arrives as MIME, not through Gmail.
 mail-parser.workspace = true
@@ -81,6 +80,8 @@ rfd = { version = "0.18", optional = true }
 # The Linux reader's helper client: the wire protocol and process
 # handle only; the GTK 3 renderer lives in that crate's own binary.
 mailrs-reader-helper = { workspace = true, optional = true }
+# The StatusNotifierItem tray icon; see src/tray.rs.
+ksni.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # The GPUI reader's web view, macOS only: WKWebView. Linux stays on

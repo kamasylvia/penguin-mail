@@ -5,4 +5,5 @@ pub mod announce;
 pub mod dock_badge;
 pub mod notifications;
 pub mod sending;
+#[cfg(target_os = "linux")]
 pub mod tray_feed;

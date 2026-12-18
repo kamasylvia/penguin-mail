@@ -70,21 +70,12 @@ impl Browser for PageBrowser {
         String::new()
     }
 }
-#[cfg(all(test, target_os = "macos"))]
-pub use hidden::Waits;
 pub use run::{Answer, Browser, Prepared, Step, finish, prepare};
 
-/// Nothing to start on macOS, where WKWebView builds on its own. On
-/// Linux there is no web engine, so the caller opens the browser.
+/// On Linux there is no web engine, so the caller opens the browser.
+#[cfg(target_os = "linux")]
 pub fn init() -> Result<(), String> {
-    #[cfg(target_os = "linux")]
-    {
-        Err("this build has no web engine".into())
-    }
-    #[cfg(target_os = "macos")]
-    {
-        Ok(())
-    }
+    Err("this build has no web engine".into())
 }
 // The run is what the window uses, and the rules under
 // it answer to nobody else. The tests reach past the run on purpose: the

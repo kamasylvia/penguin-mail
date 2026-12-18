@@ -1167,7 +1167,7 @@ msgstr[1] ""
 "Δεν ήταν δυνατή η αποθήκευση {count} ατόμων στις επαφές του λογαριασμού "
 "{account}"
 
-#: app/src/core.rs:234
+#: app/src/core.rs:237
 msgid ""
 "Another copy of Penguin Mail, or penguin-mail-cli sync, is syncing your "
 "mail. Stop it, then open Penguin Mail again."
@@ -1175,46 +1175,46 @@ msgstr ""
 "Ένα άλλο αντίγραφο του Penguin Mail, ή το penguin-mail-cli sync, συγχρονίζει "
 "την αλληλογραφία σας. Σταματήστε το και ανοίξτε ξανά το Penguin Mail."
 
-#: app/src/core.rs:246
+#: app/src/core.rs:249
 msgid "Penguin Mail could not update its mail store, and kept the old one."
 msgstr ""
 "Το Penguin Mail δεν μπόρεσε να ενημερώσει τον χώρο αποθήκευσης αλληλογραφίας "
 "και κράτησε τον παλιό."
 
-#: app/src/core.rs:936 app/src/core.rs:1009 app/src/core.rs:1085
-#: app/src/core.rs:1214 app/src/core.rs:1228 app/src/core.rs:1293
-#: app/src/core.rs:1389 app/src/core.rs:1641
+#: app/src/core.rs:940 app/src/core.rs:1013 app/src/core.rs:1089
+#: app/src/core.rs:1218 app/src/core.rs:1232 app/src/core.rs:1297
+#: app/src/core.rs:1393 app/src/core.rs:1645
 msgid "Demo mode cannot add real accounts."
 msgstr ""
 "Η λειτουργία επίδειξης δεν μπορεί να προσθέσει πραγματικούς λογαριασμούς."
 
-#: app/src/core.rs:954 app/src/core.rs:1665 app/src/core.rs:1706
-#: app/src/core.rs:1913
+#: app/src/core.rs:958 app/src/core.rs:1669 app/src/core.rs:1710
+#: app/src/core.rs:1917
 msgid "Canceled."
 msgstr "Ακυρώθηκε."
 
-#: app/src/core.rs:1561 app/src/core.rs:1586
+#: app/src/core.rs:1565 app/src/core.rs:1590
 msgid "This account keeps no password a calendar or contacts server takes."
 msgstr ""
 "Αυτός ο λογαριασμός δεν διατηρεί κωδικό πρόσβασης που να δέχεται ένας "
 "διακομιστής ημερολογίου ή επαφών."
 
-#: app/src/core.rs:1710
+#: app/src/core.rs:1714
 msgid ""
 "Remove this account's shared mailboxes before removing its sign-in account."
 msgstr ""
 "Αφαιρέστε τα κοινόχρηστα γραμματοκιβώτια αυτού του λογαριασμού πριν "
 "αφαιρέσετε τον λογαριασμό σύνδεσής του."
 
-#: app/src/core.rs:1839
+#: app/src/core.rs:1843
 msgid "The demo cannot switch accounts."
 msgstr "Η επίδειξη δεν μπορεί να αλλάξει λογαριασμούς."
 
-#: app/src/core.rs:1893
+#: app/src/core.rs:1897
 msgid "The demo cannot connect a calendar."
 msgstr "Η επίδειξη δεν μπορεί να συνδέσει ημερολόγιο."
 
-#: app/src/core.rs:1930
+#: app/src/core.rs:1934
 msgid "Gave up waiting for the browser after five minutes."
 msgstr ""
 "Η αναμονή για το πρόγραμμα περιήγησης εγκαταλείφθηκε μετά από πέντε λεπτά."
@@ -1685,7 +1685,7 @@ msgid "Moved to {mailbox}"
 msgstr "Μετακινήθηκε στο {mailbox}"
 
 #: app/src/gpui/shell.rs:3179 app/src/gpui/shell.rs:3197
-#: app/src/gpui/shell.rs:53599 app/src/gpui/shell.rs:53619
+#: app/src/gpui/shell.rs:53595 app/src/gpui/shell.rs:53615
 msgid "Mail cannot go there"
 msgstr "Η αλληλογραφία δεν μπορεί να μετακινηθεί εκεί"
 
@@ -2105,11 +2105,11 @@ msgid "That account is not connected"
 msgstr "Αυτός ο λογαριασμός δεν είναι συνδεδεμένος"
 
 #: app/src/gpui/shell.rs:12392 app/src/gpui/shell.rs:12477
-#: app/src/gpui/shell.rs:51900 app/src/gpui/shell.rs:52692
+#: app/src/gpui/shell.rs:51896 app/src/gpui/shell.rs:52688
 msgid "Saved {file}"
 msgstr "Αποθηκεύτηκε το {file}"
 
-#: app/src/gpui/shell.rs:12397 app/src/gpui/shell.rs:51902
+#: app/src/gpui/shell.rs:12397 app/src/gpui/shell.rs:51898
 msgid "Could not export the mail: {reason}"
 msgstr "Δεν ήταν δυνατή η εξαγωγή της αλληλογραφίας: {reason}"
 
@@ -2118,7 +2118,7 @@ msgid "Downloading {file}…"
 msgstr "Λήψη του {file}…"
 
 #: app/src/gpui/shell.rs:12457 app/src/gpui/shell.rs:12483
-#: app/src/gpui/shell.rs:52696
+#: app/src/gpui/shell.rs:52692
 msgid "Could not save {file}: {reason}"
 msgstr "Δεν ήταν δυνατή η αποθήκευση του {file}: {reason}"
 
@@ -2253,7 +2253,7 @@ msgstr "Αναιρέθηκε: {action}"
 msgid "Penguin Mail shows the new language after a restart"
 msgstr "Το Penguin Mail θα εμφανίσει τη νέα γλώσσα μετά από επανεκκίνηση"
 
-#: app/src/gpui/shell.rs:14940 app/src/gpui/shell.rs:51829
+#: app/src/gpui/shell.rs:14940 app/src/gpui/shell.rs:51825
 msgid "Find in the conversation"
 msgstr "Εύρεση στη συζήτηση"
 
@@ -2774,27 +2774,27 @@ msgid "Will remind you {when}"
 msgstr "Θα σας υπενθυμίσει {when}"
 
 #: app/src/gpui/shell.rs:16576 app/src/gpui/shell.rs:35111
-#: app/src/gpui/shell.rs:48837 app/src/gpui/shell.rs:52334
+#: app/src/gpui/shell.rs:48837 app/src/gpui/shell.rs:52330
 msgid "Reply"
 msgstr "Απάντηση"
 
 #: app/src/gpui/shell.rs:16577 app/src/gpui/shell.rs:35114
-#: app/src/gpui/shell.rs:48838 app/src/gpui/shell.rs:52337
+#: app/src/gpui/shell.rs:48838 app/src/gpui/shell.rs:52333
 msgid "Reply All"
 msgstr "Απάντηση σε όλους"
 
 #: app/src/gpui/shell.rs:16578 app/src/gpui/shell.rs:35119
-#: app/src/gpui/shell.rs:48839 app/src/gpui/shell.rs:52342
+#: app/src/gpui/shell.rs:48839 app/src/gpui/shell.rs:52338
 msgid "Forward"
 msgstr "Προώθηση"
 
 #: app/src/gpui/shell.rs:16702 app/src/gpui/shell.rs:51723
-#: app/src/gpui/shell.rs:52463
+#: app/src/gpui/shell.rs:52459
 msgid "Possible phishing links"
 msgstr "Πιθανοί σύνδεσμοι ηλεκτρονικού ψαρέματος"
 
 #: app/src/gpui/shell.rs:16704 app/src/gpui/shell.rs:51725
-#: app/src/gpui/shell.rs:52467
+#: app/src/gpui/shell.rs:52463
 msgid ""
 "This message contains potentially deceptive links. Check the destination "
 "before opening them."
@@ -3395,19 +3395,19 @@ msgstr "Δεν ήταν δυνατή η διαγραφή της διεύθυνσ
 
 #: app/src/gpui/shell.rs:24375 app/src/gpui/shell.rs:35626
 #: app/src/gpui/shell.rs:45121 app/src/gpui/shell.rs:47369
-#: app/src/gpui/shell.rs:52311
+#: app/src/gpui/shell.rs:52307
 msgid "From"
 msgstr "Από"
 
 #: app/src/gpui/shell.rs:24376 app/src/gpui/shell.rs:45122
-#: app/src/gpui/shell.rs:46981 app/src/gpui/shell.rs:52312
+#: app/src/gpui/shell.rs:46981 app/src/gpui/shell.rs:52308
 msgid "To"
 msgstr "Προς"
 
 #: app/src/gpui/shell.rs:24377 app/src/gpui/shell.rs:35627
 #: app/src/gpui/shell.rs:41528 app/src/gpui/shell.rs:45123
 #: app/src/gpui/shell.rs:46057 app/src/gpui/shell.rs:47056
-#: app/src/gpui/shell.rs:52313
+#: app/src/gpui/shell.rs:52309
 msgid "Subject"
 msgstr "Θέμα"
 
@@ -4187,14 +4187,14 @@ msgstr "Ετικέτες"
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:35318 app/src/gpui/shell.rs:52886
-#: app/src/gpui/shell.rs:52887 app/src/gpui/shell.rs:54601
-#: app/src/gpui/shell.rs:54603
+#: app/src/gpui/shell.rs:35318 app/src/gpui/shell.rs:52882
+#: app/src/gpui/shell.rs:52883 app/src/gpui/shell.rs:54597
+#: app/src/gpui/shell.rs:54599
 msgid "Message Source"
 msgstr "Πηγαίος κώδικας μηνύματος"
 
 #: app/src/gpui/shell.rs:35326 app/src/gpui/shell.rs:48848
-#: app/src/gpui/shell.rs:48970 app/src/gpui/shell.rs:52413
+#: app/src/gpui/shell.rs:48970 app/src/gpui/shell.rs:52409
 msgid "Print…"
 msgstr "Εκτύπωση…"
 
@@ -4258,8 +4258,8 @@ msgid_plural "{count} attachments"
 msgstr[0] "{count} συνημμένο"
 msgstr[1] "{count} συνημμένα"
 
-#: app/src/gpui/shell.rs:35974 app/src/gpui/shell.rs:52668
-#: app/src/gpui/shell.rs:52836
+#: app/src/gpui/shell.rs:35974 app/src/gpui/shell.rs:52664
+#: app/src/gpui/shell.rs:52832
 msgid "Save As…"
 msgstr "Αποθήκευση ως…"
 
@@ -5776,7 +5776,7 @@ msgstr ""
 msgid "Unsubscribe from {sender}?"
 msgstr "Κατάργηση εγγραφής από {sender};"
 
-#: app/src/gpui/shell.rs:48204 app/src/gpui/shell.rs:52140
+#: app/src/gpui/shell.rs:48204 app/src/gpui/shell.rs:52136
 msgid "Open"
 msgstr "Άνοιγμα"
 
@@ -5836,7 +5836,7 @@ msgid "Labels or Move to Folder"
 msgstr "Ετικέτες ή μετακίνηση σε φάκελο"
 
 #: app/src/gpui/shell.rs:48849 app/src/gpui/shell.rs:48980
-#: app/src/gpui/shell.rs:52422
+#: app/src/gpui/shell.rs:52418
 msgid "View Source"
 msgstr "Προβολή πηγαίου κώδικα"
 
@@ -5976,62 +5976,62 @@ msgstr "Άνοιγμα της πρόσκλησης στην Αλληλογραφ
 msgid "attachment"
 msgstr "Συνημμένα"
 
-#: app/src/gpui/shell.rs:51884
+#: app/src/gpui/shell.rs:51880
 msgid "Export Mail"
 msgstr "Εξαγωγή αλληλογραφίας"
 
-#: app/src/gpui/shell.rs:52029
+#: app/src/gpui/shell.rs:52025
 msgid "This message has no sender to remember."
 msgstr "Αυτό το μήνυμα δεν έχει αποστολέα για απομνημόνευση."
 
-#: app/src/gpui/shell.rs:52065
+#: app/src/gpui/shell.rs:52061
 msgid "Images from anyone at {domain} will load from now on"
 msgstr ""
 "Οι εικόνες από οποιονδήποτε στο {domain} θα φορτώνονται από εδώ και πέρα"
 
-#: app/src/gpui/shell.rs:52069
+#: app/src/gpui/shell.rs:52065
 msgid "Images from {sender} will load from now on"
 msgstr "Οι εικόνες από {sender} θα φορτώνονται από εδώ και πέρα"
 
-#: app/src/gpui/shell.rs:52076
+#: app/src/gpui/shell.rs:52072
 msgid "Could not remember that sender: {reason}"
 msgstr "Δεν ήταν δυνατή η απομνημόνευση αυτού του αποστολέα: {reason}"
 
-#: app/src/gpui/shell.rs:52314
+#: app/src/gpui/shell.rs:52310
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "Ημερομηνίες"
 
-#: app/src/gpui/shell.rs:52378 app/src/gpui/shell.rs:52384
+#: app/src/gpui/shell.rs:52374 app/src/gpui/shell.rs:52380
 msgid "Add an account to reply or forward"
 msgstr "Προσθέστε έναν λογαριασμό για απάντηση ή προώθηση"
 
-#: app/src/gpui/shell.rs:52404
+#: app/src/gpui/shell.rs:52400
 msgid "Find…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:52431
+#: app/src/gpui/shell.rs:52427
 msgid "Export…"
 msgstr "Εξαγωγή…"
 
-#: app/src/gpui/shell.rs:52440
+#: app/src/gpui/shell.rs:52436
 msgid "Always Load Images…"
 msgstr "Πάντα φόρτωση εικόνων…"
 
-#: app/src/gpui/shell.rs:52850
+#: app/src/gpui/shell.rs:52846
 msgid "Open in Another Program"
 msgstr "Άνοιγμα με άλλο πρόγραμμα"
 
-#: app/src/gpui/shell.rs:52875
+#: app/src/gpui/shell.rs:52871
 msgid "{file}, preview"
 msgstr "{file}, προεπισκόπηση"
 
-#: app/src/gpui/shell.rs:53028
+#: app/src/gpui/shell.rs:53024
 msgid "gpg holds no key for {addresses}."
 msgstr "Το gpg δεν έχει κλειδί για {addresses}."
 
-#: app/src/gpui/shell.rs:53572 app/src/gpui/shell.rs:53586
+#: app/src/gpui/shell.rs:53568 app/src/gpui/shell.rs:53582
 msgid "The mail is already there"
 msgstr "Η αλληλογραφία βρίσκεται ήδη εκεί"
 
@@ -6048,7 +6048,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:92
+#: app/src/main.rs:93
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -6072,7 +6072,7 @@ msgstr ""
 "  FILE.ics       άνοιγμα αρχείου ημερολογίου, για προσθήκη των συμβάντων του "
 "σε ημερολόγιο"
 
-#: app/src/main.rs:209
+#: app/src/main.rs:210
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: άγνωστη επιλογή {option}"
 
@@ -9328,59 +9328,59 @@ msgstr "Το gpgsm απέτυχε: {reason}"
 msgid "%-d %B %Y"
 msgstr "%-d %B %Y"
 
-#: app/src/tray.rs:25
+#: app/src/tray.rs:32
 msgid "No unread mail"
 msgstr "Κανένα μη αναγνωσμένο μήνυμα"
 
-#: app/src/tray.rs:27
+#: app/src/tray.rs:34
 msgid "{count} unread message"
 msgid_plural "{count} unread messages"
 msgstr[0] "{count} μη αναγνωσμένο μήνυμα"
 msgstr[1] "{count} μη αναγνωσμένα μηνύματα"
 
-#: app/src/tray.rs:41
+#: app/src/tray.rs:49
 msgid "{account}, {count} unread message"
 msgid_plural "{account}, {count} unread messages"
 msgstr[0] "{account}, {count} μη αναγνωσμένο μήνυμα"
 msgstr[1] "{account}, {count} μη αναγνωσμένα μηνύματα"
 
-#: app/src/tray.rs:134
+#: app/src/tray.rs:148
 msgid "What's New in {version}"
 msgstr "Τι νέο υπάρχει στην έκδοση {version}"
 
-#: app/src/tray.rs:154 app/src/tray.rs:192
+#: app/src/tray.rs:170 app/src/tray.rs:208
 msgid "Penguin Mail: {summary}"
 msgstr "Penguin Mail: {summary}"
 
-#: app/src/tray.rs:253
+#: app/src/tray.rs:269
 msgid "Mark All as Read"
 msgstr "Σήμανση όλων ως αναγνωσμένα"
 
-#: app/src/tray.rs:262
+#: app/src/tray.rs:278
 msgid "Open Penguin Mail"
 msgstr "Άνοιγμα του Penguin Mail"
 
-#: app/src/tray.rs:268 app/src/update/mod.rs:98
+#: app/src/tray.rs:284 app/src/update/mod.rs:98
 msgid "Install Update {version}"
 msgstr "Εγκατάσταση ενημέρωσης {version}"
 
-#: app/src/tray.rs:280
+#: app/src/tray.rs:296
 msgid "Quit"
 msgstr "Έξοδος"
 
-#: app/src/unsubscribe_page.rs:220
+#: app/src/unsubscribe_page.rs:211
 msgid "the page took longer than 20 seconds"
 msgstr "η σελίδα χρειάστηκε περισσότερα από 20 δευτερόλεπτα"
 
-#: app/src/unsubscribe_page.rs:222
+#: app/src/unsubscribe_page.rs:213
 msgid "the page did not load: {reason}"
 msgstr "η σελίδα δεν φορτώθηκε: {reason}"
 
-#: app/src/unsubscribe_page.rs:226
+#: app/src/unsubscribe_page.rs:217
 msgid "the page could not be read: {reason}"
 msgstr "δεν ήταν δυνατή η ανάγνωση της σελίδας: {reason}"
 
-#: app/src/unsubscribe_page.rs:229
+#: app/src/unsubscribe_page.rs:220
 msgid "the page changed while it was waiting to be asked"
 msgstr "η σελίδα άλλαξε ενώ περίμενε την ερώτηση"
 

@@ -36,6 +36,7 @@ mod locale_time;
 mod logging;
 mod notify;
 mod offered;
+#[cfg(target_os = "linux")]
 mod old_id;
 mod open_thread;
 mod own_project;
@@ -223,6 +224,7 @@ fn main() -> std::process::ExitCode {
     let demo = args.iter().any(|a| a == "--demo");
     let background = args.iter().any(|a| a == "--background");
 
+    #[cfg(target_os = "linux")]
     if !demo {
         old_id::carry_over_on_start();
     }

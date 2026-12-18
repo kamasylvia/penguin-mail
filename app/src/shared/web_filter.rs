@@ -4,7 +4,6 @@
 
 use std::cell::Cell;
 use std::path::Path;
-use std::rc::Rc;
 
 use block2::RcBlock;
 use objc2::{MainThreadMarker, Message};

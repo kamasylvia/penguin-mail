@@ -197,7 +197,9 @@ pub(crate) fn exec_argument(exe: &Path) -> String {
 mod tests {
     use std::path::Path;
 
-    use super::{exec_argument, is_enabled, set_enabled};
+    use super::exec_argument;
+    #[cfg(not(target_os = "macos"))]
+    use super::{is_enabled, set_enabled};
     #[cfg(target_os = "macos")]
     use super::macos_agent;
 

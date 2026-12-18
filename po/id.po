@@ -1120,7 +1120,7 @@ msgid_plural "Could not save {count} people to contacts in {account}"
 msgstr[0] "Tidak dapat menyimpan {count} orang ke kontak di {account}"
 msgstr[1] "Tidak dapat menyimpan {count} orang ke kontak di {account}"
 
-#: app/src/core.rs:234
+#: app/src/core.rs:237
 msgid ""
 "Another copy of Penguin Mail, or penguin-mail-cli sync, is syncing your "
 "mail. Stop it, then open Penguin Mail again."
@@ -1128,45 +1128,45 @@ msgstr ""
 "Salinan Penguin Mail lain, atau penguin-mail-cli sync, sedang menyinkronkan "
 "email Anda. Hentikan, lalu buka kembali Penguin Mail."
 
-#: app/src/core.rs:246
+#: app/src/core.rs:249
 msgid "Penguin Mail could not update its mail store, and kept the old one."
 msgstr ""
 "Penguin Mail tidak dapat memperbarui penyimpanan email dan mempertahankan "
 "salinan lama."
 
-#: app/src/core.rs:936 app/src/core.rs:1009 app/src/core.rs:1085
-#: app/src/core.rs:1214 app/src/core.rs:1228 app/src/core.rs:1293
-#: app/src/core.rs:1389 app/src/core.rs:1641
+#: app/src/core.rs:940 app/src/core.rs:1013 app/src/core.rs:1089
+#: app/src/core.rs:1218 app/src/core.rs:1232 app/src/core.rs:1297
+#: app/src/core.rs:1393 app/src/core.rs:1645
 msgid "Demo mode cannot add real accounts."
 msgstr "Mode demo tidak dapat menambahkan akun sungguhan."
 
-#: app/src/core.rs:954 app/src/core.rs:1665 app/src/core.rs:1706
-#: app/src/core.rs:1913
+#: app/src/core.rs:958 app/src/core.rs:1669 app/src/core.rs:1710
+#: app/src/core.rs:1917
 msgid "Canceled."
 msgstr "Dibatalkan."
 
-#: app/src/core.rs:1561 app/src/core.rs:1586
+#: app/src/core.rs:1565 app/src/core.rs:1590
 msgid "This account keeps no password a calendar or contacts server takes."
 msgstr ""
 "Akun ini tidak menyimpan sandi yang dapat digunakan server kalender atau "
 "kontak."
 
-#: app/src/core.rs:1710
+#: app/src/core.rs:1714
 msgid ""
 "Remove this account's shared mailboxes before removing its sign-in account."
 msgstr ""
 "Hapus kotak surat bersama akun ini sebelum menghapus akun yang digunakan "
 "untuk masuk."
 
-#: app/src/core.rs:1839
+#: app/src/core.rs:1843
 msgid "The demo cannot switch accounts."
 msgstr "Demo tidak dapat beralih akun."
 
-#: app/src/core.rs:1893
+#: app/src/core.rs:1897
 msgid "The demo cannot connect a calendar."
 msgstr "Mode demo tidak dapat menghubungkan kalender."
 
-#: app/src/core.rs:1930
+#: app/src/core.rs:1934
 msgid "Gave up waiting for the browser after five minutes."
 msgstr "Berhenti menunggu peramban setelah lima menit."
 
@@ -1621,7 +1621,7 @@ msgid "Moved to {mailbox}"
 msgstr "Dipindahkan ke {mailbox}"
 
 #: app/src/gpui/shell.rs:3179 app/src/gpui/shell.rs:3197
-#: app/src/gpui/shell.rs:53599 app/src/gpui/shell.rs:53619
+#: app/src/gpui/shell.rs:53595 app/src/gpui/shell.rs:53615
 msgid "Mail cannot go there"
 msgstr "Email tidak dapat dipindahkan ke sana"
 
@@ -2039,11 +2039,11 @@ msgid "That account is not connected"
 msgstr "Akun tersebut tidak terhubung"
 
 #: app/src/gpui/shell.rs:12392 app/src/gpui/shell.rs:12477
-#: app/src/gpui/shell.rs:51900 app/src/gpui/shell.rs:52692
+#: app/src/gpui/shell.rs:51896 app/src/gpui/shell.rs:52688
 msgid "Saved {file}"
 msgstr "{file} disimpan"
 
-#: app/src/gpui/shell.rs:12397 app/src/gpui/shell.rs:51902
+#: app/src/gpui/shell.rs:12397 app/src/gpui/shell.rs:51898
 msgid "Could not export the mail: {reason}"
 msgstr "Tidak dapat mengekspor email: {reason}"
 
@@ -2052,7 +2052,7 @@ msgid "Downloading {file}…"
 msgstr "Mengunduh {file}…"
 
 #: app/src/gpui/shell.rs:12457 app/src/gpui/shell.rs:12483
-#: app/src/gpui/shell.rs:52696
+#: app/src/gpui/shell.rs:52692
 msgid "Could not save {file}: {reason}"
 msgstr "Tidak dapat menyimpan {file}: {reason}"
 
@@ -2186,7 +2186,7 @@ msgstr "{action} diurungkan"
 msgid "Penguin Mail shows the new language after a restart"
 msgstr "Penguin Mail menampilkan bahasa baru setelah dimulai ulang"
 
-#: app/src/gpui/shell.rs:14940 app/src/gpui/shell.rs:51829
+#: app/src/gpui/shell.rs:14940 app/src/gpui/shell.rs:51825
 msgid "Find in the conversation"
 msgstr "Cari dalam percakapan"
 
@@ -2693,27 +2693,27 @@ msgid "Will remind you {when}"
 msgstr "Akan mengingatkan Anda {when}"
 
 #: app/src/gpui/shell.rs:16576 app/src/gpui/shell.rs:35111
-#: app/src/gpui/shell.rs:48837 app/src/gpui/shell.rs:52334
+#: app/src/gpui/shell.rs:48837 app/src/gpui/shell.rs:52330
 msgid "Reply"
 msgstr "Balas"
 
 #: app/src/gpui/shell.rs:16577 app/src/gpui/shell.rs:35114
-#: app/src/gpui/shell.rs:48838 app/src/gpui/shell.rs:52337
+#: app/src/gpui/shell.rs:48838 app/src/gpui/shell.rs:52333
 msgid "Reply All"
 msgstr "Balas Semua"
 
 #: app/src/gpui/shell.rs:16578 app/src/gpui/shell.rs:35119
-#: app/src/gpui/shell.rs:48839 app/src/gpui/shell.rs:52342
+#: app/src/gpui/shell.rs:48839 app/src/gpui/shell.rs:52338
 msgid "Forward"
 msgstr "Teruskan"
 
 #: app/src/gpui/shell.rs:16702 app/src/gpui/shell.rs:51723
-#: app/src/gpui/shell.rs:52463
+#: app/src/gpui/shell.rs:52459
 msgid "Possible phishing links"
 msgstr "Tautan yang mungkin melakukan phishing"
 
 #: app/src/gpui/shell.rs:16704 app/src/gpui/shell.rs:51725
-#: app/src/gpui/shell.rs:52467
+#: app/src/gpui/shell.rs:52463
 msgid ""
 "This message contains potentially deceptive links. Check the destination "
 "before opening them."
@@ -3306,19 +3306,19 @@ msgstr "Tidak dapat menghapus alamat: {reason}"
 
 #: app/src/gpui/shell.rs:24375 app/src/gpui/shell.rs:35626
 #: app/src/gpui/shell.rs:45121 app/src/gpui/shell.rs:47369
-#: app/src/gpui/shell.rs:52311
+#: app/src/gpui/shell.rs:52307
 msgid "From"
 msgstr "Dari"
 
 #: app/src/gpui/shell.rs:24376 app/src/gpui/shell.rs:45122
-#: app/src/gpui/shell.rs:46981 app/src/gpui/shell.rs:52312
+#: app/src/gpui/shell.rs:46981 app/src/gpui/shell.rs:52308
 msgid "To"
 msgstr "Kepada"
 
 #: app/src/gpui/shell.rs:24377 app/src/gpui/shell.rs:35627
 #: app/src/gpui/shell.rs:41528 app/src/gpui/shell.rs:45123
 #: app/src/gpui/shell.rs:46057 app/src/gpui/shell.rs:47056
-#: app/src/gpui/shell.rs:52313
+#: app/src/gpui/shell.rs:52309
 msgid "Subject"
 msgstr "Subjek"
 
@@ -4092,14 +4092,14 @@ msgstr "Tag"
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:35318 app/src/gpui/shell.rs:52886
-#: app/src/gpui/shell.rs:52887 app/src/gpui/shell.rs:54601
-#: app/src/gpui/shell.rs:54603
+#: app/src/gpui/shell.rs:35318 app/src/gpui/shell.rs:52882
+#: app/src/gpui/shell.rs:52883 app/src/gpui/shell.rs:54597
+#: app/src/gpui/shell.rs:54599
 msgid "Message Source"
 msgstr "Sumber Pesan"
 
 #: app/src/gpui/shell.rs:35326 app/src/gpui/shell.rs:48848
-#: app/src/gpui/shell.rs:48970 app/src/gpui/shell.rs:52413
+#: app/src/gpui/shell.rs:48970 app/src/gpui/shell.rs:52409
 msgid "Print…"
 msgstr "Cetak…"
 
@@ -4163,8 +4163,8 @@ msgid_plural "{count} attachments"
 msgstr[0] "{count} lampiran"
 msgstr[1] "{count} lampiran"
 
-#: app/src/gpui/shell.rs:35974 app/src/gpui/shell.rs:52668
-#: app/src/gpui/shell.rs:52836
+#: app/src/gpui/shell.rs:35974 app/src/gpui/shell.rs:52664
+#: app/src/gpui/shell.rs:52832
 msgid "Save As…"
 msgstr "Simpan Sebagai…"
 
@@ -5660,7 +5660,7 @@ msgstr ""
 msgid "Unsubscribe from {sender}?"
 msgstr "Berhenti berlangganan dari {sender}?"
 
-#: app/src/gpui/shell.rs:48204 app/src/gpui/shell.rs:52140
+#: app/src/gpui/shell.rs:48204 app/src/gpui/shell.rs:52136
 msgid "Open"
 msgstr "Buka"
 
@@ -5718,7 +5718,7 @@ msgid "Labels or Move to Folder"
 msgstr "Label atau Pindahkan ke Folder"
 
 #: app/src/gpui/shell.rs:48849 app/src/gpui/shell.rs:48980
-#: app/src/gpui/shell.rs:52422
+#: app/src/gpui/shell.rs:52418
 msgid "View Source"
 msgstr "Lihat Sumber"
 
@@ -5857,61 +5857,61 @@ msgstr "Buka undangan di Email"
 msgid "attachment"
 msgstr "Lampiran"
 
-#: app/src/gpui/shell.rs:51884
+#: app/src/gpui/shell.rs:51880
 msgid "Export Mail"
 msgstr "Ekspor Email"
 
-#: app/src/gpui/shell.rs:52029
+#: app/src/gpui/shell.rs:52025
 msgid "This message has no sender to remember."
 msgstr "Pesan ini tidak memiliki pengirim untuk diingat."
 
-#: app/src/gpui/shell.rs:52065
+#: app/src/gpui/shell.rs:52061
 msgid "Images from anyone at {domain} will load from now on"
 msgstr "Gambar dari siapa pun di {domain} akan dimuat mulai sekarang"
 
-#: app/src/gpui/shell.rs:52069
+#: app/src/gpui/shell.rs:52065
 msgid "Images from {sender} will load from now on"
 msgstr "Gambar dari {sender} akan dimuat mulai sekarang"
 
-#: app/src/gpui/shell.rs:52076
+#: app/src/gpui/shell.rs:52072
 msgid "Could not remember that sender: {reason}"
 msgstr "Tidak dapat mengingat pengirim tersebut: {reason}"
 
-#: app/src/gpui/shell.rs:52314
+#: app/src/gpui/shell.rs:52310
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "Tanggal"
 
-#: app/src/gpui/shell.rs:52378 app/src/gpui/shell.rs:52384
+#: app/src/gpui/shell.rs:52374 app/src/gpui/shell.rs:52380
 msgid "Add an account to reply or forward"
 msgstr "Tambahkan akun untuk membalas atau meneruskan"
 
-#: app/src/gpui/shell.rs:52404
+#: app/src/gpui/shell.rs:52400
 msgid "Find…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:52431
+#: app/src/gpui/shell.rs:52427
 msgid "Export…"
 msgstr "Ekspor…"
 
-#: app/src/gpui/shell.rs:52440
+#: app/src/gpui/shell.rs:52436
 msgid "Always Load Images…"
 msgstr "Selalu Muat Gambar…"
 
-#: app/src/gpui/shell.rs:52850
+#: app/src/gpui/shell.rs:52846
 msgid "Open in Another Program"
 msgstr "Buka di Program Lain"
 
-#: app/src/gpui/shell.rs:52875
+#: app/src/gpui/shell.rs:52871
 msgid "{file}, preview"
 msgstr "{file}, pratinjau"
 
-#: app/src/gpui/shell.rs:53028
+#: app/src/gpui/shell.rs:53024
 msgid "gpg holds no key for {addresses}."
 msgstr "gpg tidak menyimpan kunci untuk {addresses}."
 
-#: app/src/gpui/shell.rs:53572 app/src/gpui/shell.rs:53586
+#: app/src/gpui/shell.rs:53568 app/src/gpui/shell.rs:53582
 msgid "The mail is already there"
 msgstr "Email sudah ada di sana"
 
@@ -5928,7 +5928,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:92
+#: app/src/main.rs:93
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -5951,7 +5951,7 @@ msgstr ""
 "  mailto:...     sama dengan --compose mailto:...\n"
 "  FILE.ics       buka berkas kalender untuk menambahkan acaranya ke kalender"
 
-#: app/src/main.rs:209
+#: app/src/main.rs:210
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: opsi tidak dikenal {option}"
 
@@ -9136,59 +9136,59 @@ msgstr "gpgsm gagal: {reason}"
 msgid "%-d %B %Y"
 msgstr "%-d %B %Y"
 
-#: app/src/tray.rs:25
+#: app/src/tray.rs:32
 msgid "No unread mail"
 msgstr "Tidak ada email belum dibaca"
 
-#: app/src/tray.rs:27
+#: app/src/tray.rs:34
 msgid "{count} unread message"
 msgid_plural "{count} unread messages"
 msgstr[0] "{count} pesan belum dibaca"
 msgstr[1] "{count} pesan belum dibaca"
 
-#: app/src/tray.rs:41
+#: app/src/tray.rs:49
 msgid "{account}, {count} unread message"
 msgid_plural "{account}, {count} unread messages"
 msgstr[0] "{account}, {count} pesan belum dibaca"
 msgstr[1] "{account}, {count} pesan belum dibaca"
 
-#: app/src/tray.rs:134
+#: app/src/tray.rs:148
 msgid "What's New in {version}"
 msgstr "Yang Baru di {version}"
 
-#: app/src/tray.rs:154 app/src/tray.rs:192
+#: app/src/tray.rs:170 app/src/tray.rs:208
 msgid "Penguin Mail: {summary}"
 msgstr "Penguin Mail: {summary}"
 
-#: app/src/tray.rs:253
+#: app/src/tray.rs:269
 msgid "Mark All as Read"
 msgstr "Tandai Semua Sudah Dibaca"
 
-#: app/src/tray.rs:262
+#: app/src/tray.rs:278
 msgid "Open Penguin Mail"
 msgstr "Buka Penguin Mail"
 
-#: app/src/tray.rs:268 app/src/update/mod.rs:98
+#: app/src/tray.rs:284 app/src/update/mod.rs:98
 msgid "Install Update {version}"
 msgstr "Pasang Pembaruan {version}"
 
-#: app/src/tray.rs:280
+#: app/src/tray.rs:296
 msgid "Quit"
 msgstr "Keluar"
 
-#: app/src/unsubscribe_page.rs:220
+#: app/src/unsubscribe_page.rs:211
 msgid "the page took longer than 20 seconds"
 msgstr "halaman memerlukan lebih dari 20 detik"
 
-#: app/src/unsubscribe_page.rs:222
+#: app/src/unsubscribe_page.rs:213
 msgid "the page did not load: {reason}"
 msgstr "halaman tidak dimuat: {reason}"
 
-#: app/src/unsubscribe_page.rs:226
+#: app/src/unsubscribe_page.rs:217
 msgid "the page could not be read: {reason}"
 msgstr "halaman tidak dapat dibaca: {reason}"
 
-#: app/src/unsubscribe_page.rs:229
+#: app/src/unsubscribe_page.rs:220
 msgid "the page changed while it was waiting to be asked"
 msgstr "halaman berubah saat menunggu permintaan izin"
 

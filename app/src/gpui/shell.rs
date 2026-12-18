@@ -51810,11 +51810,7 @@ impl LooseView {
             self.summary.subject
         );
         let before = count_matches(&header, &find.place.query);
-        let local = if find.place.at > before {
-            find.place.at - before
-        } else {
-            0
-        };
+        let local = find.place.at.saturating_sub(before);
         let script = super::find::find_script(&find.place.query, local);
         view.read_with(cx, |view, _| {
             let _ = view.raw().evaluate_script(&script);

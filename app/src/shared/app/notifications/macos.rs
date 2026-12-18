@@ -7,7 +7,6 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
 use block2::{DynBlock, RcBlock};
-use gio::prelude::*;
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, ProtocolObject};
 use objc2::{AnyThread, DefinedClass, define_class, msg_send};
@@ -32,16 +31,19 @@ struct Native {
     pending: RefCell<Pending>,
 }
 
+/// The posting queue and the center that retires it on the main thread.
+type Posting = (
+    async_channel::Receiver<Post>,
+    Retained<UNUserNotificationCenter>,
+);
+
 /// What [`Headless::new`] hands the GPUI shell: the delivery, the clicks
 /// to carry out, and the posting queue with the center that retires it
 /// on the main thread.
 #[cfg(feature = "gpui")]
 pub(crate) struct Headless {
     native: Desktop,
-    posts: Option<(
-        async_channel::Receiver<Post>,
-        Retained<UNUserNotificationCenter>,
-    )>,
+    posts: Option<Posting>,
 }
 
 #[cfg(feature = "gpui")]
@@ -84,10 +86,7 @@ impl Desktop {
     ) -> (
         Desktop,
         async_channel::Receiver<(Actions, String)>,
-        Option<(
-            async_channel::Receiver<Post>,
-            Retained<UNUserNotificationCenter>,
-        )>,
+        Option<Posting>,
     ) {
         // Calling currentNotificationCenter outside an app bundle raises
         // an Objective-C exception. The demo must not ask for permission.

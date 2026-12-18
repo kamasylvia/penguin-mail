@@ -1,9 +1,15 @@
-//! The StatusNotifierItem shown by Ubuntu's AppIndicator extension.
+//! The StatusNotifierItem shown by Ubuntu's AppIndicator extension. The
+//! unread counts and the release-notes line are the parts the shell reads
+//! on every platform; the tray itself is Linux's.
 
+#[cfg(target_os = "linux")]
 use crate::APP_ID;
 use mailrs_domain::AccountId;
-use mailrs_domain::translate::{fill, fill_plural, gettext};
+#[cfg(target_os = "linux")]
+use mailrs_domain::translate::fill_plural;
+use mailrs_domain::translate::{fill, gettext};
 
+#[cfg(target_os = "linux")]
 pub enum TrayCommand {
     ReadAll,
     Toggle,
@@ -20,6 +26,7 @@ pub enum TrayCommand {
 
 /// What the tray says it is holding. A screen reader reads the title, so
 /// the count is a sentence rather than a number beside a word.
+#[cfg(target_os = "linux")]
 fn summary(unread: i64) -> String {
     match unread {
         ..=0 => gettext("No unread mail"),
@@ -34,6 +41,7 @@ fn summary(unread: i64) -> String {
 
 /// One account's line in the tray menu. The count sat two spaces after
 /// the address, which reads out as a bare number.
+#[cfg(target_os = "linux")]
 fn account_line(email: &str, unread: i64) -> String {
     match unread {
         ..=0 => email.to_string(),
@@ -56,6 +64,7 @@ pub struct AccountUnread {
 }
 
 /// A line above the menu's separator.
+#[cfg(target_os = "linux")]
 #[derive(Debug, PartialEq)]
 enum AccountLine {
     /// An account with unread mail; choosing it opens that inbox.
@@ -66,6 +75,7 @@ enum AccountLine {
 
 /// The lines above the separator: the accounts with unread mail in the
 /// order given, or one line saying there is none. No accounts, no lines.
+#[cfg(target_os = "linux")]
 fn account_lines(accounts: &[AccountUnread]) -> Vec<AccountLine> {
     if accounts.is_empty() {
         return Vec::new();
@@ -85,6 +95,7 @@ fn account_lines(accounts: &[AccountUnread]) -> Vec<AccountLine> {
     }
 }
 
+#[cfg(target_os = "linux")]
 pub struct MailTray {
     pub unread: i64,
     /// Each account's id, address and unread INBOX count.
@@ -102,6 +113,7 @@ pub struct MailTray {
 /// The icon folder of the install this program runs from, for a host
 /// that does not search it, or nothing. A snap's icons are not on the
 /// host's search path, and without them the host draws a blank.
+#[cfg(target_os = "linux")]
 pub fn installed_icons() -> String {
     crate::exe::path()
         .ok()
@@ -112,6 +124,7 @@ pub fn installed_icons() -> String {
 
 /// share/icons beside the bin folder holding `exe`, when the tray's
 /// glyph is installed there.
+#[cfg(target_os = "linux")]
 fn icons_beside(exe: &std::path::Path) -> Option<std::path::PathBuf> {
     let icons = exe.parent()?.parent()?.join("share/icons");
     let glyph = format!("hicolor/symbolic/apps/{APP_ID}-unread-symbolic.svg");
@@ -120,6 +133,7 @@ fn icons_beside(exe: &std::path::Path) -> Option<std::path::PathBuf> {
 
 /// The text beside the icon for `unread`: the count, held to four
 /// characters, and nothing when nothing is unread.
+#[cfg(target_os = "linux")]
 fn label(unread: i64) -> String {
     match unread {
         ..=0 => String::new(),
@@ -134,6 +148,7 @@ pub fn release_notes_label(version: &str) -> String {
     fill(&gettext("What's New in {version}"), &[("version", version)])
 }
 
+#[cfg(target_os = "linux")]
 impl MailTray {
     fn send(&self, command: TrayCommand) {
         let _ = self.commands.try_send(command);
@@ -144,6 +159,7 @@ impl MailTray {
     }
 }
 
+#[cfg(target_os = "linux")]
 impl ksni::Tray for MailTray {
     fn id(&self) -> String {
         APP_ID.into()
@@ -282,6 +298,7 @@ impl ksni::Tray for MailTray {
     }
 }
 
+#[cfg(target_os = "linux")]
 #[cfg(test)]
 mod tests {
     use super::{AccountId, AccountLine, AccountUnread, account_line, account_lines, summary};

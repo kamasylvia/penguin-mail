@@ -23,6 +23,7 @@ use mailrs_store::{Db, StoreError, accounts};
 use mailrs_sync::config::{Config, config_path, data_dir, migrate_old_dirs};
 use mailrs_sync::lock::{LockError, SyncLock};
 use mailrs_sync::passwords::{PasswordStore, Secrets};
+#[cfg(target_os = "linux")]
 use mailrs_sync::read_inbox::InboxesRead;
 use mailrs_sync::services::finding;
 use mailrs_sync::sign_in::app_password::{
@@ -37,10 +38,12 @@ use mailrs_sync::sign_in::{
 };
 use mailrs_sync::{
     AccountServices, AccountSettings, AccountSync, Accounts, BackendError, Clients, Connector,
-    ContactBook, History, Invitations, MailActions, Mailboxes,
+    ContactBook, Invitations, MailActions, Mailboxes,
     OneClick, Outbox, SyncEngine, SyncError, Undone, connect_caldav, connect_imap,
     connect_jmap, connect_pop3, now_millis, pop3_servers_for, servers_for,
 };
+#[cfg(target_os = "linux")]
+use mailrs_sync::History;
 
 use crate::add_account::lookup::{Check, Heard, check_of_url};
 use crate::add_account::{Attempt, JmapAttempt};
@@ -842,6 +845,7 @@ impl Core {
 
     /// Marks every unread message in each account's inbox read, on its
     /// server as well as here. See `MailActions::read_inboxes`.
+    #[cfg(target_os = "linux")]
     pub async fn read_inboxes(&self, accounts: Vec<AccountId>) -> InboxesRead {
         let actions = Arc::clone(&self.actions);
         self.call(async move {

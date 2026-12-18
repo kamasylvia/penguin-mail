@@ -939,42 +939,42 @@ msgid_plural "Could not save {count} people to contacts in {account}"
 msgstr[0] "Could not save {count} person to contacts in {account}"
 msgstr[1] "Could not save {count} people to contacts in {account}"
 
-#: app/src/core.rs:234
+#: app/src/core.rs:237
 msgid "Another copy of Penguin Mail, or penguin-mail-cli sync, is syncing your mail. Stop it, then open Penguin Mail again."
 msgstr "Another copy of Penguin Mail, or penguin-mail-cli sync, is syncing your mail. Stop it, then open Penguin Mail again."
 
-#: app/src/core.rs:246
+#: app/src/core.rs:249
 msgid "Penguin Mail could not update its mail store, and kept the old one."
 msgstr "Penguin Mail could not update its mail store, and kept the old one."
 
-#: app/src/core.rs:936 app/src/core.rs:1009 app/src/core.rs:1085
-#: app/src/core.rs:1214 app/src/core.rs:1228 app/src/core.rs:1293
-#: app/src/core.rs:1389 app/src/core.rs:1641
+#: app/src/core.rs:940 app/src/core.rs:1013 app/src/core.rs:1089
+#: app/src/core.rs:1218 app/src/core.rs:1232 app/src/core.rs:1297
+#: app/src/core.rs:1393 app/src/core.rs:1645
 msgid "Demo mode cannot add real accounts."
 msgstr "Demo mode cannot add real accounts."
 
-#: app/src/core.rs:954 app/src/core.rs:1665 app/src/core.rs:1706
-#: app/src/core.rs:1913
+#: app/src/core.rs:958 app/src/core.rs:1669 app/src/core.rs:1710
+#: app/src/core.rs:1917
 msgid "Canceled."
 msgstr "Cancelled."
 
-#: app/src/core.rs:1561 app/src/core.rs:1586
+#: app/src/core.rs:1565 app/src/core.rs:1590
 msgid "This account keeps no password a calendar or contacts server takes."
 msgstr "This account keeps no password a calendar or contacts server takes."
 
-#: app/src/core.rs:1710
+#: app/src/core.rs:1714
 msgid "Remove this account's shared mailboxes before removing its sign-in account."
 msgstr "Remove this account's shared mailboxes before removing its sign-in account."
 
-#: app/src/core.rs:1839
+#: app/src/core.rs:1843
 msgid "The demo cannot switch accounts."
 msgstr "The demo cannot switch accounts."
 
-#: app/src/core.rs:1893
+#: app/src/core.rs:1897
 msgid "The demo cannot connect a calendar."
 msgstr "The demo cannot connect a calendar."
 
-#: app/src/core.rs:1930
+#: app/src/core.rs:1934
 msgid "Gave up waiting for the browser after five minutes."
 msgstr "Gave up waiting for the browser after five minutes."
 
@@ -1403,7 +1403,7 @@ msgid "Moved to {mailbox}"
 msgstr "Moved to {mailbox}"
 
 #: app/src/gpui/shell.rs:3179 app/src/gpui/shell.rs:3197
-#: app/src/gpui/shell.rs:53599 app/src/gpui/shell.rs:53619
+#: app/src/gpui/shell.rs:53595 app/src/gpui/shell.rs:53615
 msgid "Mail cannot go there"
 msgstr "Mail cannot go there"
 
@@ -1788,11 +1788,11 @@ msgid "That account is not connected"
 msgstr "That account is not connected"
 
 #: app/src/gpui/shell.rs:12392 app/src/gpui/shell.rs:12477
-#: app/src/gpui/shell.rs:51900 app/src/gpui/shell.rs:52692
+#: app/src/gpui/shell.rs:51896 app/src/gpui/shell.rs:52688
 msgid "Saved {file}"
 msgstr "Saved {file}"
 
-#: app/src/gpui/shell.rs:12397 app/src/gpui/shell.rs:51902
+#: app/src/gpui/shell.rs:12397 app/src/gpui/shell.rs:51898
 msgid "Could not export the mail: {reason}"
 msgstr "Could not export the mail: {reason}"
 
@@ -1801,7 +1801,7 @@ msgid "Downloading {file}…"
 msgstr "Downloading {file}…"
 
 #: app/src/gpui/shell.rs:12457 app/src/gpui/shell.rs:12483
-#: app/src/gpui/shell.rs:52696
+#: app/src/gpui/shell.rs:52692
 msgid "Could not save {file}: {reason}"
 msgstr "Could not save {file}: {reason}"
 
@@ -1931,7 +1931,7 @@ msgstr "{action} undone"
 msgid "Penguin Mail shows the new language after a restart"
 msgstr "Penguin Mail shows the new language after a restart"
 
-#: app/src/gpui/shell.rs:14940 app/src/gpui/shell.rs:51829
+#: app/src/gpui/shell.rs:14940 app/src/gpui/shell.rs:51825
 msgid "Find in the conversation"
 msgstr "Find in the conversation"
 
@@ -2390,27 +2390,27 @@ msgid "Will remind you {when}"
 msgstr "Will remind you {when}"
 
 #: app/src/gpui/shell.rs:16576 app/src/gpui/shell.rs:35111
-#: app/src/gpui/shell.rs:48837 app/src/gpui/shell.rs:52334
+#: app/src/gpui/shell.rs:48837 app/src/gpui/shell.rs:52330
 msgid "Reply"
 msgstr "Reply"
 
 #: app/src/gpui/shell.rs:16577 app/src/gpui/shell.rs:35114
-#: app/src/gpui/shell.rs:48838 app/src/gpui/shell.rs:52337
+#: app/src/gpui/shell.rs:48838 app/src/gpui/shell.rs:52333
 msgid "Reply All"
 msgstr "Reply All"
 
 #: app/src/gpui/shell.rs:16578 app/src/gpui/shell.rs:35119
-#: app/src/gpui/shell.rs:48839 app/src/gpui/shell.rs:52342
+#: app/src/gpui/shell.rs:48839 app/src/gpui/shell.rs:52338
 msgid "Forward"
 msgstr "Forward"
 
 #: app/src/gpui/shell.rs:16702 app/src/gpui/shell.rs:51723
-#: app/src/gpui/shell.rs:52463
+#: app/src/gpui/shell.rs:52459
 msgid "Possible phishing links"
 msgstr "Possible phishing links"
 
 #: app/src/gpui/shell.rs:16704 app/src/gpui/shell.rs:51725
-#: app/src/gpui/shell.rs:52467
+#: app/src/gpui/shell.rs:52463
 msgid "This message contains potentially deceptive links. Check the destination before opening them."
 msgstr "This message contains potentially deceptive links. Check the destination before opening them."
 
@@ -2963,19 +2963,19 @@ msgstr "Could not delete the address: {reason}"
 
 #: app/src/gpui/shell.rs:24375 app/src/gpui/shell.rs:35626
 #: app/src/gpui/shell.rs:45121 app/src/gpui/shell.rs:47369
-#: app/src/gpui/shell.rs:52311
+#: app/src/gpui/shell.rs:52307
 msgid "From"
 msgstr "From"
 
 #: app/src/gpui/shell.rs:24376 app/src/gpui/shell.rs:45122
-#: app/src/gpui/shell.rs:46981 app/src/gpui/shell.rs:52312
+#: app/src/gpui/shell.rs:46981 app/src/gpui/shell.rs:52308
 msgid "To"
 msgstr "To"
 
 #: app/src/gpui/shell.rs:24377 app/src/gpui/shell.rs:35627
 #: app/src/gpui/shell.rs:41528 app/src/gpui/shell.rs:45123
 #: app/src/gpui/shell.rs:46057 app/src/gpui/shell.rs:47056
-#: app/src/gpui/shell.rs:52313
+#: app/src/gpui/shell.rs:52309
 msgid "Subject"
 msgstr "Subject"
 
@@ -3677,14 +3677,14 @@ msgstr "Tags"
 msgid "Find"
 msgstr "Find"
 
-#: app/src/gpui/shell.rs:35318 app/src/gpui/shell.rs:52886
-#: app/src/gpui/shell.rs:52887 app/src/gpui/shell.rs:54601
-#: app/src/gpui/shell.rs:54603
+#: app/src/gpui/shell.rs:35318 app/src/gpui/shell.rs:52882
+#: app/src/gpui/shell.rs:52883 app/src/gpui/shell.rs:54597
+#: app/src/gpui/shell.rs:54599
 msgid "Message Source"
 msgstr "Message Source"
 
 #: app/src/gpui/shell.rs:35326 app/src/gpui/shell.rs:48848
-#: app/src/gpui/shell.rs:48970 app/src/gpui/shell.rs:52413
+#: app/src/gpui/shell.rs:48970 app/src/gpui/shell.rs:52409
 msgid "Print…"
 msgstr "Print…"
 
@@ -3746,8 +3746,8 @@ msgid_plural "{count} attachments"
 msgstr[0] "{count} attachment"
 msgstr[1] "{count} attachments"
 
-#: app/src/gpui/shell.rs:35974 app/src/gpui/shell.rs:52668
-#: app/src/gpui/shell.rs:52836
+#: app/src/gpui/shell.rs:35974 app/src/gpui/shell.rs:52664
+#: app/src/gpui/shell.rs:52832
 msgid "Save As…"
 msgstr "Save As…"
 
@@ -5035,7 +5035,7 @@ msgstr "Loading a page tells the sender you acted, as opening it yourself does."
 msgid "Unsubscribe from {sender}?"
 msgstr "Unsubscribe from {sender}?"
 
-#: app/src/gpui/shell.rs:48204 app/src/gpui/shell.rs:52140
+#: app/src/gpui/shell.rs:48204 app/src/gpui/shell.rs:52136
 msgid "Open"
 msgstr "Open"
 
@@ -5084,7 +5084,7 @@ msgid "Labels or Move to Folder"
 msgstr "Labels or Move to Folder"
 
 #: app/src/gpui/shell.rs:48849 app/src/gpui/shell.rs:48980
-#: app/src/gpui/shell.rs:52422
+#: app/src/gpui/shell.rs:52418
 msgid "View Source"
 msgstr "View Source"
 
@@ -5209,59 +5209,59 @@ msgstr "Open the invitation in Mail"
 msgid "attachment"
 msgstr "attachment"
 
-#: app/src/gpui/shell.rs:51884
+#: app/src/gpui/shell.rs:51880
 msgid "Export Mail"
 msgstr "Export Mail"
 
-#: app/src/gpui/shell.rs:52029
+#: app/src/gpui/shell.rs:52025
 msgid "This message has no sender to remember."
 msgstr "This message has no sender to remember."
 
-#: app/src/gpui/shell.rs:52065
+#: app/src/gpui/shell.rs:52061
 msgid "Images from anyone at {domain} will load from now on"
 msgstr "Images from anyone at {domain} will load from now on"
 
-#: app/src/gpui/shell.rs:52069
+#: app/src/gpui/shell.rs:52065
 msgid "Images from {sender} will load from now on"
 msgstr "Images from {sender} will load from now on"
 
-#: app/src/gpui/shell.rs:52076
+#: app/src/gpui/shell.rs:52072
 msgid "Could not remember that sender: {reason}"
 msgstr "Could not remember that sender: {reason}"
 
-#: app/src/gpui/shell.rs:52314
+#: app/src/gpui/shell.rs:52310
 msgid "Date"
 msgstr "Date"
 
-#: app/src/gpui/shell.rs:52378 app/src/gpui/shell.rs:52384
+#: app/src/gpui/shell.rs:52374 app/src/gpui/shell.rs:52380
 msgid "Add an account to reply or forward"
 msgstr "Add an account to reply or forward"
 
-#: app/src/gpui/shell.rs:52404
+#: app/src/gpui/shell.rs:52400
 msgid "Find…"
 msgstr "Find…"
 
-#: app/src/gpui/shell.rs:52431
+#: app/src/gpui/shell.rs:52427
 msgid "Export…"
 msgstr "Export…"
 
-#: app/src/gpui/shell.rs:52440
+#: app/src/gpui/shell.rs:52436
 msgid "Always Load Images…"
 msgstr "Always Load Images…"
 
-#: app/src/gpui/shell.rs:52850
+#: app/src/gpui/shell.rs:52846
 msgid "Open in Another Program"
 msgstr "Open in Another Program"
 
-#: app/src/gpui/shell.rs:52875
+#: app/src/gpui/shell.rs:52871
 msgid "{file}, preview"
 msgstr "{file}, preview"
 
-#: app/src/gpui/shell.rs:53028
+#: app/src/gpui/shell.rs:53024
 msgid "gpg holds no key for {addresses}."
 msgstr "gpg holds no key for {addresses}."
 
-#: app/src/gpui/shell.rs:53572 app/src/gpui/shell.rs:53586
+#: app/src/gpui/shell.rs:53568 app/src/gpui/shell.rs:53582
 msgid "The mail is already there"
 msgstr "The mail is already there"
 
@@ -5273,7 +5273,7 @@ msgstr "Penguin Mail cannot save sign-ins until the snap can reach your keyring.
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:92
+#: app/src/main.rs:93
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] [FILE.ics]\n"
 "\n"
@@ -5293,7 +5293,7 @@ msgstr ""
 "  mailto:...     the same as --compose mailto:...\n"
 "  FILE.ics       open a calendar file, to add its events to a calendar"
 
-#: app/src/main.rs:209
+#: app/src/main.rs:210
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: unknown option {option}"
 
@@ -8149,59 +8149,59 @@ msgstr "gpgsm failed: {reason}"
 msgid "%-d %B %Y"
 msgstr "%-d %B %Y"
 
-#: app/src/tray.rs:25
+#: app/src/tray.rs:32
 msgid "No unread mail"
 msgstr "No unread mail"
 
-#: app/src/tray.rs:27
+#: app/src/tray.rs:34
 msgid "{count} unread message"
 msgid_plural "{count} unread messages"
 msgstr[0] "{count} unread message"
 msgstr[1] "{count} unread messages"
 
-#: app/src/tray.rs:41
+#: app/src/tray.rs:49
 msgid "{account}, {count} unread message"
 msgid_plural "{account}, {count} unread messages"
 msgstr[0] "{account}, {count} unread message"
 msgstr[1] "{account}, {count} unread messages"
 
-#: app/src/tray.rs:134
+#: app/src/tray.rs:148
 msgid "What's New in {version}"
 msgstr "What's New in {version}"
 
-#: app/src/tray.rs:154 app/src/tray.rs:192
+#: app/src/tray.rs:170 app/src/tray.rs:208
 msgid "Penguin Mail: {summary}"
 msgstr "Penguin Mail: {summary}"
 
-#: app/src/tray.rs:253
+#: app/src/tray.rs:269
 msgid "Mark All as Read"
 msgstr "Mark All as Read"
 
-#: app/src/tray.rs:262
+#: app/src/tray.rs:278
 msgid "Open Penguin Mail"
 msgstr "Open Penguin Mail"
 
-#: app/src/tray.rs:268 app/src/update/mod.rs:98
+#: app/src/tray.rs:284 app/src/update/mod.rs:98
 msgid "Install Update {version}"
 msgstr "Install Update {version}"
 
-#: app/src/tray.rs:280
+#: app/src/tray.rs:296
 msgid "Quit"
 msgstr "Quit"
 
-#: app/src/unsubscribe_page.rs:220
+#: app/src/unsubscribe_page.rs:211
 msgid "the page took longer than 20 seconds"
 msgstr "the page took longer than 20 seconds"
 
-#: app/src/unsubscribe_page.rs:222
+#: app/src/unsubscribe_page.rs:213
 msgid "the page did not load: {reason}"
 msgstr "the page did not load: {reason}"
 
-#: app/src/unsubscribe_page.rs:226
+#: app/src/unsubscribe_page.rs:217
 msgid "the page could not be read: {reason}"
 msgstr "the page could not be read: {reason}"
 
-#: app/src/unsubscribe_page.rs:229
+#: app/src/unsubscribe_page.rs:220
 msgid "the page changed while it was waiting to be asked"
 msgstr "the page changed while it was waiting to be asked"
 

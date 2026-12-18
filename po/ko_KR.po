@@ -1086,7 +1086,7 @@ msgid "Could not save {count} person to contacts in {account}"
 msgid_plural "Could not save {count} people to contacts in {account}"
 msgstr[0] "{account}의 연락처에 {count}명을 저장할 수 없습니다"
 
-#: app/src/core.rs:234
+#: app/src/core.rs:237
 msgid ""
 "Another copy of Penguin Mail, or penguin-mail-cli sync, is syncing your "
 "mail. Stop it, then open Penguin Mail again."
@@ -1094,41 +1094,41 @@ msgstr ""
 "다른 Penguin Mail 또는 penguin-mail-cli sync가 메일을 동기화하고 있습니다. 종"
 "료한 후 Penguin Mail을 다시 여세요."
 
-#: app/src/core.rs:246
+#: app/src/core.rs:249
 msgid "Penguin Mail could not update its mail store, and kept the old one."
 msgstr "메일 저장소를 업데이트할 수 없어 기존 저장소를 유지했습니다."
 
-#: app/src/core.rs:936 app/src/core.rs:1009 app/src/core.rs:1085
-#: app/src/core.rs:1214 app/src/core.rs:1228 app/src/core.rs:1293
-#: app/src/core.rs:1389 app/src/core.rs:1641
+#: app/src/core.rs:940 app/src/core.rs:1013 app/src/core.rs:1089
+#: app/src/core.rs:1218 app/src/core.rs:1232 app/src/core.rs:1297
+#: app/src/core.rs:1393 app/src/core.rs:1645
 msgid "Demo mode cannot add real accounts."
 msgstr "데모 모드에서는 실제 계정을 추가할 수 없습니다."
 
-#: app/src/core.rs:954 app/src/core.rs:1665 app/src/core.rs:1706
-#: app/src/core.rs:1913
+#: app/src/core.rs:958 app/src/core.rs:1669 app/src/core.rs:1710
+#: app/src/core.rs:1917
 msgid "Canceled."
 msgstr "취소했습니다."
 
-#: app/src/core.rs:1561 app/src/core.rs:1586
+#: app/src/core.rs:1565 app/src/core.rs:1590
 msgid "This account keeps no password a calendar or contacts server takes."
 msgstr ""
 "이 계정에는 캘린더나 연락처 서버에서 사용할 수 있는 비밀번호가 저장되어 있지 "
 "않습니다."
 
-#: app/src/core.rs:1710
+#: app/src/core.rs:1714
 msgid ""
 "Remove this account's shared mailboxes before removing its sign-in account."
 msgstr "로그인 계정을 제거하기 전에 이 계정의 공유 사서함을 제거하세요."
 
-#: app/src/core.rs:1839
+#: app/src/core.rs:1843
 msgid "The demo cannot switch accounts."
 msgstr "데모에서는 계정을 전환할 수 없습니다."
 
-#: app/src/core.rs:1893
+#: app/src/core.rs:1897
 msgid "The demo cannot connect a calendar."
 msgstr "데모에서는 캘린더를 연결할 수 없습니다."
 
-#: app/src/core.rs:1930
+#: app/src/core.rs:1934
 msgid "Gave up waiting for the browser after five minutes."
 msgstr "5분 동안 브라우저를 기다린 후 중단했습니다."
 
@@ -1580,7 +1580,7 @@ msgid "Moved to {mailbox}"
 msgstr "{mailbox}(으)로 이동했습니다"
 
 #: app/src/gpui/shell.rs:3179 app/src/gpui/shell.rs:3197
-#: app/src/gpui/shell.rs:53599 app/src/gpui/shell.rs:53619
+#: app/src/gpui/shell.rs:53595 app/src/gpui/shell.rs:53615
 msgid "Mail cannot go there"
 msgstr "해당 위치로 메일을 이동할 수 없습니다"
 
@@ -1997,11 +1997,11 @@ msgid "That account is not connected"
 msgstr "해당 계정이 연결되지 않았습니다"
 
 #: app/src/gpui/shell.rs:12392 app/src/gpui/shell.rs:12477
-#: app/src/gpui/shell.rs:51900 app/src/gpui/shell.rs:52692
+#: app/src/gpui/shell.rs:51896 app/src/gpui/shell.rs:52688
 msgid "Saved {file}"
 msgstr "{file}을(를) 저장했습니다"
 
-#: app/src/gpui/shell.rs:12397 app/src/gpui/shell.rs:51902
+#: app/src/gpui/shell.rs:12397 app/src/gpui/shell.rs:51898
 msgid "Could not export the mail: {reason}"
 msgstr "메일을 내보낼 수 없습니다: {reason}"
 
@@ -2010,7 +2010,7 @@ msgid "Downloading {file}…"
 msgstr "{file} 다운로드 중…"
 
 #: app/src/gpui/shell.rs:12457 app/src/gpui/shell.rs:12483
-#: app/src/gpui/shell.rs:52696
+#: app/src/gpui/shell.rs:52692
 msgid "Could not save {file}: {reason}"
 msgstr "{file}을(를) 저장할 수 없습니다: {reason}"
 
@@ -2142,7 +2142,7 @@ msgstr "{action} 실행을 취소했습니다"
 msgid "Penguin Mail shows the new language after a restart"
 msgstr "Penguin Mail을 다시 시작하면 새 언어를 적용합니다"
 
-#: app/src/gpui/shell.rs:14940 app/src/gpui/shell.rs:51829
+#: app/src/gpui/shell.rs:14940 app/src/gpui/shell.rs:51825
 msgid "Find in the conversation"
 msgstr "대화에서 찾기"
 
@@ -2637,27 +2637,27 @@ msgid "Will remind you {when}"
 msgstr "{when}에 알려드립니다"
 
 #: app/src/gpui/shell.rs:16576 app/src/gpui/shell.rs:35111
-#: app/src/gpui/shell.rs:48837 app/src/gpui/shell.rs:52334
+#: app/src/gpui/shell.rs:48837 app/src/gpui/shell.rs:52330
 msgid "Reply"
 msgstr "답장"
 
 #: app/src/gpui/shell.rs:16577 app/src/gpui/shell.rs:35114
-#: app/src/gpui/shell.rs:48838 app/src/gpui/shell.rs:52337
+#: app/src/gpui/shell.rs:48838 app/src/gpui/shell.rs:52333
 msgid "Reply All"
 msgstr "전체 답장"
 
 #: app/src/gpui/shell.rs:16578 app/src/gpui/shell.rs:35119
-#: app/src/gpui/shell.rs:48839 app/src/gpui/shell.rs:52342
+#: app/src/gpui/shell.rs:48839 app/src/gpui/shell.rs:52338
 msgid "Forward"
 msgstr "전달"
 
 #: app/src/gpui/shell.rs:16702 app/src/gpui/shell.rs:51723
-#: app/src/gpui/shell.rs:52463
+#: app/src/gpui/shell.rs:52459
 msgid "Possible phishing links"
 msgstr "피싱이 의심되는 링크"
 
 #: app/src/gpui/shell.rs:16704 app/src/gpui/shell.rs:51725
-#: app/src/gpui/shell.rs:52467
+#: app/src/gpui/shell.rs:52463
 msgid ""
 "This message contains potentially deceptive links. Check the destination "
 "before opening them."
@@ -3236,19 +3236,19 @@ msgstr "주소를 삭제할 수 없습니다: {reason}"
 
 #: app/src/gpui/shell.rs:24375 app/src/gpui/shell.rs:35626
 #: app/src/gpui/shell.rs:45121 app/src/gpui/shell.rs:47369
-#: app/src/gpui/shell.rs:52311
+#: app/src/gpui/shell.rs:52307
 msgid "From"
 msgstr "보낸 사람"
 
 #: app/src/gpui/shell.rs:24376 app/src/gpui/shell.rs:45122
-#: app/src/gpui/shell.rs:46981 app/src/gpui/shell.rs:52312
+#: app/src/gpui/shell.rs:46981 app/src/gpui/shell.rs:52308
 msgid "To"
 msgstr "받는 사람"
 
 #: app/src/gpui/shell.rs:24377 app/src/gpui/shell.rs:35627
 #: app/src/gpui/shell.rs:41528 app/src/gpui/shell.rs:45123
 #: app/src/gpui/shell.rs:46057 app/src/gpui/shell.rs:47056
-#: app/src/gpui/shell.rs:52313
+#: app/src/gpui/shell.rs:52309
 msgid "Subject"
 msgstr "제목"
 
@@ -4003,14 +4003,14 @@ msgstr "태그"
 msgid "Find"
 msgstr ""
 
-#: app/src/gpui/shell.rs:35318 app/src/gpui/shell.rs:52886
-#: app/src/gpui/shell.rs:52887 app/src/gpui/shell.rs:54601
-#: app/src/gpui/shell.rs:54603
+#: app/src/gpui/shell.rs:35318 app/src/gpui/shell.rs:52882
+#: app/src/gpui/shell.rs:52883 app/src/gpui/shell.rs:54597
+#: app/src/gpui/shell.rs:54599
 msgid "Message Source"
 msgstr "메시지 원문"
 
 #: app/src/gpui/shell.rs:35326 app/src/gpui/shell.rs:48848
-#: app/src/gpui/shell.rs:48970 app/src/gpui/shell.rs:52413
+#: app/src/gpui/shell.rs:48970 app/src/gpui/shell.rs:52409
 msgid "Print…"
 msgstr "인쇄…"
 
@@ -4073,8 +4073,8 @@ msgid "{count} attachment"
 msgid_plural "{count} attachments"
 msgstr[0] "첨부 파일 {count}개"
 
-#: app/src/gpui/shell.rs:35974 app/src/gpui/shell.rs:52668
-#: app/src/gpui/shell.rs:52836
+#: app/src/gpui/shell.rs:35974 app/src/gpui/shell.rs:52664
+#: app/src/gpui/shell.rs:52832
 msgid "Save As…"
 msgstr "다른 이름으로 저장…"
 
@@ -5550,7 +5550,7 @@ msgstr "페이지를 불러오면 직접 열 때와 마찬가지로 발신자에
 msgid "Unsubscribe from {sender}?"
 msgstr "{sender}의 구독을 해지할까요?"
 
-#: app/src/gpui/shell.rs:48204 app/src/gpui/shell.rs:52140
+#: app/src/gpui/shell.rs:48204 app/src/gpui/shell.rs:52136
 msgid "Open"
 msgstr "열기"
 
@@ -5608,7 +5608,7 @@ msgid "Labels or Move to Folder"
 msgstr "라벨 또는 폴더로 이동"
 
 #: app/src/gpui/shell.rs:48849 app/src/gpui/shell.rs:48980
-#: app/src/gpui/shell.rs:52422
+#: app/src/gpui/shell.rs:52418
 msgid "View Source"
 msgstr "원본 보기"
 
@@ -5741,61 +5741,61 @@ msgstr "메일에서 초대 열기"
 msgid "attachment"
 msgstr "첨부 파일"
 
-#: app/src/gpui/shell.rs:51884
+#: app/src/gpui/shell.rs:51880
 msgid "Export Mail"
 msgstr "메일 내보내기"
 
-#: app/src/gpui/shell.rs:52029
+#: app/src/gpui/shell.rs:52025
 msgid "This message has no sender to remember."
 msgstr "이 메시지에는 기억할 발신자가 없습니다."
 
-#: app/src/gpui/shell.rs:52065
+#: app/src/gpui/shell.rs:52061
 msgid "Images from anyone at {domain} will load from now on"
 msgstr "앞으로 {domain}의 모든 발신자 이미지를 불러옵니다"
 
-#: app/src/gpui/shell.rs:52069
+#: app/src/gpui/shell.rs:52065
 msgid "Images from {sender} will load from now on"
 msgstr "앞으로 {sender}의 이미지를 불러옵니다"
 
-#: app/src/gpui/shell.rs:52076
+#: app/src/gpui/shell.rs:52072
 msgid "Could not remember that sender: {reason}"
 msgstr "해당 발신자를 기억할 수 없습니다: {reason}"
 
-#: app/src/gpui/shell.rs:52314
+#: app/src/gpui/shell.rs:52310
 #, fuzzy
 #| msgid "Dates"
 msgid "Date"
 msgstr "기간"
 
-#: app/src/gpui/shell.rs:52378 app/src/gpui/shell.rs:52384
+#: app/src/gpui/shell.rs:52374 app/src/gpui/shell.rs:52380
 msgid "Add an account to reply or forward"
 msgstr "답장하거나 전달하려면 계정을 추가하세요"
 
-#: app/src/gpui/shell.rs:52404
+#: app/src/gpui/shell.rs:52400
 msgid "Find…"
 msgstr ""
 
-#: app/src/gpui/shell.rs:52431
+#: app/src/gpui/shell.rs:52427
 msgid "Export…"
 msgstr "내보내기…"
 
-#: app/src/gpui/shell.rs:52440
+#: app/src/gpui/shell.rs:52436
 msgid "Always Load Images…"
 msgstr "이미지 항상 불러오기…"
 
-#: app/src/gpui/shell.rs:52850
+#: app/src/gpui/shell.rs:52846
 msgid "Open in Another Program"
 msgstr "다른 프로그램에서 열기"
 
-#: app/src/gpui/shell.rs:52875
+#: app/src/gpui/shell.rs:52871
 msgid "{file}, preview"
 msgstr "{file}, 미리보기"
 
-#: app/src/gpui/shell.rs:53028
+#: app/src/gpui/shell.rs:53024
 msgid "gpg holds no key for {addresses}."
 msgstr "gpg에 {addresses}의 키가 없습니다."
 
-#: app/src/gpui/shell.rs:53572 app/src/gpui/shell.rs:53586
+#: app/src/gpui/shell.rs:53568 app/src/gpui/shell.rs:53582
 msgid "The mail is already there"
 msgstr "메일이 이미 해당 위치에 있습니다"
 
@@ -5811,7 +5811,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language} ({country})"
 
-#: app/src/main.rs:92
+#: app/src/main.rs:93
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -5833,7 +5833,7 @@ msgstr ""
 "  mailto:...     --compose mailto:...와 같음\n"
 "  FILE.ics       캘린더 파일을 열어 일정을 캘린더에 추가"
 
-#: app/src/main.rs:209
+#: app/src/main.rs:210
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail: 알 수 없는 옵션 {option}"
 
@@ -8897,57 +8897,57 @@ msgstr "gpgsm 실패: {reason}"
 msgid "%-d %B %Y"
 msgstr "%Y년 %-m월 %-d일"
 
-#: app/src/tray.rs:25
+#: app/src/tray.rs:32
 msgid "No unread mail"
 msgstr "읽지 않은 메일 없음"
 
-#: app/src/tray.rs:27
+#: app/src/tray.rs:34
 msgid "{count} unread message"
 msgid_plural "{count} unread messages"
 msgstr[0] "읽지 않은 메시지 {count}개"
 
-#: app/src/tray.rs:41
+#: app/src/tray.rs:49
 msgid "{account}, {count} unread message"
 msgid_plural "{account}, {count} unread messages"
 msgstr[0] "{account}, 읽지 않은 메시지 {count}개"
 
-#: app/src/tray.rs:134
+#: app/src/tray.rs:148
 msgid "What's New in {version}"
 msgstr "{version}의 새로운 기능"
 
-#: app/src/tray.rs:154 app/src/tray.rs:192
+#: app/src/tray.rs:170 app/src/tray.rs:208
 msgid "Penguin Mail: {summary}"
 msgstr "Penguin Mail: {summary}"
 
-#: app/src/tray.rs:253
+#: app/src/tray.rs:269
 msgid "Mark All as Read"
 msgstr "모두 읽음으로 표시"
 
-#: app/src/tray.rs:262
+#: app/src/tray.rs:278
 msgid "Open Penguin Mail"
 msgstr "Penguin Mail 열기"
 
-#: app/src/tray.rs:268 app/src/update/mod.rs:98
+#: app/src/tray.rs:284 app/src/update/mod.rs:98
 msgid "Install Update {version}"
 msgstr "업데이트 {version} 설치"
 
-#: app/src/tray.rs:280
+#: app/src/tray.rs:296
 msgid "Quit"
 msgstr "종료"
 
-#: app/src/unsubscribe_page.rs:220
+#: app/src/unsubscribe_page.rs:211
 msgid "the page took longer than 20 seconds"
 msgstr "페이지 로드에 20초 넘게 걸림"
 
-#: app/src/unsubscribe_page.rs:222
+#: app/src/unsubscribe_page.rs:213
 msgid "the page did not load: {reason}"
 msgstr "페이지를 불러오지 못함: {reason}"
 
-#: app/src/unsubscribe_page.rs:226
+#: app/src/unsubscribe_page.rs:217
 msgid "the page could not be read: {reason}"
 msgstr "페이지를 읽을 수 없음: {reason}"
 
-#: app/src/unsubscribe_page.rs:229
+#: app/src/unsubscribe_page.rs:220
 msgid "the page changed while it was waiting to be asked"
 msgstr "확인 요청을 기다리는 동안 페이지가 바뀜"
 

@@ -24,5 +24,6 @@ pub mod unsubscribe;
 pub mod vacation;
 #[cfg(target_os = "macos")]
 pub mod web_filter;
+#[cfg(target_os = "linux")]
 pub mod web_rendering;
 pub mod window;
