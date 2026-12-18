@@ -63,6 +63,46 @@ use anyhow::Result;
 use gpui_kit::AppContext;
 use mailrs_domain::translate::gettext;
 
+#[cfg(any(target_os = "macos", test))]
+/// The macOS menu bar. Edit reuses the kit input actions, so the
+/// platform enables an item only while a text field holds focus and
+/// the item's key equivalent is the binding the kit already made for
+/// that action. Window is named as GPUI's macOS platform expects, so
+/// it also becomes the application's Windows menu.
+fn app_menus() -> Vec<gpui_kit::Menu> {
+    use gpui_kit::component::input::{Copy, Cut, Paste, Redo, SelectAll, Undo};
+    vec![
+        gpui_kit::Menu::new("Penguin Mail").items([
+            gpui_kit::MenuItem::action(gettext("About Penguin Mail"), shell::ShowAbout),
+            gpui_kit::MenuItem::separator(),
+            gpui_kit::MenuItem::action(gettext("Preferences…"), shell::OpenPreferences),
+            gpui_kit::MenuItem::separator(),
+            gpui_kit::MenuItem::action(gettext("Quit Penguin Mail"), shell::QuitApp),
+        ]),
+        gpui_kit::Menu::new(gettext("Edit")).items([
+            gpui_kit::MenuItem::action(gettext("Undo"), Undo),
+            gpui_kit::MenuItem::action(gettext("Redo"), Redo),
+            gpui_kit::MenuItem::separator(),
+            gpui_kit::MenuItem::action(gettext("Cut"), Cut),
+            gpui_kit::MenuItem::action(gettext("Copy"), Copy),
+            gpui_kit::MenuItem::action(gettext("Paste"), Paste),
+            gpui_kit::MenuItem::action(gettext("Select All"), SelectAll),
+        ]),
+        gpui_kit::Menu::new(gettext("Window")).items([
+            gpui_kit::MenuItem::action(gettext("Minimize"), shell::MinimizeWindow),
+            gpui_kit::MenuItem::action(gettext("Zoom"), shell::ZoomWindow),
+            gpui_kit::MenuItem::separator(),
+            gpui_kit::MenuItem::action(gettext("Close Window"), shell::CloseWindow),
+        ]),
+        gpui_kit::Menu::new(gettext("Help")).items([
+            gpui_kit::MenuItem::action(
+                gettext("Keyboard Shortcuts"),
+                shell::ShowKeyboardShortcuts,
+            ),
+        ]),
+    ]
+}
+
 /// Opens the store and runs the GPUI shell to its windows closing.
 ///
 /// # Errors
@@ -95,6 +135,38 @@ pub fn run(
                     Some("Calendar"),
                 ),
             ]);
+            // The menu bar exists only where the platform shows one.
+            // Its key equivalents come from these bindings (and the
+            // kit's input bindings, made by `init` above), so the
+            // bindings go in before the menus are set. Close Window
+            // carries no binding on purpose: Cmd+W keeps the shell's
+            // rule that it closes only a detached window, while the
+            // menu item still closes whichever window is active.
+            #[cfg(target_os = "macos")]
+            {
+                cx.bind_keys([
+                    gpui_kit::KeyBinding::new("cmd-,", shell::OpenPreferences, None),
+                    gpui_kit::KeyBinding::new("cmd-q", shell::QuitApp, None),
+                    gpui_kit::KeyBinding::new("cmd-m", shell::MinimizeWindow, None),
+                ]);
+                cx.on_action(|_: &shell::QuitApp, cx| cx.quit());
+                cx.on_action(|_: &shell::MinimizeWindow, cx| {
+                    if let Some(window) = cx.active_window() {
+                        let _ = window.update(cx, |_, window, _| window.minimize_window());
+                    }
+                });
+                cx.on_action(|_: &shell::ZoomWindow, cx| {
+                    if let Some(window) = cx.active_window() {
+                        let _ = window.update(cx, |_, window, _| window.zoom_window());
+                    }
+                });
+                cx.on_action(|_: &shell::CloseWindow, cx| {
+                    if let Some(window) = cx.active_window() {
+                        let _ = window.update(cx, |_, window, _| window.remove_window());
+                    }
+                });
+                cx.set_menus(app_menus());
+            }
             let settings = bridge.settings();
             crate::locale_time::set_week_start_setting(settings.week_start);
             crate::clock_format::set_preference(settings.calendar_clock);
@@ -208,4 +280,64 @@ pub fn run(
             drive::from_env(cx);
         });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::any::TypeId;
+
+    fn action_ids(menu: &gpui_kit::Menu) -> Vec<TypeId> {
+        menu.items
+            .iter()
+            .filter_map(|item| match item {
+                gpui_kit::MenuItem::Action { action, .. } => {
+                    Some(action.as_ref().as_any().type_id())
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The menu bar carries the actions the shell answers: About,
+    /// Preferences and Quit on the app menu, the kit input actions on
+    /// Edit, the window trio, and Keyboard Shortcuts under Help.
+    #[test]
+    fn app_menus_carry_the_shell_actions() {
+        use gpui_kit::component::input::{Copy, Cut, Paste, Redo, SelectAll, Undo};
+
+        let menus = super::app_menus();
+        assert_eq!(menus.len(), 4);
+        assert_eq!(menus[0].name.as_ref(), "Penguin Mail");
+        assert_eq!(
+            action_ids(&menus[0]),
+            [
+                TypeId::of::<super::shell::ShowAbout>(),
+                TypeId::of::<super::shell::OpenPreferences>(),
+                TypeId::of::<super::shell::QuitApp>(),
+            ]
+        );
+        assert_eq!(
+            action_ids(&menus[1]),
+            [
+                TypeId::of::<Undo>(),
+                TypeId::of::<Redo>(),
+                TypeId::of::<Cut>(),
+                TypeId::of::<Copy>(),
+                TypeId::of::<Paste>(),
+                TypeId::of::<SelectAll>(),
+            ]
+        );
+        assert_eq!(
+            action_ids(&menus[2]),
+            [
+                TypeId::of::<super::shell::MinimizeWindow>(),
+                TypeId::of::<super::shell::ZoomWindow>(),
+                TypeId::of::<super::shell::CloseWindow>(),
+            ]
+        );
+        assert_eq!(
+            action_ids(&menus[3]),
+            [TypeId::of::<super::shell::ShowKeyboardShortcuts>()]
+        );
+    }
 }

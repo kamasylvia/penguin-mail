@@ -64,6 +64,19 @@ platform surface lacks what GTK's widget or WebKit view provides.
   (`gpui-0.3.0/src/platform.rs`) carries plain strings and the app's own
   metadata, with no HTML flavour. Fallback: heavy headings, tinted code,
   typed bullet and number markers, plain text paste.
+- **macOS menu bar, two narrow spots.** The bar itself is in:
+  `app_menus` in `app/src/gpui/mod.rs` installs it through
+  `cx.set_menus` on macOS only, with About, Preferences…, Quit,
+  Edit (the kit input actions, enabled only while a text field
+  holds focus), Minimize, Zoom, Close Window and Keyboard
+  Shortcuts under Help. Close Window carries no Cmd+W equivalent
+  on purpose: Cmd+W keeps the shell rule that it closes only a
+  detached window, and the menu item still closes whichever
+  window is active. About, Preferences… and Keyboard Shortcuts
+  stay greyed out while a loose-message window (a mail file
+  opened beside the app) is in front, because their handlers sit
+  on the main shell's root and that window is a different view;
+  Quit, the Window items and Edit work in every window.
 
 ## 4. Platform pieces with no GPUI surface
 

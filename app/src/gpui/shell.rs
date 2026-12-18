@@ -109,6 +109,16 @@ use mailrs_sync::calendar_copy::Held;
 
 gpui_kit::actions!(spell_menu, [IgnoreSpelling]);
 gpui_kit::actions!(calendar_keys, [CalendarFocusNext, CalendarFocusPrev]);
+// The macOS menu bar's own actions (app/src/gpui/mod.rs installs the
+// menus). The three that change this window are answered at its root
+// below. QuitApp and the window trio exist only where the menu bar
+// calls them, plus in tests, which pin the menu's shape.
+gpui_kit::actions!(app_menu, [ShowAbout, OpenPreferences, ShowKeyboardShortcuts]);
+#[cfg(any(target_os = "macos", test))]
+gpui_kit::actions!(
+    app_menu,
+    [QuitApp, MinimizeWindow, CloseWindow, ZoomWindow]
+);
 
 /// How long an installed update waits for sync or Undo Send before it
 /// looks again, as GTK's window does.
@@ -36425,6 +36435,18 @@ impl Render for MailShell {
             }))
             .on_action(cx.listener(|this, _: &CalendarFocusPrev, _, cx| {
                 this.calendar_cycle_focus(true, cx);
+            }))
+            .on_action(cx.listener(|this, _: &ShowAbout, _, cx| {
+                this.about = true;
+                cx.notify();
+            }))
+            .on_action(cx.listener(|this, _: &OpenPreferences, _, cx| {
+                this.open_preferences(cx);
+                cx.notify();
+            }))
+            .on_action(cx.listener(|this, _: &ShowKeyboardShortcuts, _, cx| {
+                this.shortcuts = true;
+                cx.notify();
             }))
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let secondary = event.keystroke.modifiers.secondary(cx);
