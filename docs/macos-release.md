@@ -5,7 +5,7 @@
 Choose `macos-arm64` on an Apple Silicon Mac or `macos-x86_64` on an Intel
 Mac from the [latest release](https://github.com/c9dev/penguin-mail/releases/latest).
 Unzip the download, move `Penguin Mail.app` to Applications, and open it in
-Finder. The app includes its GTK libraries and does not need Homebrew on
+Finder. The app bundles the libraries it links and does not need Homebrew on
 the computer where you use it. The bundle's `Contents/Info.plist` records
 the minimum macOS version, which depends on the libraries in that build.
 
@@ -20,8 +20,8 @@ a separate install.
 
 The release workflow builds separate Apple Silicon (`arm64`) and Intel
 (`x86_64`) apps on GitHub's macOS 15 runners. Each zip contains
-`Penguin Mail.app`, including GTK, libadwaita, image loaders, icons, fonts
-configuration and translations. WebKit and the other Apple frameworks
+`Penguin Mail.app`, including the libraries it links and
+translations. WebKit and the other Apple frameworks
 come from macOS. Homebrew is needed on the build machine only.
 
 The app's minimum macOS version is taken from the bundled binaries, so a
@@ -125,7 +125,7 @@ longer on its first submission; a timeout fails the job and can be retried.
 ## Building locally
 
 ```sh
-brew install gtk4 libadwaita adwaita-icon-theme gettext librsvg pkgconf
+brew install glib gettext librsvg pkgconf
 scripts/package-macos.sh dist
 python3 scripts/check-macos-bundle.py dist/*-macos-*.zip
 ```

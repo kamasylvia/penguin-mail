@@ -26,6 +26,8 @@ def check(archive):
         for image in [binary, *sorted((app / "Contents/Frameworks").iterdir())]:
             assert not bundle.rpaths(image), f"Unresolved library search paths: {image}"
             for name in bundle.links(image):
+                for forbidden in ("libgtk-4", "libadwaita", "libwebkitgtk", "gdk_pixbuf"):
+                    assert forbidden not in name, f"GTK dependency in the GPUI bundle: {name}"
                 if bundle.system_library(name) or name == "@rpath/" + image.name:
                     continue
                 assert name.startswith("@loader_path/"), f"External dependency: {name}"
@@ -66,8 +68,7 @@ def check(archive):
                         demo.wait()
             log.seek(0)
             text = log.read()
-            for failure in ("Library not loaded", "Unable to load image-loading module",
-                            "Could not load a pixbuf", "could not prepare the application bundle"):
+            for failure in ("Library not loaded", "could not prepare the application bundle"):
                 assert failure not in text, text
         print(f"{archive.name}: relocated app starts with no Homebrew access.")
 

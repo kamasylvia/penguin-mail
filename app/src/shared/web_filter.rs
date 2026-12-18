@@ -7,7 +7,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use block2::RcBlock;
-use objc2::MainThreadMarker;
+use objc2::{MainThreadMarker, Message};
 use objc2_foundation::{NSError, NSURL, NSString};
 use objc2_web_kit::{WKContentRuleList, WKContentRuleListStore};
 

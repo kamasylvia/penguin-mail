@@ -21,8 +21,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+#[cfg(any(test, target_os = "macos"))]
+use mailrs_domain::AccountId;
 #[cfg(test)]
-use mailrs_domain::{AccountId, MessageBody};
+use mailrs_domain::MessageBody;
 
 use super::OpenThread;
 
@@ -50,8 +52,8 @@ pub enum Served {
 }
 
 /// Where the page asks for a picture, parsed.
+#[cfg(any(test, target_os = "macos"))]
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg(test)]
 pub struct Address {
     pub account_id: AccountId,
     pub message_id: String,
@@ -59,7 +61,7 @@ pub struct Address {
     pub cid: String,
 }
 
-#[cfg(test)]
+#[cfg(any(test, target_os = "macos"))]
 impl Address {
     /// Reads `mailrs-cid:<account>/<message>/<version>/<content id>`,
     /// with the content id escaped as [`prefix`] writes it.
@@ -102,7 +104,7 @@ pub fn escape(cid: &str) -> String {
     out
 }
 
-#[cfg(test)]
+#[cfg(any(test, target_os = "macos"))]
 fn unescape(escaped: &str) -> Option<String> {
     let mut bytes = Vec::with_capacity(escaped.len());
     let mut rest = escaped.as_bytes();

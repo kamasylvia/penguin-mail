@@ -61,7 +61,7 @@ jobs:
           ref: ${{ inputs.source_ref || github.sha }}
       - name: Install build dependencies
         run: |
-          brew install gtk4 libadwaita adwaita-icon-theme gettext librsvg pkgconf
+          brew install glib gettext librsvg pkgconf
           rust=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
           rustup toolchain install "$rust" --profile minimal --component clippy
           echo "RUSTUP_TOOLCHAIN=$rust" >> "$GITHUB_ENV"
@@ -76,14 +76,7 @@ jobs:
       - name: Check packaging and startup code
         run: |
           python3 scripts/test-macos-package.py
-          cargo test -p mailrs --bin penguin-mail bundle::tests
           cargo clippy --workspace --all-targets -- -D warnings
-      - name: Check native web view placement
-        # Use software rendering for the layout check on hosted runners.
-        # The archived app starts with its default renderer.
-        env:
-          GSK_RENDERER: cairo
-        run: python3 scripts/check-macos-web.py
       - name: Build the app bundle
         env:
           PENGUIN_MAIL_GOOGLE_CLIENT_ID: ${{ secrets.PENGUIN_MAIL_GOOGLE_CLIENT_ID }}

@@ -44,7 +44,7 @@ def resolve(name, source, executable):
     return candidate.resolve()
 
 
-def relocate(contents, executable, modules):
+def relocate(contents, executable):
     frameworks = contents / "Frameworks"
     frameworks.mkdir()
     copied = {}
@@ -91,8 +91,6 @@ def relocate(contents, executable, modules):
             subprocess.run(["install_name_tool", *changes, str(target)], check=True)
 
     rewrite(executable, executable)
-    for module in modules:
-        copy(module)
     return copied, ".".join(map(str, minimum))
 
 
@@ -104,40 +102,8 @@ def build(app):
     executable = contents / "MacOS/penguin-mail"
     shutil.rmtree(contents / "_CodeSignature", ignore_errors=True)
 
-    # Query every installed loader, including librsvg's module.
-    module_dir = Path(output("pkg-config", "--variable=gdk_pixbuf_moduledir",
-                             "gdk-pixbuf-2.0").strip())
-    modules = sorted(module_dir.glob("*.so"))
-    if not any("svg" in p.name for p in modules):
-        raise RuntimeError("librsvg's GdkPixbuf loader is missing")
-    cache = output(str(brew / "bin/gdk-pixbuf-query-loaders"), *map(str, modules))
-    copied, minimum = relocate(contents, executable, modules)
-    for module in modules:
-        cache = cache.replace(str(module), "@CONTENTS@/Frameworks/" + copied[module.resolve()].name)
-    cache = "\n".join(line for line in cache.splitlines() if not line.startswith("#")) + "\n"
-    (resources / "loaders.cache.in").write_text(cache)
-
-    share = resources / "share"
-    for theme in ("Adwaita", "hicolor"):
-        shutil.copytree(brew / "share/icons" / theme, share / "icons" / theme,
-                        symlinks=False, dirs_exist_ok=True)
-    shutil.copytree(root / "app/data/icons", share / "icons/hicolor", dirs_exist_ok=True)
-    schemas = share / "glib-2.0/schemas"
-    schemas.mkdir(parents=True)
-    # Only GTK's schemas are needed; unrelated installed apps stay outside.
-    for schema in (brew / "opt/gtk4/share/glib-2.0/schemas").glob("*.xml"):
-        shutil.copy2(schema, schemas)
-    subprocess.run([str(brew / "bin/glib-compile-schemas"), str(schemas)], check=True)
-    (resources / "gio/modules").mkdir(parents=True)
-    fonts = resources / "etc/fonts"
-    shutil.copytree(brew / "etc/fonts", fonts, symlinks=False)
-    config = fonts / "fonts.conf"
-    config.write_text(re.sub(r"\s*<cachedir>/[^<]+</cachedir>", "", config.read_text()))
-    locale = share / "locale"
-    for formula in ("glib", "gtk4", "libadwaita", "gdk-pixbuf"):
-        source = brew / "opt" / formula / "share/locale"
-        if source.is_dir():
-            shutil.copytree(source, locale, dirs_exist_ok=True)
+    copied, minimum = relocate(contents, executable)
+    locale = resources / "share/locale"
     for po in (root / "po").glob("*.po"):
         dest = locale / po.stem / "LC_MESSAGES/penguin-mail.mo"
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -148,7 +114,7 @@ def build(app):
     for source in copied:
         if "Cellar" in source.parts:
             formulae.add(source.parts[source.parts.index("Cellar") + 1])
-    for formula in sorted(formulae | {"adwaita-icon-theme", "hicolor-icon-theme"}):
+    for formula in sorted(formulae):
         keg = (brew / "opt" / formula).resolve()
         notices = resources / "licenses" / formula
         notices.mkdir(parents=True)
@@ -162,7 +128,7 @@ def build(app):
     info.pop("LSEnvironment", None)
     info["LSMinimumSystemVersion"] = minimum
     info_file.write_bytes(plistlib.dumps(info))
-    print(f"Bundled {len(copied)} libraries and loaders; requires macOS {minimum} or later.")
+    print(f"Bundled {len(copied)} libraries; requires macOS {minimum} or later.")
 
 
 if __name__ == "__main__":
