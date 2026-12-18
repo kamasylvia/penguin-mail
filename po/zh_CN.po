@@ -15,6 +15,10 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Language-Name: 简体中文\n"
 
+#: app/data/io.github.c9dev.PenguinMail.desktop:4
+msgid "Mail"
+msgstr "邮件"
+
 #: app/data/io.github.c9dev.PenguinMail.desktop:5
 msgid "Mail and calendar for Linux"
 msgstr "Linux 邮件与日历"
@@ -973,104 +977,35 @@ msgstr "{provider} 通过浏览器登录"
 msgid "Continue opens {provider}'s sign-in page in your browser."
 msgstr "选择 [继续] 会在浏览器中打开 {provider} 的登录页面。"
 
-#: app/src/app.rs:421
-msgid "Could not mark all mail as read: {reason}"
-msgstr "无法将所有邮件标记为已读：{reason}"
-
-#: app/src/app.rs:468
-msgid ""
-"Your preferences could not be read, so Penguin Mail started from the "
-"defaults. The old file is kept as {file}."
-msgstr ""
-"无法读取首选项，因此 Penguin Mail 使用默认值启动。旧文件保留为 {file}。"
-
-#: app/src/app/mail_file.rs:77
-msgid "This file could not be read."
-msgstr "无法读取此文件。"
-
-#: app/src/app/sending.rs:31
-msgid "That account is not connected. Check its status in the sidebar."
-msgstr "此账号尚未连接。请在侧边栏检查状态。"
-
-#: app/src/app/sending.rs:123
-msgid "Could not build the message: {reason}"
-msgstr "无法组成邮件：{reason}"
-
-#: app/src/app/sending.rs:172 app/src/app/sending.rs:196
-#: app/src/app/sending.rs:201
-msgid "Not sent: {reason}"
-msgstr "未发送：{reason}"
-
-#: app/src/app/sending.rs:183
-msgid "Message sent"
-msgstr "已发送邮件"
-
-#: app/src/app/sending.rs:191
-msgid "Waiting in the Outbox. It goes out as soon as it can."
-msgstr "正在 [发件箱] 中等待，能发送时就会送出。"
-
-#: app/src/app/sending.rs:226 app/src/app/sending.rs:237
-#: app/src/app/sending.rs:250
-msgid "Not scheduled: {reason}"
-msgstr "未设置发送时间：{reason}"
-
-#: app/src/app/sending.rs:243
-msgid "Will send {when}"
-msgstr "将于 {when} 发送"
-
-#: app/src/app/sending.rs:301
-msgid "Sent {message}"
-msgstr "已发送 {message}"
-
-#: app/src/app/sending.rs:310
-msgid "Still in the Outbox: {message}"
-msgstr "仍在 [发件箱] 中：{message}"
-
-#: app/src/app/sending.rs:378
-msgid "your message"
-msgstr "邮件"
-
-#: app/src/app/sending.rs:380
-msgid "“{subject}”"
-msgstr "「{subject}」"
-
-#: app/src/app/updates.rs:125
-msgid "Penguin Mail {version} is up to date"
-msgstr "Penguin Mail {version} 已是最新版本"
-
-#: app/src/app/updates.rs:135
-msgid "Could not reach GitHub to check for updates"
-msgstr "无法连接至 GitHub 检查更新"
-
 #: app/src/autostart.rs:82
 msgid "Penguin Mail keeps syncing with no window open"
 msgstr "即使未打开窗口，Penguin Mail 也会持续同步"
 
-#: app/src/compose.rs:768 app/src/compose.rs:3744
+#: app/src/compose.rs:766 app/src/compose.rs:3742
 msgid "Add at least one recipient."
 msgstr "请至少添加一位收件人。"
 
-#: app/src/compose.rs:777
+#: app/src/compose.rs:775
 msgid "“{address}” is not an email address."
 msgstr "「{address}」不是电子邮件地址。"
 
-#: app/src/compose.rs:1019 app/src/compose.rs:3750
+#: app/src/compose.rs:1017 app/src/compose.rs:3748
 msgid "Choose a time in the future"
 msgstr "请选择未来的时间"
 
-#: app/src/compose.rs:1348
+#: app/src/compose.rs:1346
 msgid "On {date}, {sender} wrote:"
 msgstr "{date}，{sender} 写道："
 
-#: app/src/compose.rs:1354
+#: app/src/compose.rs:1352
 msgid "{sender} wrote:"
 msgstr "{sender} 写道："
 
-#: app/src/compose.rs:1633
+#: app/src/compose.rs:1631
 msgid "Penguin Mail could not put the message together."
 msgstr "Penguin Mail 无法组成这封邮件。"
 
-#: app/src/compose.rs:1657
+#: app/src/compose.rs:1655
 msgid "The list did not give one address to write to."
 msgstr "此邮件列表未提供唯一的收件地址。"
 
@@ -1471,6 +1406,10 @@ msgstr "打开在线账号"
 msgid "Could not open the draft: {reason}"
 msgstr "无法打开草稿：{reason}"
 
+#: app/src/gpui/bridge.rs:1363
+msgid "Could not build the message: {reason}"
+msgstr "无法组成邮件：{reason}"
+
 #: app/src/gpui/bridge.rs:3127
 msgid "The server had already sent this message."
 msgstr "服务器已经发送这封邮件。"
@@ -1478,6 +1417,10 @@ msgstr "服务器已经发送这封邮件。"
 #: app/src/gpui/bridge.rs:3131
 msgid "This message was canceled in another app and is no longer in Drafts."
 msgstr "这封邮件已在其他应用中取消，且已不在草稿中。"
+
+#: app/src/gpui/bridge.rs:3790 app/src/gpui/bridge.rs:3833
+msgid "Not sent: {reason}"
+msgstr "未发送：{reason}"
 
 #: app/src/gpui/bridge.rs:3958
 msgid "gpg could not be asked: {reason}"
@@ -1523,6 +1466,14 @@ msgstr "Penguin Mail（演示）"
 #: app/src/gpui/mod.rs:128 app/src/gpui/shell.rs:37231
 msgid "Penguin Mail"
 msgstr "Penguin Mail"
+
+#: app/src/gpui/shell.rs:164
+msgid "Penguin Mail {version} is up to date"
+msgstr "Penguin Mail {version} 已是最新版本"
+
+#: app/src/gpui/shell.rs:170
+msgid "Could not reach GitHub to check for updates"
+msgstr "无法连接至 GitHub 检查更新"
 
 #: app/src/gpui/shell.rs:1517 app/src/gpui/shell.rs:10426
 #: app/src/gpui/shell.rs:38167 app/src/gpui/shell.rs:39723
@@ -1634,6 +1585,10 @@ msgstr "新建邮件"
 #| msgid "Add an account to reply or forward"
 msgid "Add an account to write from"
 msgstr "添加账号后即可回复或转发"
+
+#: app/src/gpui/shell.rs:4571
+msgid "Could not mark all mail as read: {reason}"
+msgstr "无法将所有邮件标记为已读：{reason}"
 
 #: app/src/gpui/shell.rs:4802 app/src/gpui/shell.rs:4846
 #: app/src/gpui/shell.rs:4863 app/src/gpui/shell.rs:4890
@@ -3457,6 +3412,14 @@ msgstr "请选择发件人，并输入允许使用的地址后缀。"
 #: app/src/gpui/shell.rs:27523
 msgid "Draft saved"
 msgstr "已保存草稿"
+
+#: app/src/gpui/shell.rs:27911
+msgid "Message sent"
+msgstr "已发送邮件"
+
+#: app/src/gpui/shell.rs:27917
+msgid "Waiting in the Outbox. It goes out as soon as it can."
+msgstr "正在 [发件箱] 中等待，能发送时就会送出。"
 
 #: app/src/gpui/shell.rs:28165
 msgid "Copied {address}"
@@ -5767,7 +5730,7 @@ msgstr ""
 msgid "{language} ({country})"
 msgstr "{language}（{country}）"
 
-#: app/src/main.rs:162
+#: app/src/main.rs:129
 msgid ""
 "Usage: penguin-mail [--background] [--demo] [--compose [mailto:ADDRESS]] "
 "[FILE.ics]\n"
@@ -5789,36 +5752,20 @@ msgstr ""
 "  mailto:...     等同于 --compose mailto:...\n"
 "  FILE.ics       打开日历文件，将其中活动加入日历"
 
-#: app/src/main.rs:279
+#: app/src/main.rs:246
 msgid "penguin-mail: unknown option {option}"
 msgstr "penguin-mail：未知选项 {option}"
-
-#: app/src/main.rs:323
-msgid "penguin-mail: built without the GTK window; rebuild with --features gtk"
-msgstr ""
-
-#: app/src/main.rs:333
-msgid "penguin-mail: built without the GPUI shell"
-msgstr ""
-
-#: app/src/main.rs:607
-msgid "Penguin Mail Could Not Start"
-msgstr "Penguin Mail 无法启动"
-
-#: app/src/main.rs:612 app/src/ui/about.rs:180
-msgid "Report a Problem"
-msgstr "报告问题"
 
 #: app/src/notify.rs:167
 msgid "{count} new message"
 msgid_plural "{count} new messages"
 msgstr[0] "{count} 封新邮件"
 
-#: app/src/notify.rs:185 app/src/ui/window/shortcuts.rs:467
+#: app/src/notify.rs:185
 msgid "New message"
 msgstr "新邮件"
 
-#: app/src/notify.rs:187 app/src/render.rs:181 app/src/ui/thread_row.rs:443
+#: app/src/notify.rs:187 app/src/render.rs:181
 msgid "(no subject)"
 msgstr "（无主题）"
 
@@ -5826,7 +5773,7 @@ msgstr "（无主题）"
 msgid "From {senders}"
 msgstr "发件人：{senders}"
 
-#: app/src/offered.rs:286 app/src/ui/window/shortcuts.rs:454
+#: app/src/offered.rs:286
 msgid "Labels"
 msgstr "标签"
 
@@ -7212,8 +7159,7 @@ msgstr ""
 "未保存草稿。加密邮件会以自己的密钥加密后存放在 [草稿] 中，但此电脑没有 "
 "{address} 的密钥或证书。"
 
-#: app/src/protection/draft.rs:147 app/src/ui/composer/mod.rs:2101
-#: app/src/ui/composer/mod.rs:2104
+#: app/src/protection/draft.rs:147
 msgid "That account is not connected."
 msgstr "此账号尚未连接。"
 
@@ -7222,7 +7168,7 @@ msgid "{count} message"
 msgid_plural "{count} messages"
 msgstr[0] "{count} 封邮件"
 
-#: app/src/render.rs:274 app/src/ui/thread_row.rs:421
+#: app/src/render.rs:274
 msgid "Unknown sender"
 msgstr "未知发件人"
 
@@ -7344,7 +7290,7 @@ msgid "Quickest. About 2 minutes"
 msgstr "最快。约 2 分钟"
 
 #. Translators: Google is a name; keep it as it is.
-#: app/src/route_choice.rs:161 app/src/ui/add_account.rs:3876
+#: app/src/route_choice.rs:161
 msgid "Use your Google project again"
 msgstr "再次使用你的 Google 项目"
 
@@ -7358,7 +7304,7 @@ msgid "Set up a different project"
 msgstr "设置另一个项目"
 
 #. Translators: Google is a name; keep it as it is.
-#: app/src/route_choice.rs:175 app/src/ui/window.rs:3062
+#: app/src/route_choice.rs:175
 msgid "Set up your own Google project"
 msgstr "设置您自己的 Google 项目"
 
@@ -7934,15 +7880,14 @@ msgid "{when}: {what}"
 msgstr "{when}：{what}"
 
 #: app/src/shared/calendar/quick.rs:31 app/src/shared/calendar/words.rs:838
-#: app/src/ui/calendar/mod.rs:2409
 msgid "Event"
 msgstr "活动"
 
-#: app/src/shared/calendar/quick.rs:32 app/src/ui/calendar/mod.rs:2410
+#: app/src/shared/calendar/quick.rs:32
 msgid "Focus Time"
 msgstr "专注时间"
 
-#: app/src/shared/calendar/quick.rs:33 app/src/ui/calendar/mod.rs:2411
+#: app/src/shared/calendar/quick.rs:33
 msgid "Out of Office"
 msgstr "外出"
 
@@ -8055,7 +8000,6 @@ msgid "{address}. You can only read this calendar"
 msgstr "{address}。此为只读日历"
 
 #: app/src/shared/calendar/words.rs:68 app/src/shared/calendar/words.rs:244
-#: app/src/ui/calendar/block.rs:606
 msgid "{start}–{end}"
 msgstr "{start}–{end}"
 
@@ -8083,7 +8027,7 @@ msgstr "{time}，{days}"
 msgid "{title}, {days}, all day, {calendar}"
 msgstr "{title}，{days}，全天，{calendar}"
 
-#: app/src/shared/calendar/words.rs:223 app/src/ui/calendar/block.rs:664
+#: app/src/shared/calendar/words.rs:223
 msgid "{title}, {start} to {end}, {calendar}"
 msgstr "{title}，{start} 至 {end}，{calendar}"
 
@@ -8161,7 +8105,7 @@ msgstr "{date}，有活动"
 msgid "Offline, last updated {time}"
 msgstr "离线，上次更新于 {time}"
 
-#: app/src/shared/calendar/words.rs:450 app/src/ui/sidebar.rs:2487
+#: app/src/shared/calendar/words.rs:450
 msgid "Offline"
 msgstr "离线"
 
@@ -8613,8 +8557,7 @@ msgstr "已以电子邮件回复"
 msgid "Flag Color"
 msgstr "标记颜色"
 
-#: app/src/shared/window/message_menu.rs:138 app/src/ui/conversation.rs:265
-#: app/src/ui/conversation.rs:609
+#: app/src/shared/window/message_menu.rs:138
 #, fuzzy
 #| msgid "No Mail"
 msgid "Copy Mail ID"
@@ -8839,7 +8782,7 @@ msgid "{count} unread message"
 msgid_plural "{count} unread messages"
 msgstr[0] "{count} 封未读邮件"
 
-#: app/src/tray.rs:41 app/src/ui/sidebar.rs:1927
+#: app/src/tray.rs:41
 msgid "{account}, {count} unread message"
 msgid_plural "{account}, {count} unread messages"
 msgstr[0] "{account}，{count} 封未读邮件"
@@ -8864,1917 +8807,41 @@ msgstr "打开 Penguin Mail"
 msgid "Install Update {version}"
 msgstr "安装 {version} 更新"
 
-#: app/src/tray.rs:280 app/src/ui/window.rs:3472
-#: app/src/ui/window/shortcuts.rs:639
+#: app/src/tray.rs:280
 msgid "Quit"
 msgstr "退出"
 
-#: app/src/ui/about.rs:173
-msgid "What's New"
-msgstr "新功能"
-
-#: app/src/ui/about.rs:185
-msgid "License"
-msgstr "许可证"
-
-#: app/src/ui/about.rs:232 app/src/ui/preferences/shared_mailbox.rs:116
-msgid "Checking…"
-msgstr "正在检查…"
-
-#: app/src/ui/about.rs:238
-msgid "Penguin Mail is up to date"
-msgstr "Penguin Mail 已是最新版本"
-
-#: app/src/ui/about.rs:246
-msgid "Could not reach GitHub. Check your connection and try again."
-msgstr "无法连接至 GitHub。请检查网络连接后重试。"
-
-#: app/src/ui/about.rs:251
-msgid "Install {version}"
-msgstr "安装 {version}"
-
-#: app/src/ui/about.rs:258
-msgid "Version {version} is available"
-msgstr "已有 {version} 版本可用"
-
-#: app/src/ui/about.rs:263
-msgid "Installing…"
-msgstr "正在安装…"
-
-#: app/src/ui/about.rs:268
-msgid "Installing version {version}"
-msgstr "正在安装 {version} 版本"
-
-#: app/src/ui/about.rs:273 app/src/update/mod.rs:104
-msgid "Restart to Update"
-msgstr "重新启动以更新"
-
-#: app/src/ui/about.rs:278
-msgid "Version {version} is installed"
-msgstr "已安装 {version} 版本"
-
-#: app/src/ui/about.rs:283 app/src/update/mod.rs:137
-msgid "Show Log"
-msgstr "显示日志"
-
-#: app/src/ui/about.rs:288 app/src/update/mod.rs:134
-msgid "The update to {version} failed"
-msgstr "更新至 {version} 失败"
-
-#: app/src/ui/add_account.rs:515 app/src/ui/sandbox_setup.rs:129
-#: app/src/ui/sandbox_setup.rs:136 app/src/ui/window.rs:1286
-msgid "Copy Command"
-msgstr "复制命令"
-
-#: app/src/ui/add_account.rs:525 app/src/ui/sandbox_setup.rs:143
-#: app/src/ui/window.rs:1291
-msgid "Command copied"
-msgstr "已复制命令"
-
-#: app/src/ui/add_account.rs:727
-msgid "Your Email Address"
-msgstr "电子邮件地址"
-
-#: app/src/ui/add_account.rs:729 app/src/ui/add_account.rs:732
-#: app/src/ui/gmail_password_page.rs:99 app/src/ui/gmail_password_page.rs:102
-#: app/src/ui/sender_prefs.rs:169
-msgid "Email Address"
-msgstr "电子邮件地址"
-
-#. The same full-width secondary button as on the address page.
-#: app/src/ui/add_account.rs:761 app/src/ui/add_account.rs:854
-msgid "Enter Server Settings"
-msgstr "输入服务器设置"
-
-#: app/src/ui/add_account.rs:765
-msgid "Penguin Mail finds the servers for you."
-msgstr "Penguin Mail 会自动寻找服务器。"
-
-#: app/src/ui/add_account.rs:798
-msgid "Looking Up"
-msgstr "正在查找"
-
-#: app/src/ui/add_account.rs:858
-msgid "Only the domain leaves this computer, never your full address."
-msgstr "仅会将域名发送至电脑外，不会发送完整地址。"
-
-#: app/src/ui/add_account.rs:895
-msgid "Sign In in Your Browser"
-msgstr "在浏览器中登录"
-
-#: app/src/ui/add_account.rs:912
-msgid "Time left"
-msgstr "剩余时间"
-
-#: app/src/ui/add_account.rs:921 app/src/ui/add_account.rs:3961
-msgid "Penguin Mail stops waiting after five minutes."
-msgstr "Penguin Mail 会在五分钟后停止等待。"
-
-#: app/src/ui/add_account.rs:927 app/src/ui/switch_jmap.rs:171
-msgid "Open Page Again"
-msgstr "再次打开页面"
-
-#: app/src/ui/add_account.rs:932
-msgid "Copy Link"
-msgstr "复制链接"
-
-#: app/src/ui/add_account.rs:1093 app/src/ui/add_account.rs:1096
-msgid "Your Name"
-msgstr "姓名"
-
-#: app/src/ui/add_account.rs:1131
-msgid "Use an API Token Instead"
-msgstr "改用 API 令牌"
-
-#: app/src/ui/add_account.rs:1147
-msgid ""
-"Optional. Make an app password with calendar access in the provider's "
-"settings."
-msgstr "选填。请在服务商的设置中创建具有日历访问权限的应用密码。"
-
-#: app/src/ui/add_account.rs:1157 app/src/ui/add_account.rs:1786
-msgid "Server Settings"
-msgstr "服务器设置"
-
-#: app/src/ui/add_account.rs:1186
-msgid "Keep this account's mail on this computer alone"
-msgstr "仅在此电脑上保留此账号的邮件"
-
-#: app/src/ui/add_account.rs:1196 app/src/ui/add_account.rs:1198
-#: app/src/ui/add_account.rs:2801 app/src/ui/add_account.rs:2805
-msgid "Use these servers"
-msgstr "使用这些服务器"
-
-#: app/src/ui/add_account.rs:1200 app/src/ui/add_account.rs:2803
-msgid ""
-"Penguin Mail guessed these servers. Your password goes to them only after "
-"you check the box."
-msgstr ""
-"Penguin Mail 推测使用这些服务器。勾选复选框后，才会将密码发送至服务器。"
-
-#: app/src/ui/add_account.rs:1306
-msgid "No Other Mail Apps"
-msgstr "无法使用其他邮件程序"
-
-#: app/src/ui/add_account.rs:1312
-msgid "Use another address"
-msgstr "使用其他地址"
-
-#: app/src/ui/add_account.rs:1313
-msgid "Change the address and look it up again"
-msgstr "更改地址并重新查找"
-
-#: app/src/ui/add_account.rs:1319
-msgid "Choose another provider"
-msgstr "选择其他服务商"
-
-#: app/src/ui/add_account.rs:1320
-msgid "Back to the list"
-msgstr "回到列表"
-
-#: app/src/ui/add_account.rs:1510 app/src/ui/add_account.rs:1511
-msgid "Port"
-msgstr "端口"
-
-#: app/src/ui/add_account.rs:1521 app/src/ui/add_account.rs:1522
-msgid "Security"
-msgstr "安全性"
-
-#: app/src/ui/add_account.rs:1583
-msgid "Mail on the Server"
-msgstr "服务器上的邮件"
-
-#: app/src/ui/add_account.rs:1585
-msgid "Penguin Mail keeps every message it downloads on this computer."
-msgstr "Penguin Mail 会在此电脑上保留下载的每封邮件。"
-
-#. An entry row has no placeholder of its own: one set on its inner
-#. text draws over the title. The rule goes in a tooltip, since a
-#. second line under the group would push this row off a 768-pixel
-#. screen.
-#: app/src/ui/add_account.rs:1672
-msgid "Leave it empty to use the incoming user name."
-msgstr "留空以使用收件用户名。"
-
-#: app/src/ui/add_account.rs:1739
-msgid "Leave the user name empty to sign in with your address."
-msgstr "用户名留空即以电子邮件地址登录。"
-
-#: app/src/ui/add_account.rs:2563 app/src/ui/add_account.rs:4684
-msgid "Looking up {domain}"
-msgstr "正在查找 {domain}"
-
-#: app/src/ui/add_account.rs:2832
-msgid "{domain} uses {provider}"
-msgstr "{domain} 使用 {provider}"
-
-#: app/src/ui/add_account.rs:2856
-msgid ""
-"Not your {provider} website password. Make one with mail access in "
-"{provider}'s settings and paste it here."
-msgstr ""
-"请勿使用 {provider} 网站密码。请在 {provider} 设置中创建具有邮件访问权限的应"
-"用密码，再粘贴至此处。"
-
-#: app/src/ui/add_account.rs:3327
-msgid "Could not reach {host}"
-msgstr "无法连接至 {host}"
-
-#: app/src/ui/add_account.rs:3329
-msgid "Your password was not sent."
-msgstr "未发送密码。"
-
-#: app/src/ui/add_account.rs:3949 app/src/ui/add_account.rs:4325
-msgid "Sign in with {provider} in your browser"
-msgstr "在浏览器中以 {provider} 登录"
-
-#: app/src/ui/add_account.rs:3954 app/src/ui/add_account.rs:4330
-msgid ""
-"{provider}'s sign-in page is open in your browser. When you finish there, "
-"this window moves on."
-msgstr "已在浏览器中打开 {provider} 登录页面。完成登录后，此窗口会继续下一步。"
-
-#: app/src/ui/add_account.rs:3981
-msgid ""
-"This copy of Penguin Mail was built without Microsoft sign-in. Get a release "
-"from github.com/c9dev/penguin-mail/releases."
-msgstr ""
-"此版本的 Penguin Mail 未包含 Microsoft 登录功能。请从 github.com/c9dev/"
-"penguin-mail/releases 取得发行版本。"
-
-#: app/src/ui/add_account.rs:3994
-msgid ""
-"Signing in with your own Google client. Google's sign-in page is open in "
-"your browser. When you finish there, this window moves on."
-msgstr ""
-"正在使用自己的 Google 客户端登录。Google 登录页面已在浏览器中打开，在该处完成"
-"后，此窗口会继续下一步。"
-
-#: app/src/ui/add_account.rs:4210
-msgid "Link copied"
-msgstr "已复制链接"
-
-#: app/src/ui/add_account.rs:4337
-msgid "Penguin Mail stops waiting after ten minutes."
-msgstr "Penguin Mail 会在十分钟后停止等待。"
-
-#: app/src/ui/add_account.rs:4360
-msgid "Canceling…"
-msgstr "正在取消…"
-
-#. Translators: the button that goes back to a step of the Google project setup.
-#: app/src/ui/add_account.rs:4602
-msgid "Go to Step {number}"
-msgstr "前往第 {number} 步"
-
-#: app/src/ui/add_account.rs:4758
-msgid ""
-"This server cannot tell its messages apart, so Penguin Mail cannot download "
-"from it safely."
-msgstr "此服务器无法区分邮件，因此 Penguin Mail 无法安全下载。"
-
-#: app/src/ui/calendar/agenda.rs:588
-msgid "Nothing earlier on this computer"
-msgstr "此电脑上没有更早的内容"
-
-#: app/src/ui/calendar/block.rs:561
-msgid "Waiting to be sent"
-msgstr "正在等待发送"
-
-#: app/src/ui/calendar/block.rs:565
-msgid "Declined"
-msgstr "已拒绝"
-
-#: app/src/ui/calendar/block.rs:652
-msgid "{title}, {day}"
-msgstr "{title}，{day}"
-
-#: app/src/ui/calendar/block.rs:659
-msgid "{title}, all day, {calendar}"
-msgstr "{title}，全天，{calendar}"
-
-#: app/src/ui/calendar/editor.rs:1114
-msgid "Number of times"
-msgstr "次数"
-
-#: app/src/ui/calendar/mod.rs:323 app/src/ui/calendar/mod.rs:343
-msgid "View"
-msgstr "视图"
-
-#: app/src/ui/calendar/mod.rs:363
-msgid "New Focus Time or Out of Office"
-msgstr "新建专注时间或外出活动"
-
-#: app/src/ui/calendar/mod.rs:377 app/src/ui/calendar/mod.rs:380
-msgid "Show Calendars"
-msgstr "显示日历"
-
-#: app/src/ui/calendar/mod.rs:480 app/src/ui/calendar/ports.rs:471
-msgid "Loading older events"
-msgstr "正在加载较旧的活动"
-
-#: app/src/ui/calendar/mod.rs:908 app/src/ui/window/shortcuts.rs:575
-msgid "Go to date"
-msgstr "跳至日期"
-
-#: app/src/ui/calendar/mod.rs:1482
-msgid "All-day events"
-msgstr "全天活动"
-
-#: app/src/ui/calendar/popover.rs:246
-msgid "Open in Maps"
-msgstr "在地图中打开"
-
-#: app/src/ui/calendar/popover.rs:349 app/src/ui/invitation.rs:253
-msgid "The organizer reads it with your answer"
-msgstr "组织者会连同回复一起阅读"
-
-#: app/src/ui/calendar/popover.rs:835
-msgid "Your answer"
-msgstr "回复"
-
-#: app/src/ui/calendar/ports.rs:470
-msgid "Older events can't load while offline"
-msgstr "离线时无法加载较旧的活动"
-
-#: app/src/ui/calendar/sidebar.rs:720
-msgid "Show or hide this account's calendars"
-msgstr "显示或隐藏此账号的日历"
-
-#: app/src/ui/calendar/sidebar.rs:800
-msgid "Calendar options"
-msgstr "日历选项"
-
-#: app/src/ui/calendar/time_grid.rs:317
-msgid "{count} more event"
-msgid_plural "{count} more events"
-msgstr[0] "还有 {count} 个活动"
-
-#: app/src/ui/calendar/time_grid.rs:343
-msgid ""
-"Shift+Up or Shift+Down moves it; Shift+Alt+Up or Shift+Alt+Down changes when "
-"it ends."
-msgstr ""
-"Shift+Up 或 Shift+Down 可移动活动；Shift+Alt+Up 或 Shift+Alt+Down 可更改结束"
-"时间。"
-
-#: app/src/ui/calendar/time_grid.rs:349
-msgid "{base} {hint}"
-msgstr "{base} {hint}"
-
-#: app/src/ui/composer/clipboard.rs:50
-msgid "Could not paste the image"
-msgstr "无法粘贴图片"
-
-#: app/src/ui/composer/editor.rs:301
-msgid "Describe Picture…"
-msgstr "描述图片…"
-
-#: app/src/ui/composer/editor.rs:334
-msgid "Describe Picture"
-msgstr "描述图片"
-
-#: app/src/ui/composer/editor.rs:336
-msgid ""
-"Screen readers read these words in place of the picture, and they show where "
-"the picture does not load."
-msgstr "屏幕阅读器会读出这些文本以代替图片；图片未加载时，也会显示这些文本。"
-
-#: app/src/ui/composer/editor.rs:340 app/src/ui/composer/editor.rs:344
-msgid "Description"
-msgstr "说明"
-
-#: app/src/ui/composer/mod.rs:155 app/src/ui/composer/mod.rs:1035
-msgid "Preview"
-msgstr "预览"
-
-#: app/src/ui/composer/mod.rs:395 app/src/ui/composer/mod.rs:1610
-msgid "Send (Ctrl+Enter)"
-msgstr "发送（Ctrl+Enter）"
-
-#: app/src/ui/composer/mod.rs:399
-msgid "Attach Files (Ctrl+Shift+A)"
-msgstr "附加文件（Ctrl+Shift+A）"
-
-#: app/src/ui/composer/mod.rs:406
-msgid "Save as Template…"
-msgstr "保存为模板…"
-
-#: app/src/ui/composer/mod.rs:468
-msgid "Recipients"
-msgstr "收件人"
-
-#: app/src/ui/composer/mod.rs:469
-msgid "Carbon copy"
-msgstr "抄送"
-
-#: app/src/ui/composer/mod.rs:470
-msgid "Blind carbon copy"
-msgstr "密送"
-
-#: app/src/ui/composer/mod.rs:482
-msgid "Cc/Bcc"
-msgstr "抄送／密送"
-
-#: app/src/ui/composer/mod.rs:483 app/src/ui/composer/mod.rs:1204
-msgid "Show Cc and Bcc"
-msgstr "显示抄送与密送"
-
-#: app/src/ui/composer/mod.rs:645
-msgid "Formatting"
-msgstr "格式"
-
-#: app/src/ui/composer/mod.rs:664 app/src/ui/composer/mod.rs:1369
-msgid "Forwarded Message"
-msgstr "转发的邮件"
-
-#: app/src/ui/composer/mod.rs:1202
-msgid "Hide Cc and Bcc"
-msgstr "隐藏抄送与密送"
-
-#: app/src/ui/composer/mod.rs:1287
-msgid "Remove Quoted Text"
-msgstr "移除引用文本"
-
-#: app/src/ui/composer/mod.rs:1288
-msgid "Do Not Forward the Original"
-msgstr "不转发原始邮件"
-
-#: app/src/ui/composer/mod.rs:1398
-msgid "Quoted text removed"
-msgstr "已移除引用文本"
-
-#: app/src/ui/composer/mod.rs:1399
-msgid "Forwarded message removed"
-msgstr "已移除转发的邮件"
-
-#: app/src/ui/composer/mod.rs:1510
-msgid "Could not make a masked address: {reason}"
-msgstr "无法创建隐藏地址：{reason}"
-
-#: app/src/ui/composer/mod.rs:1574
-msgid "Scheduled to send {when}"
-msgstr "已定于 {when} 发送"
-
-#: app/src/ui/composer/mod.rs:1770 app/src/ui/queued.rs:65
-#: app/src/ui/window/press.rs:489
-msgid "Cancel Send"
-msgstr "取消发送"
-
-#: app/src/ui/composer/mod.rs:1923 app/src/ui/window/scheduled.rs:97
-msgid "Sending…"
-msgstr "正在发送…"
-
-#: app/src/ui/composer/mod.rs:2012
-msgid "Penguin Mail sends it at this time while it runs, even in the tray."
-msgstr "Penguin Mail 运行时会在此时间发送，即使只在系统托盘中运行也一样。"
-
-#: app/src/ui/composer/mod.rs:2013
-msgid "Schedule"
-msgstr "定时发送"
-
-#: app/src/ui/composer/mod.rs:2075
-msgid "Draft saved, encrypted to your own key"
-msgstr "已保存草稿，并以自己的密钥加密"
-
-#: app/src/ui/composer/mod.rs:2113
-msgid "Save as Draft?"
-msgstr "是否保存为草稿？"
-
-#: app/src/ui/composer/mod.rs:2117
-msgid "Discard"
-msgstr "舍弃"
-
-#: app/src/ui/composer/mod.rs:2160
-msgid "Attach Files"
-msgstr "附加文件"
-
-#: app/src/ui/composer/mod.rs:2196
-msgid "{files}  ·  {size}"
-msgstr "{files}  ·  {size}"
-
-#: app/src/ui/composer/mod.rs:2295
-msgid "Bold (Ctrl+B)"
-msgstr "粗体（Ctrl+B）"
-
-#: app/src/ui/composer/mod.rs:2296
-msgid "Italic (Ctrl+I)"
-msgstr "斜体（Ctrl+I）"
-
-#: app/src/ui/composer/mod.rs:2299
-msgid "Strikethrough (Ctrl+Shift+X)"
-msgstr "删除线（Ctrl+Shift+X）"
-
-#: app/src/ui/composer/mod.rs:2302
-msgid "Code (Ctrl+E)"
-msgstr "代码（Ctrl+E）"
-
-#: app/src/ui/composer/mod.rs:2339
-msgid "Link (Ctrl+K)"
-msgstr "链接（Ctrl+K）"
-
-#: app/src/ui/composer/mod.rs:2349
-msgid "Bulleted List (Ctrl+Shift+8)"
-msgstr "无序列表（Ctrl+Shift+8）"
-
-#: app/src/ui/composer/mod.rs:2354
-msgid "Numbered List (Ctrl+Shift+7)"
-msgstr "有序列表（Ctrl+Shift+7）"
-
-#: app/src/ui/composer/mod.rs:2359
-msgid "Quote (Ctrl+Shift+9)"
-msgstr "引用（Ctrl+Shift+9）"
-
-#: app/src/ui/composer/mod.rs:2376
-msgid "Insert Image (Ctrl+Shift+P)"
-msgstr "插入图片（Ctrl+Shift+P）"
-
-#: app/src/ui/composer/mod.rs:2635
-msgid "Pasted as rich text"
-msgstr "已粘贴为富文本"
-
-#: app/src/ui/composer/mod.rs:2636
-msgid "Paste as Plain Text"
-msgstr "粘贴为纯文本"
-
-#: app/src/ui/composer/mod.rs:2670
-msgid "Editing as Markdown"
-msgstr "以 Markdown 编辑"
-
-#: app/src/ui/composer/mod.rs:2706
-msgid "Images"
-msgstr "图片"
-
-#: app/src/ui/composer/mod.rs:2711
-msgid "Insert Image"
-msgstr "插入图片"
-
-#: app/src/ui/composer/mod.rs:2755
-msgid "Could not read the file: {reason}"
-msgstr "无法读取文件：{reason}"
-
-#: app/src/ui/composer/mod.rs:2837
-msgid "No Templates Yet"
-msgstr "尚无模板"
-
-#: app/src/ui/composer/mod.rs:2887
-msgid "Save as Template"
-msgstr "保存为模板"
-
-#: app/src/ui/composer/mod.rs:2889
-msgid "Placeholders such as {{first_name}} fill in each time you use it."
-msgstr "每次使用时，会填入 {{first_name}} 等占位符。"
-
-#: app/src/ui/composer/mod.rs:2920
-msgid "Template saved"
-msgstr "已保存模板"
-
-#: app/src/ui/composer/mod.rs:2923
-msgid "Template not saved: {reason}"
-msgstr "未保存模板：{reason}"
-
-#: app/src/ui/composer/mod.rs:3046
-msgid "This looks like Markdown"
-msgstr "内容看起来像 Markdown"
-
-#: app/src/ui/composer/mod.rs:3052
-msgid "Format"
-msgstr "应用格式"
-
-#: app/src/ui/composer/mod.rs:3053
-msgid "Turn the Markdown into rich text"
-msgstr "将 Markdown 转为富文本"
-
-#: app/src/ui/composer/mod.rs:3059 app/src/ui/composer/mod.rs:3063
-msgid "Dismiss"
-msgstr "关闭"
-
-#: app/src/ui/composer/mod.rs:3146
-msgid "The draft is kept on this computer, so you can finish it later here."
-msgstr "草稿会留在此电脑上，稍后可在这里继续撰写。"
-
-#: app/src/ui/composer/mod.rs:3150
-msgid ""
-"The draft is kept in {provider}, so you can finish it later on any device."
-msgstr "草稿会保留在 {provider} 中，稍后可在任何设备上继续撰写。"
-
-#: app/src/ui/composer/mod.rs:3154
-msgid ""
-"The draft is kept in your account, so you can finish it later on any device."
-msgstr "草稿会保存在您的账号中，方便您稍后在任何设备上完成。"
-
-#: app/src/ui/composer/recipients.rs:57
-msgid "{recipient}, not an address"
-msgstr "{recipient}，不是地址"
-
-#: app/src/ui/composer/recipients.rs:323
-msgid "Remove {recipient}"
-msgstr "移除 {recipient}"
-
-#: app/src/ui/composer/recipients.rs:337
-msgid "Press Delete to remove"
-msgstr "按 Delete 移除"
-
-#: app/src/ui/composer/richbuffer.rs:45
-msgid "Picture"
-msgstr "图片"
-
-#: app/src/ui/contacts_prefs.rs:291
-msgid ""
-"Penguin Mail can read an account's contacts: names, email addresses, photos, "
-"organizations, and phone numbers. It uses them to suggest recipients, to "
-"show faces beside mail, and to fill the card behind a sender's name. What it "
-"reads stays on this computer, and turning an account off deletes its "
-"contacts."
-msgstr ""
-"Penguin Mail 可读取账号的联系人，包括姓名、电子邮件地址、照片、组织及电话号"
-"码。这些数据用于推荐收件人、在邮件旁显示照片，以及填写点击发件人姓名后显示的"
-"名片。读取的数据会留在此电脑上，关闭账号的联系人功能时就会删除。"
-
-#: app/src/ui/conversation.rs:418
-msgid "No Conversation Selected"
-msgstr "未选择对话"
-
-#: app/src/ui/conversation.rs:424
-msgid "Remote images are hidden to protect your privacy"
-msgstr "已隐藏远程图片以保护隐私"
-
-#: app/src/ui/conversation.rs:444 app/src/ui/conversation.rs:590
-#: app/src/ui/conversation.rs:893 app/src/ui/conversation.rs:1124
-msgid "Mute"
-msgstr "静音"
-
-#: app/src/ui/conversation.rs:473
-msgid "Several Conversations Selected"
-msgstr "已选择多个对话"
-
-#: app/src/ui/conversation.rs:475
-msgid "Actions and shortcuts apply to all of them. Esc clears the selection."
-msgstr "操作与快捷键会应用至所有选择的对话。Esc 可清除选择。"
-
-#: app/src/ui/conversation.rs:514
-msgid "Archive (E or Ctrl+Alt+A)"
-msgstr "归档（E 或 Ctrl+Alt+A）"
-
-#: app/src/ui/conversation.rs:516 app/src/ui/conversation.rs:1039
-msgid "Move to Trash (Delete)"
-msgstr "移至回收站（Delete）"
-
-#: app/src/ui/conversation.rs:517 app/src/ui/conversation.rs:1049
-msgid "Junk (Ctrl+Shift+J)"
-msgstr "垃圾邮件（Ctrl+Shift+J）"
-
-#: app/src/ui/conversation.rs:520
-msgid "Mark as Unread (Ctrl+Shift+U)"
-msgstr "标记为未读（Ctrl+Shift+U）"
-
-#: app/src/ui/conversation.rs:525 app/src/ui/conversation.rs:529
-#: app/src/ui/conversation.rs:1750
-msgid "Flag (Ctrl+Shift+L)"
-msgstr "标记（Ctrl+Shift+L）"
-
-#: app/src/ui/conversation.rs:526 app/src/ui/conversation.rs:532
-msgid "Choose Flag Color"
-msgstr "选择标记颜色"
-
-#: app/src/ui/conversation.rs:533
-msgid "Flags it in the color you chose last, or takes the flag off"
-msgstr "以上次选择的颜色加上标记，或移除标记"
-
-#: app/src/ui/conversation.rs:537
-msgid "Reply (Ctrl+R)"
-msgstr "回复（Ctrl+R）"
-
-#: app/src/ui/conversation.rs:540
-msgid "Reply All (Ctrl+Shift+R)"
-msgstr "全部回复（Ctrl+Shift+R）"
-
-#: app/src/ui/conversation.rs:542
-msgid "Forward (Ctrl+Shift+F)"
-msgstr "转发（Ctrl+Shift+F）"
-
-#: app/src/ui/conversation.rs:565 app/src/ui/queued.rs:56
-msgid "Send Now"
-msgstr "立即发送"
-
-#: app/src/ui/conversation.rs:603
-msgid "Open in New Window"
-msgstr "在新窗口中打开"
-
-#: app/src/ui/conversation.rs:616 app/src/ui/conversation.rs:860
-msgid "Add Sender to VIPs"
-msgstr "将发件人加入 VIP"
-
-#: app/src/ui/conversation.rs:858
-msgid "Remove Sender from VIPs"
-msgstr "将发件人从 VIP 移除"
-
-#: app/src/ui/conversation.rs:891 app/src/ui/conversation.rs:1122
-msgid "Unmute"
-msgstr "取消静音"
-
-#: app/src/ui/conversation.rs:1038
-msgid "Delete Forever (Delete)"
-msgstr "永久删除（Delete）"
-
-#: app/src/ui/conversation.rs:1047
-msgid "Not Junk (Ctrl+Shift+J)"
-msgstr "非垃圾邮件（Ctrl+Shift+J）"
-
-#: app/src/ui/conversation.rs:1133
-msgid "{count} Conversation Selected"
-msgid_plural "{count} Conversations Selected"
-msgstr[0] "已选择 {count} 个对话"
-
-#: app/src/ui/conversation.rs:1139
-msgid "{count} Message Selected"
-msgid_plural "{count} Messages Selected"
-msgstr[0] "已选择 {count} 封邮件"
-
-#: app/src/ui/conversation.rs:1749
-msgid "Unflag (Ctrl+Shift+L)"
-msgstr "移除标记（Ctrl+Shift+L）"
-
-#: app/src/ui/conversation.rs:1762
-msgid "Mark as Read (U)"
-msgstr "标记为已读（U）"
-
-#: app/src/ui/conversation.rs:1763
-msgid "Mark as Unread (U)"
-msgstr "标记为未读（U）"
-
-#: app/src/ui/conversation.rs:2057
-msgid "{color} (Ctrl+Alt+{number})"
-msgstr "{color}（Ctrl+Alt+{number}）"
-
-#: app/src/ui/copied.rs:90 app/src/ui/goa_page.rs:210
-msgid "Copied"
-msgstr "已复制"
-
-#. Translators: Google is a name; keep it as it is. App passwords is the name of
-#. Google's page; use the words Google's own page shows in your language.
-#: app/src/ui/gmail_password_page.rs:92
-msgid ""
-"Changing your Google password removes your app passwords. Make a new one to "
-"keep getting mail."
-msgstr ""
-"更改 Google 密码会移除你的应用专用密码。请创建一个新的，以便继续收邮件。"
-
-#. Translators: App passwords is the name of Google's page; use the words Google's own
-#. page shows in your language.
-#: app/src/ui/gmail_password_page.rs:146
-msgid "App passwords page says the setting isn't available?"
-msgstr "“应用专用密码”页面提示该设置不可用？"
-
-#. Translators: 2-Step Verification is Google's name for it; use the words Google's
-#. own page shows in your language.
-#: app/src/ui/gmail_password_page.rs:153
-msgid "2-Step Verification is off for this account."
-msgstr "此账号已关闭两步验证。"
-
-#. Translators: Advanced Protection is Google's name for it; use the words Google's
-#. own page shows in your language.
-#: app/src/ui/gmail_password_page.rs:156
-msgid "The account uses Advanced Protection."
-msgstr "此账号使用了高级保护计划。"
-
-#. Translators: App passwords is the name of Google's page; use the words Google's own
-#. page shows in your language.
-#: app/src/ui/gmail_password_page.rs:159
-msgid "A work or school admin turned app passwords off."
-msgstr "工作单位或学校的管理员已关闭应用专用密码。"
-
-#: app/src/ui/gmail_password_page.rs:169 app/src/ui/gmail_password_page.rs:176
-#: app/src/ui/gmail_password_page.rs:182
-msgid "Use another way to sign in"
-msgstr "用其他方式登录"
-
-#. Translators: {address} is an email address.
-#: app/src/ui/goa_page.rs:293
-msgid ""
-"This computer is already signed in to <b>{address}</b>. Penguin Mail can "
-"read your mail through it."
-msgstr ""
-"这台计算机已登录 <b>{address}</b>。Penguin Mail 可以通过它读取你的邮件。"
-
-#. Translators: "Online Accounts" is the name GNOME and Linux Mint show for this window; use the name your desktop shows in your language.
-#: app/src/ui/goa_page.rs:339
-msgid ""
-"Open <b>Online Accounts</b> from your applications menu, add your Google "
-"account, and come back."
-msgstr "从应用菜单打开<b>在线账号</b>，添加你的 Google 账号，然后回来。"
-
-#. Translators: "Online Accounts" is the name GNOME and Linux Mint show for this window; use the name your desktop shows in your language. {address} is an email address.
-#: app/src/ui/goa_page.rs:392
-msgid ""
-"Penguin Mail reads Gmail through your computer's Online Accounts. Add "
-"<b>{address}</b> there, then come back."
-msgstr ""
-"Penguin Mail 通过你计算机的在线账号读取 Gmail。请在那里添加 <b>{address}</"
-"b>，然后回来。"
-
-#: app/src/ui/hide_my_email.rs:344 app/src/ui/hide_my_email.rs:431
-msgid "Copy {address}"
-msgstr "复制 {address}"
-
-#: app/src/ui/hide_my_email.rs:563
-msgid "Allow Hide My Email"
-msgstr "允许隐藏电子邮件地址"
-
-#: app/src/ui/hide_my_email.rs:585 app/src/ui/window.rs:3543
-msgid "Add an account first"
-msgstr "请先添加账号"
-
-#: app/src/ui/ics_file.rs:112
-msgid "A file has nobody to answer to"
-msgstr "文件没有可回复的对象"
-
-#: app/src/ui/invitation.rs:261
-msgid "What the answer covers"
-msgstr "回复范围"
-
-#: app/src/ui/invitation.rs:302 app/src/ui/invitation.rs:307
-msgid "More Answers"
-msgstr "更多回复方式"
-
-#: app/src/ui/invitation.rs:336
-msgid "Events to add"
-msgstr "要添加的活动"
-
-#: app/src/ui/invitation.rs:996
-msgid "Pick a Time…"
-msgstr "选择时间…"
-
-#: app/src/ui/invitation.rs:1188
-msgid "{count} yes"
-msgid_plural "{count} yes"
-msgstr[0] "{count} 位接受"
-
-#: app/src/ui/invitation.rs:1196
-msgid "{count} no"
-msgid_plural "{count} no"
-msgstr[0] "{count} 位拒绝"
-
-#: app/src/ui/invitation.rs:1204
-msgid "{count} maybe"
-msgid_plural "{count} maybe"
-msgstr[0] "{count} 位暂定"
-
-#: app/src/ui/invitation.rs:1212
-msgid "{count} awaiting"
-msgid_plural "{count} awaiting"
-msgstr[0] "{count} 位尚未回复"
-
-#: app/src/ui/invitation.rs:1220
-msgid "{count} guest"
-msgid_plural "{count} guests"
-msgstr[0] "{count} 位参与者"
-
-#: app/src/ui/invitation.rs:1226
-msgid "{guests} · {answers}"
-msgstr "{guests} · {answers}"
-
-#: app/src/ui/preferences.rs:463
-msgid ""
-"Signature, addresses you send from, servers, contacts, and the space the "
-"server reports."
-msgstr "签名、发件地址、服务器、联系人，以及服务器报告的存储空间。"
-
-#: app/src/ui/preferences.rs:520
-msgid "Mailbox storage is not available through this connection."
-msgstr "此连接无法提供邮箱存储空间信息。"
-
-#: app/src/ui/preferences.rs:633
-#, fuzzy
-#| msgid ""
-#| "Used by this account and addresses without their own signature. Markdown "
-#| "works. <email> becomes the sending address, including its suffix; "
-#| "<domain> becomes its domain."
-msgid ""
-"Used by this account and addresses without their own signature. Markdown or "
-"HTML works. <email> becomes the sending address, including its suffix; "
-"<domain> becomes its domain."
-msgstr ""
-"用于此账号以及没有自己签名的地址。支持 Markdown。<email> 会替换为发件地址（含"
-"后缀），<domain> 会替换为其域名。"
-
-#: app/src/ui/preferences.rs:641 app/src/ui/sender_prefs.rs:127
-#: app/src/ui/sender_prefs/signature.rs:22
-msgid "Signature for {account}"
-msgstr "{account} 的签名"
-
-#: app/src/ui/preferences.rs:1235
-msgid "{used} of {limit}"
-msgstr "{used} / {limit}"
-
-#: app/src/ui/preferences.rs:1247
-msgid "{amount} · Full"
-msgstr "{amount} · 已满"
-
-#: app/src/ui/preferences.rs:1249
-msgid "{amount} · Nearly full"
-msgstr "{amount} · 快满了"
-
-#: app/src/ui/preferences.rs:1575
-#, fuzzy
-#| msgid "Could not change the color: {reason}"
-msgid "Could not change the folders: {reason}"
-msgstr "无法更改颜色：{reason}"
-
-#: app/src/ui/preferences/accounts.rs:30
-msgid "Defaults"
-msgstr "默认值"
-
-#: app/src/ui/preferences/accounts.rs:42
-msgid "Defaults by Task"
-msgstr "各项任务的默认值"
-
-#: app/src/ui/preferences/accounts.rs:154
-msgid "Use Default Account"
-msgstr "使用默认账号"
-
-#: app/src/ui/preferences/accounts.rs:168
-msgid "{account} (Not Available)"
-msgstr "{account}（无法使用）"
-
-#: app/src/ui/preferences/accounts.rs:191
-msgid "Calendar Events"
-msgstr "日历活动"
-
-#: app/src/ui/preferences/accounts.rs:192
-msgid "At Startup"
-msgstr "启动时"
-
-#: app/src/ui/preferences/accounts.rs:198
-msgid "Account on Screen, Then First"
-msgstr "画面上的账号，否则使用第一个账号"
-
-#: app/src/ui/preferences/accounts.rs:199
-msgid "Account That Received the Message"
-msgstr "收到邮件的账号"
-
-#: app/src/ui/preferences/accounts.rs:200
-msgid "Account of the Original Message"
-msgstr "原始邮件的账号"
-
-#: app/src/ui/preferences/accounts.rs:201
-msgid "Last Calendar Account Used"
-msgstr "上次使用的日历账号"
-
-#: app/src/ui/preferences/accounts.rs:202 app/src/ui/thread_list.rs:275
-msgid "All Inboxes"
-msgstr "所有收件箱"
-
-#: app/src/ui/preferences/accounts.rs:252
-msgid "Move {account} Up"
-msgstr "将 {account} 上移"
-
-#: app/src/ui/preferences/accounts.rs:256
-msgid "Move {account} Down"
-msgstr "将 {account} 下移"
-
-#: app/src/ui/preferences/google_route.rs:146
-msgid "Connected"
-msgstr "已连接"
-
-#: app/src/ui/preferences/space.rs:144
-msgid "{percent}%"
-msgstr "{percent}%"
-
-#: app/src/ui/queued.rs:92
-msgid "This message has not been sent"
-msgstr "此邮件尚未发送"
-
-#: app/src/ui/queued.rs:93
-msgid "This message is waiting to be sent"
-msgstr "此邮件正在等待发送"
-
-#: app/src/ui/rules.rs:203 app/src/ui/vacation.rs:101
-msgid "This account is not syncing yet."
-msgstr "此账号尚未开始同步。"
-
-#: app/src/ui/rules.rs:257
-msgid "Add Rule"
-msgstr "添加规则"
-
-#: app/src/ui/rules.rs:327
-msgid "Edit the rule for {mail}"
-msgstr "编辑 {mail} 的规则"
-
-#: app/src/ui/rules.rs:338
-msgid "Delete Rule"
-msgstr "删除规则"
-
-#: app/src/ui/rules.rs:416
-msgid "Allow Rules"
-msgstr "允许规则"
-
-#: app/src/ui/rules.rs:452
-msgid "When Mail Matches"
-msgstr "邮件符合条件时"
-
-#: app/src/ui/rules.rs:478
-msgid "Do This"
-msgstr "运行此操作"
-
-#: app/src/ui/sandbox_setup.rs:30
-msgid "Check Again"
-msgstr "再次检查"
-
-#: app/src/ui/sandbox_setup.rs:37
-msgid "Allow Penguin Mail's Sandbox"
-msgstr "允许 Penguin Mail 的沙箱"
-
-#: app/src/ui/sandbox_setup.rs:39
-msgid ""
-"Penguin Mail opens every message in a sandbox, and this system lets an app "
-"start one only when it is allowed. Run this in a terminal once to allow this "
-"copy, then choose Check Again."
-msgstr ""
-"Penguin Mail 会在沙箱中打开每封邮件，而此系统只允许获得授权的应用启动沙箱。请"
-"在终端中运行一次以下命令来授权此版本，然后选择 [再次检查]。"
-
-#: app/src/ui/sandbox_setup.rs:48
-msgid "Install the Sandbox Tools"
-msgstr "安装沙箱工具"
-
-#: app/src/ui/sandbox_setup.rs:50
-msgid ""
-"Penguin Mail opens every message in a sandbox made with Bubblewrap. Install "
-"the bubblewrap and xdg-dbus-proxy packages, then choose Check Again."
-msgstr ""
-"Penguin Mail 会在以 Bubblewrap 创建的沙箱中打开每封邮件。请安装 bubblewrap "
-"与 xdg-dbus-proxy 软件包，然后选择「再次检查」。"
-
-#: app/src/ui/sandbox_setup.rs:62
-msgid ""
-"Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
-"io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
-"snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
-msgstr ""
-"或从 <a href=\"https://flathub.org/apps/io.github.c9dev.penguin-"
-"mail\">Flathub</a> 或 <a href=\"https://snapcraft.io/penguin-mail\">Snap "
-"Store</a> 安装 Penguin Mail，不需任何设置。"
-
-#: app/src/ui/sandbox_setup.rs:94
-msgid "The sandbox still cannot start"
-msgstr "沙箱仍然无法启动"
-
-#: app/src/ui/sandbox_setup.rs:125
-msgid "Command"
-msgstr "命令"
-
-#. Translators: Gmail is a name; use the words Gmail's own settings show in your language for
-#. Send mail as.
-#: app/src/ui/sender_prefs.rs:34
-msgid ""
-"Gmail sends only from addresses you added in Gmail's Send mail as setting."
-msgstr "Gmail 只会从你在 Gmail“以其他地址发送邮件”设置中添加的地址发信。"
-
-#: app/src/ui/sender_prefs.rs:112 app/src/ui/sender_prefs.rs:178
-msgid "Default sender"
-msgstr "默认发件人"
-
-#: app/src/ui/sender_prefs.rs:121 app/src/ui/sidebar.rs:2293
-msgid "Signature…"
-msgstr "签名…"
-
-#: app/src/ui/sender_prefs.rs:162
-msgid "Sender Address"
-msgstr "发件地址"
-
-#: app/src/ui/sender_prefs.rs:163
-msgid ""
-"Uses this account's outgoing server. Replies use the address the message was "
-"sent to."
-msgstr "使用此账号的发件服务器。回复时会以原邮件的收件地址发送。"
-
-#: app/src/ui/sender_prefs.rs:174
-msgid "Sender Name"
-msgstr "发件人名称"
-
-#: app/src/ui/sender_prefs.rs:182
-msgid "Allow +suffix"
-msgstr "允许 +suffix"
-
-#: app/src/ui/sender_prefs.rs:183
-msgid "For example, user+shop@example.com"
-msgstr "例如 user+shop@example.com"
-
-#: app/src/ui/sender_prefs.rs:187
-msgid "Allow .suffix"
-msgstr "允许 .suffix"
-
-#: app/src/ui/sender_prefs.rs:188
-msgid "For example, user.shop@example.com"
-msgstr "例如 user.shop@example.com"
-
-#: app/src/ui/sender_prefs.rs:203
-msgid "Enter a valid address that is not already listed."
-msgstr "请输入有效且尚未加入列表的地址。"
-
-#: app/src/ui/sender_prefs/signature.rs:49
-#, fuzzy
-#| msgid ""
-#| "Markdown works. <email> becomes the sending address, including its "
-#| "suffix; <domain> becomes its domain."
-msgid ""
-"Markdown or HTML works. <email> becomes the sending address, including its "
-"suffix; <domain> becomes its domain."
-msgstr ""
-"支持 Markdown。<email> 会替换为发件地址（含后缀），<domain> 会替换为其域名。"
-
-#: app/src/ui/sidebar.rs:74
-msgid "Stop the message from going out"
-msgstr "停止发送邮件"
-
-#: app/src/ui/sidebar.rs:493 app/src/ui/sidebar.rs:547
-#: app/src/ui/sidebar.rs:1902 app/src/ui/thread_list.rs:372
-msgid "Mail"
-msgstr "邮件"
-
-#: app/src/ui/sidebar.rs:536 app/src/ui/sidebar.rs:1893
-#: app/src/ui/sidebar.rs:2985
-msgid "99+"
-msgstr "99+"
-
-#: app/src/ui/sidebar.rs:898
-msgid "Calendars"
-msgstr "日历"
-
-#: app/src/ui/sidebar.rs:1531
-msgid "Holds folders, not mail"
-msgstr "存放文件夹，不存放邮件"
-
-#: app/src/ui/sidebar.rs:1760
-msgid "Approximate unread message count from downloaded mail"
-msgstr ""
-
-#: app/src/ui/sidebar.rs:1763
-#, fuzzy
-#| msgid "The message is larger than the server sends."
-msgid "Unread messages counted on the server"
-msgstr "邮件超过服务器的寄送大小上限。"
-
-#: app/src/ui/sidebar.rs:1766
-#, fuzzy
-#| msgid "{count} unread message"
-#| msgid_plural "{count} unread messages"
-msgid "Counting unread messages on the server…"
-msgstr "{count} 封未读邮件"
-
-#: app/src/ui/sidebar.rs:1769
-msgid ""
-"Unread count unavailable. The account may be offline or the server may not "
-"support these conditions."
-msgstr ""
-
-#: app/src/ui/sidebar.rs:1852
-msgid "{mailbox}, {count} unread message"
-msgid_plural "{mailbox}, {count} unread messages"
-msgstr[0] "{mailbox}，{count} 封未读邮件"
-
-#: app/src/ui/sidebar.rs:1858
-msgid "{mailbox}, {count} message"
-msgid_plural "{mailbox}, {count} messages"
-msgstr[0] "{mailbox}，{count} 封邮件"
-
-#: app/src/ui/sidebar.rs:1905
-msgid "Mail, {count} unread"
-msgid_plural "Mail, {count} unread"
-msgstr[0] "邮件，{count} 封未读"
-
-#: app/src/ui/sidebar.rs:1911
-msgid "Calendar, {count} waiting for your answer"
-msgid_plural "Calendar, {count} waiting for your answer"
-msgstr[0] "日历，{count} 个邀请等待回复"
-
-#: app/src/ui/sidebar.rs:2139
-msgid "Empty Trash…"
-msgstr "清空回收站…"
-
-#: app/src/ui/sidebar.rs:2304
-msgid "On this computer"
-msgstr "在此电脑上"
-
-#: app/src/ui/sidebar.rs:2312
-msgid "On this computer. Show or hide this account's mailboxes"
-msgstr "在此电脑上。显示或隐藏此账号的邮箱"
-
-#: app/src/ui/sidebar.rs:2313
-msgid "Show or hide this account's mailboxes"
-msgstr "显示或隐藏此账号的邮箱"
-
-#: app/src/ui/sidebar.rs:2408
-msgid "Switch to JMAP…"
-msgstr "切换至 JMAP…"
-
-#: app/src/ui/sidebar.rs:2410
-msgid "Messages That Will Not Download…"
-msgstr "无法下载的邮件…"
-
-#: app/src/ui/sidebar.rs:2485
-msgid "Sign in again to keep syncing"
-msgstr "请重新登录以继续同步"
-
-#: app/src/ui/sidebar.rs:2491
-msgid "{provider} is not responding; retrying"
-msgstr "{provider} 未响应，正在重试"
-
-#: app/src/ui/sidebar.rs:2502
-msgid "The keyring is not responding; retrying"
-msgstr "密钥环未响应，正在重试"
-
-#: app/src/ui/sidebar.rs:2505
-msgid "Downloading mail"
-msgstr "正在下载邮件"
-
-#: app/src/ui/sidebar.rs:2509
-msgid "Syncing stopped after an error; restart Penguin Mail to try again"
-msgstr "因错误而停止同步；请重新启动 Penguin Mail 以重试"
-
-#. Translators: the line beside a Gmail account when Gmail
-#. stopped handing out mail for the day.
-#: app/src/ui/sidebar.rs:2516
-msgid ""
-"Gmail limits how much mail an app can download each day. Penguin Mail tries "
-"again later."
-msgstr "Gmail 限制应用每天可下载的邮件量。Penguin Mail 稍后会再试。"
-
-#: app/src/ui/smart_editor.rs:237 app/src/ui/smart_editor.rs:241
-#, fuzzy
-#| msgid "Show Mailboxes"
-msgid "Choose Mailboxes"
-msgstr "显示邮箱"
-
-#: app/src/ui/smart_editor.rs:280
-msgid "Condition"
-msgstr "条件"
-
-#: app/src/ui/switch_jmap.rs:101
-msgid "What changes"
-msgstr "会改变的部分"
-
-#: app/src/ui/switch_jmap.rs:102
-msgid "What stays"
-msgstr "保持不变的部分"
-
-#: app/src/ui/switch_jmap.rs:111
-msgid "Sent to {host} and nowhere else."
-msgstr "只会发送到 {host}，不会传到其他地方。"
-
-#: app/src/ui/switch_jmap.rs:166 app/src/ui/switch_jmap.rs:512
-msgid "Matching your mail…"
-msgstr "正在匹配您的邮件…"
-
-#: app/src/ui/switch_jmap.rs:199 app/src/ui/switch_jmap.rs:559
-msgid "Finish signing in on {provider}'s page in your browser."
-msgstr "请在浏览器中的 {provider} 页面完成登录。"
-
-#: app/src/ui/switch_jmap.rs:222
-msgid "Switch"
-msgstr "切换"
-
-#: app/src/ui/switch_jmap.rs:240
-msgid "Switch to JMAP"
-msgstr "切换至 JMAP"
-
-#: app/src/ui/templates.rs:110
-msgid "Delete Template"
-msgstr "删除模板"
-
-#: app/src/ui/thread_list.rs:238
-msgid "No Mail"
-msgstr "没有邮件"
-
-#: app/src/ui/thread_list.rs:295 app/src/ui/thread_list.rs:315
-msgid "Show Mailboxes"
-msgstr "显示邮箱"
-
-#: app/src/ui/thread_list.rs:300
-msgid "New Message (C)"
-msgstr "新建邮件（C）"
-
-#: app/src/ui/thread_list.rs:305
-msgid "Search (/)"
-msgstr "搜索（/）"
-
-#. The tooltips already say what these do; the spoken name takes
-#. the words and leaves the keys to a property of their own.
-#: app/src/ui/thread_list.rs:314
-msgid "Search mail"
-msgstr "搜索邮件"
-
-#: app/src/ui/thread_list/filters.rs:34
-msgid "Match all selected filters"
-msgstr "符合所有选中的筛选条件"
-
-#: app/src/ui/thread_list/filters.rs:38
-msgid "Clear Filters"
-msgstr "清除筛选"
-
-#: app/src/ui/thread_list/filters.rs:49 app/src/ui/thread_list/filters.rs:52
-#: app/src/ui/thread_list/filters.rs:101
-msgid "Filter Messages"
-msgstr "筛选邮件"
-
-#: app/src/ui/thread_list/filters.rs:99
-msgid "Filter Messages (Active)"
-msgstr "筛选邮件（已启用）"
-
-#: app/src/ui/thread_list/pull.rs:76 app/src/ui/thread_list/pull.rs:128
-#, fuzzy
-#| msgid "Check for mail"
-msgid "Pull to check for mail"
-msgstr "检查邮件"
-
-#: app/src/ui/vacation.rs:248
-msgid "Dates"
-msgstr "日期"
-
-#: app/src/ui/window.rs:292
-msgid "{label}, on this mail"
-msgstr "{label}，此邮件已应用"
-
-#: app/src/ui/window.rs:328
-msgid "Could not load mail: {reason}"
-msgstr "无法加载邮件：{reason}"
-
-#: app/src/ui/window.rs:338
-msgid "Added {account}. Downloading mail…"
-msgstr "已添加 {account}。正在下载邮件…"
-
-#: app/src/ui/window.rs:361
-msgid "Made a folder called “{name}” on {provider} for archived mail"
-msgstr "已创建「{name}」文件夹，位于 {provider}，用于归档邮件"
-
-#: app/src/ui/window.rs:1106
-msgid "Could not read accounts: {reason}"
-msgstr "无法读取账号：{reason}"
-
-#: app/src/ui/window.rs:1861
-msgid "Could not delete the mail: {reason}"
-msgstr "无法删除邮件：{reason}"
-
-#: app/src/ui/window.rs:1968
-msgid "Turn On the {service}"
-msgstr "启用 {service}"
-
-#: app/src/ui/window.rs:2152 app/src/ui/window.rs:2155
-msgid "Move to Inbox"
-msgstr "移至收件箱"
-
-#: app/src/ui/window.rs:2323 app/src/ui/window.rs:2328
-#, fuzzy
-#| msgid "Search models"
-msgid "Search all folders"
-msgstr "搜索模型"
-
-#: app/src/ui/window.rs:2607
-msgid "Could not include {file}: {reason}"
-msgstr "无法加入 {file}：{reason}"
-
-#: app/src/ui/window.rs:3009
-msgid "Continue in your browser"
-msgstr "请在浏览器中继续"
-
-#: app/src/ui/window.rs:3059
-msgid "This copy of Penguin Mail was built without Google sign-in."
-msgstr "此版本的 Penguin Mail 未包含 Google 登录功能。"
-
-#: app/src/ui/window.rs:3081
-msgid "Get a Release"
-msgstr "取得发行版本"
-
-#: app/src/ui/window.rs:3440
-msgid "Refresh"
-msgstr "刷新"
-
-#: app/src/ui/window.rs:3444
-msgid "Show Declined Events"
-msgstr "显示已拒绝的活动"
-
-#: app/src/ui/window.rs:3453
-msgid "New Smart Mailbox…"
-msgstr "新建智能邮箱…"
-
-#: app/src/ui/window.rs:3478 app/src/ui/window.rs:3480
-msgid "Main Menu"
-msgstr "主菜单"
-
-#: app/src/ui/window.rs:3544
-msgid "Add a mail account first"
-msgstr "请先添加邮件账号"
-
-#: app/src/ui/window.rs:3884
-msgid "Open a message from the person first"
-msgstr "请先打开此人的邮件"
-
-#: app/src/ui/window.rs:4041
-msgid "Show Rules"
-msgstr "显示规则"
-
-#: app/src/ui/window.rs:4067
-msgid "Messages That Will Not Download"
-msgstr "无法下载的邮件"
-
-#: app/src/ui/window.rs:4069
-msgid ""
-"Penguin Mail could not download these from {address}'s server. It tries "
-"again at each check, except for a message too large to download."
-msgstr ""
-"Penguin Mail 无法从 {address} 的服务器下载这些邮件。除了超过下载大小上限的邮"
-"件外，每次检查时都会重试。"
-
-#: app/src/ui/window/attachments.rs:126
-msgid "Save Attachments"
-msgstr "保存附件"
-
-#: app/src/ui/window/detached.rs:41 app/src/ui/window/export.rs:79
-#: app/src/ui/window/export.rs:136 app/src/ui/window/export.rs:196
-#: app/src/ui/window/export.rs:209 app/src/ui/window/export.rs:233
-msgid "Open a conversation first"
-msgstr "请先打开对话"
-
-#: app/src/ui/window/detached.rs:271
-msgid "Could not load the source: {reason}"
-msgstr "无法加载邮件源码：{reason}"
-
-#: app/src/ui/window/detached.rs:304
-msgid "Save as an .eml file"
-msgstr "保存为 .eml 文件"
-
-#: app/src/ui/window/detached.rs:342
-msgid "Save Message"
-msgstr "保存邮件"
-
-#: app/src/ui/window/export.rs:100 app/src/ui/window/export.rs:261
-msgid "Exporting…"
-msgstr "正在导出…"
-
-#: app/src/ui/window/export.rs:157
-msgid "the write was interrupted"
-msgstr "写入被中断"
-
-#: app/src/ui/window/followup.rs:34
-msgid "Review"
-msgstr "查看"
-
-#: app/src/ui/window/followup.rs:108
-msgid "{count} sent message has had no reply"
-msgid_plural "{count} sent messages have had no reply"
-msgstr[0] "{count} 封发送的邮件尚未收到回复"
-
-#: app/src/ui/window/images.rs:74
-msgid "Unknown Sender"
-msgstr "未知发件人"
-
-#: app/src/ui/window/images.rs:81
-msgid "Load Images from Multiple Senders?"
-msgstr "加载多个发件人的图片？"
-
-#: app/src/ui/window/images.rs:83
-msgid ""
-"This loads remote images from more than one email address in this "
-"conversation. Each sender may learn when you opened their mail.\n"
-"\n"
-"{senders}"
-msgstr ""
-"这将从此会话中的多个电子邮件地址加载远程图片。每个发件人都可能得知您何时打开"
-"了其邮件。\n"
-"\n"
-"{senders}"
-
-#: app/src/ui/window/images.rs:122
-msgid "Always load images from {sender}?"
-msgstr "是否始终加载 {sender} 的图片？"
-
-#: app/src/ui/window/images.rs:127
-msgid "Always"
-msgstr "始终"
-
-#: app/src/ui/window/invitation.rs:289
-msgid "No app on this desktop opens invitations: {reason}"
-msgstr "此桌面环境没有可打开邀请的程序：{reason}"
-
-#: app/src/ui/window/loose.rs:168
-msgid "Attached to {subject}"
-msgstr "附在 {subject} 中"
-
-#: app/src/ui/window/organize.rs:365
-msgid "Only Where It Exists"
-msgstr "仅应用至已有此标签的账号"
-
-#: app/src/ui/window/outbox.rs:116
-msgid "Still not sent. It stays in the Outbox."
-msgstr "仍未发送。邮件会留在发件箱中。"
-
-#: app/src/ui/window/outbox.rs:140
-msgid "That message is no longer waiting."
-msgstr "此邮件已不在等待中。"
-
-#: app/src/ui/window/outbox.rs:144
-msgid "Penguin Mail cannot reopen this message. Send it as it is."
-msgstr "Penguin Mail 无法重新打开此邮件。请依原样发送。"
-
-#: app/src/ui/window/outbox.rs:153
-msgid "Could not open it: {reason}"
-msgstr "无法打开：{reason}"
-
-#: app/src/ui/window/outbox.rs:177
-msgid "Could not delete: {reason}"
-msgstr "无法删除：{reason}"
-
-#: app/src/ui/window/outbox.rs:183
-msgid "Deleted. It will not be sent."
-msgstr "已删除。邮件将不会发送。"
-
-#: app/src/ui/window/outbox.rs:185
-msgid "Deleted. They will not be sent."
-msgstr "已删除。这些邮件将不会发送。"
-
-#: app/src/ui/window/press.rs:292
-msgid "Back in the Inbox"
-msgstr "已移回收件箱"
-
-#: app/src/ui/window/press.rs:489
-msgid "Cancel Send (Delete)"
-msgstr "取消发送（Delete）"
-
-#: app/src/ui/window/press.rs:491
-msgid "Delete from Outbox"
-msgstr "从发件箱删除"
-
-#: app/src/ui/window/press.rs:492
-msgid "Delete from Outbox (Delete)"
-msgstr "从发件箱删除（Delete）"
-
-#: app/src/ui/window/press.rs:496
-msgid "Cancel Reminder (Delete)"
-msgstr "取消提醒（Delete）"
-
-#: app/src/ui/window/press.rs:499
-msgid "Dismiss Follow-Up"
-msgstr "取消跟进"
-
-#: app/src/ui/window/press.rs:500
-msgid "Dismiss Follow-Up (Delete)"
-msgstr "取消跟进（Delete）"
-
-#: app/src/ui/window/reveal.rs:75
-msgid "Could not open the conversation to reply to it"
-msgstr "无法打开对话以回复"
-
-#: app/src/ui/window/scheduled.rs:199
-msgid "Could not cancel: {reason}"
-msgstr "无法取消：{reason}"
-
-#: app/src/ui/window/scheduled.rs:228
-msgid ""
-"The server would not take this message back, so Penguin Mail sends it at its "
-"hour while it runs."
-msgstr "服务器未能重新接收此邮件，因此 Penguin Mail 会在运行时于预定时间发送。"
-
-#: app/src/ui/window/scheduled.rs:286
-msgid "This message was canceled in another app."
-msgstr "这封邮件已在其他应用中取消。"
-
-#: app/src/ui/window/scheduled.rs:288
-msgid "{count} message was canceled in another app."
-msgid_plural "{count} messages were canceled in another app."
-msgstr[0] "{count} 封邮件已在其他应用中取消。"
-
-#: app/src/ui/window/scheduled.rs:297
-msgid ""
-"Penguin Mail could not confirm whether this message went out. Check Sent."
-msgstr "Penguin Mail 无法确认这封邮件是否已发送。请查看已发送。"
-
-#: app/src/ui/window/scheduled.rs:300
-msgid ""
-"Penguin Mail could not confirm whether {count} message went out. Check Sent."
-msgid_plural ""
-"Penguin Mail could not confirm whether {count} messages went out. Check Sent."
-msgstr[0] "Penguin Mail 无法确认 {count} 封邮件是否已发送。请查看已发送。"
-
-#: app/src/ui/window/scheduled.rs:310
-msgid ""
-"The server did not answer, so {count} message still goes out at its hour."
-msgid_plural ""
-"The server did not answer, so {count} messages still go out at their hour."
-msgstr[0] "服务器没有响应，因此 {count} 封邮件仍会在预定的时间发送。"
-
-#: app/src/ui/window/scheduled.rs:323
-msgid "{count} message had already gone out."
-msgid_plural "{count} messages had already gone out."
-msgstr[0] "{count} 封邮件已经发送。"
-
-#: app/src/ui/window/scheduled.rs:336
-msgid ""
-"The server is out of reach and Penguin Mail cannot reopen a message, so it "
-"stays in Send Later."
-msgid_plural ""
-"The server is out of reach and Penguin Mail cannot reopen messages, so they "
-"stay in Send Later."
-msgstr[0] ""
-"无法连接至服务器，且 Penguin Mail 无法重新打开邮件，因此邮件仍留在 [定时发"
-"送] 中。"
-
-#: app/src/ui/window/scheduled.rs:342
-msgid ""
-"Won't be sent. The server is out of reach, so the message is open for you to "
-"save."
-msgstr "邮件将不会发送。无法连接至服务器，因此已打开邮件供手动保存。"
-
-#: app/src/ui/window/scheduled.rs:345
-msgid ""
-"Won't be sent. The server is out of reach, so the messages are open for you "
-"to save."
-msgstr "这些邮件将不会发送。无法连接至服务器，因此已打开邮件供手动保存。"
-
-#: app/src/ui/window/scheduled.rs:347
-msgid "Won't be sent. The message is in Drafts."
-msgstr "邮件将不会发送，已移至 [草稿]。"
-
-#: app/src/ui/window/scheduled.rs:348
-msgid "Won't be sent. The messages are in Drafts."
-msgstr "这些邮件将不会发送，已移至 [草稿]。"
-
-#: app/src/ui/window/scheduled.rs:350
-msgid ""
-"Won't be sent. Some are in Drafts, and the ones the server could not take "
-"are open for you to save."
-msgstr ""
-"邮件将不会发送。部分已移至 [草稿]，服务器无法接收的邮件则已打开供手动保存。"
-
-#: app/src/ui/window/senders.rs:64
-msgid "This message has no unsubscribe link"
-msgstr "此邮件没有取消订阅链接"
-
-#: app/src/ui/window/senders.rs:251
-msgid "The app is closing."
-msgstr "程序正在关闭。"
-
-#: app/src/ui/window/shortcuts.rs:241
-msgid "General"
-msgstr "常规"
-
-#: app/src/ui/window/shortcuts.rs:299
-msgid "Next or previous conversation"
-msgstr "下一个或上一个对话"
-
-#: app/src/ui/window/shortcuts.rs:307
-msgid "Open mailbox 1 to 9"
-msgstr "打开第 1 至第 9 个邮箱"
-
-#: app/src/ui/window/shortcuts.rs:329
-msgid "Search from a text field"
-msgstr "在文本框中搜索"
-
-#: app/src/ui/window/shortcuts.rs:339
-msgid "Check for mail"
-msgstr "检查邮件"
-
-#: app/src/ui/window/shortcuts.rs:347
-msgid "Select all"
-msgstr "全选"
-
-#: app/src/ui/window/shortcuts.rs:352
-msgid "Clear the selection"
-msgstr "清除选择"
-
-#: app/src/ui/window/shortcuts.rs:357
-msgid "Bigger or smaller text"
-msgstr "放大或缩小文本"
-
-#: app/src/ui/window/shortcuts.rs:366
-msgid "Open the menu of the conversation in focus"
-msgstr "打开焦点所在对话的菜单"
-
-#: app/src/ui/window/shortcuts.rs:371
-msgid "Open the menu of the message in focus"
-msgstr "打开焦点所在邮件的菜单"
-
-#: app/src/ui/window/shortcuts.rs:376
-msgid "Open in a new window"
-msgstr "在新窗口中打开"
-
-#: app/src/ui/window/shortcuts.rs:381
-msgid "Print"
-msgstr "打印"
-
-#: app/src/ui/window/shortcuts.rs:386
-msgid "View source"
-msgstr "查看邮件源码"
-
-#: app/src/ui/window/shortcuts.rs:391
-msgid "Normal text size"
-msgstr "正常文本大小"
-
-#: app/src/ui/window/shortcuts.rs:404
-msgid "Move to trash"
-msgstr "移至回收站"
-
-#: app/src/ui/window/shortcuts.rs:420
-msgid "Flag or unflag"
-msgstr "加上或移除标记"
-
-#: app/src/ui/window/shortcuts.rs:428
-msgid "Flag colors"
-msgstr "标记颜色"
-
-#: app/src/ui/window/shortcuts.rs:441
-msgid "Mark read or unread"
-msgstr "标记为已读或未读"
-
-#: app/src/ui/window/shortcuts.rs:449
-msgid "Mute or unmute"
-msgstr "静音或取消静音"
-
-#: app/src/ui/window/shortcuts.rs:480
-msgid "Reply all"
-msgstr "全部回复"
-
-#: app/src/ui/window/shortcuts.rs:501
-msgid "Attach files"
-msgstr "附加文件"
-
-#: app/src/ui/window/shortcuts.rs:506
-msgid "Insert image"
-msgstr "插入图片"
-
-#: app/src/ui/window/shortcuts.rs:511
-msgid "Bold, italic, link"
-msgstr "粗体、斜体、链接"
-
-#: app/src/ui/window/shortcuts.rs:520
-msgid "Save draft"
-msgstr "保存草稿"
-
-#: app/src/ui/window/shortcuts.rs:525
-msgid "Show mail"
-msgstr "显示邮件"
-
-#: app/src/ui/window/shortcuts.rs:530
-msgid "Show the calendar"
-msgstr "显示日历"
-
-#: app/src/ui/window/shortcuts.rs:535
-msgid "Go to today"
-msgstr "跳至今天"
-
-#: app/src/ui/window/shortcuts.rs:540
-msgid "Day, week, month or agenda"
-msgstr "日、周、月或日程"
-
-#: app/src/ui/window/shortcuts.rs:545
-msgid "Previous or next"
-msgstr "上一个或下一个"
-
-#: app/src/ui/window/shortcuts.rs:550
-msgid "Edit the event"
-msgstr "编辑活动"
-
-#: app/src/ui/window/shortcuts.rs:555
-msgid "Show the event"
-msgstr "显示活动"
-
-#: app/src/ui/window/shortcuts.rs:560
-msgid "Delete the event, with Undo"
-msgstr "删除活动，可撤销"
-
-#: app/src/ui/window/shortcuts.rs:565
-msgid "New event"
-msgstr "新建活动"
-
-#: app/src/ui/window/shortcuts.rs:570
-msgid "Search the calendar"
-msgstr "搜索日历"
-
-#: app/src/ui/window/shortcuts.rs:580
-msgid "Undo, while its toast is still up"
-msgstr "提示消息仍显示时撤销"
-
-#: app/src/ui/window/shortcuts.rs:585
-msgid "Move the focused event a day earlier or later"
-msgstr "将焦点所在活动提前或延后一天"
-
-#: app/src/ui/window/shortcuts.rs:590
-msgid "Move the focused event by 15 minutes"
-msgstr "将焦点所在活动移动 15 分钟"
-
-#: app/src/ui/window/shortcuts.rs:595
-msgid "Change when the focused event ends"
-msgstr "更改焦点所在活动的结束时间"
-
-#: app/src/ui/window/shortcuts.rs:603
-msgid "Change when the focused event starts"
-msgstr "更改焦点所在活动的开始时间"
-
-#: app/src/ui/window/shortcuts.rs:611
-msgid "Refresh the calendar"
-msgstr "刷新日历"
-
-#: app/src/ui/window/shortcuts.rs:621
-msgid "Keyboard shortcuts"
-msgstr "键盘快捷键"
-
-#: app/src/ui/window/shortcuts.rs:626
-msgid "Show or hide mailboxes"
-msgstr "显示或隐藏邮箱"
-
-#: app/src/ui/window/shortcuts.rs:631
-msgid "Close window"
-msgstr "关闭窗口"
-
-#: app/src/ui/window/spaces.rs:24
-msgid ""
-"“{title}” was saved without “{file}”, which moved or was deleted before it "
-"could upload"
-msgstr "已保存「{title}」，但未包含「{file}」；文件在上传前已移动或删除"
-
-#: app/src/ui/window/spaces.rs:33
-msgid ""
-"Someone else changed {field} on “{title}” at the same time; their version "
-"was kept"
-msgstr "其他人同时更改了「{title}」的{field}，已保留对方的版本"
-
-#: app/src/ui/window/spaces.rs:43
-msgid "Your change to “{title}” was not saved because it changed elsewhere"
-msgstr "「{title}」已在其他地方更改，因此未保存此次更改"
-
-#: app/src/ui/window/spaces.rs:47
-msgid "Your change to “{title}” was not saved: {reason}"
-msgstr "未保存「{title}」的更改：{reason}"
-
-#: app/src/ui/window/spaces.rs:282
-msgid "Show Event"
-msgstr "显示活动"
-
-#: app/src/ui/window/thread.rs:602
-msgid "The account is not connected yet."
-msgstr "账号尚未连接。"
-
-#: app/src/ui/window/trash.rs:43
-msgid "Empty Trash?"
-msgstr "清空回收站？"
-
-#: app/src/ui/window/trash.rs:46
-msgid ""
-"Permanently delete every message in Trash for these accounts, including "
-"older mail not stored on this computer? This cannot be undone.\n"
-"\n"
-"{accounts}"
-msgstr ""
-"永久删除这些账号回收站中的所有邮件，包括未存储在此电脑上的较早邮件？此操作无"
-"法撤销。\n"
-"\n"
-"{accounts}"
-
-#: app/src/ui/window/trash.rs:50
-msgid "Empty Trash"
-msgstr "清空回收站"
-
-#: app/src/ui/window/trash.rs:56
-msgid "Emptying Trash…"
-msgstr "正在清空回收站…"
-
-#: app/src/ui/window/trash.rs:74 app/src/ui/window/trash.rs:90
-#: app/src/ui/window/trash.rs:106 app/src/ui/window/trash.rs:118
-msgid "Could not empty Trash for {account}: {reason}"
-msgstr "无法清空 {account} 的回收站：{reason}"
-
-#: app/src/ui/window/trash.rs:94
-msgid "Deleted {count} message from Trash for {account}"
-msgid_plural "Deleted {count} messages from Trash for {account}"
-msgstr[0] "已从 {account} 的回收站删除 {count} 封邮件"
-
-#: app/src/unsubscribe_page.rs:226
+#: app/src/unsubscribe_page.rs:218
 msgid "the page took longer than 20 seconds"
 msgstr "加载页面超过 20 秒"
 
-#: app/src/unsubscribe_page.rs:228
+#: app/src/unsubscribe_page.rs:220
 msgid "the page did not load: {reason}"
 msgstr "页面未加载：{reason}"
 
-#: app/src/unsubscribe_page.rs:232
+#: app/src/unsubscribe_page.rs:224
 msgid "the page could not be read: {reason}"
 msgstr "无法读取页面：{reason}"
 
-#: app/src/unsubscribe_page.rs:235
+#: app/src/unsubscribe_page.rs:227
 msgid "the page changed while it was waiting to be asked"
 msgstr "等待询问期间，页面已更改"
 
-#: app/src/unsubscribe_page/hidden.rs:236
+#: app/src/unsubscribe_page/hidden.rs:235
 msgid "the view went away"
 msgstr "视图已关闭"
 
-#: app/src/unsubscribe_page/hidden.rs:328
+#: app/src/unsubscribe_page/hidden.rs:327
 msgid "the plan would type something other than the address"
 msgstr "此计划会输入地址以外的内容"
 
 #: app/src/update/mod.rs:103
 msgid "Installing Update…"
 msgstr "正在安装更新…"
+
+#: app/src/update/mod.rs:104
+msgid "Restart to Update"
+msgstr "重新启动以更新"
 
 #: app/src/update/mod.rs:105
 msgid "Show Update Log"
@@ -10799,6 +8866,14 @@ msgstr "正在安装 Penguin Mail {version}"
 #: app/src/update/mod.rs:129
 msgid "Restart to finish updating"
 msgstr "重新启动以完成更新"
+
+#: app/src/update/mod.rs:134
+msgid "The update to {version} failed"
+msgstr "更新至 {version} 失败"
+
+#: app/src/update/mod.rs:137
+msgid "Show Log"
+msgstr "显示日志"
 
 #: app/src/update/mod.rs:209
 msgid "Install it now, or later from the tray."
@@ -11142,6 +9217,10 @@ msgstr "一分钟"
 msgid "Change labels"
 msgstr "更改标签"
 
+#: sync/src/actions.rs:137
+msgid "Dismiss Follow-Up"
+msgstr "取消跟进"
+
 #: sync/src/actions.rs:139
 #, fuzzy
 #| msgid "Moved to {mailbox}"
@@ -11241,6 +9320,13 @@ msgstr "{provider} 要求 Penguin Mail 稍候"
 msgid "The server asked Penguin Mail to wait"
 msgstr "服务器要求 Penguin Mail 稍候"
 
+#. Translators: shown beside a Gmail account that reads its mail over IMAP when Gmail stopped handing out mail for the day.
+#: sync/src/error.rs:198
+msgid ""
+"Gmail limits how much mail an app can download each day. Penguin Mail tries "
+"again later."
+msgstr "Gmail 限制应用每天可下载的邮件量。Penguin Mail 稍后会再试。"
+
 #: sync/src/error.rs:211
 msgid "Gmail keeps “{name}” for its own label. Choose another name."
 msgstr "Gmail 保留「{name}」作为自己的标签。请选择其他名称。"
@@ -11262,6 +9348,10 @@ msgstr "无法连接至 {host}"
 #: sync/src/mailbox.rs:83
 msgid "Flagged"
 msgstr "已加标记"
+
+#: sync/src/mailbox.rs:93
+msgid "All Inboxes"
+msgstr "所有收件箱"
 
 #: sync/src/mailbox.rs:196
 msgid "{color} Flag"
@@ -11318,6 +9408,10 @@ msgstr "没有垃圾邮件"
 #: sync/src/mailbox.rs:362
 msgid "Trash Is Empty"
 msgstr "回收站是空的"
+
+#: sync/src/mailbox.rs:363 sync/src/mailbox.rs:377 sync/src/mailbox.rs:452
+msgid "No Mail"
+msgstr "没有邮件"
 
 #: sync/src/mailbox.rs:368
 msgid "Inbox Zero"
@@ -11429,6 +9523,11 @@ msgstr "{problem}。将于 {when} 重试"
 #: sync/src/mailbox.rs:2110
 msgid "{problem}. Penguin Mail stopped trying"
 msgstr "{problem}。Penguin Mail 已停止重试"
+
+#: sync/src/outbox.rs:66
+msgid ""
+"Penguin Mail could not confirm whether this message went out. Check Sent."
+msgstr "Penguin Mail 无法确认这封邮件是否已发送。请查看已发送。"
 
 #: sync/src/outbox.rs:110
 msgid ""
@@ -11825,6 +9924,12 @@ msgstr ""
 "[重新登录] 会让 {name} 继续使用位于 {address} 的服务器。若要使用其他服务器或"
 "用户名，请将它添加为独立的日历账号。"
 
+#: sync/src/sign_in.rs:1252
+msgid ""
+"This server cannot tell its messages apart, so Penguin Mail cannot download "
+"from it safely."
+msgstr "此服务器无法区分邮件，因此 Penguin Mail 无法安全下载。"
+
 #: sync/src/sign_in/browser.rs:96
 msgid "This address is already in Penguin Mail."
 msgstr "此地址已在 Penguin Mail 中。"
@@ -11859,6 +9964,14 @@ msgid ""
 msgstr ""
 "此版本的 Penguin Mail 未包含 Google 登录功能。请从 github.com/c9dev/penguin-"
 "mail/releases 取得发行版本。"
+
+#: sync/src/sign_in/browser.rs:173
+msgid ""
+"This copy of Penguin Mail was built without Microsoft sign-in. Get a release "
+"from github.com/c9dev/penguin-mail/releases."
+msgstr ""
+"此版本的 Penguin Mail 未包含 Microsoft 登录功能。请从 github.com/c9dev/"
+"penguin-mail/releases 取得发行版本。"
 
 #: sync/src/sign_in/browser.rs:182
 msgid "You signed in as {account}. Choose {wanted} to reconnect that account."
@@ -11954,6 +10067,10 @@ msgstr "添加标签 {label}"
 msgid "Remove label {label}"
 msgstr "移除标签 {label}"
 
+#: sync/src/triage.rs:63
+msgid "Move to trash"
+msgstr "移至回收站"
+
 #: sync/src/triage.rs:64
 msgid "Move out of trash"
 msgstr "移出回收站"
@@ -11966,9 +10083,1424 @@ msgstr "标记为垃圾邮件"
 msgid "Mark as not junk"
 msgstr "标记为非垃圾邮件"
 
+#: sync/src/triage.rs:67
+msgid "Mute"
+msgstr "静音"
+
+#: sync/src/triage.rs:68
+msgid "Unmute"
+msgstr "取消静音"
+
 #: sync/src/triage.rs:70
 msgid "Move to {folder}"
 msgstr "移至 {folder}"
+
+#~ msgid ""
+#~ "Your preferences could not be read, so Penguin Mail started from the "
+#~ "defaults. The old file is kept as {file}."
+#~ msgstr ""
+#~ "无法读取首选项，因此 Penguin Mail 使用默认值启动。旧文件保留为 {file}。"
+
+#~ msgid "This file could not be read."
+#~ msgstr "无法读取此文件。"
+
+#~ msgid "That account is not connected. Check its status in the sidebar."
+#~ msgstr "此账号尚未连接。请在侧边栏检查状态。"
+
+#~ msgid "Not scheduled: {reason}"
+#~ msgstr "未设置发送时间：{reason}"
+
+#~ msgid "Will send {when}"
+#~ msgstr "将于 {when} 发送"
+
+#~ msgid "Sent {message}"
+#~ msgstr "已发送 {message}"
+
+#~ msgid "Still in the Outbox: {message}"
+#~ msgstr "仍在 [发件箱] 中：{message}"
+
+#~ msgid "your message"
+#~ msgstr "邮件"
+
+#~ msgid "“{subject}”"
+#~ msgstr "「{subject}」"
+
+#~ msgid "Penguin Mail Could Not Start"
+#~ msgstr "Penguin Mail 无法启动"
+
+#~ msgid "Report a Problem"
+#~ msgstr "报告问题"
+
+#~ msgid "What's New"
+#~ msgstr "新功能"
+
+#~ msgid "License"
+#~ msgstr "许可证"
+
+#~ msgid "Checking…"
+#~ msgstr "正在检查…"
+
+#~ msgid "Penguin Mail is up to date"
+#~ msgstr "Penguin Mail 已是最新版本"
+
+#~ msgid "Could not reach GitHub. Check your connection and try again."
+#~ msgstr "无法连接至 GitHub。请检查网络连接后重试。"
+
+#~ msgid "Install {version}"
+#~ msgstr "安装 {version}"
+
+#~ msgid "Version {version} is available"
+#~ msgstr "已有 {version} 版本可用"
+
+#~ msgid "Installing…"
+#~ msgstr "正在安装…"
+
+#~ msgid "Installing version {version}"
+#~ msgstr "正在安装 {version} 版本"
+
+#~ msgid "Version {version} is installed"
+#~ msgstr "已安装 {version} 版本"
+
+#~ msgid "Copy Command"
+#~ msgstr "复制命令"
+
+#~ msgid "Command copied"
+#~ msgstr "已复制命令"
+
+#~ msgid "Your Email Address"
+#~ msgstr "电子邮件地址"
+
+#~ msgid "Email Address"
+#~ msgstr "电子邮件地址"
+
+#~ msgid "Enter Server Settings"
+#~ msgstr "输入服务器设置"
+
+#~ msgid "Penguin Mail finds the servers for you."
+#~ msgstr "Penguin Mail 会自动寻找服务器。"
+
+#~ msgid "Looking Up"
+#~ msgstr "正在查找"
+
+#~ msgid "Only the domain leaves this computer, never your full address."
+#~ msgstr "仅会将域名发送至电脑外，不会发送完整地址。"
+
+#~ msgid "Sign In in Your Browser"
+#~ msgstr "在浏览器中登录"
+
+#~ msgid "Time left"
+#~ msgstr "剩余时间"
+
+#~ msgid "Penguin Mail stops waiting after five minutes."
+#~ msgstr "Penguin Mail 会在五分钟后停止等待。"
+
+#~ msgid "Open Page Again"
+#~ msgstr "再次打开页面"
+
+#~ msgid "Copy Link"
+#~ msgstr "复制链接"
+
+#~ msgid "Your Name"
+#~ msgstr "姓名"
+
+#~ msgid "Use an API Token Instead"
+#~ msgstr "改用 API 令牌"
+
+#~ msgid ""
+#~ "Optional. Make an app password with calendar access in the provider's "
+#~ "settings."
+#~ msgstr "选填。请在服务商的设置中创建具有日历访问权限的应用密码。"
+
+#~ msgid "Server Settings"
+#~ msgstr "服务器设置"
+
+#~ msgid "Keep this account's mail on this computer alone"
+#~ msgstr "仅在此电脑上保留此账号的邮件"
+
+#~ msgid "Use these servers"
+#~ msgstr "使用这些服务器"
+
+#~ msgid ""
+#~ "Penguin Mail guessed these servers. Your password goes to them only after "
+#~ "you check the box."
+#~ msgstr ""
+#~ "Penguin Mail 推测使用这些服务器。勾选复选框后，才会将密码发送至服务器。"
+
+#~ msgid "No Other Mail Apps"
+#~ msgstr "无法使用其他邮件程序"
+
+#~ msgid "Use another address"
+#~ msgstr "使用其他地址"
+
+#~ msgid "Change the address and look it up again"
+#~ msgstr "更改地址并重新查找"
+
+#~ msgid "Choose another provider"
+#~ msgstr "选择其他服务商"
+
+#~ msgid "Back to the list"
+#~ msgstr "回到列表"
+
+#~ msgid "Port"
+#~ msgstr "端口"
+
+#~ msgid "Security"
+#~ msgstr "安全性"
+
+#~ msgid "Mail on the Server"
+#~ msgstr "服务器上的邮件"
+
+#~ msgid "Penguin Mail keeps every message it downloads on this computer."
+#~ msgstr "Penguin Mail 会在此电脑上保留下载的每封邮件。"
+
+#~ msgid "Leave it empty to use the incoming user name."
+#~ msgstr "留空以使用收件用户名。"
+
+#~ msgid "Leave the user name empty to sign in with your address."
+#~ msgstr "用户名留空即以电子邮件地址登录。"
+
+#~ msgid "Looking up {domain}"
+#~ msgstr "正在查找 {domain}"
+
+#~ msgid "{domain} uses {provider}"
+#~ msgstr "{domain} 使用 {provider}"
+
+#~ msgid ""
+#~ "Not your {provider} website password. Make one with mail access in "
+#~ "{provider}'s settings and paste it here."
+#~ msgstr ""
+#~ "请勿使用 {provider} 网站密码。请在 {provider} 设置中创建具有邮件访问权限的"
+#~ "应用密码，再粘贴至此处。"
+
+#~ msgid "Could not reach {host}"
+#~ msgstr "无法连接至 {host}"
+
+#~ msgid "Your password was not sent."
+#~ msgstr "未发送密码。"
+
+#~ msgid "Sign in with {provider} in your browser"
+#~ msgstr "在浏览器中以 {provider} 登录"
+
+#~ msgid ""
+#~ "{provider}'s sign-in page is open in your browser. When you finish there, "
+#~ "this window moves on."
+#~ msgstr ""
+#~ "已在浏览器中打开 {provider} 登录页面。完成登录后，此窗口会继续下一步。"
+
+#~ msgid ""
+#~ "Signing in with your own Google client. Google's sign-in page is open in "
+#~ "your browser. When you finish there, this window moves on."
+#~ msgstr ""
+#~ "正在使用自己的 Google 客户端登录。Google 登录页面已在浏览器中打开，在该处"
+#~ "完成后，此窗口会继续下一步。"
+
+#~ msgid "Link copied"
+#~ msgstr "已复制链接"
+
+#~ msgid "Penguin Mail stops waiting after ten minutes."
+#~ msgstr "Penguin Mail 会在十分钟后停止等待。"
+
+#~ msgid "Canceling…"
+#~ msgstr "正在取消…"
+
+#~ msgid "Go to Step {number}"
+#~ msgstr "前往第 {number} 步"
+
+#~ msgid "Nothing earlier on this computer"
+#~ msgstr "此电脑上没有更早的内容"
+
+#~ msgid "Waiting to be sent"
+#~ msgstr "正在等待发送"
+
+#~ msgid "Declined"
+#~ msgstr "已拒绝"
+
+#~ msgid "{title}, {day}"
+#~ msgstr "{title}，{day}"
+
+#~ msgid "{title}, all day, {calendar}"
+#~ msgstr "{title}，全天，{calendar}"
+
+#~ msgid "Number of times"
+#~ msgstr "次数"
+
+#~ msgid "View"
+#~ msgstr "视图"
+
+#~ msgid "New Focus Time or Out of Office"
+#~ msgstr "新建专注时间或外出活动"
+
+#~ msgid "Show Calendars"
+#~ msgstr "显示日历"
+
+#~ msgid "Loading older events"
+#~ msgstr "正在加载较旧的活动"
+
+#~ msgid "Go to date"
+#~ msgstr "跳至日期"
+
+#~ msgid "All-day events"
+#~ msgstr "全天活动"
+
+#~ msgid "Open in Maps"
+#~ msgstr "在地图中打开"
+
+#~ msgid "The organizer reads it with your answer"
+#~ msgstr "组织者会连同回复一起阅读"
+
+#~ msgid "Your answer"
+#~ msgstr "回复"
+
+#~ msgid "Older events can't load while offline"
+#~ msgstr "离线时无法加载较旧的活动"
+
+#~ msgid "Show or hide this account's calendars"
+#~ msgstr "显示或隐藏此账号的日历"
+
+#~ msgid "Calendar options"
+#~ msgstr "日历选项"
+
+#~ msgid "{count} more event"
+#~ msgid_plural "{count} more events"
+#~ msgstr[0] "还有 {count} 个活动"
+
+#~ msgid ""
+#~ "Shift+Up or Shift+Down moves it; Shift+Alt+Up or Shift+Alt+Down changes "
+#~ "when it ends."
+#~ msgstr ""
+#~ "Shift+Up 或 Shift+Down 可移动活动；Shift+Alt+Up 或 Shift+Alt+Down 可更改结"
+#~ "束时间。"
+
+#~ msgid "{base} {hint}"
+#~ msgstr "{base} {hint}"
+
+#~ msgid "Could not paste the image"
+#~ msgstr "无法粘贴图片"
+
+#~ msgid "Describe Picture…"
+#~ msgstr "描述图片…"
+
+#~ msgid "Describe Picture"
+#~ msgstr "描述图片"
+
+#~ msgid ""
+#~ "Screen readers read these words in place of the picture, and they show "
+#~ "where the picture does not load."
+#~ msgstr ""
+#~ "屏幕阅读器会读出这些文本以代替图片；图片未加载时，也会显示这些文本。"
+
+#~ msgid "Description"
+#~ msgstr "说明"
+
+#~ msgid "Preview"
+#~ msgstr "预览"
+
+#~ msgid "Send (Ctrl+Enter)"
+#~ msgstr "发送（Ctrl+Enter）"
+
+#~ msgid "Attach Files (Ctrl+Shift+A)"
+#~ msgstr "附加文件（Ctrl+Shift+A）"
+
+#~ msgid "Save as Template…"
+#~ msgstr "保存为模板…"
+
+#~ msgid "Recipients"
+#~ msgstr "收件人"
+
+#~ msgid "Carbon copy"
+#~ msgstr "抄送"
+
+#~ msgid "Blind carbon copy"
+#~ msgstr "密送"
+
+#~ msgid "Cc/Bcc"
+#~ msgstr "抄送／密送"
+
+#~ msgid "Show Cc and Bcc"
+#~ msgstr "显示抄送与密送"
+
+#~ msgid "Formatting"
+#~ msgstr "格式"
+
+#~ msgid "Forwarded Message"
+#~ msgstr "转发的邮件"
+
+#~ msgid "Hide Cc and Bcc"
+#~ msgstr "隐藏抄送与密送"
+
+#~ msgid "Remove Quoted Text"
+#~ msgstr "移除引用文本"
+
+#~ msgid "Do Not Forward the Original"
+#~ msgstr "不转发原始邮件"
+
+#~ msgid "Quoted text removed"
+#~ msgstr "已移除引用文本"
+
+#~ msgid "Forwarded message removed"
+#~ msgstr "已移除转发的邮件"
+
+#~ msgid "Could not make a masked address: {reason}"
+#~ msgstr "无法创建隐藏地址：{reason}"
+
+#~ msgid "Scheduled to send {when}"
+#~ msgstr "已定于 {when} 发送"
+
+#~ msgid "Cancel Send"
+#~ msgstr "取消发送"
+
+#~ msgid "Sending…"
+#~ msgstr "正在发送…"
+
+#~ msgid "Penguin Mail sends it at this time while it runs, even in the tray."
+#~ msgstr "Penguin Mail 运行时会在此时间发送，即使只在系统托盘中运行也一样。"
+
+#~ msgid "Schedule"
+#~ msgstr "定时发送"
+
+#~ msgid "Draft saved, encrypted to your own key"
+#~ msgstr "已保存草稿，并以自己的密钥加密"
+
+#~ msgid "Save as Draft?"
+#~ msgstr "是否保存为草稿？"
+
+#~ msgid "Discard"
+#~ msgstr "舍弃"
+
+#~ msgid "Attach Files"
+#~ msgstr "附加文件"
+
+#~ msgid "{files}  ·  {size}"
+#~ msgstr "{files}  ·  {size}"
+
+#~ msgid "Bold (Ctrl+B)"
+#~ msgstr "粗体（Ctrl+B）"
+
+#~ msgid "Italic (Ctrl+I)"
+#~ msgstr "斜体（Ctrl+I）"
+
+#~ msgid "Strikethrough (Ctrl+Shift+X)"
+#~ msgstr "删除线（Ctrl+Shift+X）"
+
+#~ msgid "Code (Ctrl+E)"
+#~ msgstr "代码（Ctrl+E）"
+
+#~ msgid "Link (Ctrl+K)"
+#~ msgstr "链接（Ctrl+K）"
+
+#~ msgid "Bulleted List (Ctrl+Shift+8)"
+#~ msgstr "无序列表（Ctrl+Shift+8）"
+
+#~ msgid "Numbered List (Ctrl+Shift+7)"
+#~ msgstr "有序列表（Ctrl+Shift+7）"
+
+#~ msgid "Quote (Ctrl+Shift+9)"
+#~ msgstr "引用（Ctrl+Shift+9）"
+
+#~ msgid "Insert Image (Ctrl+Shift+P)"
+#~ msgstr "插入图片（Ctrl+Shift+P）"
+
+#~ msgid "Pasted as rich text"
+#~ msgstr "已粘贴为富文本"
+
+#~ msgid "Paste as Plain Text"
+#~ msgstr "粘贴为纯文本"
+
+#~ msgid "Editing as Markdown"
+#~ msgstr "以 Markdown 编辑"
+
+#~ msgid "Images"
+#~ msgstr "图片"
+
+#~ msgid "Insert Image"
+#~ msgstr "插入图片"
+
+#~ msgid "Could not read the file: {reason}"
+#~ msgstr "无法读取文件：{reason}"
+
+#~ msgid "No Templates Yet"
+#~ msgstr "尚无模板"
+
+#~ msgid "Save as Template"
+#~ msgstr "保存为模板"
+
+#~ msgid "Placeholders such as {{first_name}} fill in each time you use it."
+#~ msgstr "每次使用时，会填入 {{first_name}} 等占位符。"
+
+#~ msgid "Template saved"
+#~ msgstr "已保存模板"
+
+#~ msgid "Template not saved: {reason}"
+#~ msgstr "未保存模板：{reason}"
+
+#~ msgid "This looks like Markdown"
+#~ msgstr "内容看起来像 Markdown"
+
+#~ msgid "Format"
+#~ msgstr "应用格式"
+
+#~ msgid "Turn the Markdown into rich text"
+#~ msgstr "将 Markdown 转为富文本"
+
+#~ msgid "Dismiss"
+#~ msgstr "关闭"
+
+#~ msgid "The draft is kept on this computer, so you can finish it later here."
+#~ msgstr "草稿会留在此电脑上，稍后可在这里继续撰写。"
+
+#~ msgid ""
+#~ "The draft is kept in {provider}, so you can finish it later on any device."
+#~ msgstr "草稿会保留在 {provider} 中，稍后可在任何设备上继续撰写。"
+
+#~ msgid ""
+#~ "The draft is kept in your account, so you can finish it later on any "
+#~ "device."
+#~ msgstr "草稿会保存在您的账号中，方便您稍后在任何设备上完成。"
+
+#~ msgid "{recipient}, not an address"
+#~ msgstr "{recipient}，不是地址"
+
+#~ msgid "Remove {recipient}"
+#~ msgstr "移除 {recipient}"
+
+#~ msgid "Press Delete to remove"
+#~ msgstr "按 Delete 移除"
+
+#~ msgid "Picture"
+#~ msgstr "图片"
+
+#~ msgid ""
+#~ "Penguin Mail can read an account's contacts: names, email addresses, "
+#~ "photos, organizations, and phone numbers. It uses them to suggest "
+#~ "recipients, to show faces beside mail, and to fill the card behind a "
+#~ "sender's name. What it reads stays on this computer, and turning an "
+#~ "account off deletes its contacts."
+#~ msgstr ""
+#~ "Penguin Mail 可读取账号的联系人，包括姓名、电子邮件地址、照片、组织及电话"
+#~ "号码。这些数据用于推荐收件人、在邮件旁显示照片，以及填写点击发件人姓名后显"
+#~ "示的名片。读取的数据会留在此电脑上，关闭账号的联系人功能时就会删除。"
+
+#~ msgid "No Conversation Selected"
+#~ msgstr "未选择对话"
+
+#~ msgid "Remote images are hidden to protect your privacy"
+#~ msgstr "已隐藏远程图片以保护隐私"
+
+#~ msgid "Several Conversations Selected"
+#~ msgstr "已选择多个对话"
+
+#~ msgid ""
+#~ "Actions and shortcuts apply to all of them. Esc clears the selection."
+#~ msgstr "操作与快捷键会应用至所有选择的对话。Esc 可清除选择。"
+
+#~ msgid "Archive (E or Ctrl+Alt+A)"
+#~ msgstr "归档（E 或 Ctrl+Alt+A）"
+
+#~ msgid "Move to Trash (Delete)"
+#~ msgstr "移至回收站（Delete）"
+
+#~ msgid "Junk (Ctrl+Shift+J)"
+#~ msgstr "垃圾邮件（Ctrl+Shift+J）"
+
+#~ msgid "Mark as Unread (Ctrl+Shift+U)"
+#~ msgstr "标记为未读（Ctrl+Shift+U）"
+
+#~ msgid "Flag (Ctrl+Shift+L)"
+#~ msgstr "标记（Ctrl+Shift+L）"
+
+#~ msgid "Choose Flag Color"
+#~ msgstr "选择标记颜色"
+
+#~ msgid "Flags it in the color you chose last, or takes the flag off"
+#~ msgstr "以上次选择的颜色加上标记，或移除标记"
+
+#~ msgid "Reply (Ctrl+R)"
+#~ msgstr "回复（Ctrl+R）"
+
+#~ msgid "Reply All (Ctrl+Shift+R)"
+#~ msgstr "全部回复（Ctrl+Shift+R）"
+
+#~ msgid "Forward (Ctrl+Shift+F)"
+#~ msgstr "转发（Ctrl+Shift+F）"
+
+#~ msgid "Send Now"
+#~ msgstr "立即发送"
+
+#~ msgid "Open in New Window"
+#~ msgstr "在新窗口中打开"
+
+#~ msgid "Add Sender to VIPs"
+#~ msgstr "将发件人加入 VIP"
+
+#~ msgid "Remove Sender from VIPs"
+#~ msgstr "将发件人从 VIP 移除"
+
+#~ msgid "Delete Forever (Delete)"
+#~ msgstr "永久删除（Delete）"
+
+#~ msgid "Not Junk (Ctrl+Shift+J)"
+#~ msgstr "非垃圾邮件（Ctrl+Shift+J）"
+
+#~ msgid "{count} Conversation Selected"
+#~ msgid_plural "{count} Conversations Selected"
+#~ msgstr[0] "已选择 {count} 个对话"
+
+#~ msgid "{count} Message Selected"
+#~ msgid_plural "{count} Messages Selected"
+#~ msgstr[0] "已选择 {count} 封邮件"
+
+#~ msgid "Unflag (Ctrl+Shift+L)"
+#~ msgstr "移除标记（Ctrl+Shift+L）"
+
+#~ msgid "Mark as Read (U)"
+#~ msgstr "标记为已读（U）"
+
+#~ msgid "Mark as Unread (U)"
+#~ msgstr "标记为未读（U）"
+
+#~ msgid "{color} (Ctrl+Alt+{number})"
+#~ msgstr "{color}（Ctrl+Alt+{number}）"
+
+#~ msgid "Copied"
+#~ msgstr "已复制"
+
+#~ msgid ""
+#~ "Changing your Google password removes your app passwords. Make a new one "
+#~ "to keep getting mail."
+#~ msgstr ""
+#~ "更改 Google 密码会移除你的应用专用密码。请创建一个新的，以便继续收邮件。"
+
+#~ msgid "App passwords page says the setting isn't available?"
+#~ msgstr "“应用专用密码”页面提示该设置不可用？"
+
+#~ msgid "2-Step Verification is off for this account."
+#~ msgstr "此账号已关闭两步验证。"
+
+#~ msgid "The account uses Advanced Protection."
+#~ msgstr "此账号使用了高级保护计划。"
+
+#~ msgid "A work or school admin turned app passwords off."
+#~ msgstr "工作单位或学校的管理员已关闭应用专用密码。"
+
+#~ msgid "Use another way to sign in"
+#~ msgstr "用其他方式登录"
+
+#~ msgid ""
+#~ "This computer is already signed in to <b>{address}</b>. Penguin Mail can "
+#~ "read your mail through it."
+#~ msgstr ""
+#~ "这台计算机已登录 <b>{address}</b>。Penguin Mail 可以通过它读取你的邮件。"
+
+#~ msgid ""
+#~ "Open <b>Online Accounts</b> from your applications menu, add your Google "
+#~ "account, and come back."
+#~ msgstr "从应用菜单打开<b>在线账号</b>，添加你的 Google 账号，然后回来。"
+
+#~ msgid ""
+#~ "Penguin Mail reads Gmail through your computer's Online Accounts. Add "
+#~ "<b>{address}</b> there, then come back."
+#~ msgstr ""
+#~ "Penguin Mail 通过你计算机的在线账号读取 Gmail。请在那里添加 <b>{address}</"
+#~ "b>，然后回来。"
+
+#~ msgid "Copy {address}"
+#~ msgstr "复制 {address}"
+
+#~ msgid "Allow Hide My Email"
+#~ msgstr "允许隐藏电子邮件地址"
+
+#~ msgid "Add an account first"
+#~ msgstr "请先添加账号"
+
+#~ msgid "A file has nobody to answer to"
+#~ msgstr "文件没有可回复的对象"
+
+#~ msgid "What the answer covers"
+#~ msgstr "回复范围"
+
+#~ msgid "More Answers"
+#~ msgstr "更多回复方式"
+
+#~ msgid "Events to add"
+#~ msgstr "要添加的活动"
+
+#~ msgid "Pick a Time…"
+#~ msgstr "选择时间…"
+
+#~ msgid "{count} yes"
+#~ msgid_plural "{count} yes"
+#~ msgstr[0] "{count} 位接受"
+
+#~ msgid "{count} no"
+#~ msgid_plural "{count} no"
+#~ msgstr[0] "{count} 位拒绝"
+
+#~ msgid "{count} maybe"
+#~ msgid_plural "{count} maybe"
+#~ msgstr[0] "{count} 位暂定"
+
+#~ msgid "{count} awaiting"
+#~ msgid_plural "{count} awaiting"
+#~ msgstr[0] "{count} 位尚未回复"
+
+#~ msgid "{count} guest"
+#~ msgid_plural "{count} guests"
+#~ msgstr[0] "{count} 位参与者"
+
+#~ msgid "{guests} · {answers}"
+#~ msgstr "{guests} · {answers}"
+
+#~ msgid ""
+#~ "Signature, addresses you send from, servers, contacts, and the space the "
+#~ "server reports."
+#~ msgstr "签名、发件地址、服务器、联系人，以及服务器报告的存储空间。"
+
+#~ msgid "Mailbox storage is not available through this connection."
+#~ msgstr "此连接无法提供邮箱存储空间信息。"
+
+#, fuzzy
+#~| msgid ""
+#~| "Used by this account and addresses without their own signature. Markdown "
+#~| "works. <email> becomes the sending address, including its suffix; "
+#~| "<domain> becomes its domain."
+#~ msgid ""
+#~ "Used by this account and addresses without their own signature. Markdown "
+#~ "or HTML works. <email> becomes the sending address, including its suffix; "
+#~ "<domain> becomes its domain."
+#~ msgstr ""
+#~ "用于此账号以及没有自己签名的地址。支持 Markdown。<email> 会替换为发件地址"
+#~ "（含后缀），<domain> 会替换为其域名。"
+
+#~ msgid "Signature for {account}"
+#~ msgstr "{account} 的签名"
+
+#~ msgid "{used} of {limit}"
+#~ msgstr "{used} / {limit}"
+
+#~ msgid "{amount} · Full"
+#~ msgstr "{amount} · 已满"
+
+#~ msgid "{amount} · Nearly full"
+#~ msgstr "{amount} · 快满了"
+
+#, fuzzy
+#~| msgid "Could not change the color: {reason}"
+#~ msgid "Could not change the folders: {reason}"
+#~ msgstr "无法更改颜色：{reason}"
+
+#~ msgid "Defaults"
+#~ msgstr "默认值"
+
+#~ msgid "Defaults by Task"
+#~ msgstr "各项任务的默认值"
+
+#~ msgid "Use Default Account"
+#~ msgstr "使用默认账号"
+
+#~ msgid "{account} (Not Available)"
+#~ msgstr "{account}（无法使用）"
+
+#~ msgid "Calendar Events"
+#~ msgstr "日历活动"
+
+#~ msgid "At Startup"
+#~ msgstr "启动时"
+
+#~ msgid "Account on Screen, Then First"
+#~ msgstr "画面上的账号，否则使用第一个账号"
+
+#~ msgid "Account That Received the Message"
+#~ msgstr "收到邮件的账号"
+
+#~ msgid "Account of the Original Message"
+#~ msgstr "原始邮件的账号"
+
+#~ msgid "Last Calendar Account Used"
+#~ msgstr "上次使用的日历账号"
+
+#~ msgid "Move {account} Up"
+#~ msgstr "将 {account} 上移"
+
+#~ msgid "Move {account} Down"
+#~ msgstr "将 {account} 下移"
+
+#~ msgid "Connected"
+#~ msgstr "已连接"
+
+#~ msgid "{percent}%"
+#~ msgstr "{percent}%"
+
+#~ msgid "This message has not been sent"
+#~ msgstr "此邮件尚未发送"
+
+#~ msgid "This message is waiting to be sent"
+#~ msgstr "此邮件正在等待发送"
+
+#~ msgid "This account is not syncing yet."
+#~ msgstr "此账号尚未开始同步。"
+
+#~ msgid "Add Rule"
+#~ msgstr "添加规则"
+
+#~ msgid "Edit the rule for {mail}"
+#~ msgstr "编辑 {mail} 的规则"
+
+#~ msgid "Delete Rule"
+#~ msgstr "删除规则"
+
+#~ msgid "Allow Rules"
+#~ msgstr "允许规则"
+
+#~ msgid "When Mail Matches"
+#~ msgstr "邮件符合条件时"
+
+#~ msgid "Do This"
+#~ msgstr "运行此操作"
+
+#~ msgid "Check Again"
+#~ msgstr "再次检查"
+
+#~ msgid "Allow Penguin Mail's Sandbox"
+#~ msgstr "允许 Penguin Mail 的沙箱"
+
+#~ msgid ""
+#~ "Penguin Mail opens every message in a sandbox, and this system lets an "
+#~ "app start one only when it is allowed. Run this in a terminal once to "
+#~ "allow this copy, then choose Check Again."
+#~ msgstr ""
+#~ "Penguin Mail 会在沙箱中打开每封邮件，而此系统只允许获得授权的应用启动沙"
+#~ "箱。请在终端中运行一次以下命令来授权此版本，然后选择 [再次检查]。"
+
+#~ msgid "Install the Sandbox Tools"
+#~ msgstr "安装沙箱工具"
+
+#~ msgid ""
+#~ "Penguin Mail opens every message in a sandbox made with Bubblewrap. "
+#~ "Install the bubblewrap and xdg-dbus-proxy packages, then choose Check "
+#~ "Again."
+#~ msgstr ""
+#~ "Penguin Mail 会在以 Bubblewrap 创建的沙箱中打开每封邮件。请安装 "
+#~ "bubblewrap 与 xdg-dbus-proxy 软件包，然后选择「再次检查」。"
+
+#~ msgid ""
+#~ "Or install Penguin Mail from <a href=\"https://flathub.org/apps/"
+#~ "io.github.c9dev.penguin-mail\">Flathub</a> or the <a href=\"https://"
+#~ "snapcraft.io/penguin-mail\">Snap Store</a>, which need no setup."
+#~ msgstr ""
+#~ "或从 <a href=\"https://flathub.org/apps/io.github.c9dev.penguin-"
+#~ "mail\">Flathub</a> 或 <a href=\"https://snapcraft.io/penguin-mail\">Snap "
+#~ "Store</a> 安装 Penguin Mail，不需任何设置。"
+
+#~ msgid "The sandbox still cannot start"
+#~ msgstr "沙箱仍然无法启动"
+
+#~ msgid "Command"
+#~ msgstr "命令"
+
+#~ msgid ""
+#~ "Gmail sends only from addresses you added in Gmail's Send mail as setting."
+#~ msgstr "Gmail 只会从你在 Gmail“以其他地址发送邮件”设置中添加的地址发信。"
+
+#~ msgid "Default sender"
+#~ msgstr "默认发件人"
+
+#~ msgid "Signature…"
+#~ msgstr "签名…"
+
+#~ msgid "Sender Address"
+#~ msgstr "发件地址"
+
+#~ msgid ""
+#~ "Uses this account's outgoing server. Replies use the address the message "
+#~ "was sent to."
+#~ msgstr "使用此账号的发件服务器。回复时会以原邮件的收件地址发送。"
+
+#~ msgid "Sender Name"
+#~ msgstr "发件人名称"
+
+#~ msgid "Allow +suffix"
+#~ msgstr "允许 +suffix"
+
+#~ msgid "For example, user+shop@example.com"
+#~ msgstr "例如 user+shop@example.com"
+
+#~ msgid "Allow .suffix"
+#~ msgstr "允许 .suffix"
+
+#~ msgid "For example, user.shop@example.com"
+#~ msgstr "例如 user.shop@example.com"
+
+#~ msgid "Enter a valid address that is not already listed."
+#~ msgstr "请输入有效且尚未加入列表的地址。"
+
+#, fuzzy
+#~| msgid ""
+#~| "Markdown works. <email> becomes the sending address, including its "
+#~| "suffix; <domain> becomes its domain."
+#~ msgid ""
+#~ "Markdown or HTML works. <email> becomes the sending address, including "
+#~ "its suffix; <domain> becomes its domain."
+#~ msgstr ""
+#~ "支持 Markdown。<email> 会替换为发件地址（含后缀），<domain> 会替换为其域"
+#~ "名。"
+
+#~ msgid "Stop the message from going out"
+#~ msgstr "停止发送邮件"
+
+#~ msgid "99+"
+#~ msgstr "99+"
+
+#~ msgid "Calendars"
+#~ msgstr "日历"
+
+#~ msgid "Holds folders, not mail"
+#~ msgstr "存放文件夹，不存放邮件"
+
+#, fuzzy
+#~| msgid "The message is larger than the server sends."
+#~ msgid "Unread messages counted on the server"
+#~ msgstr "邮件超过服务器的寄送大小上限。"
+
+#, fuzzy
+#~| msgid "{count} unread message"
+#~| msgid_plural "{count} unread messages"
+#~ msgid "Counting unread messages on the server…"
+#~ msgstr "{count} 封未读邮件"
+
+#~ msgid "{mailbox}, {count} unread message"
+#~ msgid_plural "{mailbox}, {count} unread messages"
+#~ msgstr[0] "{mailbox}，{count} 封未读邮件"
+
+#~ msgid "{mailbox}, {count} message"
+#~ msgid_plural "{mailbox}, {count} messages"
+#~ msgstr[0] "{mailbox}，{count} 封邮件"
+
+#~ msgid "Mail, {count} unread"
+#~ msgid_plural "Mail, {count} unread"
+#~ msgstr[0] "邮件，{count} 封未读"
+
+#~ msgid "Calendar, {count} waiting for your answer"
+#~ msgid_plural "Calendar, {count} waiting for your answer"
+#~ msgstr[0] "日历，{count} 个邀请等待回复"
+
+#~ msgid "Empty Trash…"
+#~ msgstr "清空回收站…"
+
+#~ msgid "On this computer"
+#~ msgstr "在此电脑上"
+
+#~ msgid "On this computer. Show or hide this account's mailboxes"
+#~ msgstr "在此电脑上。显示或隐藏此账号的邮箱"
+
+#~ msgid "Show or hide this account's mailboxes"
+#~ msgstr "显示或隐藏此账号的邮箱"
+
+#~ msgid "Switch to JMAP…"
+#~ msgstr "切换至 JMAP…"
+
+#~ msgid "Messages That Will Not Download…"
+#~ msgstr "无法下载的邮件…"
+
+#~ msgid "Sign in again to keep syncing"
+#~ msgstr "请重新登录以继续同步"
+
+#~ msgid "{provider} is not responding; retrying"
+#~ msgstr "{provider} 未响应，正在重试"
+
+#~ msgid "The keyring is not responding; retrying"
+#~ msgstr "密钥环未响应，正在重试"
+
+#~ msgid "Downloading mail"
+#~ msgstr "正在下载邮件"
+
+#~ msgid "Syncing stopped after an error; restart Penguin Mail to try again"
+#~ msgstr "因错误而停止同步；请重新启动 Penguin Mail 以重试"
+
+#, fuzzy
+#~| msgid "Show Mailboxes"
+#~ msgid "Choose Mailboxes"
+#~ msgstr "显示邮箱"
+
+#~ msgid "Condition"
+#~ msgstr "条件"
+
+#~ msgid "What changes"
+#~ msgstr "会改变的部分"
+
+#~ msgid "What stays"
+#~ msgstr "保持不变的部分"
+
+#~ msgid "Sent to {host} and nowhere else."
+#~ msgstr "只会发送到 {host}，不会传到其他地方。"
+
+#~ msgid "Matching your mail…"
+#~ msgstr "正在匹配您的邮件…"
+
+#~ msgid "Finish signing in on {provider}'s page in your browser."
+#~ msgstr "请在浏览器中的 {provider} 页面完成登录。"
+
+#~ msgid "Switch"
+#~ msgstr "切换"
+
+#~ msgid "Switch to JMAP"
+#~ msgstr "切换至 JMAP"
+
+#~ msgid "Delete Template"
+#~ msgstr "删除模板"
+
+#~ msgid "Show Mailboxes"
+#~ msgstr "显示邮箱"
+
+#~ msgid "New Message (C)"
+#~ msgstr "新建邮件（C）"
+
+#~ msgid "Search (/)"
+#~ msgstr "搜索（/）"
+
+#~ msgid "Search mail"
+#~ msgstr "搜索邮件"
+
+#~ msgid "Match all selected filters"
+#~ msgstr "符合所有选中的筛选条件"
+
+#~ msgid "Clear Filters"
+#~ msgstr "清除筛选"
+
+#~ msgid "Filter Messages"
+#~ msgstr "筛选邮件"
+
+#~ msgid "Filter Messages (Active)"
+#~ msgstr "筛选邮件（已启用）"
+
+#, fuzzy
+#~| msgid "Check for mail"
+#~ msgid "Pull to check for mail"
+#~ msgstr "检查邮件"
+
+#~ msgid "Dates"
+#~ msgstr "日期"
+
+#~ msgid "{label}, on this mail"
+#~ msgstr "{label}，此邮件已应用"
+
+#~ msgid "Could not load mail: {reason}"
+#~ msgstr "无法加载邮件：{reason}"
+
+#~ msgid "Added {account}. Downloading mail…"
+#~ msgstr "已添加 {account}。正在下载邮件…"
+
+#~ msgid "Made a folder called “{name}” on {provider} for archived mail"
+#~ msgstr "已创建「{name}」文件夹，位于 {provider}，用于归档邮件"
+
+#~ msgid "Could not read accounts: {reason}"
+#~ msgstr "无法读取账号：{reason}"
+
+#~ msgid "Could not delete the mail: {reason}"
+#~ msgstr "无法删除邮件：{reason}"
+
+#~ msgid "Turn On the {service}"
+#~ msgstr "启用 {service}"
+
+#~ msgid "Move to Inbox"
+#~ msgstr "移至收件箱"
+
+#, fuzzy
+#~| msgid "Search models"
+#~ msgid "Search all folders"
+#~ msgstr "搜索模型"
+
+#~ msgid "Could not include {file}: {reason}"
+#~ msgstr "无法加入 {file}：{reason}"
+
+#~ msgid "Continue in your browser"
+#~ msgstr "请在浏览器中继续"
+
+#~ msgid "This copy of Penguin Mail was built without Google sign-in."
+#~ msgstr "此版本的 Penguin Mail 未包含 Google 登录功能。"
+
+#~ msgid "Get a Release"
+#~ msgstr "取得发行版本"
+
+#~ msgid "Refresh"
+#~ msgstr "刷新"
+
+#~ msgid "Show Declined Events"
+#~ msgstr "显示已拒绝的活动"
+
+#~ msgid "New Smart Mailbox…"
+#~ msgstr "新建智能邮箱…"
+
+#~ msgid "Main Menu"
+#~ msgstr "主菜单"
+
+#~ msgid "Add a mail account first"
+#~ msgstr "请先添加邮件账号"
+
+#~ msgid "Open a message from the person first"
+#~ msgstr "请先打开此人的邮件"
+
+#~ msgid "Show Rules"
+#~ msgstr "显示规则"
+
+#~ msgid "Messages That Will Not Download"
+#~ msgstr "无法下载的邮件"
+
+#~ msgid ""
+#~ "Penguin Mail could not download these from {address}'s server. It tries "
+#~ "again at each check, except for a message too large to download."
+#~ msgstr ""
+#~ "Penguin Mail 无法从 {address} 的服务器下载这些邮件。除了超过下载大小上限的"
+#~ "邮件外，每次检查时都会重试。"
+
+#~ msgid "Save Attachments"
+#~ msgstr "保存附件"
+
+#~ msgid "Open a conversation first"
+#~ msgstr "请先打开对话"
+
+#~ msgid "Could not load the source: {reason}"
+#~ msgstr "无法加载邮件源码：{reason}"
+
+#~ msgid "Save as an .eml file"
+#~ msgstr "保存为 .eml 文件"
+
+#~ msgid "Save Message"
+#~ msgstr "保存邮件"
+
+#~ msgid "Exporting…"
+#~ msgstr "正在导出…"
+
+#~ msgid "the write was interrupted"
+#~ msgstr "写入被中断"
+
+#~ msgid "Review"
+#~ msgstr "查看"
+
+#~ msgid "{count} sent message has had no reply"
+#~ msgid_plural "{count} sent messages have had no reply"
+#~ msgstr[0] "{count} 封发送的邮件尚未收到回复"
+
+#~ msgid "Unknown Sender"
+#~ msgstr "未知发件人"
+
+#~ msgid "Load Images from Multiple Senders?"
+#~ msgstr "加载多个发件人的图片？"
+
+#~ msgid ""
+#~ "This loads remote images from more than one email address in this "
+#~ "conversation. Each sender may learn when you opened their mail.\n"
+#~ "\n"
+#~ "{senders}"
+#~ msgstr ""
+#~ "这将从此会话中的多个电子邮件地址加载远程图片。每个发件人都可能得知您何时打"
+#~ "开了其邮件。\n"
+#~ "\n"
+#~ "{senders}"
+
+#~ msgid "Always load images from {sender}?"
+#~ msgstr "是否始终加载 {sender} 的图片？"
+
+#~ msgid "Always"
+#~ msgstr "始终"
+
+#~ msgid "No app on this desktop opens invitations: {reason}"
+#~ msgstr "此桌面环境没有可打开邀请的程序：{reason}"
+
+#~ msgid "Attached to {subject}"
+#~ msgstr "附在 {subject} 中"
+
+#~ msgid "Only Where It Exists"
+#~ msgstr "仅应用至已有此标签的账号"
+
+#~ msgid "Still not sent. It stays in the Outbox."
+#~ msgstr "仍未发送。邮件会留在发件箱中。"
+
+#~ msgid "That message is no longer waiting."
+#~ msgstr "此邮件已不在等待中。"
+
+#~ msgid "Penguin Mail cannot reopen this message. Send it as it is."
+#~ msgstr "Penguin Mail 无法重新打开此邮件。请依原样发送。"
+
+#~ msgid "Could not open it: {reason}"
+#~ msgstr "无法打开：{reason}"
+
+#~ msgid "Could not delete: {reason}"
+#~ msgstr "无法删除：{reason}"
+
+#~ msgid "Deleted. It will not be sent."
+#~ msgstr "已删除。邮件将不会发送。"
+
+#~ msgid "Deleted. They will not be sent."
+#~ msgstr "已删除。这些邮件将不会发送。"
+
+#~ msgid "Back in the Inbox"
+#~ msgstr "已移回收件箱"
+
+#~ msgid "Cancel Send (Delete)"
+#~ msgstr "取消发送（Delete）"
+
+#~ msgid "Delete from Outbox"
+#~ msgstr "从发件箱删除"
+
+#~ msgid "Delete from Outbox (Delete)"
+#~ msgstr "从发件箱删除（Delete）"
+
+#~ msgid "Cancel Reminder (Delete)"
+#~ msgstr "取消提醒（Delete）"
+
+#~ msgid "Dismiss Follow-Up (Delete)"
+#~ msgstr "取消跟进（Delete）"
+
+#~ msgid "Could not open the conversation to reply to it"
+#~ msgstr "无法打开对话以回复"
+
+#~ msgid "Could not cancel: {reason}"
+#~ msgstr "无法取消：{reason}"
+
+#~ msgid ""
+#~ "The server would not take this message back, so Penguin Mail sends it at "
+#~ "its hour while it runs."
+#~ msgstr ""
+#~ "服务器未能重新接收此邮件，因此 Penguin Mail 会在运行时于预定时间发送。"
+
+#~ msgid "This message was canceled in another app."
+#~ msgstr "这封邮件已在其他应用中取消。"
+
+#~ msgid "{count} message was canceled in another app."
+#~ msgid_plural "{count} messages were canceled in another app."
+#~ msgstr[0] "{count} 封邮件已在其他应用中取消。"
+
+#~ msgid ""
+#~ "Penguin Mail could not confirm whether {count} message went out. Check "
+#~ "Sent."
+#~ msgid_plural ""
+#~ "Penguin Mail could not confirm whether {count} messages went out. Check "
+#~ "Sent."
+#~ msgstr[0] "Penguin Mail 无法确认 {count} 封邮件是否已发送。请查看已发送。"
+
+#~ msgid ""
+#~ "The server did not answer, so {count} message still goes out at its hour."
+#~ msgid_plural ""
+#~ "The server did not answer, so {count} messages still go out at their hour."
+#~ msgstr[0] "服务器没有响应，因此 {count} 封邮件仍会在预定的时间发送。"
+
+#~ msgid "{count} message had already gone out."
+#~ msgid_plural "{count} messages had already gone out."
+#~ msgstr[0] "{count} 封邮件已经发送。"
+
+#~ msgid ""
+#~ "The server is out of reach and Penguin Mail cannot reopen a message, so "
+#~ "it stays in Send Later."
+#~ msgid_plural ""
+#~ "The server is out of reach and Penguin Mail cannot reopen messages, so "
+#~ "they stay in Send Later."
+#~ msgstr[0] ""
+#~ "无法连接至服务器，且 Penguin Mail 无法重新打开邮件，因此邮件仍留在 [定时发"
+#~ "送] 中。"
+
+#~ msgid ""
+#~ "Won't be sent. The server is out of reach, so the message is open for you "
+#~ "to save."
+#~ msgstr "邮件将不会发送。无法连接至服务器，因此已打开邮件供手动保存。"
+
+#~ msgid ""
+#~ "Won't be sent. The server is out of reach, so the messages are open for "
+#~ "you to save."
+#~ msgstr "这些邮件将不会发送。无法连接至服务器，因此已打开邮件供手动保存。"
+
+#~ msgid "Won't be sent. The message is in Drafts."
+#~ msgstr "邮件将不会发送，已移至 [草稿]。"
+
+#~ msgid "Won't be sent. The messages are in Drafts."
+#~ msgstr "这些邮件将不会发送，已移至 [草稿]。"
+
+#~ msgid ""
+#~ "Won't be sent. Some are in Drafts, and the ones the server could not take "
+#~ "are open for you to save."
+#~ msgstr ""
+#~ "邮件将不会发送。部分已移至 [草稿]，服务器无法接收的邮件则已打开供手动保"
+#~ "存。"
+
+#~ msgid "This message has no unsubscribe link"
+#~ msgstr "此邮件没有取消订阅链接"
+
+#~ msgid "The app is closing."
+#~ msgstr "程序正在关闭。"
+
+#~ msgid "General"
+#~ msgstr "常规"
+
+#~ msgid "Next or previous conversation"
+#~ msgstr "下一个或上一个对话"
+
+#~ msgid "Open mailbox 1 to 9"
+#~ msgstr "打开第 1 至第 9 个邮箱"
+
+#~ msgid "Search from a text field"
+#~ msgstr "在文本框中搜索"
+
+#~ msgid "Check for mail"
+#~ msgstr "检查邮件"
+
+#~ msgid "Select all"
+#~ msgstr "全选"
+
+#~ msgid "Clear the selection"
+#~ msgstr "清除选择"
+
+#~ msgid "Bigger or smaller text"
+#~ msgstr "放大或缩小文本"
+
+#~ msgid "Open the menu of the conversation in focus"
+#~ msgstr "打开焦点所在对话的菜单"
+
+#~ msgid "Open the menu of the message in focus"
+#~ msgstr "打开焦点所在邮件的菜单"
+
+#~ msgid "Open in a new window"
+#~ msgstr "在新窗口中打开"
+
+#~ msgid "Print"
+#~ msgstr "打印"
+
+#~ msgid "View source"
+#~ msgstr "查看邮件源码"
+
+#~ msgid "Normal text size"
+#~ msgstr "正常文本大小"
+
+#~ msgid "Flag or unflag"
+#~ msgstr "加上或移除标记"
+
+#~ msgid "Flag colors"
+#~ msgstr "标记颜色"
+
+#~ msgid "Mark read or unread"
+#~ msgstr "标记为已读或未读"
+
+#~ msgid "Mute or unmute"
+#~ msgstr "静音或取消静音"
+
+#~ msgid "Reply all"
+#~ msgstr "全部回复"
+
+#~ msgid "Attach files"
+#~ msgstr "附加文件"
+
+#~ msgid "Insert image"
+#~ msgstr "插入图片"
+
+#~ msgid "Bold, italic, link"
+#~ msgstr "粗体、斜体、链接"
+
+#~ msgid "Save draft"
+#~ msgstr "保存草稿"
+
+#~ msgid "Show mail"
+#~ msgstr "显示邮件"
+
+#~ msgid "Show the calendar"
+#~ msgstr "显示日历"
+
+#~ msgid "Go to today"
+#~ msgstr "跳至今天"
+
+#~ msgid "Day, week, month or agenda"
+#~ msgstr "日、周、月或日程"
+
+#~ msgid "Previous or next"
+#~ msgstr "上一个或下一个"
+
+#~ msgid "Edit the event"
+#~ msgstr "编辑活动"
+
+#~ msgid "Show the event"
+#~ msgstr "显示活动"
+
+#~ msgid "Delete the event, with Undo"
+#~ msgstr "删除活动，可撤销"
+
+#~ msgid "New event"
+#~ msgstr "新建活动"
+
+#~ msgid "Search the calendar"
+#~ msgstr "搜索日历"
+
+#~ msgid "Undo, while its toast is still up"
+#~ msgstr "提示消息仍显示时撤销"
+
+#~ msgid "Move the focused event a day earlier or later"
+#~ msgstr "将焦点所在活动提前或延后一天"
+
+#~ msgid "Move the focused event by 15 minutes"
+#~ msgstr "将焦点所在活动移动 15 分钟"
+
+#~ msgid "Change when the focused event ends"
+#~ msgstr "更改焦点所在活动的结束时间"
+
+#~ msgid "Change when the focused event starts"
+#~ msgstr "更改焦点所在活动的开始时间"
+
+#~ msgid "Refresh the calendar"
+#~ msgstr "刷新日历"
+
+#~ msgid "Keyboard shortcuts"
+#~ msgstr "键盘快捷键"
+
+#~ msgid "Show or hide mailboxes"
+#~ msgstr "显示或隐藏邮箱"
+
+#~ msgid "Close window"
+#~ msgstr "关闭窗口"
+
+#~ msgid ""
+#~ "“{title}” was saved without “{file}”, which moved or was deleted before "
+#~ "it could upload"
+#~ msgstr "已保存「{title}」，但未包含「{file}」；文件在上传前已移动或删除"
+
+#~ msgid ""
+#~ "Someone else changed {field} on “{title}” at the same time; their version "
+#~ "was kept"
+#~ msgstr "其他人同时更改了「{title}」的{field}，已保留对方的版本"
+
+#~ msgid "Your change to “{title}” was not saved because it changed elsewhere"
+#~ msgstr "「{title}」已在其他地方更改，因此未保存此次更改"
+
+#~ msgid "Your change to “{title}” was not saved: {reason}"
+#~ msgstr "未保存「{title}」的更改：{reason}"
+
+#~ msgid "Show Event"
+#~ msgstr "显示活动"
+
+#~ msgid "The account is not connected yet."
+#~ msgstr "账号尚未连接。"
+
+#~ msgid "Empty Trash?"
+#~ msgstr "清空回收站？"
+
+#~ msgid ""
+#~ "Permanently delete every message in Trash for these accounts, including "
+#~ "older mail not stored on this computer? This cannot be undone.\n"
+#~ "\n"
+#~ "{accounts}"
+#~ msgstr ""
+#~ "永久删除这些账号回收站中的所有邮件，包括未存储在此电脑上的较早邮件？此操作"
+#~ "无法撤销。\n"
+#~ "\n"
+#~ "{accounts}"
+
+#~ msgid "Empty Trash"
+#~ msgstr "清空回收站"
+
+#~ msgid "Emptying Trash…"
+#~ msgstr "正在清空回收站…"
+
+#~ msgid "Could not empty Trash for {account}: {reason}"
+#~ msgstr "无法清空 {account} 的回收站：{reason}"
+
+#~ msgid "Deleted {count} message from Trash for {account}"
+#~ msgid_plural "Deleted {count} messages from Trash for {account}"
+#~ msgstr[0] "已从 {account} 的回收站删除 {count} 封邮件"
 
 #, fuzzy
 #~| msgid "Set up your own Google project"

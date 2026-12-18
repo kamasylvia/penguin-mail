@@ -1,5 +1,4 @@
 use std::fmt::Write as _;
-use std::process::Command;
 
 fn main() {
     // A window's layout in a debug build spends nearly the whole 8 MiB
@@ -11,18 +10,6 @@ fn main() {
         println!("cargo:rustc-link-arg=-Wl,-stack_size,0x4000000");
     }
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");
-    let status = Command::new("glib-compile-resources")
-        .args([
-            "--sourcedir",
-            "data",
-            "--target",
-            &format!("{out}/penguin-mail.gresource"),
-            "data/penguin-mail.gresource.xml",
-        ])
-        .status()
-        .expect("glib-compile-resources runs; install libglib2.0-dev-bin");
-    assert!(status.success(), "glib-compile-resources failed");
-    println!("cargo:rerun-if-changed=data");
     write_language_names(&out);
     println!("cargo:rerun-if-changed=../po");
 }

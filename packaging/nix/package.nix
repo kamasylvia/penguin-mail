@@ -5,10 +5,7 @@
   pkg-config,
   wrapGAppsHook4,
   glib,
-  gtk4,
   gtk3,
-  libadwaita,
-  webkitgtk_6_0,
   webkitgtk_4_1,
   gettext,
   appstream,
@@ -57,9 +54,6 @@ rustPlatform.buildRustPackage {
     appstream
   ];
   buildInputs = [
-    gtk4
-    libadwaita
-    webkitgtk_6_0
     gtk3
     webkitgtk_4_1
     gettext

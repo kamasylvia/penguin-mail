@@ -24,12 +24,10 @@
 use mailrs_domain::translate::{fill, gettext};
 use serde::{Deserialize, Serialize};
 
-#[cfg(any(target_os = "macos", feature = "gtk"))]
+#[cfg(target_os = "macos")]
 mod hidden;
 mod rules;
 mod run;
-#[cfg(all(target_os = "linux", feature = "gtk"))]
-mod webkit;
 #[cfg(target_os = "macos")]
 mod wkwebview;
 pub mod words;
@@ -40,23 +38,21 @@ pub mod fake;
 mod tests;
 
 /// The hidden page that loads a real unsubscribe page.
-#[cfg(all(target_os = "linux", feature = "gtk"))]
-pub type PageBrowser = hidden::Hidden<webkit::WebkitEngine>;
-/// The hidden page that loads a real unsubscribe page.
 #[cfg(target_os = "macos")]
 pub type PageBrowser = hidden::Hidden<wkwebview::WkEngine>;
-/// Nothing loads a page in a build without a web engine.
-#[cfg(all(target_os = "linux", not(feature = "gtk")))]
+/// Nothing loads a page on Linux in this build, so the shell opens
+/// the unsubscribe page in the browser instead.
+#[cfg(target_os = "linux")]
 pub struct PageBrowser;
 
-#[cfg(all(target_os = "linux", not(feature = "gtk")))]
+#[cfg(target_os = "linux")]
 impl PageBrowser {
     pub fn new() -> PageBrowser {
         PageBrowser
     }
 }
 
-#[cfg(all(target_os = "linux", not(feature = "gtk")))]
+#[cfg(target_os = "linux")]
 impl Browser for PageBrowser {
     fn load(&self, _url: &str) -> Answer<'_, Result<PageForm, PageError>> {
         Box::pin(async { Err(PageError::Load("no web engine in this build".into())) })
@@ -74,18 +70,14 @@ impl Browser for PageBrowser {
         String::new()
     }
 }
-#[cfg(all(test, any(target_os = "macos", feature = "gtk")))]
+#[cfg(all(test, target_os = "macos"))]
 pub use hidden::Waits;
 pub use run::{Answer, Browser, Prepared, Step, finish, prepare};
 
-/// Starts the toolkit the hidden unsubscribe page needs on Linux. Nothing
-/// to do on macOS, where WKWebView builds without GTK.
+/// Nothing to start on macOS, where WKWebView builds on its own. On
+/// Linux there is no web engine, so the caller opens the browser.
 pub fn init() -> Result<(), String> {
-    #[cfg(all(target_os = "linux", feature = "gtk"))]
-    {
-        webkit::init()
-    }
-    #[cfg(all(target_os = "linux", not(feature = "gtk")))]
+    #[cfg(target_os = "linux")]
     {
         Err("this build has no web engine".into())
     }
@@ -96,7 +88,7 @@ pub fn init() -> Result<(), String> {
 }
 // The run is what the window uses, and the rules under
 // it answer to nobody else. The tests reach past the run on purpose: the
-// GTK one puts a real page through the extraction script and then asks
+// macOS one puts a real page through the extraction script and then asks
 // the rules what they make of it.
 #[cfg(test)]
 pub use rules::{pick, says_done, valid};

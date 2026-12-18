@@ -21,12 +21,18 @@ mod receipt;
 pub mod run;
 pub mod strip;
 
-pub use inline::{InlineImage, Served};
-pub use card::{AddTo, Proposal, Showing, news_line, targets_of};
-pub use loose::{Loose, Origin, Parsed, loose_id};
+pub use inline::InlineImage;
+#[cfg(test)]
+pub use inline::Served;
+pub use card::{AddTo, news_line, targets_of};
+pub use loose::{Loose, Parsed, loose_id};
 #[cfg(test)]
 pub use page::Document;
-pub use page::{Article, Cleaned, Page, ToClean};
+#[cfg(test)]
+pub use loose::Origin;
+#[cfg(test)]
+pub use page::Page;
+pub use page::{Cleaned, ToClean};
 pub use queued::Unsent;
 
 /// What a reply or a forward starts from, read off the open thread.

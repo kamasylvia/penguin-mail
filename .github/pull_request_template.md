@@ -19,7 +19,7 @@
 - [ ] `cargo test --workspace` passes
 - [ ] `cargo clippy --workspace --all-targets -- -D warnings` passes
 - [ ] `scripts/update-po.sh --check` passes, run after the last edit
-- [ ] `scripts/a11y-names.sh` passes, if the UI changed
+- [ ] The GPUI demo driven under Xvfb passes, if the UI changed (`scripts/drive-gpui-linux.sh`)
 - [ ] New user-facing strings go through `translate` and have a `po/pt_PT.po` translation
 - [ ] New domain words are in `CONTEXT.md`
 - [ ] No tokens, real addresses, or real mail in code, tests, or screenshots

@@ -1,7 +1,5 @@
-//! What the GPUI shell sees as `crate::ui` in a build without the GTK
-//! frontend: every path it reads resolves to the shared module that holds
-//! the plain logic. With the `gtk` feature on, `crate::ui` is the GTK
-//! module tree instead, which re-exports the same shared pieces.
+//! What the GPUI shell sees as `crate::ui`: every path it reads resolves
+//! to the shared module that holds the plain logic.
 
 pub use crate::shared::about;
 pub use crate::shared::add_account;

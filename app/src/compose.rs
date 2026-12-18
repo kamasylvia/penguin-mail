@@ -11,9 +11,7 @@
 mod html_signature;
 mod senders;
 
-pub use html_signature::{
-    HtmlSignature, expand as expand_html_signature, is_html as is_html_signature,
-};
+pub use html_signature::{HtmlSignature, expand as expand_html_signature};
 pub use senders::{Suffixes, reply_addresses, sender_address, sender_for};
 
 use mail_builder::MessageBuilder;

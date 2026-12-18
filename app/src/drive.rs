@@ -2,8 +2,8 @@
 //! person's own mouse or keyboard.
 //!
 //! `PENGUIN_MAIL_DRIVE=script.txt` names the script. Each step is built as
-//! an AppKit event and posted to this process's own queue, where GDK and
-//! the web views take it as they would a real one; nothing passes through
+//! an AppKit event and posted to this process's own queue, where the
+//! window takes it as it would a real one; nothing passes through
 //! the system's input, so the cursor stays where the person left it and
 //! the window may sit behind others. `shot` saves the window with
 //! `screencapture -l`, which reads a covered window as well, into the
@@ -30,25 +30,20 @@
 //! shot open-thread      saves open-thread.png
 //! check-menu            checks the native Settings menu and opens its dialog
 //! check-dock 5          checks the Dock unread count; 0 means no badge
-//! action win.select-all runs a GTK action on the active window
+//! action win.select-all refused: the GPUI shell answers no such step
 //! check-web URL         checks scheme task cleanup and a local image-blocking fixture
 //! log anything          says it on stderr
 //! quit
 //! ```
 //!
-//! Linux has `scripts/demo-shot.sh`, which drives the app over the
-//! accessibility bus instead. The GPUI shell runs the same script language
-//! through `run_steps` with its own sleeps; see `gpui/drive.rs`. On Linux a
-//! debug build with the GPUI shell runs it under Xvfb through `xdotool` and
-//! ImageMagick's `import`, which `scripts/drive-gpui-linux.sh` sets up.
+//! The GPUI shell runs the same script language through `run_steps`
+//! with its own sleeps; see `gpui/drive.rs`. On Linux a debug build
+//! runs it under Xvfb through `xdotool` and ImageMagick's `import`,
+//! which `scripts/drive-gpui-linux.sh` sets up.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-#[cfg(all(target_os = "macos", feature = "gtk"))]
-use adw::prelude::*;
-#[cfg(all(target_os = "macos", feature = "gtk"))]
-use gtk::{gio, glib};
 #[cfg(target_os = "macos")]
 use objc2::MainThreadMarker;
 #[cfg(target_os = "macos")]
@@ -330,18 +325,6 @@ pub(crate) fn key_of(name: &str) -> Option<(u16, String)> {
     Some((code, c.to_string()))
 }
 
-/// Starts the script `PENGUIN_MAIL_DRIVE` names, if it names one, once the
-/// first window is up.
-#[cfg(all(target_os = "macos", feature = "gtk"))]
-pub fn from_env() {
-    let Some((steps, shots)) = script_from_env() else {
-        return;
-    };
-    glib::spawn_future_local(async move {
-        run_steps(steps, shots, glib::timeout_future, gtk_step).await;
-    });
-}
-
 /// The script `PENGUIN_MAIL_DRIVE` names and where its shots land, or
 /// `None` when it names none. A script that cannot be read or parsed is
 /// reported and counts as none.
@@ -365,18 +348,14 @@ pub(crate) fn script_from_env() -> Option<(Vec<Step>, PathBuf)> {
 }
 
 /// Runs `steps` against the window `Driver` finds, waiting out each
-/// pause through `sleep`. The steps only the GTK window answers go to
-/// `gtk_step`; the GPUI driver refuses those.
-pub(crate) async fn run_steps<S, SFut, G, GFut>(
+/// pause through `sleep`. The steps with no GPUI shape are refused.
+pub(crate) async fn run_steps<S, SFut>(
     steps: Vec<Step>,
     shots: PathBuf,
     sleep: S,
-    gtk_step: G,
 ) where
     S: Fn(Duration) -> SFut,
     SFut: Future<Output = ()>,
-    G: Fn(Step) -> GFut,
-    GFut: Future<Output = ()>,
 {
     let mut driver = Driver {
         window: None,
@@ -389,70 +368,7 @@ pub(crate) async fn run_steps<S, SFut, G, GFut>(
     }
     sleep(Duration::from_millis(800)).await;
     for step in steps {
-        driver.run(step, &sleep, &gtk_step).await;
-    }
-}
-
-/// The steps only the GTK window answers: running a GTK action,
-/// checking the native Settings menu, and the web fixture check.
-#[cfg(all(target_os = "macos", feature = "gtk"))]
-async fn gtk_step(step: Step) {
-    match step {
-        Step::CheckWeb(url) => crate::web::check_macos(&url).await,
-        Step::Action(name) => {
-            let app = gio::Application::default()
-                .unwrap()
-                .downcast::<gtk::Application>()
-                .unwrap();
-            let window = app.active_window().expect("GTK tracks the active window");
-            gtk::prelude::WidgetExt::activate_action(&window, &name, None)
-                .expect("the action exists");
-            glib::timeout_future(Duration::from_millis(120)).await;
-        }
-        Step::CheckMenu => {
-            let native = NSApplication::sharedApplication(MainThreadMarker::new().unwrap());
-            let menu = native
-                .mainMenu()
-                .expect("the application owns a native menu");
-            let app_menu = menu.itemArray().firstObject().unwrap().submenu().unwrap();
-            let settings = app_menu
-                .itemArray()
-                .iter()
-                .find(|item| item.keyEquivalent().to_string() == ",")
-                .expect("Settings has the Command-comma shortcut");
-            assert!(
-                settings
-                    .keyEquivalentModifierMask()
-                    .contains(NSEventModifierFlags::Command)
-            );
-            let app = gio::Application::default()
-                .unwrap()
-                .downcast::<gtk::Application>()
-                .unwrap();
-            let window = app
-                .active_window()
-                .expect("GTK tracks the active window")
-                .downcast::<adw::Window>()
-                .unwrap();
-            assert!(app.is_action_enabled("preferences"));
-            assert!(window.visible_dialog().is_none());
-            app_menu.performActionForItemAtIndex(app_menu.indexOfItem(&settings));
-            glib::timeout_future(Duration::from_millis(400)).await;
-            let dialog = window
-                .visible_dialog()
-                .expect("the native menu opens Settings");
-            assert!(dialog.has_css_class("mail-preferences"));
-            app_menu.performActionForItemAtIndex(app_menu.indexOfItem(&settings));
-            glib::timeout_future(Duration::from_millis(400)).await;
-            dialog.close();
-            glib::timeout_future(Duration::from_millis(600)).await;
-            assert!(
-                window.visible_dialog().is_none(),
-                "a second Settings press opens no second dialog"
-            );
-            eprintln!("drive: native Settings menu and Command-comma passed");
-        }
-        other => eprintln!("drive: {other:?} is no GTK step"),
+        driver.run(step, &sleep).await;
     }
 }
 
@@ -525,18 +441,16 @@ impl Driver {
         xdotool(&["mousemove", &sx, &sy]);
     }
 
-    async fn run<S, SFut, G, GFut>(&mut self, step: Step, sleep: &S, gtk_step: &G)
+    async fn run<S, SFut>(&mut self, step: Step, sleep: &S)
     where
         S: Fn(Duration) -> SFut,
         SFut: Future<Output = ()>,
-        G: Fn(Step) -> GFut,
-        GFut: Future<Output = ()>,
     {
         if matches!(
             step,
             Step::Action(_) | Step::CheckMenu | Step::CheckWeb(_)
         ) {
-            gtk_step(step).await;
+            eprintln!("drive: {step:?} has no GPUI shape");
             return;
         }
         let pause = Duration::from_millis(120);
@@ -752,18 +666,16 @@ impl Driver {
         found
     }
 
-    async fn run<S, SFut, G, GFut>(&mut self, step: Step, sleep: &S, gtk_step: &G)
+    async fn run<S, SFut>(&mut self, step: Step, sleep: &S)
     where
         S: Fn(Duration) -> SFut,
         SFut: Future<Output = ()>,
-        G: Fn(Step) -> GFut,
-        GFut: Future<Output = ()>,
     {
         if matches!(
             step,
             Step::Action(_) | Step::CheckMenu | Step::CheckWeb(_)
         ) {
-            gtk_step(step).await;
+            eprintln!("drive: {step:?} has no GPUI shape");
             return;
         }
         let pause = Duration::from_millis(120);

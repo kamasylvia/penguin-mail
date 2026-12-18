@@ -18,9 +18,30 @@ pub fn carry_over_on_start() {
     if crate::packaging::BUILT_FOR != crate::packaging::Packaging::Native {
         return;
     }
-    let mut data_dirs = vec![gtk::glib::user_data_dir()];
-    data_dirs.extend(gtk::glib::system_data_dirs());
-    carry_over(&gtk::glib::user_config_dir(), &data_dirs);
+    #[cfg(not(target_os = "linux"))]
+    return;
+    #[cfg(target_os = "linux")]
+    {
+        let Some(config) = dirs::config_dir() else {
+            return;
+        };
+        let mut data_dirs = vec![dirs::data_dir()]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>();
+        let xdg = std::env::var_os("XDG_DATA_DIRS");
+        let defaults = xdg
+            .as_deref()
+            .map(|v| v.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "/usr/local/share:/usr/share".to_string());
+        data_dirs.extend(
+            defaults
+                .split(':')
+                .filter(|d| !d.is_empty())
+                .map(PathBuf::from),
+        );
+        carry_over(&config, &data_dirs);
+    }
 }
 
 /// Moves the login item to the new name and points `mimeapps.list` at the

@@ -13,7 +13,6 @@ Mail and calendar for Linux and macOS, written in Rust.
 [![Latest release](https://img.shields.io/github/v/release/c9dev/penguin-mail?sort=semver&label=release)](https://github.com/c9dev/penguin-mail/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Rust 1.98](https://img.shields.io/badge/rust-1.98-orange?logo=rust)](https://www.rust-lang.org)
-[![GTK 4 and libadwaita 1.8](https://img.shields.io/badge/GTK_4-libadwaita_1.8-4a86cf?logo=gnome)](https://gnome.pages.gitlab.gnome.org/libadwaita/)
 
 [Website](https://penguin-mail.com) · [Watch the tour](https://youtu.be/0PyJCsw1FSE) · [Install](#install) · [Features](#features) · [Screenshots](#screenshots) · [Changelog](CHANGELOG.md)
 
@@ -33,8 +32,7 @@ accounts talk to Microsoft Graph, so no other server sees your mail.
 
 Its window is drawn with GPUI, and it fits best on GNOME. It also runs on
 other Linux desktops and macOS. On macOS, Settings lives in the native app
-menu. The older GTK window is still available when built with `--features gtk`,
-and opened with `--gtk`, for now.
+menu.
 
 A new Gmail account signs in one of two ways, and you pick one for it:
 
@@ -219,16 +217,12 @@ with a native app menu.
 ## Install
 
 Penguin Mail runs on Linux x86_64 and macOS Apple Silicon and Intel. On
-Linux, the .deb, the rpm and the Arch package need GTK 4.20, libadwaita
-1.8 and WebKitGTK 6.0 from your distribution, as Ubuntu 26.04, Fedora 43
-and Arch's own repositories
-have; the snap brings its own. Debian 13 has GTK 4.18 and libadwaita 1.7,
-which that .deb refuses; each release carries a second .deb built on
-Debian 13, `penguin-mail_<version>~deb13_amd64.deb`, which installs there
-with `sudo apt install ./penguin-mail_*~deb13_amd64.deb` and updates by
-hand from the next release. On Ubuntu 24.04 and the releases built on
-it, such as Pop!_OS 24.04 and Linux Mint 22, apt refuses the .deb for its
-older GTK and libadwaita; install the snap there. The Flatpak comes from
+Linux, the .deb, the rpm and the Arch package need GTK 3 and WebKitGTK 4.1
+from your distribution for the reader helper, as Ubuntu 26.04, Fedora 43,
+Arch and Debian 13 have; the snap brings its own. Each release carries a
+second .deb built on Debian 13, `penguin-mail_<version>~deb13_amd64.deb`,
+which installs there with `sudo apt install ./penguin-mail_*~deb13_amd64.deb`
+and updates by hand from the next release. The Flatpak comes from
 Penguin Mail's own repository, not Flathub. On Linux, the tray icon needs a
 StatusNotifier host, which Ubuntu's AppIndicator extension provides.
 
@@ -244,7 +238,7 @@ Download the macOS zip for your computer from the
 [latest release](https://github.com/c9dev/penguin-mail/releases/latest):
 `macos-arm64` for Apple Silicon or `macos-x86_64` for an Intel Mac. Unzip it,
 move `Penguin Mail.app` to Applications, and open it from Finder. The bundle
-includes its GTK libraries, so you do not need Homebrew to run it. The app
+includes the libraries it links, so you do not need Homebrew to run it. The
 bundle records the minimum macOS version each build requires.
 
 The macOS builds are not notarized yet, so their zips end in `-unsigned`
@@ -460,8 +454,6 @@ penguin-mail mailto:ann@example.com   # new message to Ann
 penguin-mail --version
 ```
 
-The older GTK window can be opened instead with `--gtk` when the app is built
-with `--features gtk`.
 
 On Linux, to make Penguin Mail open `mailto:` links:
 
@@ -469,15 +461,6 @@ On Linux, to make Penguin Mail open `mailto:` links:
 xdg-mime default io.github.c9dev.PenguinMail.desktop x-scheme-handler/mailto
 ```
 
-With a `--features gtk` build and `--gtk`, the running GTK window answers D-Bus actions, for custom
-shortcuts:
-
-```sh
-gdbus call --session --dest io.github.c9dev.PenguinMail --object-path /io/github/c9dev/PenguinMail \
-    --method org.gtk.Actions.Activate show-window [] {}
-```
-
-The actions are `show-window`, `hide-window`, `compose`, `check` and `quit`.
 
 When built from source, `penguin-mail-cli` drives the same sync core without
 a window: `account add`, `sync`, `threads`, `show`, `triage` and `export`.

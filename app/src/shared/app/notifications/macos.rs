@@ -73,6 +73,7 @@ pub(crate) struct Post {
 }
 
 impl Desktop {
+    #[allow(dead_code)] // only the removed GTK window built one from its app
     pub fn new(app: &gio::Application, demo: bool) -> Self {
         // Calling currentNotificationCenter outside an app bundle raises
         // an Objective-C exception. The demo must not ask for permission.

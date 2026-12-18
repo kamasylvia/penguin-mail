@@ -6,9 +6,9 @@
 
 web
 
-Penguin Mail is a native Linux desktop app in Rust with GTK 4 and libadwaita, not a web app. The schema has no
-value for a GTK desktop app, so this records the nearest one. Its styling is GTK CSS (`app/data/style.css`), and
-the GNOME Human Interface Guidelines and libadwaita's own patterns govern the design, not web conventions.
+Penguin Mail is a native desktop app in Rust with a GPUI window, not a web app. The schema has no
+value for a GPUI desktop app, so this records the nearest one. The GNOME Human Interface Guidelines govern
+the design, not web conventions.
 
 ## Users
 
@@ -91,7 +91,7 @@ supported and checked.
 
 ## Accessibility & Inclusion
 
-Every control has an accessible name; `scripts/a11y-names.sh` checks it in CI, including every menu. Keyboard
+Every control has an accessible name. Keyboard
 shortcuts cover the main actions and are listed in the Keyboard Shortcuts dialog. Motion follows GNOME's
 animations setting. The interface ships in American English, British English, French, German, Greek, Indonesian,
 Italian, Japanese, Korean, Polish, Romanian, Russian, Spanish, European Portuguese, Simplified Chinese, Traditional

@@ -69,6 +69,7 @@ pub(crate) fn preview_targets(
 }
 
 /// A slow server must not hold up the notification beyond this batch's deadline.
+#[allow(dead_code)] // the removed GTK window filled previews this way
 pub(crate) async fn fill_previews<F, Fut>(
     targets: Vec<Target>,
     mut fetch: F,

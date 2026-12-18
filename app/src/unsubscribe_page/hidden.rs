@@ -1,6 +1,5 @@
-//! The hidden page that loads a real unsubscribe page, whatever engine
-//! stands behind it: WebKitGTK on Linux ([`super::webkit`]) and WKWebView
-//! on macOS ([`super::wkwebview`]).
+//! The hidden page that loads a real unsubscribe page, behind the
+//! WKWebView engine on macOS ([`super::wkwebview`]).
 //!
 //! The view is never put in a window and never shown. It runs on a
 //! network session of its own, so the cookies a newsletter's provider

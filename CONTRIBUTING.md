@@ -44,16 +44,12 @@ GPL-3.0-or-later.
 You need Rust 1.100 and the development packages:
 
 ```sh
-sudo apt install libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev libglib2.0-dev-bin gettext
+sudo apt install libglib2.0-dev libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev gettext
 scripts/install.sh
 ```
 
-The app opens its GPUI window by default. The GTK 4 window is behind the
-optional `gtk` feature and is available with `--features gtk` and `--gtk`
-until it is removed; the default build does not compile it. The GTK and
-libadwaita development packages above are needed for that feature and for
-the GTK-only scripts (`a11y-names.sh`, `demo-shot.sh`, `screenshots.sh`,
-`demo-video.sh`). `scripts/install.sh` builds and installs into `~/.local`.
+The app's window is GPUI; GTK 3 and WebKitGTK 4.1 build the Linux reader
+helper. `scripts/install.sh` builds and installs into `~/.local`.
 `scripts/uninstall.sh` removes it again and leaves your mail and settings
 alone. A copy built from source signs in to Google only with a Google client
 compiled in; [docs/setup.md](docs/setup.md#building-your-own-copy) says how
@@ -62,14 +58,12 @@ accounts, with no client needed.
 
 ### Debian 13
 
-Debian 13 ships GTK 4.18 and libadwaita 1.7, so the app's `gtk-4-20` and
-`adwaita-1-8` features stay off there and the code takes its older path
-for each. `packaging-debian` turns GPUI on, since it is the default window.
+`packaging-debian` turns GPUI on, since it is the only window.
 `scripts/package-debian.sh` makes a .deb for it:
 
 ```sh
-sudo apt install libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev \
-  libjavascriptcoregtk-6.0-dev libsoup-3.0-dev libglib2.0-dev-bin gettext dpkg-dev
+sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev \
+  libsoup-3.0-dev libglib2.0-dev gettext dpkg-dev
 scripts/package-debian.sh
 sudo apt install ./dist-debian/penguin-mail_*~deb13_amd64.deb
 ```
@@ -78,9 +72,8 @@ The package's dependencies come from the libraries it was linked
 against, so it has to be built on Debian 13 itself; CI's `debian` job
 does the same in a Debian 13 container, and each release carries the
 .deb it builds. It leaves updates to you: the apt repository serves
-Ubuntu builds, which Debian's libadwaita cannot run, so the package adds
-no repository entry and the app says when a new release is out rather
-than installing it.
+Ubuntu builds, so the package adds no repository entry and the app says
+when a new release is out rather than installing it.
 
 ### Nix
 
@@ -95,12 +88,12 @@ On a Mac, install Rust 1.100 and the Homebrew build dependencies, then build
 a portable app:
 
 ```sh
-brew install gtk4 libadwaita adwaita-icon-theme gettext librsvg pkgconf
+brew install gettext librsvg pkgconf
 scripts/package-macos.sh dist
 ```
 
-The zip in `dist` includes the GTK libraries. `scripts/install-macos.sh`
-instead installs a copy linked to your local Homebrew libraries, for
+The zip in `dist` includes the libraries the app links.
+`scripts/install-macos.sh` instead installs a copy linked to your local
 development on that Mac. The [macOS release guide](docs/macos-release.md)
 covers signing and notarization. Without the OAuth variables described in
 [setup](docs/setup.md#building-your-own-copy), the app builds but cannot
@@ -146,8 +139,8 @@ pgp/      OpenPGP mail through the person's own gpg
 smime/    S/MIME mail through their gpgsm
 cli/      penguin-mail-cli
 mcp/      penguin-mail-mcp, the MCP server for external agents
-app/      the mail app: GPUI in app/src/gpui/, the GTK 4 and libadwaita
-          older window in app/src/ui/, with its calendar in app/src/ui/calendar/
+app/      the mail app: the GPUI window in app/src/gpui/, plain logic it
+          shares with the reader helper in app/src/shared/
 ```
 
 Windows and dialogs stay thin. Archiving, flagging, listing a mailbox and
@@ -167,12 +160,10 @@ out, the account re-lists its mail and removes anything deleted in the gap.
 cargo test --workspace                                # no network
 cargo clippy --workspace --all-targets -- -D warnings
 scripts/update-po.sh --check                          # translation template current
-scripts/a11y-names.sh                                 # every control has a name
 ```
 
-CI runs those four on every push, in an Ubuntu 26.04 container set up by
-`scripts/ci-deps.sh` (the plain commands build the default GPUI features;
-`a11y-names.sh` builds with `--features gtk` to walk the GTK window),
+CI runs those three on every push, in an Ubuntu 26.04 container set up by
+`scripts/ci-deps.sh`,
 validates the AppStream metainfo and the desktop
 entry, builds and starts the Flatpak, and checks the app on Apple Silicon
 and Intel macOS runners. The OpenPGP and S/MIME tests
@@ -186,22 +177,12 @@ Release builds mask email addresses in the log, as `d…@example.com`.
 Debug builds keep them whole, and `PENGUIN_MAIL_LOG_DETAILS=1` does the
 same for an installed copy while you look into a problem.
 
-## Screenshots and the demo video
+## The demo tour
 
-`scripts/screenshots.sh` retakes every picture in `docs/screenshots` from
-the demo, on a hidden display, in about four minutes.
-
-`scripts/demo-video.sh` records the tour the README links to. It starts
-GNOME Shell headless in a throwaway session, with its own home, D-Bus and
-PipeWire, and records the shell's virtual monitor. A shell extension
-loaded only in that session moves a pointer and presses keys, so the
-video shows a cursor reaching each control, which the tour finds through
-the accessibility tree. The result lands in `target/demo-video`: an MP4, a
-WebM, and `poster.png`, which goes to `docs/screenshots/tour.png`.
-`scripts/demo-video.sh probe` writes the accessibility tree at each stop
-instead, for when a change to the UI breaks the tour.
-
-Both run on the demo's sample accounts, and nothing talks to Google.
+The tour the README links to was recorded from the GTK window and is kept
+as it stands; no script retakes it or the pictures in `docs/screenshots`
+yet. `scripts/drive-gpui-linux.sh` drives the GPUI demo under Xvfb for
+checks, on the demo's sample accounts, and nothing talks to Google.
 
 ## Releasing
 

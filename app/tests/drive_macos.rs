@@ -9,10 +9,6 @@ fn executable(path: &Path, body: &str) {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
 }
 
-#[test]
-fn the_driver_preserves_failure_and_limits_the_watchdog_to_its_child() {
-    check_drive_script("drive-macos.sh");
-}
 
 #[test]
 fn the_gpui_driver_preserves_failure_and_limits_the_watchdog_to_its_child() {

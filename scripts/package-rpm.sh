@@ -48,9 +48,6 @@ License:        GPL-3.0-or-later
 URL:            https://github.com/c9dev/penguin-mail
 ExclusiveArch:  x86_64
 
-Requires:       gtk4 >= 4.20
-Requires:       libadwaita >= 1.8
-Requires:       webkitgtk6.0
 Requires:       gtk3
 Requires:       webkit2gtk4.1
 Requires:       gnupg2

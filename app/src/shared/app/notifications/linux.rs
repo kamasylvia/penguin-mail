@@ -2,8 +2,12 @@ use gio::prelude::*;
 
 use super::{Action, Actions};
 
+// The delivery through a gio::Application, which only the removed GTK
+// window had; GPUI posts through Headless below.
+#[allow(dead_code)]
 pub(super) struct Desktop(gio::Application);
 
+#[allow(dead_code)]
 impl Desktop {
     pub fn new(app: &gio::Application, _demo: bool) -> Self {
         Self(app.clone())

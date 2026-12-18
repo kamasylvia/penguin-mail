@@ -1,5 +1,5 @@
 #include <gtk/gtk.h>
-#include <webkit/webkit.h>
+#include <webkit2/webkit2.h>
 #include <stdio.h>
 #include <libsoup/soup.h>
 static GMainLoop *loop;
@@ -13,7 +13,7 @@ static void evaluated(GObject *source, GAsyncResult *res, gpointer data) {
 }
 static void loaded(WebKitWebView *view, WebKitLoadEvent event, gpointer data) {
     if (event == WEBKIT_LOAD_FINISHED)
-        webkit_web_view_evaluate_javascript(view, "document.getElementById('image').naturalWidth === 1 && document.body.innerText.includes('runtime probe')", -1, NULL, NULL, NULL, evaluated, NULL);
+        webkit_web_view_evaluate_javascript(view, "document.getElementById('image').naturalWidth === 1 && document.body.innerText.includes('runtime probe')", -1, NULL, NULL, evaluated, NULL);
 }
 static gboolean expired(gpointer data) { fprintf(stderr, "Rendering timed out\n"); g_main_loop_quit(loop); return G_SOURCE_REMOVE; }
 int main(int argc, char **argv) {
@@ -45,20 +45,20 @@ int main(int argc, char **argv) {
     }
     if (argc > 1) {
         GError *error = NULL;
-        GdkTexture *texture = gdk_texture_new_from_filename(argv[1], &error);
-        if (!texture) { fprintf(stderr, "Sandboxed SVG: %s\n", error->message); return 3; }
-        printf("Sandboxed SVG: PASS (%d x %d)\n", gdk_texture_get_width(texture), gdk_texture_get_height(texture));
-        g_object_unref(texture);
+        GdkPixbuf *pixbuf = gdk_pixbuf_new_from_file(argv[1], &error);
+        if (!pixbuf) { fprintf(stderr, "Sandboxed SVG: %s\n", error->message); return 3; }
+        printf("Sandboxed SVG: PASS (%d x %d)\n", gdk_pixbuf_get_width(pixbuf), gdk_pixbuf_get_height(pixbuf));
+        g_object_unref(pixbuf);
     }
     const char *root = g_getenv("APPDIR");
     if (root) webkit_web_context_add_path_to_sandbox(webkit_web_context_get_default(), root, TRUE);
     GtkWidget *window = gtk_window_new();
     WebKitWebView *view = WEBKIT_WEB_VIEW(webkit_web_view_new());
-    gtk_window_set_child(GTK_WINDOW(window), GTK_WIDGET(view));
+    gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
     g_signal_connect(view, "load-changed", G_CALLBACK(loaded), NULL);
     loop = g_main_loop_new(NULL, FALSE);
     webkit_web_view_load_html(view, "<p>runtime probe</p><img id='image' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='>", "https://example.invalid/");
-    gtk_window_present(GTK_WINDOW(window));
+    gtk_widget_show_all(window);
     g_timeout_add_seconds(25, expired, NULL);
     g_main_loop_run(loop);
     return result;

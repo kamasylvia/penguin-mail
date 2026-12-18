@@ -28,7 +28,7 @@ cc -O2 -Wall -Wextra -Werror -shared -fPIC packaging/appimage/runtime.c \
     -o "$appdir/usr/lib/penguin-mail/appimage-runtime.so" $(pkg-config --cflags --libs gio-2.0) -ldl
 cc -O2 -Wall -Wextra -Werror -static packaging/appimage/bwrap.c -o "$appdir/usr/bin/bwrap"
 cc -O2 packaging/appimage/probe.c -o "$appdir/usr/lib/penguin-mail/probe" \
-    $(pkg-config --cflags --libs gtk4 webkitgtk-6.0 libsoup-3.0)
+    $(pkg-config --cflags --libs gtk+-3.0 webkit2gtk-4.1 libsoup-3.0)
 python3 packaging/appimage/collect.py "$appdir"
 install -m755 packaging/appimage/AppRun "$appdir/AppRun"
 cp "$appdir/usr/share/applications/io.github.c9dev.PenguinMail.desktop" "$appdir/"

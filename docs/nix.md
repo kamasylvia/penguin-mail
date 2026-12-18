@@ -2,8 +2,8 @@
 
 The flake provides Penguin Mail and a development shell for `x86_64-linux`
 and `aarch64-linux`. It pins Nixpkgs in `flake.lock`, including Rust and the
-GTK, libadwaita, and WebKitGTK libraries. Nix needs its `nix-command` and
-`flakes` experimental features enabled.
+GTK 3 and WebKitGTK 4.1 libraries the reader helper needs. Nix needs its
+`nix-command` and `flakes` experimental features enabled.
 
 ## Build and run
 

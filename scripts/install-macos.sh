@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds Penguin Mail and installs it as an app on this Mac. The app links
-# Homebrew's GTK, libadwaita and gettext where they are installed, so it is
-# for the Mac that built it, not a bundle to hand to anyone else.
+# Homebrew's gettext where it is installed, so it is for the Mac that built
+# it, not a bundle to hand to anyone else.
 #
 #   scripts/install-macos.sh [cargo flags, such as --ignore-rust-version]
 #
@@ -11,7 +11,7 @@ set -eu
 
 cd "$(dirname "$0")/.."
 brew=$(brew --prefix)
-for formula in gtk4 libadwaita adwaita-icon-theme gettext librsvg; do
+for formula in gettext librsvg; do
     if ! brew list --versions "$formula" >/dev/null; then
         echo "install-macos.sh needs Homebrew's $formula: brew install $formula" >&2
         exit 1
@@ -66,7 +66,7 @@ cat > "$bundle/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Finder supplies Homebrew's GTK data paths without a shell launcher.
+# Finder supplies Homebrew's data paths without a shell launcher.
 /usr/libexec/PlistBuddy -c 'Add :LSEnvironment dict' "$bundle/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :LSEnvironment:XDG_DATA_DIRS string $brew/share:/usr/local/share:/usr/share" "$bundle/Contents/Info.plist"
 

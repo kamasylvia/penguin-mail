@@ -26,10 +26,6 @@ mailrs-mcp.workspace = true
 mailrs-sync = { workspace = true, features = ["fake"] }
 mailrs-pgp.workspace = true
 mailrs-smime.workspace = true
-# The GTK 4 and libadwaita frontend, behind the `gtk` feature. Debian 13
-# ships libadwaita 1.7 and GTK 4.18; the `adwaita-1-8` and `gtk-4-20`
-# features below turn on what newer ones add.
-adw = { workspace = true, features = ["v1_7"], optional = true }
 ammonia.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
@@ -54,8 +50,6 @@ gettext-rs.workspace = true
 # notification and Dock-badge transports, and the hidden unsubscribe page.
 gio = { version = "0.22", features = ["v2_80"] }
 glib = "0.22"
-# The GTK 4 frontend, optional; see the `gtk` feature below.
-gtk = { workspace = true, features = ["gio_v2_80", "v4_18"], optional = true }
 ksni.workspace = true
 mail-builder.workspace = true
 # The message inside an encrypted one arrives as MIME, not through Gmail.
@@ -81,13 +75,9 @@ url.workspace = true
 # The gpui-fast backend stays: 1.0's default is official GPUI 0.3.0, and
 # switching backends is a separate step from the version bump.
 gpui-kit = { version = "1.0", optional = true, features = ["gpui-fast"] }
-# The GPUI shell's save and open dialogs, on both platforms; the GTK
-# window has its own.
+# The GPUI shell's save and open dialogs, on both platforms.
 rfd = { version = "0.18", optional = true }
-# WebKitGTK draws the conversation on Linux. It does not exist on macOS,
-# where WKWebView draws it instead; see src/web.
 [target.'cfg(target_os = "linux")'.dependencies]
-webkit = { workspace = true, optional = true }
 # The Linux reader's helper client: the wire protocol and process
 # handle only; the GTK 3 renderer lives in that crate's own binary.
 mailrs-reader-helper = { workspace = true, optional = true }
@@ -126,16 +116,11 @@ zbus = { version = "6", default-features = false, features = ["tokio", "proxy", 
 # `--no-default-features --features packaging-debian`; see
 # scripts/package-debian.sh.
 default = ["gpui"]
-gtk = ["dep:gtk", "dep:adw", "dep:webkit"]
-gtk-4-20 = ["gtk", "gtk/v4_20"]
-adwaita-1-8 = ["gtk", "adw/v1_8"]
 packaging-appimage = []
 packaging-rpm = []
 # A .deb built on Debian 13; see scripts/package-debian.sh. The apt
 # repository serves Ubuntu builds, so this one leaves updates to the person.
-# Debian 13 keeps the GTK 4.18/libadwaita 1.7 path, so the older GTK
-# frontend stays in the package.
-packaging-debian = ["gpui", "gtk"]
+packaging-debian = ["gpui"]
 packaging-arch = []
 packaging-nix = []
 # Also moves the Google refresh tokens and the IMAP passwords from the

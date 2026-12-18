@@ -1,8 +1,8 @@
 # Penguin Mail
 
-Mail and calendar for Linux, in Rust: GPUI (the default window), GTK4 and
-libadwaita (the older window, behind the optional `gtk` feature), WebKitGTK 6,
-a tray icon, several accounts synced into SQLite. Targets Ubuntu 26.04 and
+Mail and calendar for Linux, in Rust: GPUI (the window), with GTK 3 and
+WebKitGTK 4.1 in the reader helper on Linux, a tray icon, several
+accounts synced into SQLite. Targets Ubuntu 26.04 and
 Rust 1.100. The crate map is in `CONTRIBUTING.md` under "How it is built";
 the words the code uses are in `CONTEXT.md`. Read both before changing
 behaviour.
@@ -25,17 +25,11 @@ commit, run after your last edit:
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 scripts/update-po.sh --check      # stale? run scripts/update-po.sh, commit the result
-scripts/a11y-names.sh             # only when you touched the UI; exits 1 on an unnamed control
 ```
 
 GPUI is in the default feature set, so the plain workspace commands compile
-and test `app/src/gpui/` without the GTK frontend. The GTK window is behind
-the optional `gtk` feature: build with `--features gtk` and pass `--gtk`.
-Without that feature `--gtk` reports that the GTK window was not built. The
-GTK-only scripts (`a11y-names.sh`, `demo-shot.sh`, `screenshots.sh`,
-`demo-video.sh`, `drive-macos.sh`) pass `--features gtk` themselves, and
-`drive-gpui-linux.sh` enables it for WebKitGTK's hidden unsubscribe page. A
-build with `--no-default-features --features gtk` is GTK-only.
+and test `app/src/gpui/`. `scripts/drive-gpui-linux.sh` builds GPUI and
+the reader helper.
 
 Any edit to a file holding translatable strings moves line numbers in
 `po/penguin-mail.pot`, so `--check` goes stale from edits that change no
@@ -48,13 +42,13 @@ template that the container calls current.
 
 Read exit statuses from the command itself. `cargo test | tail` reports
 `tail`'s status; use `${pipestatus[1]}` in zsh, or send the output to a
-file and check `$?`. Never pipe `scripts/a11y-names.sh`: its Xvfb child
-holds the pipe open and the command hangs.
+file and check `$?`.
 
 On macOS, `scripts/install-macos.sh` builds `/Applications/Penguin Mail.app` against
-Homebrew's GTK; `scripts/drive-macos.sh` drives the demo there without
-touching the person's mouse or keyboard, and `scripts/clippy-linux.sh`
-lints the Linux build from macOS. Neither runs Linux's tests.
+Homebrew's gettext; `scripts/drive-gpui-macos.sh` drives the demo there
+without touching the person's mouse or keyboard, and
+`scripts/clippy-linux.sh` lints the Linux build from macOS. Neither runs
+Linux's tests.
 
 ### Where the gate runs
 
@@ -90,19 +84,6 @@ taken a container down to swap before.
 
 ## Testing traps
 
-- **One GTK test per test binary.** GTK belongs to the thread that
-  starts it and the harness gives each test its own thread, so a second
-  test calling `gtk::init()` crashes the binary with SIGSEGV. The one
-  that exists is in `app/src/ui/composer/richbuffer.rs`; fold new GTK
-  checks into it, or test the logic without widgets. Its checks run on
-  a thread that never ends: WebKit takes that thread as its main thread,
-  and when it ended WebKit sometimes deadlocked tearing down its run
-  loop, which hung the whole suite.
-- **Picture decoding.** GDK decodes PNG, JPEG and TIFF in this process;
-  every other format, and every gdk-pixbuf load or save, goes to
-  glycin's sandboxed loader. Go through `app/src/ui/texture.rs` rather
-  than calling `gdk::Texture::from_bytes` or gdk-pixbuf on the GTK
-  thread, and build test pictures from `gdk::MemoryTexture`.
 - **GnuPG tests** build a throwaway keyring and skip when `gpg` or
   `gpgsm` is missing. `PENGUIN_MAIL_REQUIRE_CRYPTO=1` turns the skip into
   a failure. Fixtures write `pinentry-program /bin/false` into
@@ -138,14 +119,10 @@ taken a container down to swap before.
 
 `cargo run -p mailrs -- --demo` opens three sample accounts in a
 throwaway store; nothing talks to Google. With no display, run it under
-`Xvfb` and `dbus-run-session`; `scripts/a11y-names.sh` shows the full
-recipe, including waiting for the window to reach the accessibility bus.
-Take screenshots of the hidden display with `scripts/demo-shot.sh out.png`
-(`--run drive.py` clicks or types first). It takes down the accessibility
-registry it starts; a hand-made recipe leaves one running for every shot.
-The scripts also set `GNUPGHOME` to a folder in their sandbox. A recipe
-that only moves `HOME` still reaches your own gpg-agent, and a secret
-key it imports lands in your keyring.
+`Xvfb` and `dbus-run-session`. `scripts/drive-gpui-linux.sh` shows the
+full recipe, including its own home, runtime directory and `GNUPGHOME`
+sandbox. A recipe that only moves `HOME` still reaches your own
+gpg-agent, and a secret key it imports lands in your keyring.
 Render SVGs with `rsvg-convert`: ImageMagick mangles gradients and makes
 a good icon look broken.
 

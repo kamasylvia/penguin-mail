@@ -7,9 +7,8 @@
 # same script writes from Cargo.lock.
 id: io.github.c9dev.penguin-mail
 runtime: org.gnome.Platform
-# GNOME 51 has GTK 4.24, past the 4.20 the app needs, libadwaita 1.10,
-# past 1.8, and WebKitGTK 6.0. Flathub asks a new submission for the
-# latest GNOME runtime.
+# GNOME 51 is the latest runtime Flathub asks a new submission for; it
+# carries GTK 3 and WebKitGTK 4.1 for the reader helper.
 runtime-version: '51'
 sdk: org.gnome.Sdk
 sdk-extensions:

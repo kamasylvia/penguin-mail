@@ -27,8 +27,12 @@ pub(crate) use macos::Headless;
 #[cfg(feature = "gpui")]
 pub(crate) type Retire = std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
+// The gio::Application delivery the removed GTK window used; GPUI
+// posts through Headless instead.
+#[allow(dead_code)]
 pub(crate) struct Notifications(Desktop);
 
+#[allow(dead_code)]
 impl Notifications {
     pub fn new(app: &gio::Application, demo: bool) -> Self {
         Self(Desktop::new(app, demo))
@@ -97,6 +101,7 @@ impl Action {
         }
     }
 
+    #[allow(dead_code)]
     fn destination(self, target: &str) -> (&'static str, String) {
         match self {
             Self::OpenMail => (notify::CHOSEN, notify::parameter(target, notify::OPEN_KEY)),

@@ -45,7 +45,7 @@ pkgdesc="Mail and calendar for Linux"
 arch=('x86_64')
 url="https://github.com/c9dev/penguin-mail"
 license=('GPL-3.0-or-later')
-depends=('gtk4' 'libadwaita' 'webkitgtk-6.0' 'gtk3' 'webkit2gtk-4.1' 'gnupg' 'hicolor-icon-theme'
+depends=('gtk3' 'webkit2gtk-4.1' 'gnupg' 'hicolor-icon-theme'
          'gnome-online-accounts' 'gnome-online-accounts-gtk')
 optdepends=('gnome-shell-extension-appindicator: tray icon on GNOME Shell')
 # desktop-file-utils is not listed: pacman runs its update-desktop-database

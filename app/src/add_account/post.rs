@@ -753,13 +753,13 @@ mod tests {
 
     #[test]
     fn every_logo_a_stamp_names_ships_in_the_resources() {
-        let manifest = include_str!("../../data/penguin-mail.gresource.xml");
+        let logos = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/logos");
         for name in ["Google", "Microsoft", "iCloud Mail"] {
             let logo = stamp_for(name).logo.expect(name);
-            let listed = manifest
-                .lines()
-                .any(|line| line.contains(&format!("logos/{logo}.")));
-            assert!(listed, "{logo} is not in the gresource manifest");
+            let shipped = ["png", "svg"]
+                .iter()
+                .any(|ext| logos.join(format!("{logo}.{ext}")).is_file());
+            assert!(shipped, "{logo} is not in data/logos");
         }
     }
 

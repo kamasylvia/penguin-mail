@@ -4,15 +4,13 @@
 #
 #   scripts/package-debian.sh [out]
 #
-# Debian 13 ships GTK 4.18 and libadwaita 1.7, two releases behind what the
-# Ubuntu build uses, so this build leaves the app's `gtk-4-20` and
-# `adwaita-1-8` features off; the code keeps a path for each. The
-# `packaging-debian` feature turns GPUI on, since GPUI is the default
-# window. The .deb's dependencies come from the libraries the build linked,
-# so it has to be built on Debian 13 itself, with the packages
-# CONTRIBUTING.md lists plus libjavascriptcoregtk-6.0-dev, libsoup-3.0-dev,
-# libgtk-3-dev and libwebkit2gtk-4.1-dev for the reader helper. The package
-# carries no apt repository entry: the repository serves Ubuntu builds.
+# The `packaging-debian` feature turns GPUI on, since GPUI is the only
+# window. The .deb's dependencies come from the libraries the build
+# linked, so it has to be built on Debian 13 itself, with the packages
+# CONTRIBUTING.md lists plus libjavascriptcoregtk-4.1-dev, libsoup-3.0-dev,
+# libgtk-3-dev and libwebkit2gtk-4.1-dev for the reader helper. The
+# package carries no apt repository entry: the repository serves
+# Ubuntu builds.
 #
 # Then: sudo apt install ./dist-debian/penguin-mail_<version>~deb13_amd64.deb
 set -euo pipefail

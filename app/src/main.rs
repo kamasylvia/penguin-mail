@@ -2,13 +2,11 @@
 
 #[cfg(test)]
 mod accent_contrast;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+// The modules below carry logic GPUI reads parts of; the rest served
+// the removed GTK window and stays until it is pruned item by item.
+#[allow(dead_code, unused_imports)]
 mod add_account;
-#[cfg(feature = "gtk")]
-mod app;
-#[cfg(not(feature = "gtk"))]
 #[path = "shared/app/mod.rs"]
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
 mod app;
 #[cfg(any(feature = "packaging-appimage", test))]
 mod appimage;
@@ -16,122 +14,100 @@ mod attachcheck;
 mod autostart;
 #[cfg(target_os = "macos")]
 mod bundle;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod clock_format;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod compose;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod contacts;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod core;
 mod demo;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod diff;
 #[cfg(all(target_os = "macos", debug_assertions))]
 mod drive;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod event_reminders;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod exe;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod format;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod gmail_password;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod goa;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod goa_notice;
 #[cfg(feature = "gpui")]
 mod gpui;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
-mod icon_theme;
 mod images;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod keyring_plug;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod language;
 mod language_names;
 mod link_safety;
 mod locale_time;
 mod logging;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod notify;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod offered;
-#[cfg(feature = "gtk")]
 mod old_id;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod open_thread;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod own_project;
 mod packaging;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod permission;
 mod pgp;
-#[cfg(feature = "gtk")]
-mod photos;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod protection;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod quoted;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod recent;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod render;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod richtext;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod route_choice;
 mod rules;
 mod sanitize;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod search;
 mod servers;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod settings;
 mod smime;
 mod shared;
 mod starting;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod stray_markdown;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod templates;
-#[cfg(test)]
-mod text_contrast;
 mod tray;
-#[cfg(feature = "gtk")]
-mod ui;
-#[cfg(not(feature = "gtk"))]
 #[path = "shared/ui_facade.rs"]
 mod ui;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod unread;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod unsubscribe;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod unsubscribe_page;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 pub(crate) mod update;
-#[cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#[allow(dead_code, unused_imports)]
 mod wanted;
-#[cfg(feature = "gtk")]
-mod web;
 
-#[cfg(not(any(feature = "gpui", feature = "gtk")))]
-compile_error!("enable the gpui or gtk feature");
+#[cfg(not(feature = "gpui"))]
+compile_error!("enable the gpui feature");
 
-#[cfg(feature = "gtk")]
-use std::cell::RefCell;
-#[cfg(not(feature = "gtk"))]
-use gio::prelude::FileExt;
 use std::ffi::OsString;
-#[cfg(feature = "gtk")]
-use std::rc::Rc;
-
-#[cfg(feature = "gtk")]
-use adw::prelude::*;
-#[cfg(feature = "gtk")]
-use gtk::{gdk, gio, glib};
+use gio::prelude::FileExt;
 use mailrs_domain::translate::{fill, gettext};
 
 use settings::Settings;
@@ -146,15 +122,6 @@ pub const APP_ID: &str = if cfg!(feature = "packaging-flatpak") {
     "io.github.c9dev.penguin-mail"
 } else {
     "io.github.c9dev.PenguinMail"
-};
-
-/// The demo's own ID, so `--demo` runs beside a real copy. It sits under
-/// `APP_ID`, as a Flatpak requires of every name it owns.
-#[cfg(feature = "gtk")]
-const DEMO_ID: &str = if cfg!(feature = "packaging-flatpak") {
-    "io.github.c9dev.penguin-mail.Demo"
-} else {
-    "io.github.c9dev.PenguinMail.Demo"
 };
 
 fn usage() -> String {
@@ -223,7 +190,7 @@ fn main() -> std::process::ExitCode {
             )
             .finish(),
     ));
-    // A panic inside a GTK callback cannot unwind through C, so the
+    // A panic inside a window callback cannot unwind through C, so the
     // process aborts right after the hook runs. The default hook writes
     // to standard error alone, and a packaged copy's standard error goes
     // nowhere, so the message and where it came from go to the log first.
@@ -255,7 +222,7 @@ fn main() -> std::process::ExitCode {
     let early = Settings::load(&Settings::default_path());
     language::bind(&early.language);
     // So is the renderer: the web engine reads its environment when its
-    // first process starts, and GTK its own before any window.
+    // first process starts, before any window.
     #[cfg(target_os = "linux")]
     if early.software_rendering {
         shared::web_rendering::draw_without_gpu();
@@ -272,7 +239,7 @@ fn main() -> std::process::ExitCode {
         a.starts_with('-')
             && !matches!(
                 a.as_str(),
-                "--background" | "--demo" | "--compose" | "--gpui" | "--gtk"
+                "--background" | "--demo" | "--compose" | "--gpui"
             )
     }) {
         let line = fill(
@@ -293,143 +260,24 @@ fn main() -> std::process::ExitCode {
     let demo = args.iter().any(|a| a == "--demo");
     let background = args.iter().any(|a| a == "--background");
 
-    let want_gtk = args.iter().any(|a| a == "--gtk");
-
-    #[cfg(feature = "gpui")]
-    if !want_gtk {
-        let mail_file = file
-            .as_ref()
-            .filter(|file| file.kind == FileKind::Mail)
-            .map(|file| file.path.clone());
-        let calendar_file = file
-            .as_ref()
-            .filter(|file| file.kind == FileKind::Calendar)
-            .map(|file| file.path.clone());
-        return match gpui::run(demo, background, compose.clone(), mail_file, calendar_file) {
-            Ok(()) => std::process::ExitCode::SUCCESS,
-            Err(err) => {
-                eprintln!("penguin-mail: {err:#}");
-                std::process::ExitCode::FAILURE
-            }
-        };
+    if !demo {
+        old_id::carry_over_on_start();
     }
-
-#[cfg(not(feature = "gtk"))]
-    {
-        let _ = want_gtk;
-        eprintln!(
-            "{}",
-            gettext(
-                "penguin-mail: built without the GTK window; rebuild with --features gtk"
-            )
-        );
-        std::process::ExitCode::FAILURE
+    let mail_file = file
+        .as_ref()
+        .filter(|file| file.kind == FileKind::Mail)
+        .map(|file| file.path.clone());
+    let calendar_file = file
+        .as_ref()
+        .filter(|file| file.kind == FileKind::Calendar)
+        .map(|file| file.path.clone());
+    match gpui::run(demo, background, compose.clone(), mail_file, calendar_file) {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("penguin-mail: {err:#}");
+            std::process::ExitCode::FAILURE
+        }
     }
-
-    #[cfg(feature = "gtk")]
-    {
-        #[cfg(not(feature = "gpui"))]
-        if args.iter().any(|a| a == "--gpui") {
-            eprintln!("{}", gettext("penguin-mail: built without the GPUI shell"));
-            return std::process::ExitCode::FAILURE;
-        }
-        if !demo {
-            old_id::carry_over_on_start();
-        }
-        #[cfg(all(target_os = "macos", debug_assertions))]
-        drive::from_env();
-
-        // On macOS this has to come before GTK starts; see `web`. It also
-        // fixes the shared application's class, so it stays below the GPUI
-        // window above, where GPUI registers its own instead.
-        web::prepare();
-
-        // Wayland and X11 name the window after the program; matching the
-        // desktop entry lets the dock show the right icon.
-        glib::set_prgname(Some(if demo { DEMO_ID } else { APP_ID }));
-        #[cfg(target_os = "macos")]
-        glib::set_application_name(&gettext("Penguin Mail"));
-        // Linux starts GTK only when a window is needed. macOS needs
-        // GtkApplication to own the native menu and route its actions.
-        #[cfg(target_os = "macos")]
-        let gio_app: gio::Application = gtk::Application::builder()
-            .application_id(if demo { DEMO_ID } else { APP_ID })
-            .build()
-            .upcast();
-        #[cfg(not(target_os = "macos"))]
-        let gio_app = gio::Application::builder()
-            .application_id(if demo { DEMO_ID } else { APP_ID })
-            .build();
-        // A second launch with --compose or a calendar file hands the request
-        // to the running copy; the check waits until the handlers below are
-        // connected, since registering emits `startup` for a copy that turns
-        // out to be the first.
-        let handoff = compose
-            .as_ref()
-            .map(|to| ("compose-to", to.to_variant()))
-            .or_else(|| {
-                file.as_ref().map(|file| {
-                    let action = match file.kind {
-                        FileKind::Calendar => "open-calendar-file",
-                        FileKind::Mail => "open-mail-file",
-                    };
-                    (action, file.path.to_variant())
-                })
-            });
-        let state: Rc<RefCell<Option<Rc<app::App>>>> = Rc::new(RefCell::new(None));
-        let started = Rc::clone(&state);
-        let finished = Rc::clone(&state);
-        gio_app.connect_startup(move |gio_app| {
-            gio::resources_register_include!("penguin-mail.gresource")
-                .expect("the resources are built into the binary");
-            #[cfg(feature = "packaging-appimage")]
-            if let sandbox @ (appimage::Sandbox::Missing | appimage::Sandbox::Blocked { .. }) =
-                appimage::sandbox()
-            {
-                ui::sandbox_setup::present(gio_app, &sandbox);
-                return;
-            }
-            match core::Core::open(demo) {
-                Ok(core) => {
-                    *started.borrow_mut() = Some(app::App::new(
-                        gio_app,
-                        core,
-                        background,
-                        compose.clone(),
-                        file.clone(),
-                    ))
-                }
-                Err(err) => {
-                    let report = err.downcast_ref::<core::StoreNotUpdated>().is_some();
-                    show_fatal(gio_app, &format!("{err:#}"), report)
-                }
-            }
-        });
-        gio_app.connect_activate(move |_| {
-            if let Some(app) = state.borrow().as_ref() {
-                app.activate();
-            }
-        });
-        if let Some((action, parameter)) = &handoff
-            && gio_app.register(gio::Cancellable::NONE).is_ok()
-            && gio_app.is_remote()
-        {
-            gio_app.activate_action(action, Some(parameter));
-            return std::process::ExitCode::SUCCESS;
-        }
-        let code = gio_app.run_with_args(&args[..1]);
-        if let Some(app) = finished.borrow().as_ref() {
-            app.before_leaving();
-            // Only the copy that ran the app; one that handed its launch to
-            // it leaves the files that copy runs from.
-            #[cfg(feature = "packaging-appimage")]
-            appimage::leave();
-        }
-        code.into()
-    }
-
-    #[cfg(not(any(feature = "gpui", feature = "gtk")))]
-    std::process::ExitCode::FAILURE
 }
 
 /// The file the desktop asked this launch to open, and what it is.
@@ -501,13 +349,6 @@ pub fn file_kind(path: &std::path::Path) -> FileKind {
     }
 }
 
-/// The file in the `open-calendar-file` or `open-mail-file` action's
-/// parameter, a byte string so a path that is not UTF-8 arrives whole.
-#[cfg(feature = "gtk")]
-fn path_from_variant(parameter: &glib::Variant) -> Option<std::path::PathBuf> {
-    parameter.get::<std::path::PathBuf>()
-}
-
 /// The address part of a `mailto:` URI, percent-decoded.
 fn mailto_recipient(rest: &str) -> String {
     let address = rest.split('?').next().unwrap_or(rest);
@@ -529,108 +370,6 @@ fn mailto_recipient(rest: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// Starts GTK and libadwaita and loads the app's icons and stylesheet.
-/// Safe to call more than once.
-#[cfg(feature = "gtk")]
-pub fn ensure_gtk() {
-    // GtkApplication may have started GTK before our resources were
-    // registered, so GTK being initialized does not mean our style is.
-    thread_local! {
-        static STYLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    }
-    if STYLED.replace(true) {
-        return;
-    }
-    gtk::init().expect("GTK starts on this display");
-    adw::init().expect("libadwaita starts");
-    #[cfg(feature = "packaging-appimage")]
-    if let Some(context) = webkit::WebContext::default() {
-        context.add_path_to_sandbox(appimage::root().expect("AppImage root is configured"), true);
-    }
-    if let Some(display) = gdk::Display::default() {
-        let icons = gtk::IconTheme::for_display(&display);
-        icons.add_resource_path("/io/github/c9dev/PenguinMail/icons");
-        let theme = icons.theme_name();
-        if icon_theme::needs_fallback(&theme, |name| icons.has_icon(name)) {
-            tracing::info!(%theme, "the icon theme lacks the app's icons; using Adwaita");
-            gtk::Settings::for_display(&display)
-                .set_gtk_icon_theme_name(Some(icon_theme::FALLBACK));
-        }
-        let css = gtk::CssProvider::new();
-        css.load_from_resource("/io/github/c9dev/PenguinMail/style.css");
-        gtk::style_context_add_provider_for_display(
-            &display,
-            &css,
-            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-        );
-        // The view colour style.css gives the windows, under the name
-        // libadwaita gives its own, so the conversation page can ask
-        // which colour is in force: the app's, or a GTK theme's loaded
-        // over it through the person's stylesheet (`ui::theme_page_colors`).
-        // A name is one colour for the whole display, so it follows the
-        // color scheme here.
-        let surfaces = gtk::CssProvider::new();
-        gtk::style_context_add_provider_for_display(
-            &display,
-            &surfaces,
-            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-        );
-        let name_view = move |style: &adw::StyleManager| {
-            let view = ui::OWN_VIEW_COLORS[usize::from(style.is_dark())];
-            surfaces.load_from_string(&format!("@define-color view_bg_color {view};"));
-        };
-        let style = adw::StyleManager::default();
-        name_view(&style);
-        style.connect_dark_notify(name_view);
-        #[cfg(target_os = "macos")]
-        {
-            let css = gtk::CssProvider::new();
-            css.load_from_string(include_str!("../data/macos.css"));
-            gtk::style_context_add_provider_for_display(
-                &display,
-                &css,
-                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
-            );
-        }
-    }
-    gtk::Window::set_default_icon_name(APP_ID);
-}
-
-/// A window that explains why Penguin Mail could not start. With `report`,
-/// it links to the page where a problem is reported.
-#[cfg(feature = "gtk")]
-fn show_fatal(gio_app: &gio::Application, message: &str, report: bool) {
-    ensure_gtk();
-    let hold = gio_app.hold();
-    let page = adw::StatusPage::builder()
-        .icon_name("dialog-warning-symbolic")
-        .title(gettext("Penguin Mail Could Not Start"))
-        .description(glib::markup_escape_text(message).as_str())
-        .build();
-    if report {
-        let link = gtk::LinkButton::builder()
-            .label(gettext("Report a Problem"))
-            .uri(format!("{}/issues/new/choose", ui::about::REPOSITORY))
-            .halign(gtk::Align::Center)
-            .build();
-        page.set_child(Some(&link));
-    }
-    let toolbar = adw::ToolbarView::new();
-    toolbar.add_top_bar(&adw::HeaderBar::new());
-    toolbar.set_content(Some(&page));
-    let window = adw::Window::builder()
-        .default_width(560)
-        .default_height(420)
-        .content(&toolbar)
-        .build();
-    ui::window::track_dark_class(&window);
-    let quit = gio_app.clone();
-    window.connect_destroy(move |_| {
-        let _ = &hold;
-        quit.quit();
-    });
-    window.present();
-}
 
 #[cfg(test)]
 mod tests {
@@ -638,8 +377,6 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::{FileKind, NamedFile, file_kind, mailto_recipient, named_file};
-    #[cfg(feature = "gtk")]
-    use super::path_from_variant;
 
     fn args(list: &[&str]) -> Vec<OsString> {
         std::iter::once("penguin-mail")
@@ -726,11 +463,6 @@ mod tests {
         assert_eq!(file.kind, FileKind::Calendar);
         let path = file.path;
         assert_eq!(path.as_os_str(), name);
-        #[cfg(feature = "gtk")]
-        {
-            let handed = gtk::glib::prelude::ToVariant::to_variant(&path);
-            assert_eq!(path_from_variant(&handed), Some(path));
-        }
     }
 
     #[test]

@@ -261,27 +261,12 @@ in the line read after its name.
 
 ## Checking it
 
-```
-scripts/a11y-names.sh
-```
-
-opens the demo on a hidden display, walks the accessible tree over
-AT-SPI, and names every control that would be announced as nothing. It
-exits 1 while anything is unnamed. A menu is in the tree only while it
-is open, so on the hidden display the script also right-clicks every
-row it can scroll to and presses every button that opens a menu, then
-opens each submenu, and reads the items of each menu it sees. It
-reaches the menus of the main window this way, but not the message
-menu, which the page opens, nor the composer's menus. It also switches
-to the calendar and walks Day, Week, Month and the list a narrow
-window shows, opens an invitation's popover in Week and a crowded day's
-"N more" list in Month, reads the main menu there, Show Declined Events
-included, opens the New Event button and the editor it shows, expands
-its More section, walks it, then opens the Repeats row's Custom Repeat
-page and walks that too before closing the editor, and reports the
-calendar's own line of controls apart from the mail walk's. `--here`
-reads the copy already on your screen instead, which is how to check a
-dialog or the composer: open it, then run the script.
+The GTK window's AT-SPI walk (`scripts/a11y-names.sh`) was removed with
+that window. GPUI exposes names through AccessKit roles; check a dialog
+or the composer by ear or with a screen reader (VoiceOver on macOS,
+Orca on Linux), and drive the demo under Xvfb with
+`scripts/drive-gpui-linux.sh` for the flows it covers. No automated
+walk names every control yet.
 
 ## What the keyboard cannot reach
 

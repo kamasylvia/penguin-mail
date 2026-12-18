@@ -29,8 +29,7 @@ for tool in cargo xvfb-run dbus-run-session xdotool import; do
         exit 2
     fi
 done
-# WebKitGTK, behind the gtk feature, draws the hidden unsubscribe page.
-cargo build -q -p mailrs --features gpui,gtk -p mailrs-reader-helper --ignore-rust-version
+cargo build -q -p mailrs --features gpui -p mailrs-reader-helper --ignore-rust-version
 target=${CARGO_TARGET_DIR:-target}
 case $target in
     /*) ;;
@@ -39,8 +38,8 @@ esac
 app=$target/debug/penguin-mail
 shots=$(cd "$shots" && pwd)
 
-# The same sandbox as scripts/demo-shot.sh: its own home and runtime
-# directory, so a run leaves no settings or keyrings in the person's.
+# Its own home and runtime directory, so a run leaves no settings or
+# keyrings in the person's.
 sandbox=$(mktemp -d)
 trap 'rm -rf "$sandbox"' EXIT
 trap 'exit 130' INT
@@ -52,8 +51,8 @@ mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$GNUPGHOME"
 chmod 700 "$XDG_RUNTIME_DIR" "$GNUPGHOME"
 export GSETTINGS_BACKEND=memory
 # WebKit's sandbox needs user namespaces. In a container that refuses
-# them, the hidden unsubscribe page's WebKit would abort; the same test
-# scripts/demo-shot.sh makes turns the sandbox off only there.
+# them, the reader helper's WebKit would abort; this turns the sandbox
+# off only there.
 if ! bwrap --ro-bind / / true 2>/dev/null; then
     export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
 fi

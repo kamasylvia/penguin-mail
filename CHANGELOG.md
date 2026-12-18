@@ -7,7 +7,7 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 
 ### New
 
-- Penguin Mail opens its GPUI window by default and no longer compiles the GTK frontend in a plain build. The older GTK window is available as the optional `gtk` feature (`cargo build -p mailrs --features gtk`, then `--gtk`); on Linux, a build without that feature opens a sender's unsubscribe page in the browser.
+- The window is GPUI, and the older GTK frontend is removed, so a plain build no longer compiles it. On Linux, a sender's unsubscribe page opens in the browser instead of a hidden page.
 
 ### Fixed
 

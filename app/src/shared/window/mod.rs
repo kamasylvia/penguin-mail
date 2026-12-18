@@ -10,5 +10,4 @@ pub mod undo_send;
 pub(crate) use text::{
     attachment_name, deleted_forever_message, done_message, unique_path,
 };
-#[cfg(not(feature = "gtk"))]
 pub(crate) use invitation::{file_name, moved, replied, went};

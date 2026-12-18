@@ -16,9 +16,9 @@ mod sidebar;
 mod signatures;
 mod toolbar;
 
-pub use accounts::{AccountChoice, AccountDefaults, AccountUse, accounts_for, preferred_calendar};
+pub use accounts::{AccountChoice, AccountDefaults, AccountUse, preferred_calendar};
 pub use change::{Change, Effect, Effects};
-pub use file::{Opened, Saver};
+pub use file::Opened;
 pub(crate) use sidebar::reorder_siblings;
 pub use sidebar::{FavoriteMailbox, SidebarLayout};
 pub use signatures::SignatureMode;

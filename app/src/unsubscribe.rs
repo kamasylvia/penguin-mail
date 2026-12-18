@@ -1,6 +1,6 @@
 //! Leaving a mailing list lives in `mailrs_sync::unsubscribe`.
 
-pub use mailrs_sync::unsubscribe::{Unsubscribe, choose_with_body};
+pub use mailrs_sync::unsubscribe::choose_with_body;
 
 /// Where the mail asking a list to let go stands once the outbox has
 /// taken it. A list hears nothing until the mail leaves, so only `Sent`

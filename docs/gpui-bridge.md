@@ -1,6 +1,6 @@
 # GPUI bridge
 
-How the GPUI frontend talks to the sync core. The core crates stay untouched. GPUI is the default window; the GTK frontend is behind the optional `gtk` feature and is reached with `--gtk` until it is removed.
+How the GPUI frontend talks to the sync core. The core crates stay untouched. GPUI is the only window; the GTK frontend was removed.
 
 ## Where the seam sits
 
@@ -75,13 +75,13 @@ Two rules hold everywhere:
 
 ## Coexistence
 
-The `gpui` cargo feature is in the default feature set, so a plain build opens the GPUI window and does not compile the GTK frontend. The old `--gpui` flag is still accepted as a no-op for scripts. The GTK window is behind the optional `gtk` feature: build with `--features gtk` and pass `--gtk`; without the feature `--gtk` reports that the GTK window was not built. A build with `--no-default-features --features gtk` is GTK-only. The `gtk-4-20` and `adwaita-1-8` features still select the newer GTK and libadwaita paths on Ubuntu 26.04; Debian 13 turns them off while `packaging-debian` keeps the GTK frontend in the package.
+The `gpui` cargo feature is in the default feature set, so a plain build opens the GPUI window. The old `--gpui` flag is still accepted as a no-op for scripts; `--gtk` is no longer accepted.
 
-The shared helpers live in `app/src/shared/`: `app/src/ui/` and `app/src/app.rs` are behind the `gtk` feature. `crate::ui` resolves to the GTK modules when the `gtk` feature is on and to a thin facade over `shared` otherwise; `crate::app` resolves to `shared/app` in the default build.
+The shared helpers live in `app/src/shared/`. `crate::ui` is a thin facade over `shared`; `crate::app` is `shared/app`.
 
 Both frontends open the same store through the same lock. Only one copy syncs a store at a time. The demo uses a throwaway store either way.
 
-Strings a person reads go through `mailrs_domain::translate` on both sides, so both read the same catalogues. Accessibility names follow the same wording on both sides. GPUI exposes them through AccessKit roles. The GTK naming helpers stay GTK-only.
+Strings a person reads go through `mailrs_domain::translate`, so every window reads the same catalogues. Accessibility names follow the same wording. GPUI exposes them through AccessKit roles.
 
 ## What the shell shows
 

@@ -1,14 +1,11 @@
-//! Plain logic both windows share. Nothing here may name GTK, libadwaita
-//! or GPUI: the GTK modules re-export what they need, and the GPUI shell
-//! reads the same functions directly.
+//! Plain logic the GPUI shell reads. Nothing here may name GPUI.
+// GPUI reads parts of this tree; the rest served the removed GTK
+// window and stays until it is pruned item by item.
 
-#![cfg_attr(not(feature = "gtk"), allow(dead_code, unused_imports))]
+#![allow(dead_code, unused_imports)]
+
 pub mod about;
 pub mod add_account;
-#[cfg(feature = "gtk")]
-pub mod app;
-#[cfg(not(feature = "gtk"))]
-pub(crate) use crate::app;
 pub mod autocomplete;
 pub mod calendar;
 pub mod composer;
