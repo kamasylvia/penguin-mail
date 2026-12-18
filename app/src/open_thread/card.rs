@@ -2,10 +2,14 @@
 //! events can go on. GTK draws the card; the thread run fills these in.
 //! Both windows read the same types.
 
-use mailrs_domain::invitation::{Answer, Invitation};
-use mailrs_domain::{AccountId, Address, EpochMillis};
+use mailrs_domain::invitation::Invitation;
+#[cfg(test)]
+use mailrs_domain::invitation::Answer;
+use mailrs_domain::AccountId;
 use mailrs_domain::translate::{fill, gettext};
-use mailrs_sync::{Change, Spot};
+use mailrs_sync::Change;
+#[cfg(test)]
+use mailrs_sync::Spot;
 
 /// The line above the card: what this message does to an event the user
 /// already has, or that the organizer called it off.
@@ -67,18 +71,11 @@ pub fn targets_of(
     found
 }
 
-/// Which time to propose to the organizer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Proposal {
-    /// One of the times the card offered, worked out from the one the
-    /// organizer asked for.
-    At(EpochMillis),
-    /// Whatever the user picks from a calendar.
-    Pick,
-}
 
 /// One invitation as the card shows it.
 #[derive(Clone)]
+#[allow(dead_code)] // filled by the thread run; the card that read these was the GTK window's
+#[cfg(test)]
 pub struct Showing {
     /// The message that carries the invitation, which the card sits in.
     pub message_id: String,
@@ -98,19 +95,3 @@ pub struct Showing {
     pub on_calendar: Option<Spot>,
 }
 
-impl Showing {
-    /// The address an answer goes out as: the one the invitation reached,
-    /// under the name the organizer put on the guest list, so a reply
-    /// matches the guest it answers for. An invitation that lists none of
-    /// the account's addresses answers as the account itself.
-    pub fn answering_as(&self) -> Option<Address> {
-        let guest = self.invitation.me(&self.me);
-        Some(Address {
-            name: guest.and_then(|guest| guest.who.name.clone()),
-            email: match guest {
-                Some(guest) => guest.who.email.clone(),
-                None => self.me.first()?.clone(),
-            },
-        })
-    }
-}

@@ -1,14 +1,19 @@
 //! What the window says when Online Accounts changes under a linked Gmail
 //! account: which notice shows, and its words. Nothing here touches GTK.
 
+#[cfg(test)]
 use mailrs_domain::translate::{fill, gettext};
+#[cfg(test)]
 use mailrs_domain::{Account, AccountState};
+#[cfg(test)]
 use mailrs_sync::goa::{self, GoaAccount, GoaError};
 
 /// How many failures in a row make "can't reach" worth saying.
+#[cfg(test)]
 const FAILURES_BEFORE_SAYING: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Notice {
     /// Online Accounts wants the person to sign in again.
     SignInAgain {
@@ -30,12 +35,14 @@ pub enum Notice {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Action {
     OpenOnlineAccounts,
 }
 
 /// A notice as the banner shows it: its words and its buttons.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct NoticeContent {
     pub title: String,
     pub buttons: Vec<(Action, String)>,
@@ -43,6 +50,7 @@ pub struct NoticeContent {
 
 /// The notices to show, first one first. `linked` holds each account that
 /// reads through Online Accounts with the Online Accounts id it saved.
+#[cfg(test)]
 pub fn notices(
     linked: &[(Account, Option<String>)],
     list: &Result<Vec<GoaAccount>, GoaError>,
@@ -74,6 +82,7 @@ pub fn notices(
 }
 
 /// The words and buttons of `notice`.
+#[cfg(test)]
 pub fn shown(notice: &Notice) -> NoticeContent {
     let mut buttons = Vec::new();
     let title = match notice {
@@ -111,6 +120,7 @@ pub fn shown(notice: &Notice) -> NoticeContent {
     NoticeContent { title, buttons }
 }
 
+#[cfg(test)]
 fn open() -> String {
     // Translators: "Online Accounts" is the name GNOME and Linux Mint show for this window; use the name your desktop shows in your language.
     gettext("Open Online Accounts")

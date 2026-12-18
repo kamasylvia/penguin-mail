@@ -1,11 +1,16 @@
 //! What the window offers for each account, read from the account's
 //! services, and the words for what an account lacks.
 
-use mailrs_domain::translate::{fill, fill_plural, gettext, with_reason};
+use mailrs_domain::translate::{fill, fill_plural, gettext};
+#[cfg(test)]
+use mailrs_domain::translate::with_reason;
 use mailrs_domain::{Account, AccountId, Category, MailRoute, Provider, RemoveSetting};
+#[cfg(test)]
 use mailrs_store::pop3::{FailReason, Failing};
 use mailrs_store::services::Miss;
-use mailrs_sync::{AccountServices, BackendError, Mailbox, Missing, Offers, SyncError, Withheld};
+use mailrs_sync::{AccountServices, Mailbox, Missing, Offers, Withheld};
+#[cfg(test)]
+use mailrs_sync::{BackendError, SyncError};
 
 /// What an account offers. An account that is not running yet has no
 /// services to ask, and the window assumes it offers everything until it
@@ -61,6 +66,7 @@ pub fn only_calendars(accounts: &[Account]) -> bool {
 /// calendar is the one space there is, shown though no switch offers it,
 /// and there is no mail to show. Otherwise the calendar shows only while
 /// the switch does.
+#[cfg(test)]
 pub fn may_show(space: crate::settings::Space, switch_visible: bool, accounts: &[Account]) -> bool {
     match space {
         crate::settings::Space::Mail => !only_calendars(accounts),
@@ -74,6 +80,7 @@ pub fn may_show(space: crate::settings::Space, switch_visible: bool, accounts: &
 /// shows. Until the accounts have started nobody knows, so the switch
 /// follows the space the window opened on last, which keeps it from
 /// blinking away and back for someone who uses the calendar.
+#[cfg(test)]
 pub fn shows_space_switch(
     started: &[Offers],
     waiting: bool,
@@ -162,6 +169,7 @@ pub fn categorize_choices(offers: Offers) -> Vec<Category> {
 /// what it offers. Blocking a sender and sorting its mail into a category
 /// both leave a rule on the server for the mail still to come, so both
 /// need rules. A Microsoft account sorts senders into Focused and Other.
+#[cfg(test)]
 pub fn sender_actions(offers: Offers) -> [(&'static str, bool); 2] {
     [
         ("block-sender", offers.rules),
@@ -177,6 +185,7 @@ pub fn sender_actions(offers: Offers) -> [(&'static str, bool); 2] {
 /// them can do it. Each account action also turns away an account that
 /// cannot, through [`account_action_on`], since one action serves every
 /// account's menu.
+#[cfg(test)]
 pub fn account_actions(offers: &[Offers]) -> [(&'static str, bool); 4] {
     let rules = offers.iter().any(|o| o.rules);
     let hides = offers.iter().any(|o| hides_addresses(*o));
@@ -195,6 +204,7 @@ pub fn account_actions(offers: &[Offers]) -> [(&'static str, bool); 4] {
 /// they open, but the demo's script activates the `win.` action with any
 /// account's id. Hide My Email needs masked addresses, or rules and
 /// labels ([`hides_addresses`]).
+#[cfg(test)]
 pub fn account_action_on(name: &str, offers: Offers) -> bool {
     match name {
         "account-rules" => offers.rules,
@@ -298,6 +308,7 @@ impl Filing {
     /// The name and tooltip of the arrow beside the header button. It
     /// differs from the button's own, so a screen reader does not say
     /// "Labels" twice.
+    #[cfg(test)]
     pub fn arrow(self) -> String {
         match self {
             Filing::Labels => gettext("Choose Labels"),
@@ -305,24 +316,6 @@ impl Filing {
         }
     }
 
-    /// The header button's tooltip, with its key.
-    pub fn tooltip(self) -> String {
-        match self {
-            Filing::Labels => gettext("Labels (L)"),
-            Filing::Folders => gettext("Move to Folder (L)"),
-        }
-    }
-
-    /// The header button's icon: the tag Gmail's labels wear, since mail
-    /// there can carry several at once, or the plain folder icon once
-    /// every account in question keeps mail in one place at a time.
-    /// `ui::sidebar::label_icon` draws the same choice for a sidebar row.
-    pub fn icon(self) -> &'static str {
-        match self {
-            Filing::Labels => "penguin-mail-tag-symbolic",
-            Filing::Folders => "folder-symbolic",
-        }
-    }
 
     pub fn new_item(self) -> String {
         match self {
@@ -703,6 +696,7 @@ pub fn missing_name(address: &str, reasons: &[String]) -> String {
 /// One line per message a POP3 server would not hand over after three
 /// tries: its subject and sender where a `TOP` read them, else its place
 /// in the list, then why, in the server's own words for a refusal.
+#[cfg(test)]
 pub fn failing_lines(failing: &[Failing]) -> Vec<String> {
     failing
         .iter()
@@ -800,6 +794,7 @@ pub fn still_held_line(count: usize) -> String {
 }
 
 /// About's line for each account whose mail lives only in the store.
+#[cfg(test)]
 pub fn kept_here_lines(accounts: &[Account]) -> Vec<String> {
     accounts
         .iter()
@@ -826,6 +821,7 @@ pub fn reads_send_as(account: &Account) -> bool {
 /// One row of the Switch to JMAP dialog: an icon, what it is, and a line
 /// on it.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct SwitchRow {
     pub icon: &'static str,
     pub title: String,
@@ -834,11 +830,13 @@ pub struct SwitchRow {
 
 /// What Switch to JMAP changes and what it keeps, as the dialog's rows.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct SwitchRows {
     pub changes: Vec<SwitchRow>,
     pub stays: Vec<SwitchRow>,
 }
 
+#[cfg(test)]
 fn switch_row(icon: &'static str, title: String, subtitle: String) -> SwitchRow {
     SwitchRow {
         icon,
@@ -853,6 +851,7 @@ fn switch_row(icon: &'static str, title: String, subtitle: String) -> SwitchRow 
 /// Fastmail, whose JMAP serves no calendar. Where it takes the password,
 /// the server may serve calendars over JMAP, and a line says the switch
 /// then reads them again from there.
+#[cfg(test)]
 pub fn switch_rows(account: &Account, calendars: bool, token: bool) -> SwitchRows {
     let provider = mailrs_discover::resolved_provider_name(account.provider_name());
     let mut changes = vec![
@@ -912,6 +911,7 @@ pub fn switch_rows(account: &Account, calendars: bool, token: bool) -> SwitchRow
 /// What the switch dialog says when the switch did not go through, and
 /// whether it offers Try Again.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct SwitchFailure {
     pub line: String,
     /// The server's mail kept changing while the switch matched it, and
@@ -921,6 +921,7 @@ pub struct SwitchFailure {
 
 /// What the switch dialog asked for, which a failure's words name.
 #[derive(Debug, Clone, Copy)]
+#[cfg(test)]
 pub struct SwitchAsked<'a> {
     pub provider: &'a str,
     pub address: &'a str,
@@ -931,6 +932,7 @@ pub struct SwitchAsked<'a> {
 }
 
 /// The failure toast's line for `reason`, a whole sentence.
+#[cfg(test)]
 fn switch_line(reason: &str) -> String {
     format!(
         "{} {}",
@@ -942,6 +944,7 @@ fn switch_line(reason: &str) -> String {
 /// The words for a failure the switch has no sentence of its own for.
 /// Its text may hold an address or a server's own words, so it goes to
 /// the log as a kind, and the toast says a fixed sentence.
+#[cfg(test)]
 fn unexpected(err: &anyhow::Error) -> String {
     tracing::warn!(
         kind = crate::add_account::failure_kind(err),
@@ -950,6 +953,7 @@ fn unexpected(err: &anyhow::Error) -> String {
     gettext("Something unexpected stopped it.")
 }
 
+#[cfg(test)]
 fn does_not_answer(provider: &str) -> String {
     fill(
         &gettext("{provider} does not answer."),
@@ -957,6 +961,7 @@ fn does_not_answer(provider: &str) -> String {
     )
 }
 
+#[cfg(test)]
 fn cannot_use_answer(provider: &str) -> String {
     fill(
         &gettext("{provider} gave an answer Penguin Mail cannot use. Try again later."),
@@ -965,6 +970,7 @@ fn cannot_use_answer(provider: &str) -> String {
 }
 
 /// The failure toast's words for `err` from `Core::switch_to_jmap`.
+#[cfg(test)]
 pub fn switch_failure(err: &anyhow::Error, asked: &SwitchAsked) -> SwitchFailure {
     use mailrs_jmap::JmapError;
     use mailrs_sync::switch::SwitchError;
@@ -1022,6 +1028,7 @@ pub fn switch_failure(err: &anyhow::Error, asked: &SwitchAsked) -> SwitchFailure
 
 /// The failure toast's words when Sign In With Browser did not end in a
 /// grant, or None when the person canceled it.
+#[cfg(test)]
 pub fn switch_browser_failure(err: &anyhow::Error, provider: &str) -> Option<SwitchFailure> {
     use mailrs_jmap::JmapError;
     use mailrs_sync::sign_in::BrowserSignInError;
@@ -1053,6 +1060,7 @@ pub fn switch_browser_failure(err: &anyhow::Error, provider: &str) -> Option<Swi
 
 /// The window's toast once `address` has switched, with the local rules
 /// the switch turned off because the server lacks their folders.
+#[cfg(test)]
 pub fn switched_line(address: &str, rules_off: usize) -> String {
     let named = [("address", address)];
     if rules_off == 0 {

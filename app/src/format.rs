@@ -52,6 +52,7 @@ pub fn relative_date(ts: EpochMillis, now: DateTime<Local>) -> String {
 /// message carries a date still to come: "Tomorrow at 08:00", "Tue 22 Sep
 /// at 08:00", or "4 Jan 2027 at 08:00", which keeps its hour because the
 /// hour is when the message goes.
+#[cfg(test)]
 pub fn header_date(ts: EpochMillis, now: DateTime<Local>) -> String {
     let Some(when) = local(ts) else {
         return String::new();
@@ -130,14 +131,6 @@ pub fn future_date(ts: EpochMillis, now: DateTime<Local>) -> String {
     when.format_localized(&pattern, date_locale()).to_string()
 }
 
-/// Apple Mail's Send Later presets: tonight at 21:00 while there is time,
-/// tomorrow at 08:00, and next Monday at 08:00 when that is not tomorrow.
-pub fn send_later_presets(now: DateTime<Local>) -> Vec<(String, EpochMillis)> {
-    later_presets(now)
-        .into_iter()
-        .map(|(label, at)| (fill(&gettext("Send {when}"), &[("when", &label)]), at))
-        .collect()
-}
 
 /// Remind Me's presets: an hour from now, then the Send Later times.
 pub fn remind_presets(now: DateTime<Local>) -> Vec<(String, EpochMillis)> {
@@ -277,6 +270,7 @@ pub fn human_size(bytes: i64) -> String {
 
 /// One or two letters for an avatar: first and last word of a name, or the
 /// parts of an address's local part.
+#[cfg(test)]
 pub fn initials(display: &str) -> String {
     let base = display.split('@').next().unwrap_or(display);
     let words: Vec<&str> = base
@@ -298,6 +292,7 @@ pub fn initials(display: &str) -> String {
 
 /// A stable place in [`PALETTE`] for a string, such as a sender address,
 /// the same whatever its case.
+#[cfg(test)]
 pub fn hue_index(seed: &str) -> usize {
     let hash = seed
         .to_lowercase()
@@ -312,6 +307,7 @@ pub fn hue_index(seed: &str) -> usize {
 /// the list, the conversation and the contact card draw one person in one
 /// colour whatever name each message gives. A sender with no address
 /// falls back to the name.
+#[cfg(test)]
 pub fn avatar_hue(name: &str, address: &str) -> usize {
     hue_index(if address.is_empty() { name } else { address })
 }

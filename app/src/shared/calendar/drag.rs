@@ -11,6 +11,7 @@
 //! stage 2 never wrote one (it took `adw::Carousel` instead), so this is
 //! their first use.
 
+#[cfg(test)]
 use std::collections::VecDeque;
 
 use chrono::{DateTime, Days, NaiveDate, TimeZone, Utc};
@@ -145,6 +146,7 @@ pub fn is_click(dx: f64, dy: f64, threshold: f64) -> bool {
 /// second press of a double click, over the popover the first press
 /// already opened through the card's own `clicked` signal. A third
 /// press and beyond opens nothing more.
+#[cfg(test)]
 pub fn opens_editor(n_press: i32) -> bool {
     n_press == 2
 }
@@ -169,6 +171,7 @@ pub fn snap(at: EpochMillis, step_minutes: i64) -> EpochMillis {
 /// How far a card past a boundary actually moves for an `overshoot` past
 /// it, out of a `dimension` the drag runs in: less the further it goes,
 /// so the card resists rather than stopping dead.
+#[cfg(test)]
 pub fn rubber_band(overshoot: f64, dimension: f64) -> f64 {
     const CONSTANT: f64 = 0.55;
     overshoot * dimension * CONSTANT / (dimension + CONSTANT * overshoot.abs())
@@ -176,6 +179,7 @@ pub fn rubber_band(overshoot: f64, dimension: f64) -> f64 {
 
 /// A card's top, `top` pixels down a day `day` pixels tall, with
 /// resistance past either edge.
+#[cfg(test)]
 pub fn banded(top: f64, height: f64, day: f64) -> f64 {
     let lowest = (day - height).max(0.0);
     if top < 0.0 {
@@ -209,6 +213,7 @@ pub fn new_slot(
 /// The release velocity in pixels per second, from the first and last of
 /// the last few pointer samples, each `(frame-clock time in
 /// microseconds, y)`. Zero with fewer than two, or two at the same time.
+#[cfg(test)]
 pub fn velocity(samples: &VecDeque<(i64, f64)>) -> f64 {
     let (Some(&(t0, y0)), Some(&(t1, y1))) = (samples.front(), samples.back()) else {
         return 0.0;
@@ -251,6 +256,7 @@ pub fn stretch_start(
 /// of six week rows of seven cells: `width` split in seven equal columns,
 /// numbered from the right in a right-to-left locale, and rows as tall as
 /// `weeks` says. `None` off the grid, where a drag lets go of nothing.
+#[cfg(test)]
 pub fn month_day_at(x: f64, y: f64, width: f64, weeks: &[i32], rtl: bool) -> Option<usize> {
     if width <= 0.0 || !(0.0..width).contains(&x) || y < 0.0 {
         return None;

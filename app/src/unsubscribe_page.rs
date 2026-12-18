@@ -202,8 +202,10 @@ pub enum Unsure {
 /// Why a page could not be read or submitted.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PageError {
+    #[allow(dead_code)] // the page walk that made these left with the GTK window; only tests construct them
     Timeout,
     Load(String),
+    #[allow(dead_code)] // the page walk that made these left with the GTK window; only tests construct them
     Script(String),
     /// The page dropped or rebuilt the controls a plan names between the
     /// reading and the person's yes, so nothing was pressed.

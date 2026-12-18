@@ -2,12 +2,11 @@
 //! mailbox with no widget in sight.
 
 use mailrs_domain::translate::{fill, gettext};
-use mailrs_domain::{Folder, Role, Target};
+use mailrs_domain::Folder;
 use mailrs_sync::Offers;
 use mailrs_sync::Mailbox;
 
 use crate::offered::Filing;
-use crate::open_thread::OpenThread;
 
 /// One message of the open thread, as far as its menu cares.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,59 +32,8 @@ pub(crate) struct Message {
     pub loose: bool,
 }
 
-/// What the menu needs about one message of `open`. `None` when the thread
-/// holds no such message, or when it is a queued message that Gmail has
-/// never seen and none of these actions can reach.
-pub(crate) fn message_of(open: &OpenThread, message_id: &str) -> Option<Message> {
-    if open.queued.is_some() {
-        return None;
-    }
-    let meta = open.messages.iter().find(|m| m.id == message_id)?;
-    Some(Message {
-        id: meta.id.clone(),
-        unread: meta.is_unread(),
-        flagged: meta.is_flagged(),
-        answerable: !meta.in_role(Role::Drafts)
-            && open.loose.as_ref().is_none_or(|loose| loose.has_account),
-        sender: meta
-            .from
-            .as_ref()
-            .map(|from| from.email.clone())
-            .filter(|email| !email.trim().is_empty()),
-        from: meta
-            .from
-            .as_ref()
-            .map(|from| from.display().to_string())
-            .filter(|shown| !shown.trim().is_empty()),
-        alone: open.messages.len() == 1,
-        loose: open.is_loose(),
-    })
-}
 
-/// What an item of that menu applies to: the message alone, never the
-/// conversation around it. `None` when the thread has moved on since the
-/// menu opened.
-pub(crate) fn target_of(open: &OpenThread, message_id: &str) -> Option<Target> {
-    open.messages.iter().find(|m| m.id == message_id)?;
-    Some(Target {
-        account_id: open.account_id,
-        thread_id: open.thread_id.clone(),
-        message_id: Some(message_id.to_string()),
-    })
-}
 
-/// The string copying `message_id` of `open` leaves behind: its mail id, or
-/// its Message-ID when the thread holds no stored mail, as a queued or a
-/// loose one does not. `None` when the thread has moved on since the menu
-/// opened, or when even the Message-ID is missing.
-pub(crate) fn copyable_id(open: &OpenThread, message_id: &str) -> Option<String> {
-    if open.queued.is_some() || open.is_loose() {
-        let meta = open.messages.iter().find(|m| m.id == message_id)?;
-        return meta.rfc822_msgid.clone();
-    }
-    target_of(open, message_id)
-        .map(|target| mailrs_mcp::MailId::new(target.account_id, message_id).to_string())
-}
 
 /// One entry of a message's menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,27 +87,6 @@ impl Item {
         }
     }
 
-    /// The `win.` action the item activates, which takes the message id as
-    /// its target so the item names the message it changes. `None` for
-    /// Flag Color, which opens a submenu whose own items each carry a
-    /// colour beside that id.
-    pub(crate) fn action(self) -> Option<&'static str> {
-        Some(match self {
-            Item::Reply => "win.message-reply",
-            Item::ReplyAll => "win.message-reply-all",
-            Item::Forward => "win.message-forward",
-            Item::Archive => "win.message-archive",
-            Item::Trash | Item::DeleteForever => "win.message-trash",
-            Item::MarkRead | Item::MarkUnread => "win.message-toggle-read",
-            Item::Flag | Item::Unflag => "win.message-flag",
-            Item::FlagColor => return None,
-            Item::Label | Item::MoveToFolder => "win.message-label",
-            Item::Tags => "win.message-tag",
-            Item::Export => "win.message-export",
-            Item::CopyAddress => "win.message-copy-address",
-            Item::CopyMailId => "win.message-copy-mail-id",
-        })
-    }
 }
 
 /// The menu for `message` in `mailbox`, on an account that `offers` what

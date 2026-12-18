@@ -222,23 +222,6 @@ pub fn announce(version: Version, install: async_channel::Sender<()>) {
     });
 }
 
-/// A notification with nothing to click, for the answer to Check for
-/// Updates.
-pub fn tell(summary: String) {
-    std::thread::spawn(move || {
-        let mut notification = notify_rust::Notification::new();
-        notification
-            .appname("Penguin Mail")
-            .summary(&summary)
-            .icon(APP_ID);
-        #[cfg(target_os = "linux")]
-        notification.hint(notify_rust::Hint::DesktopEntry(APP_ID.into()));
-        let shown = notification.show();
-        if let Err(err) = shown {
-            tracing::warn!(error = %err, "could not show a notification");
-        }
-    });
-}
 
 #[cfg(test)]
 mod tests {

@@ -2,9 +2,6 @@
 
 #[cfg(test)]
 mod accent_contrast;
-// The modules below carry logic GPUI reads parts of; the rest served
-// the removed GTK window and stays until it is pruned item by item.
-#[allow(dead_code, unused_imports)]
 mod add_account;
 #[path = "shared/app/mod.rs"]
 mod app;
@@ -14,93 +11,59 @@ mod attachcheck;
 mod autostart;
 #[cfg(target_os = "macos")]
 mod bundle;
-#[allow(dead_code, unused_imports)]
 mod clock_format;
-#[allow(dead_code, unused_imports)]
 mod compose;
-#[allow(dead_code, unused_imports)]
 mod contacts;
-#[allow(dead_code, unused_imports)]
 mod core;
 mod demo;
-#[allow(dead_code, unused_imports)]
 mod diff;
 #[cfg(all(target_os = "macos", debug_assertions))]
 mod drive;
-#[allow(dead_code, unused_imports)]
 mod event_reminders;
-#[allow(dead_code, unused_imports)]
 mod exe;
-#[allow(dead_code, unused_imports)]
 mod format;
-#[allow(dead_code, unused_imports)]
 mod gmail_password;
-#[allow(dead_code, unused_imports)]
 mod goa;
-#[allow(dead_code, unused_imports)]
 mod goa_notice;
 #[cfg(feature = "gpui")]
 mod gpui;
 mod images;
-#[allow(dead_code, unused_imports)]
 mod keyring_plug;
-#[allow(dead_code, unused_imports)]
 mod language;
 mod language_names;
 mod link_safety;
 mod locale_time;
 mod logging;
-#[allow(dead_code, unused_imports)]
 mod notify;
-#[allow(dead_code, unused_imports)]
 mod offered;
 mod old_id;
-#[allow(dead_code, unused_imports)]
 mod open_thread;
-#[allow(dead_code, unused_imports)]
 mod own_project;
 mod packaging;
-#[allow(dead_code, unused_imports)]
 mod permission;
 mod pgp;
-#[allow(dead_code, unused_imports)]
 mod protection;
-#[allow(dead_code, unused_imports)]
 mod quoted;
-#[allow(dead_code, unused_imports)]
 mod recent;
-#[allow(dead_code, unused_imports)]
 mod render;
-#[allow(dead_code, unused_imports)]
 mod richtext;
-#[allow(dead_code, unused_imports)]
 mod route_choice;
 mod rules;
 mod sanitize;
-#[allow(dead_code, unused_imports)]
 mod search;
 mod servers;
-#[allow(dead_code, unused_imports)]
 mod settings;
 mod smime;
 mod shared;
 mod starting;
-#[allow(dead_code, unused_imports)]
 mod stray_markdown;
-#[allow(dead_code, unused_imports)]
 mod templates;
 mod tray;
 #[path = "shared/ui_facade.rs"]
 mod ui;
-#[allow(dead_code, unused_imports)]
 mod unread;
-#[allow(dead_code, unused_imports)]
-mod unsubscribe;
-#[allow(dead_code, unused_imports)]
 mod unsubscribe_page;
-#[allow(dead_code, unused_imports)]
 pub(crate) mod update;
-#[allow(dead_code, unused_imports)]
 mod wanted;
 
 #[cfg(not(feature = "gpui"))]

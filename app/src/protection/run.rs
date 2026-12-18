@@ -20,13 +20,19 @@
 //! Nothing here touches GTK. The window is one adapter behind the ports
 //! and the tests are another.
 
+#[cfg(test)]
 use std::rc::Rc;
+#[cfg(test)]
 use std::sync::Arc;
 
+#[cfg(test)]
 use mailrs_domain::{AccountId, MessageBody, Target};
 
+#[cfg(test)]
 use super::{Engine, Read};
+#[cfg(test)]
 pub use crate::wanted::Answer;
+#[cfg(test)]
 use crate::wanted::{Screen, Wanted};
 
 #[cfg(test)]
@@ -37,11 +43,13 @@ mod tests;
 /// The engines this computer has. A message names its standard, and the
 /// engine that reads it may be the one this computer lacks.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Installed {
     pub pgp: bool,
     pub smime: bool,
 }
 
+#[cfg(test)]
 impl Installed {
     /// Whether the call a message needs can run here.
     pub fn runs(&self, engine: Engine) -> bool {
@@ -55,6 +63,7 @@ impl Installed {
 /// One protected message of the thread on screen, claimed for one engine
 /// run. Whoever holds one has already marked that message as asked about,
 /// so nothing else can put a second pinentry up for it.
+#[cfg(test)]
 pub struct Claimed {
     /// The conversation on screen when the claim was made.
     pub target: Target,
@@ -66,6 +75,7 @@ pub struct Claimed {
 /// What the run reads from the window. Every method answers from what the
 /// window already holds, so a test fills one in without a widget. As a
 /// [`Screen`] it also says whether the claimed thread is still on screen.
+#[cfg(test)]
 pub trait Desk: Screen {
     fn installed(&self) -> Installed;
     /// The protected messages of the thread on screen, newest first,
@@ -77,6 +87,7 @@ pub trait Desk: Screen {
 
 /// What the run asks the window to do. A test answers with what it likes
 /// and records the rest.
+#[cfg(test)]
 pub trait Effects {
     /// The message as it was sent, from Gmail's `format=raw`.
     fn raw_message(
@@ -104,11 +115,13 @@ pub trait Effects {
 }
 
 /// The two engines, and the one way to run the one a message needs.
+#[cfg(test)]
 pub struct Engines {
     desk: Rc<dyn Desk>,
     effects: Rc<dyn Effects>,
 }
 
+#[cfg(test)]
 impl Engines {
     pub fn new(desk: Rc<dyn Desk>, effects: Rc<dyn Effects>) -> Engines {
         Engines { desk, effects }

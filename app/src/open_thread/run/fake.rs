@@ -26,7 +26,7 @@ use super::{
     Answer, Desk, Effects, Fetched, InlinePictures, Preferences, ReceiptCard, Stored, ThreadRun,
 };
 use crate::open_thread::{
-    Cleaned, Document, InlineImage, Loose, OpenThread, Origin, Page, ToClean, Unsent,
+    Cleaned, Document, InlineImage, Loose, OpenThread, Page, ToClean, Unsent,
 };
 use crate::protection::Read;
 use crate::render::Theme;
@@ -254,8 +254,6 @@ pub fn loose_with(raw: Vec<u8>) -> Loose {
     Loose {
         raw: std::sync::Arc::new(raw),
         account_id: ACCOUNT,
-        has_account: true,
-        origin: Origin::File("/tmp/kites.eml".into()),
     }
 }
 

@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use anyhow::{Context, Result, anyhow, bail};
 use mailrs_discover::{Found, JmapFound, Net, RealNet, Security, SrvRecord};
 use mailrs_domain::{
-    Account, AccountId, AccountState, ChangeEvent, Provider, SignInClient, Target,
+    Account, AccountId, AccountState, ChangeEvent, Provider, SignInClient,
 };
 use mailrs_pgp::{Pgp, PgpError};
 use mailrs_smime::{Smime, SmimeError};
@@ -37,8 +37,8 @@ use mailrs_sync::sign_in::{
 };
 use mailrs_sync::{
     AccountServices, AccountSettings, AccountSync, Accounts, BackendError, Clients, Connector,
-    ContactBook, Failure, History, Invitations, MailAction, MailActions, Mailboxes, MovedFrom,
-    OneClick, Outbox, Outcome, SyncEngine, SyncError, Undone, connect_caldav, connect_imap,
+    ContactBook, History, Invitations, MailActions, Mailboxes,
+    OneClick, Outbox, SyncEngine, SyncError, Undone, connect_caldav, connect_imap,
     connect_jmap, connect_pop3, now_millis, pop3_servers_for, servers_for,
 };
 
@@ -111,6 +111,7 @@ pub struct Core {
     pub db: Db,
     pub demo: bool,
     /// Where the mail store lives, for About's backup line.
+    #[allow(dead_code)] // read only by the tests below
     pub store_path: PathBuf,
     /// The sample accounts' servers, in demo mode only.
     demo_mail: Option<Arc<DemoMail>>,
@@ -142,16 +143,14 @@ pub struct Core {
     misses: std::sync::RwLock<HashMap<(AccountId, ServiceKind), Miss>>,
     /// The IMAP accounts whose server also speaks JMAP, with the session
     /// to sign in to, as `look_for_jmap` found them.
+    #[allow(dead_code)] // kept for the switch-to-JMAP path; only the tests below use it now
     switch_offers: std::sync::RwLock<HashMap<AccountId, JmapFound>>,
     /// The desktop's Online Accounts, or a stand-in in the demo.
     goa: Arc<dyn mailrs_sync::goa::OnlineAccounts>,
     /// What the app last read from it.
     goa_state: Arc<goa::GoaState>,
-    /// The watch on it, while one runs.
-    goa_watch: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
-    /// Whether an account reads through Online Accounts.
-    goa_linked: AtomicBool,
     /// The accounts `look_for_jmap` has looked at this run, found or not.
+    #[allow(dead_code)] // kept for the switch-to-JMAP path; only the tests below use it now
     switch_looked: std::sync::Mutex<HashSet<AccountId>>,
     /// Where each kind of account keeps what signs it in: the keyring, or
     /// memory in the demo, which never touches the person's keyring.
@@ -336,8 +335,6 @@ impl Core {
             switch_offers: std::sync::RwLock::default(),
             goa: online_accounts(demo),
             goa_state: Arc::default(),
-            goa_watch: std::sync::Mutex::new(None),
-            goa_linked: AtomicBool::new(false),
             switch_looked: std::sync::Mutex::new(HashSet::new()),
             secrets: match demo {
                 true => Secrets::memory(),
@@ -745,15 +742,6 @@ impl Core {
         self.call(async move { db.read(query).await }).await
     }
 
-    /// Runs a change on the store's writer thread.
-    pub async fn write<T, F>(&self, change: F) -> Result<T>
-    where
-        F: FnOnce(&rusqlite::Connection) -> mailrs_store::Result<T> + Send + 'static,
-        T: Send + 'static,
-    {
-        let db = self.db.clone();
-        self.call(async move { db.write(change).await }).await
-    }
 
     /// Runs `future` on the tokio runtime without waiting.
     pub fn spawn<F>(&self, future: F)
@@ -851,34 +839,6 @@ impl Core {
         Arc::clone(&self.calendar_copy)
     }
 
-    /// Runs a mail action on the tokio runtime, on mail picked from
-    /// `from`. See `MailActions::run_from`.
-    pub async fn act(
-        &self,
-        targets: Vec<Target>,
-        action: MailAction,
-        history: History,
-        from: MovedFrom,
-    ) -> Outcome {
-        let (actions, given) = (Arc::clone(&self.actions), targets.clone());
-        let outcome = self
-            .call(async move {
-                let outcome = actions.run_from(&given, action, history, &from).await;
-                Ok::<_, std::convert::Infallible>(outcome)
-            })
-            .await;
-        outcome.unwrap_or_else(|err| Outcome {
-            done: vec![],
-            failed: targets
-                .into_iter()
-                .map(|target| Failure {
-                    target,
-                    error: err.to_string(),
-                })
-                .collect(),
-            recorded: None,
-        })
-    }
 
     /// Marks every unread message in each account's inbox read, on its
     /// server as well as here. See `MailActions::read_inboxes`.
@@ -934,18 +894,6 @@ impl Core {
         }
     }
 
-    /// Tells sync whether the computer has a network, so the accounts wait
-    /// while it is gone and check for mail as soon as it returns. The
-    /// demo's accounts read a sample mailbox and ignore the network.
-    pub fn set_network(&self, available: bool) {
-        if self.demo {
-            return;
-        }
-        self.network.store(available, Ordering::SeqCst);
-        if let Some(engine) = self.engine.current() {
-            engine.set_network(available);
-        }
-    }
 
     /// Whether the computer has a network, as `set_network` last said.
     /// Always true in the demo, which never talks to a real network.
@@ -962,10 +910,6 @@ impl Core {
         }
     }
 
-    /// Whether the main window is open, as `set_window_open` last said.
-    pub fn window_open(&self) -> bool {
-        self.window_open.load(Ordering::SeqCst)
-    }
 
     /// Drops the Gmail search the last folder or search listing kept, so
     /// the next listing asks Gmail again.
@@ -1828,6 +1772,7 @@ async fn start_shared_mailbox(
 /// The IMAP accounts in `accounts` not looked at yet this run, each noted
 /// in `looked`. Offline, only those the table answers for: discovery would
 /// find nothing, and the account would never be looked at again.
+#[cfg(test)]
 fn to_look(accounts: Vec<Account>, looked: &mut HashSet<AccountId>, online: bool) -> Vec<Account> {
     accounts
         .into_iter()
@@ -1838,6 +1783,7 @@ fn to_look(accounts: Vec<Account>, looked: &mut HashSet<AccountId>, online: bool
 
 /// The table's JMAP session for an IMAP account whose provider it names,
 /// with no network at all.
+#[cfg(test)]
 fn table_offer(account: &Account) -> Option<JmapFound> {
     if account.provider != Provider::Imap {
         return None;
@@ -1854,64 +1800,12 @@ fn table_offer(account: &Account) -> Option<JmapFound> {
 }
 
 impl Core {
-    /// The IMAP accounts whose server also speaks JMAP, as far as the
-    /// looks so far found.
-    pub fn switchable(&self) -> HashSet<AccountId> {
-        self.switch_offers.read().unwrap().keys().copied().collect()
-    }
-
-    /// The JMAP session `account` can switch to: the one a look found, or
-    /// the table's before the look has run.
-    pub fn offer_of(&self, account: &Account) -> Option<JmapFound> {
-        self.switch_offers
-            .read()
-            .unwrap()
-            .get(&account.id)
-            .cloned()
-            .or_else(|| table_offer(account))
-    }
-
-    /// Looks once a run for a JMAP session for each IMAP account: the
-    /// table first, then discovery on the address's domain. Answers
-    /// whether it found a new one. The demo asks nobody. A session outside
-    /// the address's domain that the table does not name is no offer: the
-    /// switch dialog has no place to ask whether the person trusts it.
-    pub async fn look_for_jmap(&self, accounts: Vec<Account>) -> bool {
-        let online = self.demo || self.network.load(Ordering::SeqCst);
-        let fresh = to_look(accounts, &mut self.switch_looked.lock().unwrap(), online);
-        let mut found_any = false;
-        for account in fresh {
-            let found = match table_offer(&account) {
-                Some(found) => Some(found),
-                None if self.demo => None,
-                None => {
-                    let email = account.email.clone();
-                    let looked = self
-                        .call(async move {
-                            let net = RealNet::new()?;
-                            Ok::<_, anyhow::Error>(mailrs_discover::find_jmap(&net, &email).await)
-                        })
-                        .await;
-                    // A look that could not start says nothing about the
-                    // server, so the account is looked at again later.
-                    if looked.is_err() {
-                        self.switch_looked.lock().unwrap().remove(&account.id);
-                    }
-                    looked.ok().flatten().filter(|found| !found.confirm)
-                }
-            };
-            if let Some(found) = found {
-                self.switch_offers.write().unwrap().insert(account.id, found);
-                found_any = true;
-            }
-        }
-        found_any
-    }
 
     /// Switches `account` to JMAP. Its outgoing mail waits and its loop
     /// stops while the switch runs; afterwards the account starts again on
     /// whatever the store names, JMAP or still IMAP, whether or not the
     /// switch went through.
+    #[cfg(test)]
     pub async fn switch_to_jmap(
         &self,
         account: Account,
@@ -2029,35 +1923,6 @@ impl Core {
     }
 }
 
-impl Core {
-    /// Signs in on the JMAP server's own page in the browser for Switch to
-    /// JMAP, and hands back the grant; nothing is kept until the switch
-    /// runs. The account goes on syncing over IMAP while the browser is
-    /// open. `urls` and `cancel` work as for [`Core::sign_in_jmap_browser`].
-    pub async fn switch_grant(
-        &self,
-        offer: JmapBrowser,
-        address: String,
-        urls: async_channel::Sender<String>,
-        cancel: async_channel::Receiver<()>,
-    ) -> Result<mailrs_sync::sign_in::BrowserGrant> {
-        if self.demo {
-            bail!(gettext("The demo cannot switch accounts."));
-        }
-        self.call(async move {
-            let open = move |url: &str| {
-                let _ = urls.try_send(url.to_string());
-            };
-            let canceled = async move {
-                let _ = cancel.recv().await;
-            };
-            Ok::<_, anyhow::Error>(
-                mailrs_sync::sign_in::browser_grant(offer, &address, open, canceled).await?,
-            )
-        })
-        .await
-    }
-}
 
 /// Nobody came back from the browser within [`BROWSER_WAIT`]. Its own type
 /// lets the own-project setup tell a wait that ran out from other errors.

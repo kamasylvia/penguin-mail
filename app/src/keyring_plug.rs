@@ -5,16 +5,21 @@
 //! keyring fails, so the window says what to run, and Add Account says the
 //! same in place of the keyring's own error.
 
+#[cfg(test)]
 use std::sync::Mutex;
 
+#[cfg(test)]
 use mailrs_domain::translate::{fill, gettext};
+#[cfg(test)]
 use mailrs_sync::passwords::PasswordError;
+#[cfg(test)]
 use mailrs_sync::sign_in::{ImapSignInError, SignInError};
 
 use crate::packaging::Packaging;
 
 /// What connects the plug. It names the snap, so it stays the same in
 /// every language.
+#[cfg(test)]
 pub const COMMAND: &str = "snap connect penguin-mail:password-manager-service";
 
 /// What the app knows about the plug.
@@ -32,6 +37,7 @@ impl Plug {
     /// Whether the window shows the notice that says to connect the plug.
     /// An unknown answer shows nothing, since a notice that may be wrong
     /// would stay on screen for good.
+    #[cfg(test)]
     pub fn wants_notice(self) -> bool {
         self == Plug::Disconnected
     }
@@ -39,12 +45,14 @@ impl Plug {
     /// Whether a keyring that refused a save points to the plug. A snap
     /// that snapd did not answer for gets the benefit of the doubt, since
     /// the plug is the likeliest reason there.
+    #[cfg(test)]
     pub fn explains_refusal(self) -> bool {
         matches!(self, Plug::Disconnected | Plug::Unknown)
     }
 
     /// Whether the answer holds for the rest of the run, so `check` need
     /// not ask snapd again.
+    #[cfg(test)]
     pub fn settled(self) -> bool {
         matches!(self, Plug::Connected | Plug::NotNeeded)
     }
@@ -78,10 +86,6 @@ pub async fn accounts_plug() -> Plug {
         .unwrap_or(Plug::Unknown)
 }
 
-fn ask_snapctl() -> Option<i32> {
-    ask("password-manager-service")
-}
-
 /// Runs `snapctl is-connected` for `plug`, which exits 0 when the plug is
 /// connected and 1 when it is not.
 pub fn ask(plug: &str) -> Option<i32> {
@@ -101,8 +105,10 @@ pub fn ask(plug: &str) -> Option<i32> {
 }
 
 /// The answer from the last `check`.
+#[cfg(test)]
 static CHECKED: Mutex<Option<Plug>> = Mutex::new(None);
 
+#[cfg(test)]
 fn last_checked() -> Option<Plug> {
     *CHECKED
         .lock()
@@ -111,6 +117,7 @@ fn last_checked() -> Option<Plug> {
 
 /// The plug as the last check found it; `Unknown` in a snap before the
 /// check has run.
+#[cfg(test)]
 pub fn current() -> Plug {
     last_checked().unwrap_or(match crate::packaging::BUILT_FOR {
         Packaging::Snap => Plug::Unknown,
@@ -118,33 +125,10 @@ pub fn current() -> Plug {
     })
 }
 
-/// Reads the plug off the main thread, since snapctl talks to snapd. A
-/// settled answer is kept for the run; any other is asked again, since
-/// the person may have connected the plug while the app ran.
-/// `unplugged_demo` stands in a disconnected plug for the demo, so its
-/// notice can be seen without a snap.
-pub async fn check(unplugged_demo: bool) -> Plug {
-    if let Some(plug) = last_checked().filter(|plug| plug.settled()) {
-        return plug;
-    }
-    let plug = if unplugged_demo {
-        Plug::Disconnected
-    } else {
-        gio::spawn_blocking(|| read(crate::packaging::BUILT_FOR, ask_snapctl))
-            .await
-            .unwrap_or(Plug::Unknown)
-    };
-    if plug != Plug::NotNeeded {
-        tracing::info!(?plug, "read the password-manager-service plug");
-    }
-    *CHECKED
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(plug);
-    plug
-}
 
 /// Whether `err` says the keyring would not keep a Google refresh token
 /// or an IMAP password.
+#[cfg(test)]
 pub fn is_keyring_refusal(err: &anyhow::Error) -> bool {
     err.chain().any(|cause| {
         matches!(cause.downcast_ref(), Some(SignInError::Token(_)))
@@ -154,6 +138,7 @@ pub fn is_keyring_refusal(err: &anyhow::Error) -> bool {
 }
 
 /// The notice's words as Pango markup, with the command in monospace.
+#[cfg(test)]
 pub fn notice_markup() -> String {
     let words = gettext(
         "Penguin Mail cannot save sign-ins until the snap can reach your keyring. \

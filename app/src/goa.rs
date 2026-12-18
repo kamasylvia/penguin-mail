@@ -6,7 +6,6 @@
 use gio::prelude::AppInfoExt;
 use glib::prelude::ToVariant;
 
-use crate::core::Core;
 use crate::packaging::Packaging;
 
 /// The desktop files of the app that adds an account, newest name first.
@@ -57,23 +56,6 @@ pub enum Opened {
     Menu,
 }
 
-/// Opens Online Accounts. A failed D-Bus call from a sandbox falls back to
-/// the menu, since the person can still get there by hand.
-pub async fn open_online_accounts() -> Result<Opened, glib::Error> {
-    let packaging = crate::packaging::BUILT_FOR;
-    match opener(packaging, has_settings(), has_standalone()) {
-        Opener::SettingsCommand => launch(PANEL).map(|()| Opened::Window),
-        Opener::GoaGtk => launch(STANDALONE).map(|()| Opened::Window),
-        Opener::SettingsAction => Ok(match open_panel().await {
-            Ok(()) => Opened::Window,
-            Err(err) => {
-                tracing::warn!(error = %err, "could not open the Online Accounts panel");
-                Opened::Menu
-            }
-        }),
-        Opener::Menu => Ok(Opened::Menu),
-    }
-}
 
 /// Opens Online Accounts without waiting on a GLib main loop, for the
 /// GPUI shell. It opens the same panel as [`open_online_accounts`].
@@ -99,27 +81,6 @@ fn launch(command: &str) -> Result<(), glib::Error> {
     app.launch(&[], gio::AppLaunchContext::NONE)
 }
 
-/// `org.freedesktop.Application.ActivateAction("launch-panel", ...)` on
-/// GNOME Settings, which opens the panel. The call waits at most 20
-/// seconds.
-async fn open_panel() -> Result<(), glib::Error> {
-    let bus = gio::bus_get_future(gio::BusType::Session).await?;
-    let panel = ("online-accounts", Vec::<glib::Variant>::new()).to_variant();
-    let args = vec![panel];
-    let params = ("launch-panel", args, glib::VariantDict::new(None).end()).to_variant();
-    bus.call_future(
-        Some("org.gnome.Settings"),
-        "/org/gnome/Settings",
-        "org.freedesktop.Application",
-        "ActivateAction",
-        Some(&params),
-        None,
-        gio::DBusCallFlags::NONE,
-        20_000,
-    )
-    .await
-    .map(|_| ())
-}
 
 /// The synchronous twin of [`open_panel`], for the GPUI shell.
 #[cfg(feature = "gpui")]
@@ -154,12 +115,6 @@ fn has_standalone() -> bool {
     glib::find_program_in_path(STANDALONE).is_some()
 }
 
-/// Where `email` stands with Online Accounts, from the list `core` last
-/// read: `None` when it could not be reached, otherwise whether it holds
-/// the address.
-pub fn known(core: &Core, email: &str) -> Option<bool> {
-    core.goa_holds(email)
-}
 
 #[cfg(test)]
 mod tests {

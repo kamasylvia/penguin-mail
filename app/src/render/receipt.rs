@@ -10,6 +10,7 @@
 
 use std::fmt::Write;
 
+#[cfg(test)]
 use mailrs_domain::ReadReport;
 use mailrs_domain::translate::{fill, gettext};
 
@@ -17,6 +18,7 @@ use super::escape;
 
 /// What an article says about a read receipt its sender asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Receipt<'a> {
     /// The line under the header, and no card: the question was answered,
     /// or the person never wants to be asked.
@@ -96,6 +98,7 @@ pub fn answer_of(uri: &str) -> Option<(&str, bool)> {
 
 /// A receipt that arrived, as one line: who read the message, and when.
 /// `when` is already in words.
+#[cfg(test)]
 pub(super) fn report_line(html: &mut String, report: &ReadReport, when: &str) {
     // The address goes in bold, so the sentence is escaped first and the
     // address, escaped on its own, goes into its place.

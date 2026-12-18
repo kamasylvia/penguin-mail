@@ -421,15 +421,6 @@ pub enum PreviewLines {
     Two,
 }
 
-impl PreviewLines {
-    pub fn count(self) -> i32 {
-        match self {
-            Self::None => 0,
-            Self::One => 1,
-            Self::Two => 2,
-        }
-    }
-}
 
 impl Choice for PreviewLines {
     const ALL: &'static [Self] = &[Self::None, Self::One, Self::Two];
@@ -752,6 +743,7 @@ pub(crate) fn retired_ai_keys(text: &str) {
             .join("settings.toml")
     }
 
+    #[cfg(test)]
     pub fn signature(&self, email: &str) -> &str {
         self.signatures
             .get(&email.to_lowercase())

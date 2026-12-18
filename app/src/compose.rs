@@ -443,6 +443,7 @@ impl Forwarded {
 /// every remote load, as the conversation view does before the reader
 /// allows remote images. Inline pictures must already be `data:` images.
 /// `title` is the name a screen reader gives the page.
+#[cfg(test)]
 pub fn preview_page(title: &str, body: &str, dark: bool) -> String {
     format!(
         "<!doctype html><html><head><meta charset=\"utf-8\">\
@@ -720,6 +721,7 @@ pub enum SendWhen {
     /// After the undo delay.
     Now,
     /// At this time, from a Gmail draft.
+    #[allow(dead_code)] // constructed only by the tests below; the send gate still reads it
     At(EpochMillis),
 }
 
@@ -877,6 +879,7 @@ impl Draft {
 /// The history a folded draft puts in the editor when the writer unfolds
 /// it, in both of the editor's forms.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg(test)]
 pub struct Unfolding {
     pub markdown: String,
     pub rich: RichBody,
@@ -909,6 +912,7 @@ impl Draft {
     /// A forwarded message stays where it is. Written into the editor it
     /// would come back out as prose, which is what breaks a forwarded
     /// newsletter, so the composer shows it beside the editor instead.
+    #[cfg(test)]
     pub fn take_history(&mut self) -> Option<Unfolding> {
         let quoted = self.quoted.take()?;
         Some(Unfolding {
@@ -1463,6 +1467,7 @@ pub fn restyle_signature(markdown: &str, old: &str, new: &str) -> String {
 /// Lines to put in place of others: `removed` lines from `first` on go,
 /// and `lines` take their place.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct LineChange {
     pub first: usize,
     pub removed: usize,
@@ -1476,6 +1481,7 @@ pub struct LineChange {
 /// whole of it again to swap a signature would move the cursor and cost
 /// the writer their Undo. `lines` only needs to reach the first quoted
 /// line, since the signature sits above the quote.
+#[cfg(test)]
 pub fn signature_change(lines: &[String], old: &str, new: &str) -> Option<LineChange> {
     let text = lines.join("\n");
     let swapped = restyle_signature(&text, old, new);
@@ -1798,11 +1804,6 @@ fn written(draft: &Draft, purpose: Purpose) -> (String, String, Vec<OutgoingAtta
     (text, html, pictures)
 }
 
-/// The HTML a message goes out with for these words and this folded
-/// quote, without anything forwarded. The composer's preview shows it.
-pub fn html_to_send(markdown: &str, rich: Option<&RichBody>, quoted: Option<&str>) -> String {
-    written_body(markdown, rich, quoted, Purpose::Send).1
-}
 
 /// [`written`] without the forwarded message.
 fn written_body(

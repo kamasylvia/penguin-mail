@@ -1,8 +1,4 @@
 //! Plain logic the GPUI shell reads. Nothing here may name GPUI.
-// GPUI reads parts of this tree; the rest served the removed GTK
-// window and stays until it is pruned item by item.
-
-#![allow(dead_code, unused_imports)]
 
 pub mod about;
 pub mod add_account;

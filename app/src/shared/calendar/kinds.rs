@@ -11,6 +11,7 @@ use mailrs_domain::translate::{fill, gettext};
 
 /// How a block looks for its kind of entry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Look {
     Plain,
     /// Out of office: stripes across its hours.
@@ -21,6 +22,7 @@ pub enum Look {
     Birthday,
 }
 
+#[cfg(test)]
 impl Look {
     /// The class `app/data/style.css` draws the look with.
     pub fn css_class(self) -> Option<&'static str> {
@@ -42,6 +44,7 @@ impl Look {
     }
 }
 
+#[cfg(test)]
 pub fn look(kind: &Kind) -> Look {
     match kind {
         Kind::OutOfOffice(_) => Look::Away,

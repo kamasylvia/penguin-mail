@@ -17,9 +17,11 @@
 //! with the ones from the part it checked, and those must not be answered
 //! from what WebKit kept of the ones before.
 
+#[cfg(test)]
 use std::collections::HashMap;
 use std::sync::Arc;
 
+#[cfg(test)]
 use mailrs_domain::{AccountId, MessageBody};
 
 use super::OpenThread;
@@ -37,6 +39,7 @@ pub struct InlineImage {
 
 /// What the page gets when it asks for a picture.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Served {
     Ready(InlineImage),
     /// The message's pictures have not arrived yet.
@@ -48,6 +51,7 @@ pub enum Served {
 
 /// Where the page asks for a picture, parsed.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Address {
     pub account_id: AccountId,
     pub message_id: String,
@@ -55,6 +59,7 @@ pub struct Address {
     pub cid: String,
 }
 
+#[cfg(test)]
 impl Address {
     /// Reads `mailrs-cid:<account>/<message>/<version>/<content id>`,
     /// with the content id escaped as [`prefix`] writes it.
@@ -77,6 +82,7 @@ impl Address {
 
 /// The start of the address of every picture one version of a message
 /// names, which cleaning puts in front of each content id.
+#[cfg(test)]
 pub fn prefix(account_id: AccountId, message_id: &str, version: u32) -> String {
     format!("{SCHEME}:{account_id}/{message_id}/{version}/")
 }
@@ -96,6 +102,7 @@ pub fn escape(cid: &str) -> String {
     out
 }
 
+#[cfg(test)]
 fn unescape(escaped: &str) -> Option<String> {
     let mut bytes = Vec::with_capacity(escaped.len());
     let mut rest = escaped.as_bytes();
@@ -114,10 +121,12 @@ fn unescape(escaped: &str) -> Option<String> {
 
 impl OpenThread {
     /// The start of the address of each picture this message names now.
+    #[cfg(test)]
     pub fn picture_prefix(&self, message_id: &str) -> String {
         prefix(self.account_id, message_id, self.version_of(message_id))
     }
 
+    #[cfg(test)]
     pub(super) fn version_of(&self, message_id: &str) -> u32 {
         self.image_versions.get(message_id).copied().unwrap_or(0)
     }
@@ -125,6 +134,7 @@ impl OpenThread {
     /// The bodies that name a picture by `cid:` and whose pictures have
     /// not arrived. A body the store kept counts as much as one Gmail just
     /// sent: the store keeps no pictures.
+    #[cfg(test)]
     pub fn wanting_images(&self) -> Vec<(String, Arc<MessageBody>)> {
         self.bodies
             .iter()
@@ -139,6 +149,7 @@ impl OpenThread {
     /// named here is settled, whatever it holds. A message settled already
     /// keeps what it has: the engine may have opened it meanwhile, and its
     /// pictures come from the part the engine checked, not from Gmail.
+    #[cfg(test)]
     pub fn take_images(&mut self, found: HashMap<String, HashMap<String, InlineImage>>) {
         for (message_id, pictures) in found {
             self.inline_images.entry(message_id).or_insert(pictures);
@@ -148,6 +159,7 @@ impl OpenThread {
     /// Puts the pictures cut from a message's own files in place of any it
     /// had, under a new version, so no address the page asked for before
     /// reaches them.
+    #[cfg(test)]
     pub(super) fn replace_images(
         &mut self,
         message_id: &str,
@@ -162,6 +174,7 @@ impl OpenThread {
 
     /// What the page gets for the picture `cid` of this version of the
     /// message.
+    #[cfg(test)]
     pub fn picture(&self, message_id: &str, version: u32, cid: &str) -> Served {
         if !self.messages.iter().any(|m| m.id == message_id)
             || version != self.version_of(message_id)

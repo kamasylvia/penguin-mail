@@ -24,12 +24,14 @@ pub enum Band {
     /// The flap closes and a badge sits on the corner.
     Error,
     /// As `Error`, with the line to the server broken halfway.
+    #[allow(dead_code)] // built only by the tests below; the band's poses still answer it in prod
     Unreachable,
     /// The flap opens on a checked letter.
     Success,
 }
 
 impl Band {
+    #[cfg(test)]
     pub const ALL: [Band; 7] = [
         Band::Idle,
         Band::Stamped,
@@ -83,6 +85,7 @@ impl Band {
 
 /// Where a flow stands, as far as the band cares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Step {
     /// The provider tiles.
     Pick,
@@ -107,6 +110,7 @@ pub enum Step {
 }
 
 /// The pose `step` shows, or `None` for a page without the band.
+#[cfg(test)]
 pub fn band_for(step: Step) -> Option<Band> {
     Some(match step {
         Step::Pick => Band::Idle,
@@ -208,6 +212,7 @@ pub fn tiles(microsoft: bool) -> Vec<Tile> {
 pub use mailrs_sync::sign_in::Browser;
 
 /// What Add Account says about a browser sign-in.
+#[cfg(test)]
 pub trait BrowserWords {
     /// The provider's name, as the built-in list and the stamp know it.
     fn name(self) -> &'static str;
@@ -216,6 +221,7 @@ pub trait BrowserWords {
     fn steps(self) -> Vec<String>;
 }
 
+#[cfg(test)]
 impl BrowserWords for Browser {
     fn name(self) -> &'static str {
         match self {
@@ -325,6 +331,7 @@ impl Tile {
 /// holding what is left. The grid centres each row, so six tiles sit
 /// three over three, and five, in a build without Microsoft, three over
 /// two.
+#[cfg(test)]
 pub fn tile_rows(tiles: usize, per_row: usize) -> Vec<usize> {
     let per_row = per_row.max(1);
     (0..tiles)
@@ -336,6 +343,7 @@ pub fn tile_rows(tiles: usize, per_row: usize) -> Vec<usize> {
 /// How many tiles `tile` pixels wide, `gap` apart, go on a row `width`
 /// wide: three when all three fit, as on the desktop, and two otherwise,
 /// so a narrow window pairs them off rather than cutting the third.
+#[cfg(test)]
 pub fn tiles_per_row(width: i32, tile: i32, gap: i32) -> usize {
     if width >= 3 * tile + 2 * gap { 3 } else { 2 }
 }

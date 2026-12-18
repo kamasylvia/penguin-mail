@@ -195,6 +195,7 @@ fn as_days<Z: TimeZone>(o: &Occurrence, zone: &Z) -> (EpochMillis, EpochMillis, 
 /// A month bar's spoken name: the title, the days the whole event
 /// covers, and its calendar. The bar in each week row says the whole
 /// span, so a reader on its second row still hears where it began.
+#[cfg(test)]
 pub fn bar_words<Z: TimeZone>(o: &Occurrence, calendar: &str, zone: &Z) -> String
 where
     Z::Offset: std::fmt::Display,
@@ -337,6 +338,7 @@ pub fn undo_failed(reason: &impl std::fmt::Display) -> String {
 }
 
 /// "and 3 more", for the popover's guest list once it passes five names.
+#[cfg(test)]
 pub fn more_guests_words(count: usize) -> String {
     fill_plural(
         "and {count} more",
@@ -670,6 +672,7 @@ pub fn guest_answer_words(guest: &Guest) -> String {
 /// check for yes, a question mark for maybe, a cross for no, and a clock
 /// for no answer yet. The clock replaced three dots, which read as a
 /// menu button.
+#[cfg(test)]
 pub fn answer_icon(answer: Option<Answer>) -> &'static str {
     match answer {
         Some(Answer::Yes) => "object-select-symbolic",

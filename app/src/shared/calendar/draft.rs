@@ -79,6 +79,7 @@ pub fn kept_type(choice: TypeChoice, types: &[TypeChoice]) -> TypeChoice {
 
 /// What the New Event menu offers: each type at least one of the
 /// `offered` calendars takes, in the order the menu lists them.
+#[cfg(test)]
 pub fn menu_types(
     offered: &[(AccountId, String, Calendar)],
     offers: impl Fn(AccountId) -> Offers,
@@ -95,6 +96,7 @@ pub fn menu_types(
 
 /// The calendar a new entry of type `choice` goes on: `default` when it
 /// takes the type, else the first of `offered` that does.
+#[cfg(test)]
 pub fn calendar_for(
     choice: TypeChoice,
     offered: &[(AccountId, String, Calendar)],

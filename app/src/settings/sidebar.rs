@@ -34,6 +34,7 @@ impl SidebarLayout {
         })
     }
 
+    #[cfg(test)]
     pub fn placed(&mut self, email: &str, moved: &[(String, String)], order: &[String]) {
         let root = format!("account:{}", email.to_ascii_lowercase());
         let prefix = format!("{root}:label:");

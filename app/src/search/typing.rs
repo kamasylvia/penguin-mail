@@ -1,22 +1,21 @@
 //! When a mail search runs while the person types, and how far it reaches.
 //!
-//! A pause of [`PAUSE`] after the last key runs the search; Enter runs it
+//! A pause after the last key runs the search; Enter runs it
 //! at once. The store answers from the first letter. The servers hear a
 //! search only from [`SERVER_LEAST`] letters on, or on Enter, since one or
 //! two letters match nearly everything and would cost a request for each
 //! pause. Nothing here touches GTK or a clock: the window owns the timer,
 //! and asks [`Typing`] what to do when a key lands and when the timer ends.
 
-use std::time::Duration;
 
-/// How long the typing must stop before the search runs.
-pub const PAUSE: Duration = Duration::from_millis(300);
 
 /// The fewest letters a search needs before it goes to the servers.
+#[cfg(test)]
 pub const SERVER_LEAST: usize = 3;
 
 /// How far a search reaches.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Reach {
     /// The mail on this computer alone.
     Store,
@@ -26,6 +25,7 @@ pub enum Reach {
 
 /// A search to run.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Run {
     pub query: String,
     pub reach: Reach,
@@ -33,8 +33,9 @@ pub struct Run {
 
 /// What the window does after a key changed the text.
 #[derive(Debug, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Typed {
-    /// Start a timer of [`PAUSE`] and hand this to [`Typing::paused`] when
+    /// Start a timer and hand this to [`Typing::paused`] when
     /// it ends.
     Wait(Pause),
     /// The field is empty: put back the mailbox the search started from.
@@ -43,10 +44,12 @@ pub enum Typed {
 
 /// One timer the window started. Only the latest one runs a search.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Pause(u64);
 
 /// The state of the search field between keys.
 #[derive(Debug, Default)]
+#[cfg(test)]
 pub struct Typing {
     /// Bumped by every key, Enter and close, so an older timer finds
     /// itself stale.
@@ -57,6 +60,7 @@ pub struct Typing {
     shown: Option<Run>,
 }
 
+#[cfg(test)]
 impl Typing {
     /// The text in the field changed to `text`.
     pub fn typed(&mut self, text: &str) -> Typed {

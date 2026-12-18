@@ -8,22 +8,6 @@ use mailrs_domain::translate::{fill, gettext};
 
 use super::draft::{self, TypeChoice};
 
-/// The name the type switch gives each toggle, and back.
-pub(crate) fn toggle_name(choice: TypeChoice) -> &'static str {
-    match choice {
-        TypeChoice::Event => "event",
-        TypeChoice::Focus => "focus",
-        TypeChoice::OutOfOffice => "away",
-    }
-}
-
-pub(crate) fn toggle_choice(name: &str) -> TypeChoice {
-    match name {
-        "focus" => TypeChoice::Focus,
-        "away" => TypeChoice::OutOfOffice,
-        _ => TypeChoice::Event,
-    }
-}
 
 /// The type switch's words for `choice`, a button's, so in title case.
 pub fn type_label(choice: TypeChoice) -> String {

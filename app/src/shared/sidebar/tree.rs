@@ -117,6 +117,7 @@ pub fn label_rows<'a>(labels: &'a [Label], positions: &HashMap<String, i64>) -> 
 /// labels and folders. Tags are flat: Outlook's master categories do not
 /// nest, so a slash in a name is part of the name, and they stay out of
 /// [`label_rows`], whose moves and drops all assume a tree.
+#[cfg(test)]
 pub fn tag_rows(labels: &[Label]) -> Vec<&Label> {
     let mut tags: Vec<&Label> = labels.iter().filter(|l| l.kind == LabelKind::Tag).collect();
     tags.sort_by_cached_key(|l| l.name.to_lowercase());

@@ -3,15 +3,23 @@
 //! outbox kept: the draft the composer would reopen, or failing that the
 //! bytes that go out.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+#[cfg(test)]
+use std::collections::HashSet;
 
+#[cfg(test)]
 use chrono::{DateTime, Local};
+#[cfg(test)]
 use mailrs_domain::{MessageBody, MessageMeta, Target};
+#[cfg(test)]
 use mailrs_store::outbox::Queued;
+#[cfg(test)]
 use mailrs_sync::{outbox_row, waiting_line};
 
 use super::{InlineImage, OpenThread};
+#[cfg(test)]
 use crate::compose::{self, Draft};
+#[cfg(test)]
 use crate::protection::opened_body;
 
 /// What the pane says about the queued message it shows, above the
@@ -26,6 +34,7 @@ pub struct Unsent {
     pub stuck: bool,
 }
 
+#[cfg(test)]
 impl Unsent {
     pub fn of(queued: &Queued, now: DateTime<Local>) -> Unsent {
         Unsent {
@@ -39,6 +48,7 @@ impl OpenThread {
     /// The queued message as the pane shows it: one message, open, under
     /// the id its list row carries, with its files held here since Gmail
     /// has none of them.
+    #[cfg(test)]
     pub fn queued(queued: &Queued, unsent: Unsent, me: Vec<String>) -> OpenThread {
         let target = Target::thread(queued.account_id, outbox_row(queued.id));
         let id = format!("queued-{}", queued.id);
@@ -63,6 +73,7 @@ impl OpenThread {
     }
 
     /// What the outbox now says about the queued message on screen.
+    #[cfg(test)]
     pub fn take_unsent(&mut self, unsent: Unsent) {
         self.queued = Some(unsent);
     }
@@ -71,6 +82,7 @@ impl OpenThread {
 /// The body the writer wrote, with its files. The draft comes first
 /// because it holds their words before any signing or encryption; the
 /// bytes that go out stand in for a draft this version cannot read.
+#[cfg(test)]
 fn body_of(queued: &Queued, draft: Option<&Draft>) -> (MessageBody, Vec<Vec<u8>>) {
     if let Some(part) = draft.and_then(|draft| compose::build_body_part(draft).ok()) {
         return opened_body(&part);
@@ -85,6 +97,7 @@ fn body_of(queued: &Queued, draft: Option<&Draft>) -> (MessageBody, Vec<Vec<u8>>
 /// names them, or as the row does when there is no draft to read. Its
 /// date is when the writer sent it, from the bytes built then; the line
 /// above the message says when it goes.
+#[cfg(test)]
 fn meta_of(
     queued: &Queued,
     draft: Option<&Draft>,
@@ -122,6 +135,7 @@ fn meta_of(
 
 /// When the bytes that go out were built, from their `Date` header. A
 /// message whose bytes Gmail holds has none here.
+#[cfg(test)]
 fn written_at(queued: &Queued) -> Option<mailrs_domain::EpochMillis> {
     let raw = queued.raw.as_deref()?;
     let parsed = mail_parser::MessageParser::default().parse_headers(raw)?;

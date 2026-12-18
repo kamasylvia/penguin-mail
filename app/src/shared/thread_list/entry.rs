@@ -11,6 +11,7 @@
 /// rows, or `None` when the row GTK chose (`focused`) is right. A selected
 /// row keeps the focus; otherwise it goes to the first selected row, or
 /// to the first row when nothing is selected.
+#[cfg(test)]
 pub fn landing(
     len: u32,
     focused: Option<u32>,

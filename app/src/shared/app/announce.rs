@@ -68,34 +68,6 @@ pub(crate) fn preview_targets(
         .collect()
 }
 
-/// A slow server must not hold up the notification beyond this batch's deadline.
-#[allow(dead_code)] // the removed GTK window filled previews this way
-pub(crate) async fn fill_previews<F, Fut>(
-    targets: Vec<Target>,
-    mut fetch: F,
-) -> std::collections::HashMap<String, String>
-where
-    F: FnMut(Target) -> Fut,
-    Fut: std::future::Future<Output = Result<Option<String>, mailrs_sync::SyncError>>,
-{
-    let mut previews = std::collections::HashMap::new();
-    let _ = tokio::time::timeout(std::time::Duration::from_secs(3), async {
-        for target in targets {
-            let id = target.message_id.clone();
-            match fetch(target).await {
-                Ok(Some(text)) => {
-                    if let Some(id) = id {
-                        previews.insert(id, text);
-                    }
-                }
-                Ok(None) => {}
-                Err(err) => tracing::debug!(%err, "notification preview unavailable"),
-            }
-        }
-    })
-    .await;
-    previews
-}
 
 #[cfg(test)]
 mod tests {
@@ -126,49 +98,6 @@ mod tests {
         assert!(preview_targets(&messages, &settings).is_empty());
     }
 
-    #[tokio::test(start_paused = true)]
-    async fn preview_failures_continue_but_the_whole_batch_has_one_deadline() {
-        use std::time::Duration;
-        let start = tokio::time::Instant::now();
-        let mut called = Vec::new();
-        fill_previews(
-            (0..3).map(|n| Target::thread(1, n.to_string())).collect(),
-            |target| {
-                called.push(target.thread_id.clone());
-                async move {
-                    if target.thread_id == "0" {
-                        return Err(mailrs_sync::SyncError::UnknownAccount(1));
-                    }
-                    tokio::time::sleep(Duration::from_secs(2)).await;
-                    Ok(Some("Preview".into()))
-                }
-            },
-        )
-        .await;
-        assert_eq!(called, ["0", "1", "2"]);
-        assert_eq!(start.elapsed(), Duration::from_secs(3));
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn previews_ready_before_the_deadline_survive_a_later_timeout() {
-        let targets = ["first", "slow"]
-            .into_iter()
-            .map(|id| Target {
-                account_id: 1,
-                thread_id: id.into(),
-                message_id: Some(id.into()),
-            })
-            .collect();
-        let ready = fill_previews(targets, |target| async move {
-            if target.thread_id == "slow" {
-                tokio::time::sleep(std::time::Duration::from_secs(4)).await;
-            }
-            Ok(Some("Ready text".into()))
-        })
-        .await;
-        assert_eq!(ready.len(), 1);
-        assert_eq!(ready["first"], "Ready text");
-    }
 
     #[tokio::test]
     async fn the_announced_mail_is_the_new_messages_and_not_their_threads() {

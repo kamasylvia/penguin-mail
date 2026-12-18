@@ -2,9 +2,12 @@
 
 use mailrs_domain::translate::{fill, gettext};
 use mailrs_gmail::GmailError;
+#[cfg(test)]
 use std::path::{Path, PathBuf};
 
+#[cfg(test)]
 use gio::prelude::*;
+#[cfg(test)]
 use mailrs_sync::sign_in::own_client::{FILE_LIMIT, FileProblem, OwnClient, read_file};
 use mailrs_sync::sign_in::{BrowserSignInError, ClientSource};
 
@@ -402,6 +405,7 @@ pub fn api_off_words(service: &str) -> Option<String> {
 
 /// The file to read from a drop: the first one named `.json`, in any
 /// case. A drop of text arrives as no paths and reads nothing.
+#[cfg(test)]
 pub fn dropped(paths: &[PathBuf]) -> Option<&Path> {
     paths
         .iter()
@@ -414,6 +418,7 @@ pub fn dropped(paths: &[PathBuf]) -> Option<&Path> {
 
 /// The client in the key `file` holds. Reads at most one byte past
 /// [`FILE_LIMIT`], so a large file is refused without being read whole.
+#[cfg(test)]
 pub async fn read_key_file(file: &gio::File) -> Result<OwnClient, FileProblem> {
     let bytes = read_head(file, FILE_LIMIT + 1).await.map_err(|err| {
         tracing::info!(error = %err, "could not read the key file");
@@ -423,6 +428,7 @@ pub async fn read_key_file(file: &gio::File) -> Result<OwnClient, FileProblem> {
 }
 
 /// The first `limit` bytes of `file`, or all of a shorter one.
+#[cfg(test)]
 async fn read_head(file: &gio::File, limit: usize) -> Result<Vec<u8>, glib::Error> {
     let stream = file.read_future(glib::Priority::DEFAULT).await?;
     let mut bytes = Vec::new();
@@ -441,6 +447,7 @@ async fn read_head(file: &gio::File, limit: usize) -> Result<Vec<u8>, glib::Erro
 /// The body of the question that offers to turn `service` on: the
 /// words for the person's own project when the service is one Penguin
 /// Mail uses, else what Google named.
+#[cfg(test)]
 pub fn api_off_body(service: &str) -> String {
     api_off_words(service).unwrap_or_else(|| {
         fill(

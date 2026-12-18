@@ -24,6 +24,7 @@ commit, run after your last edit:
 ```sh
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
+scripts/a11y-names.sh             # only when you touched the UI; exits 1 on an unnamed control
 scripts/update-po.sh --check      # stale? run scripts/update-po.sh, commit the result
 ```
 

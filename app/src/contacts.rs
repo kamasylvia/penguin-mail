@@ -136,6 +136,7 @@ pub fn cue(
 }
 
 /// Everyone a draft goes to, in the order the fields hold them.
+#[cfg(test)]
 pub fn recipients_of(draft: &crate::compose::Draft) -> Vec<Address> {
     draft
         .to
@@ -148,6 +149,7 @@ pub fn recipients_of(draft: &crate::compose::Draft) -> Vec<Address> {
 
 /// Everyone a message from the outbox goes to, read from the draft the
 /// outbox keeps beside its bytes. A draft that does not read gives nobody.
+#[cfg(test)]
 pub fn queued_recipients(message: &mailrs_store::outbox::Queued) -> Vec<Address> {
     serde_json::from_str::<crate::compose::Draft>(&message.composer)
         .map(|draft| recipients_of(&draft))
@@ -173,6 +175,7 @@ pub fn offer_title(people: &[Address], account: &str) -> String {
 
 /// How the offer to save new recipients went away.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum OfferEnd {
     /// The person pressed Save.
     Saved,
@@ -184,12 +187,14 @@ pub enum OfferEnd {
 
 /// Whether the offer's end means the person turned it down, so those
 /// people are not offered again on that account.
+#[cfg(test)]
 pub fn declines(end: OfferEnd) -> bool {
     end == OfferEnd::Closed
 }
 
 /// What the offer's timer does when its time is up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum OfferTimer {
     /// Ends the offer as timed out.
     End,
@@ -201,6 +206,7 @@ pub enum OfferTimer {
 /// pointer is over the toast and whether the keyboard focus is inside
 /// it. libadwaita's own timeout pauses for both; the offer runs its own
 /// timer, so it pauses here.
+#[cfg(test)]
 pub fn offer_timer(hovered: bool, focused: bool) -> OfferTimer {
     match hovered || focused {
         true => OfferTimer::Wait,

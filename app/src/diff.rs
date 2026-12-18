@@ -1,9 +1,11 @@
 //! The one splice that turns an old list into a new one, so a list model
 //! can update in place and keep its selection and scroll position.
 
+#[cfg(test)]
 use std::ops::Range;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Splice {
     pub position: u32,
     pub removed: u32,
@@ -13,6 +15,7 @@ pub struct Splice {
 
 /// `None` when the lists are equal. Otherwise keeps the longest common
 /// prefix and suffix and replaces what lies between.
+#[cfg(test)]
 pub fn splice<T: PartialEq>(old: &[T], new: &[T]) -> Option<Splice> {
     let prefix = old.iter().zip(new).take_while(|(a, b)| a == b).count();
     if prefix == old.len() && prefix == new.len() {

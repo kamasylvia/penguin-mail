@@ -117,6 +117,7 @@ impl Verdict {
 
     /// The CSS class that colours the line: green when free, the warning
     /// colour on a clash.
+    #[cfg(test)]
     pub fn tone(&self) -> &'static str {
         match self {
             Verdict::Free => "free",

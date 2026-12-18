@@ -21,18 +21,30 @@
 //! body says it is loading until its cleaned copy comes back.
 
 use std::collections::HashMap;
+#[cfg(test)]
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
+#[cfg(test)]
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use chrono::NaiveDate;
-use mailrs_domain::{AccountId, MessageBody, MessageMeta};
+use mailrs_domain::{MessageBody, MessageMeta};
+#[cfg(test)]
+use mailrs_domain::AccountId;
 
-use super::{OpenThread, inline};
+use super::OpenThread;
+#[cfg(test)]
+use super::inline;
+#[cfg(test)]
 use crate::quoted;
-use crate::render::{self, BodyState, Face, Head, MessageView, Receipt, Sanitized, TAIL, Theme};
+use crate::render::Theme;
+#[cfg(test)]
+use crate::render::{self, Receipt};
+#[cfg(test)]
+use crate::render::{BodyState, Face, Head, MessageView, Sanitized, TAIL};
+#[cfg(test)]
 use crate::sanitize::sanitize_html;
 
 /// A message body after cleaning, with the body and the version of its
@@ -40,6 +52,7 @@ use crate::sanitize::sanitize_html;
 /// found. The scans each read the whole body, so they run once, with the
 /// cleaning, rather than on every draw.
 #[derive(Debug, Clone)]
+#[allow(dead_code)] // written by the cleaning functions below; only tests read the fields now
 pub struct Cleaned {
     /// The body this was cleaned from. A copy counts only while the thread
     /// holds that same body: opening an encrypted message puts a new one
@@ -63,6 +76,7 @@ pub struct Cleaned {
     failed: bool,
 }
 
+#[cfg(test)]
 impl Cleaned {
     /// What stands in for a body that could not be cleaned.
     fn failure(of: Option<Arc<MessageBody>>, version: u32) -> Cleaned {
@@ -86,10 +100,12 @@ impl Cleaned {
 
 /// Where the next cleaned copy's stamp comes from. Copies are made on
 /// worker threads.
+#[cfg(test)]
 static STAMPS: AtomicU64 = AtomicU64::new(1);
 
 /// Cleans `source`, pointing each picture it names by `cid:` at an
 /// address that starts with `pictures`. Slow on a long message.
+#[cfg(test)]
 fn clean(source: &str, pictures: &str, of: Option<Arc<MessageBody>>, version: u32) -> Cleaned {
     let html = sanitize_html(source, Some(pictures));
     let lower = html.to_ascii_lowercase();
@@ -106,6 +122,7 @@ fn clean(source: &str, pictures: &str, of: Option<Arc<MessageBody>>, version: u3
 }
 
 /// Whether lower-case HTML loads a picture or a background from the web.
+#[cfg(test)]
 fn loads_remote(lower: &str) -> bool {
     [
         "src=\"http",
@@ -127,6 +144,7 @@ fn loads_remote(lower: &str) -> bool {
 /// A quote's own grey and a border's colour don't count: a reply's
 /// quoted history carries them in every mail client, and it is still a
 /// note.
+#[cfg(test)]
 fn paints_itself(lower: &str) -> bool {
     let lower = without_quote_tags(lower);
     let text_colour = ["color:", "color="].iter().any(|mark| {
@@ -142,6 +160,7 @@ fn paints_itself(lower: &str) -> bool {
 
 /// `lower` with each `<blockquote ...>` opening tag cut down to its name,
 /// so the style a quote carries is left out of [`paints_itself`].
+#[cfg(test)]
 fn without_quote_tags(lower: &str) -> String {
     let mut out = String::with_capacity(lower.len());
     let mut rest = lower;
@@ -161,9 +180,11 @@ fn without_quote_tags(lower: &str) -> String {
 /// hands these to its effect port, which cleans them on a worker thread,
 /// and gives the result to [`OpenThread::take_cleaned`].
 #[derive(Debug, Default)]
+#[cfg(test)]
 pub struct ToClean(Vec<Dirty>);
 
 #[derive(Debug)]
+#[cfg(test)]
 struct Dirty {
     message_id: String,
     source: Source,
@@ -171,6 +192,7 @@ struct Dirty {
     pictures: String,
 }
 
+#[cfg(test)]
 impl Dirty {
     /// The body this is cleaned from, as a copy of it will record.
     fn of(&self) -> Option<Arc<MessageBody>> {
@@ -181,11 +203,13 @@ impl Dirty {
 }
 
 #[derive(Debug)]
+#[cfg(test)]
 enum Source {
     /// A body as it arrived, shared with the thread rather than copied.
     Body(Arc<MessageBody>),
 }
 
+#[cfg(test)]
 impl ToClean {
     /// The bodies among these with HTML to draw, as the account's store or
     /// Gmail sent them, which is the first version of each.
@@ -255,8 +279,10 @@ impl ToClean {
 }
 
 /// The message, body and version of each body sent to be cleaned.
+#[cfg(test)]
 pub struct StandIns(Vec<(String, Option<Arc<MessageBody>>, u32)>);
 
+#[cfg(test)]
 impl StandIns {
     /// Failed copies for all of them, for a worker that never answered.
     /// Taken in place of the cleaned ones, they stop the same bodies from
@@ -274,6 +300,7 @@ impl OpenThread {
     /// made from the body and the version of its pictures the thread holds
     /// now. A body left without one stays loading until [`Self::to_clean`]
     /// names it again.
+    #[cfg(test)]
     pub fn take_cleaned(&mut self, cleaned: HashMap<String, Cleaned>) {
         for (id, copy) in cleaned {
             if self.is_fresh(&id, &copy) {
@@ -284,6 +311,7 @@ impl OpenThread {
 
     /// The HTML bodies on screen with no cleaned copy of the body and the
     /// pictures the thread holds now.
+    #[cfg(test)]
     pub fn to_clean(&self) -> ToClean {
         ToClean(
             self.messages
@@ -308,6 +336,7 @@ impl OpenThread {
 
     /// Whether `copy` was cleaned from the body this message holds now,
     /// with its pictures at the version they are at now.
+    #[cfg(test)]
     fn is_fresh(&self, id: &str, copy: &Cleaned) -> bool {
         let Some(Ok(body)) = self.bodies.get(id) else {
             return false;
@@ -317,6 +346,7 @@ impl OpenThread {
     }
 
     /// The cleaned copy of this message's body, while it still is one.
+    #[cfg(test)]
     fn cleaned_of(&self, id: &str) -> Option<&Cleaned> {
         self.cleaned.get(id).filter(|copy| self.is_fresh(id, copy))
     }
@@ -326,6 +356,7 @@ impl OpenThread {
     /// changed or nothing was drawn yet, and otherwise the articles whose
     /// inputs changed, which may be none. The answer assumes the caller
     /// puts it on screen.
+    #[cfg(test)]
     pub fn page(&mut self, theme: &Theme) -> Page {
         let mut drawn = std::mem::take(&mut self.drawn);
         let head = HeadInputs {
@@ -402,6 +433,7 @@ impl OpenThread {
     /// Puts the event card in the message `message_id` names, or takes it
     /// out of the page with `None`. The next [`Self::page`] patches the
     /// articles that gain or lose the card's place.
+    #[cfg(test)]
     pub fn take_invitation_place(&mut self, message_id: Option<String>) {
         self.invitation_at = message_id;
     }
@@ -409,6 +441,7 @@ impl OpenThread {
     /// Forgets what the page on screen holds, so the next [`Self::page`]
     /// is the whole document: WebKit's process went away, or a patch could
     /// not be applied. The articles built for it are still good.
+    #[cfg(test)]
     pub fn page_lost(&mut self) {
         self.drawn.shown = None;
     }
@@ -418,6 +451,7 @@ impl OpenThread {
     /// find highlight. The record of what is drawn follows, so the next
     /// page does not replace the article for it. Answers whether the
     /// message is now open.
+    #[cfg(test)]
     pub fn toggle(&mut self, message_id: &str) -> bool {
         let open = !self.expanded.contains(message_id);
         self.set_open(message_id, open);
@@ -425,6 +459,7 @@ impl OpenThread {
     }
 
     /// Opens every message and answers the ones that were closed.
+    #[cfg(test)]
     pub fn open_every_message(&mut self) -> Vec<String> {
         let closed: Vec<String> = self
             .messages
@@ -438,16 +473,11 @@ impl OpenThread {
         closed
     }
 
-    /// Closes these messages.
-    pub fn close_messages(&mut self, ids: &[String]) {
-        for id in ids {
-            self.set_open(id, false);
-        }
-    }
 
     /// Opens or closes a message, and builds its article again when that
     /// is all that changed in it, since the page did the same in place. An
     /// article with other changes waiting keeps them for the next page.
+    #[cfg(test)]
     fn set_open(&mut self, message_id: &str, open: bool) {
         match open {
             true => self.expanded.insert(message_id.to_string()),
@@ -476,6 +506,7 @@ impl OpenThread {
     }
 
     /// What one message's article is built from now.
+    #[cfg(test)]
     fn inputs(&self, meta: &MessageMeta, face: Option<Face>) -> Inputs {
         let (body, thumbnails) = match self.showing(&meta.id) {
             Showing::Loading => (Shows::Loading, 0),
@@ -516,6 +547,7 @@ impl OpenThread {
     }
 
     /// One message's article as the page draws it now.
+    #[cfg(test)]
     fn build(&self, meta: &MessageMeta, face: Option<Face>) -> Article {
         Article {
             message_id: meta.id.clone(),
@@ -525,6 +557,7 @@ impl OpenThread {
 
     /// The body the page draws for a message. An HTML body with no
     /// cleaned copy yet is still loading.
+    #[cfg(test)]
     fn showing(&self, id: &str) -> Showing<'_> {
         let (body, cleaned) = match self.bodies.get(id) {
             None => return Showing::Loading,
@@ -549,6 +582,7 @@ impl OpenThread {
     }
 
     /// What the page draws for one message.
+    #[cfg(test)]
     fn view<'a>(&'a self, meta: &'a MessageMeta) -> MessageView<'a> {
         let (body, cleaned) = match self.showing(&meta.id) {
             Showing::Loading => (BodyState::Loading, None),
@@ -573,6 +607,7 @@ impl OpenThread {
     }
 
     /// Whether a body the page drew loads anything from the web.
+    #[cfg(test)]
     pub fn has_remote_images(&self) -> bool {
         self.messages.iter().any(|meta| {
             self.cleaned_of(&meta.id)
@@ -582,6 +617,7 @@ impl OpenThread {
 }
 
 /// What the page draws for a message's body.
+#[cfg(test)]
 enum Showing<'a> {
     Loading,
     Failed(&'a str),
@@ -592,6 +628,7 @@ enum Showing<'a> {
 
 /// What the page on screen needs.
 #[derive(Debug, Clone)]
+#[cfg(test)]
 pub enum Page {
     /// Load this document in place of whatever is there.
     Whole(Document),
@@ -602,11 +639,13 @@ pub enum Page {
 
 /// A whole page: the head, then one article per message, oldest first.
 #[derive(Debug, Clone)]
+#[cfg(test)]
 pub struct Document {
     head: Rc<str>,
     articles: Vec<Article>,
 }
 
+#[cfg(test)]
 impl Document {
     /// The HTML to load, with `mark` put on the root element as it is,
     /// such as ` data-load="3"`, which tells one load from the next.
@@ -701,6 +740,7 @@ impl PartialEq for Inputs {
 
 impl Inputs {
     /// Whether these and `now` differ in whether the message is open alone.
+    #[cfg(test)]
     fn same_but_open(&self, now: &Inputs) -> bool {
         let mut open = self.clone();
         open.expanded = now.expanded;
@@ -710,6 +750,7 @@ impl Inputs {
 
 /// The body an article draws, by identity.
 #[derive(Debug, Clone)]
+#[allow(dead_code)] // built only by the page methods the tests drive; Inputs carries it in prod
 enum Shows {
     Loading,
     Failed(String),
@@ -731,6 +772,7 @@ impl PartialEq for Shows {
 
 /// What an article says about a read receipt its sender asked for.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(dead_code)] // built only by the page methods the tests drive; Inputs carries it in prod
 enum Asks {
     Nothing,
     Noted,
@@ -741,6 +783,7 @@ enum Asks {
 
 /// What the page on screen was built from, and what it holds.
 #[derive(Debug, Default)]
+#[allow(dead_code)] // written as articles are built; only tests read the fields now
 pub(super) struct Drawn {
     /// The head as last built, with what it was built from.
     head: Option<(HeadInputs, Rc<str>)>,
@@ -755,6 +798,7 @@ pub(super) struct Drawn {
 }
 
 /// The HTML part of a body, when it has one worth drawing.
+#[cfg(test)]
 fn html_of(body: &MessageBody) -> Option<&str> {
     body.html.as_deref().filter(|h| !h.trim().is_empty())
 }

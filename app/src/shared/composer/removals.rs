@@ -18,16 +18,19 @@
 //! also keeps the tags of a picture at either end, for Undo and Redo to
 //! give back to it.
 
+#[cfg(test)]
 use std::collections::VecDeque;
 
 /// How many stretches to keep. Older ones fall away, and an Undo that
 /// reaches that far back styles the text as typing would.
+#[cfg(test)]
 const KEPT: usize = 128;
 
 /// One stretch of deleted text: the offset it started at, its characters,
 /// and the tags over each run of them, as a length in characters and the
 /// tags that run carried.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Removal<T, P = ()> {
     pub at: i32,
     pub text: String,
@@ -41,6 +44,7 @@ pub struct Removal<T, P = ()> {
     pub pictures: Vec<(i32, P)>,
 }
 
+#[cfg(test)]
 impl<T: Clone, P: Clone> Removal<T, P> {
     fn length(&self) -> i32 {
         self.text.chars().count() as i32
@@ -70,10 +74,12 @@ impl<T: Clone, P: Clone> Removal<T, P> {
 }
 
 #[derive(Debug)]
+#[cfg(test)]
 pub struct Removals<T, P = ()> {
     kept: VecDeque<Removal<T, P>>,
 }
 
+#[cfg(test)]
 impl<T, P> Default for Removals<T, P> {
     fn default() -> Self {
         Removals {
@@ -82,6 +88,7 @@ impl<T, P> Default for Removals<T, P> {
     }
 }
 
+#[cfg(test)]
 impl<T: Clone, P: Clone> Removals<T, P> {
     /// Keeps `removal`, and the newest stretch joined to it when the two
     /// touch: a Backspace ends where the stretch before it starts, and a

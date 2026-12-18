@@ -2,18 +2,22 @@
 //! the GTK thread to send it, or saving a draft. It keeps a second press
 //! out, and lets a closing window drop the result of a job still running.
 
+#[cfg(test)]
 use std::cell::Cell;
 
 /// Proof that a job began; hand it back to [`Work::finish`] with the result.
 #[derive(Debug)]
+#[cfg(test)]
 pub struct Ticket(u64);
 
 #[derive(Default)]
+#[cfg(test)]
 pub struct Work {
     issued: Cell<u64>,
     running: Cell<Option<u64>>,
 }
 
+#[cfg(test)]
 impl Work {
     /// Starts a job, or nothing when one already runs.
     pub fn begin(&self) -> Option<Ticket> {

@@ -8,6 +8,7 @@
 //! run go when the next one starts, and a copy of a decrypted file goes
 //! when the main window closes, whatever still has it open.
 
+#[cfg(test)]
 use std::cell::RefCell;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -50,6 +51,7 @@ pub(crate) fn write(dir: &Path, name: &str, data: &[u8]) -> io::Result<PathBuf> 
 }
 
 /// Deletes every copy in `dir`, which only an earlier run can have left.
+#[cfg(test)]
 pub(crate) fn sweep(dir: &Path) -> io::Result<()> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -68,10 +70,12 @@ pub(crate) fn sweep(dir: &Path) -> io::Result<()> {
 /// The copies this run wrote, and which of them came out of encrypted
 /// mail.
 #[derive(Debug, Default)]
+#[cfg(test)]
 pub(crate) struct Previews {
     kept: RefCell<Vec<(PathBuf, bool)>>,
 }
 
+#[cfg(test)]
 impl Previews {
     /// Notes a copy written at `path`. `decrypted` marks one whose bytes
     /// Gmail never held.
@@ -97,6 +101,7 @@ impl Previews {
     }
 }
 
+#[cfg(test)]
 fn remove(path: &Path) {
     if let Err(err) = fs::remove_file(path)
         && err.kind() != io::ErrorKind::NotFound

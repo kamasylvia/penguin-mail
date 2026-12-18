@@ -6,10 +6,14 @@
 //! Nothing here touches GTK, so the table and the once-a-run rule are
 //! tested without a display.
 
+#[cfg(test)]
 use std::collections::HashSet;
 
 use mailrs_domain::translate::{fill, gettext};
-use mailrs_domain::{AccountId, GmailSignIn, MailRoute, Provider, SignInClient};
+use mailrs_domain::Provider;
+#[cfg(test)]
+use mailrs_domain::{AccountId, GmailSignIn, MailRoute, SignInClient};
+#[cfg(test)]
 use mailrs_gmail::{BUILT_IN_SCOPES, FULL_SCOPES};
 use mailrs_sync::{Offers, Withheld};
 
@@ -187,13 +191,16 @@ impl Permission {
 /// process, so closing the window to the tray does not bring an offer
 /// back.
 #[derive(Debug, Default)]
+#[cfg(test)]
 pub struct Asked {
     offered: HashSet<(AccountId, Permission)>,
 }
 
+#[cfg(test)]
 impl Asked {
     /// Whether to put the question on screen now. An offer counts as made
     /// the moment this says yes, whatever the person answers.
+    #[cfg(test)]
     pub fn should_ask(
         &mut self,
         account_id: AccountId,
@@ -235,6 +242,7 @@ pub fn withheld_permissions(withheld: Withheld) -> Vec<Permission> {
 impl Permission {
     /// What the permission lets Penguin Mail do, in words that finish
     /// "has not allowed Penguin Mail to".
+    #[cfg(test)]
     fn allows(self, provider: Provider) -> String {
         match self {
             Permission::Settings => fill(
@@ -296,6 +304,7 @@ impl Permission {
     }
 
     /// The icon beside that row.
+    #[cfg(test)]
     pub fn feature_icon(self) -> &'static str {
         match self {
             Permission::Settings => "emblem-system-symbolic",
@@ -309,6 +318,7 @@ impl Permission {
 
 /// What an account's Grant Access bar says: the account and each
 /// feature its consent left out.
+#[cfg(test)]
 pub fn grant_bar_title(account: &str, missing: &[Permission], provider: Provider) -> String {
     let allows: Vec<String> = missing.iter().map(|p| p.allows(provider)).collect();
     let allows: Vec<&str> = allows.iter().map(String::as_str).collect();
@@ -327,6 +337,7 @@ pub fn grant_bar_title(account: &str, missing: &[Permission], provider: Provider
 /// whose calendar token comes from the built-in client; every other Gmail
 /// account asks for the full one, as does an account whose sign-in is
 /// unknown.
+#[cfg(test)]
 pub fn own_scopes(provider: Provider, sign_in: Option<&GmailSignIn>) -> &'static [&'static str] {
     match (provider, sign_in) {
         (Provider::Microsoft, _) => &mailrs_graph::SCOPES,
@@ -344,6 +355,7 @@ pub fn own_scopes(provider: Provider, sign_in: Option<&GmailSignIn>) -> &'static
 /// already cover every scope of its own client's list, `own`. An account
 /// asked for everything its client offers and unticked a box gets no
 /// banner; the feature it lacks says so where it lives instead.
+#[cfg(test)]
 pub fn wants_banner(withheld: Withheld, asked: Option<&str>, own: &[&str]) -> bool {
     if withheld.is_empty() {
         return false;

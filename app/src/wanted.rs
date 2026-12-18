@@ -20,6 +20,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
+#[cfg(test)]
 use mailrs_domain::Target;
 
 /// A future the GTK thread waits on. The ports run on that thread, so
@@ -28,18 +29,21 @@ pub type Answer<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
 
 /// What a late answer asks the window: whether what it belongs to, the
 /// conversation or another key `K`, is still the one on screen.
+#[cfg(test)]
 pub trait Screen<K = Target> {
     fn is_showing(&self, target: &K) -> bool;
 }
 
 /// What an answer belongs to, and the only way a run reaches its effect
 /// port `E`.
+#[cfg(test)]
 pub struct Wanted<'a, E: ?Sized, K = Target> {
     screen: &'a dyn Screen<K>,
     effects: &'a E,
     target: K,
 }
 
+#[cfg(test)]
 impl<'a, E: ?Sized, K> Wanted<'a, E, K> {
     pub fn new(screen: &'a dyn Screen<K>, effects: &'a E, target: K) -> Wanted<'a, E, K> {
         Wanted {

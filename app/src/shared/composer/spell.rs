@@ -7,7 +7,6 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 
-use crate::richtext::BlockKind;
 
 /// How many corrections the menu offers.
 const SUGGESTIONS: usize = 6;
@@ -51,10 +50,6 @@ impl Dictionaries {
         }
     }
 
-    /// With no dictionary installed the composer draws nothing at all.
-    pub fn is_empty(&self) -> bool {
-        self.loaded.is_empty()
-    }
 
     /// Whether any dictionary, or the person, accepts `word`.
     pub fn accepts(&self, word: &str) -> bool {
@@ -188,22 +183,7 @@ pub fn languages_to_load(wanted: &[String], locale: &str, installed: &[String]) 
     out
 }
 
-/// Whether a line of this kind holds the writer's own prose. A quoted
-/// reply is someone else's words, and a code block is not prose at all, so
-/// neither gets a squiggle. The buffer carries the kind on every line, in
-/// rich text and in Markdown alike, so nothing here has to read the text to
-/// find out.
-pub fn checks_prose(kind: BlockKind) -> bool {
-    !matches!(kind, BlockKind::Quote | BlockKind::Code)
-}
 
-/// Whether a line opens or closes a fenced code block. Rich text gives
-/// fenced code its own kind, but Markdown keeps the fences as text, so the
-/// lines between them have to be counted out.
-pub(crate) fn is_fence(line: &str) -> bool {
-    let line = line.trim_start();
-    line.starts_with("```") || line.starts_with("~~~")
-}
 /// The words in `text` a dictionary should judge, with their byte offsets.
 ///
 /// Whitespace splits the text into tokens first, and a token carrying a

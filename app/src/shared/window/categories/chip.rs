@@ -70,6 +70,7 @@ pub fn lines(widths: &[i32], width: i32) -> Vec<usize> {
 /// The widths `widths` take on a line `width` pixels wide once the room
 /// left after them and their gaps is shared out, the first chips taking
 /// the odd pixels.
+#[cfg(test)]
 pub fn spread(widths: &[i32], width: i32) -> Vec<i32> {
     let count = widths.len() as i32;
     let used = widths.iter().sum::<i32>() + GAP * (count - 1).max(0);

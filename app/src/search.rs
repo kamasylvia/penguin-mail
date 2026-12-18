@@ -2,12 +2,16 @@
 
 pub mod typing;
 
+#[cfg(test)]
 use mailrs_store::contacts::Suggestion as Person;
 
+#[cfg(test)]
 use crate::contacts::suggest;
+#[cfg(test)]
 use mailrs_domain::translate::{fill, gettext};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Suggestion {
     /// What the list shows.
     pub label: String,
@@ -17,6 +21,7 @@ pub struct Suggestion {
 
 /// Suggestions for the word being typed at the end of `text`: the subject,
 /// people it could be from or to, and labels it could name.
+#[cfg(test)]
 pub fn suggestions(text: &str, contacts: &[Person], labels: &[String]) -> Vec<Suggestion> {
     if text.ends_with(char::is_whitespace) {
         return Vec::new();

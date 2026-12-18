@@ -4,6 +4,7 @@ pub use crate::settings::ToolbarSlot as Slot;
 
 /// What the conversation pane holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Holds {
     /// Nothing, or a queued message, whose card carries its own buttons.
     Nothing,
@@ -20,6 +21,7 @@ pub enum Holds {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub struct On {
     pub holds: Holds,
     /// A phone-width window, where the secondary buttons wait in More.
@@ -34,6 +36,7 @@ pub struct On {
 /// The capsules from the start of the header bar, in the mockup's order:
 /// replying, filing, Move, then the flag. Edit Draft has one of its own,
 /// which shows only where the replies do not.
+#[cfg(test)]
 pub const CAPSULES: [&[Slot]; 5] = [
     &[Slot::Reply, Slot::ReplyAll, Slot::Forward],
     &[Slot::Edit],
@@ -43,6 +46,7 @@ pub const CAPSULES: [&[Slot]; 5] = [
 ];
 
 /// Whether the header shows `slot`.
+#[cfg(test)]
 pub fn shows(slot: Slot, on: On) -> bool {
     let any = matches!(on.holds, Holds::Many | Holds::Message | Holds::Draft);
     let wide = !on.compact;
@@ -70,6 +74,7 @@ pub fn shows(slot: Slot, on: On) -> bool {
 
 /// Whether More Actions shows. Only one conversation has a menu of
 /// actions; a draft has Edit, and a selection has the bulk page.
+#[cfg(test)]
 pub fn more_shows(on: On) -> bool {
     matches!(on.holds, Holds::Message | Holds::Loose { .. })
 }
@@ -86,6 +91,7 @@ pub fn layout(saved: Option<&[Slot]>) -> Vec<Slot> {
 }
 
 /// Adjacent buttons from the same family share a capsule.
+#[cfg(test)]
 pub fn capsules(saved: Option<&[Slot]>) -> Vec<Vec<Slot>> {
     let family = |slot: Slot| CAPSULES.iter().position(|group| group.contains(&slot));
     let mut groups: Vec<Vec<Slot>> = Vec::new();

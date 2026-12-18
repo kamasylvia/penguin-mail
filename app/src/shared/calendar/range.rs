@@ -2,20 +2,25 @@
 //! titles itself. No widget knows a date; each is handed the range the
 //! window worked out.
 
-use chrono::{Datelike, Days, Months, NaiveDate, TimeZone};
+use chrono::{Datelike, Days, NaiveDate, TimeZone};
+#[cfg(test)]
+use chrono::Months;
 use mailrs_domain::EpochMillis;
 use mailrs_domain::translate::{date_locale, fill, gettext};
 
 /// How many months back the agenda keeps loading.
+#[cfg(test)]
 const AGENDA_BACK_MONTHS: u32 = 120;
 
 /// How many days the agenda's first window covers.
 const AGENDA_WINDOW: u64 = 60;
 
 /// How many earlier days one scroll-to-top load adds.
+#[cfg(test)]
 const AGENDA_STEP: u64 = 30;
 
 /// How many days ahead of today the agenda keeps loading.
+#[cfg(test)]
 const AGENDA_AHEAD: u64 = 730;
 
 /// Which grid the calendar page shows. Kept in [`crate::settings`], not
@@ -65,6 +70,7 @@ impl Range {
 
     /// The range that follows this one: the next day, week, or calendar
     /// month.
+    #[cfg(test)]
     pub fn next(self) -> Range {
         match self.kind {
             ViewKind::Day => Range::around(self.kind, self.first + Days::new(1)),
@@ -76,6 +82,7 @@ impl Range {
     }
 
     /// The range before this one.
+    #[cfg(test)]
     pub fn previous(self) -> Range {
         match self.kind {
             ViewKind::Day => Range::around(self.kind, self.first - Days::new(1)),
@@ -170,6 +177,7 @@ pub fn agenda_window(today: NaiveDate) -> (NaiveDate, NaiveDate) {
 }
 
 /// The furthest day ahead the agenda loads: two years from `today`.
+#[cfg(test)]
 pub fn latest_agenda_day(today: NaiveDate) -> NaiveDate {
     today + Days::new(AGENDA_AHEAD)
 }
@@ -177,6 +185,7 @@ pub fn latest_agenda_day(today: NaiveDate) -> NaiveDate {
 /// The days the agenda reads next when the reader scrolls to its end:
 /// the 30 days after `last`, cut at [`latest_agenda_day`]. `None` once
 /// `last` has reached it.
+#[cfg(test)]
 pub fn agenda_later(last: NaiveDate, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
     let furthest = latest_agenda_day(today);
     if last >= furthest {
@@ -190,6 +199,7 @@ pub fn agenda_later(last: NaiveDate, today: NaiveDate) -> Option<(NaiveDate, Nai
 
 /// The next earlier day the narrow agenda loads once the reader scrolls
 /// to the top of what it already holds: 30 days before `first`.
+#[cfg(test)]
 pub fn earlier(first: NaiveDate) -> NaiveDate {
     first - Days::new(AGENDA_STEP)
 }
@@ -197,6 +207,7 @@ pub fn earlier(first: NaiveDate) -> NaiveDate {
 /// The earliest day the agenda loads: ten years before `today`. The copy
 /// fetches older months from Google as the list scrolls up, so this only
 /// stops a list that could otherwise scroll back for ever.
+#[cfg(test)]
 pub fn earliest_agenda_day(today: NaiveDate) -> NaiveDate {
     today - Months::new(AGENDA_BACK_MONTHS)
 }

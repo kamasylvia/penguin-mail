@@ -2,13 +2,19 @@
 //! answered, what the card shows, and which receipts that arrived answer
 //! mail the person sent.
 
+#[cfg(test)]
 use mailrs_domain::mailbox::keyword::MDN_SENT;
+#[cfg(test)]
 use mailrs_domain::{MessageMeta, ReadReport};
 
+#[cfg(test)]
 use super::OpenThread;
+#[cfg(test)]
 use super::run::ReceiptCard;
+#[cfg(test)]
 use crate::render::Receipt;
 
+#[cfg(test)]
 impl OpenThread {
     /// The address `meta` asks a receipt at, when the app would offer one:
     /// the sender's own address (RFC 8098 section 2.1: a receipt to anyone
@@ -64,13 +70,6 @@ impl OpenThread {
         self.receipts_answered.contains(message_id)
     }
 
-    /// The message the card asks about, while its buttons press.
-    pub fn receipt_asked(&self) -> Option<String> {
-        self.receipt_card
-            .as_ref()
-            .filter(|(_, working)| !working)
-            .map(|(id, _)| id.clone())
-    }
 
     /// What the page says about `meta`'s request for a receipt.
     pub(super) fn receipt_view<'a>(&'a self, meta: &MessageMeta) -> Option<Receipt<'a>> {

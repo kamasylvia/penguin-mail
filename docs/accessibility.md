@@ -261,12 +261,13 @@ in the line read after its name.
 
 ## Checking it
 
-The GTK window's AT-SPI walk (`scripts/a11y-names.sh`) was removed with
-that window. GPUI exposes names through AccessKit roles; check a dialog
-or the composer by ear or with a screen reader (VoiceOver on macOS,
-Orca on Linux), and drive the demo under Xvfb with
-`scripts/drive-gpui-linux.sh` for the flows it covers. No automated
-walk names every control yet.
+`scripts/a11y-names.sh` walks the GPUI shell on a hidden display
+through the kit driver's socket and fails while any visible control
+has no name. It opens the mail list, the composer, the calendar and
+the contacts page. GPUI exposes names through AccessKit roles; check
+a dialog or the composer by ear or with a screen reader (VoiceOver on
+macOS, Orca on Linux), and drive the demo under Xvfb with
+`scripts/drive-gpui-linux.sh` for the flows it covers.
 
 ## What the keyboard cannot reach
 

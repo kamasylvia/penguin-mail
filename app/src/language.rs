@@ -162,25 +162,7 @@ pub fn choices() -> Vec<Language> {
     languages
 }
 
-/// Where `code` sits in [`choices`], counting Follow System as the first
-/// row. An unknown code falls back to Follow System.
-pub fn row_of(languages: &[Language], code: &str) -> u32 {
-    languages
-        .iter()
-        .position(|language| language.code == code)
-        .map_or(0, |at| at as u32 + 1)
-}
 
-/// The code the row at `index` picks, counting Follow System as the first
-/// row, whose code is empty.
-pub fn code_at(languages: &[Language], index: u32) -> String {
-    match index.checked_sub(1) {
-        Some(at) => languages
-            .get(at as usize)
-            .map_or_else(String::new, |language| language.code.clone()),
-        None => String::new(),
-    }
-}
 
 #[cfg(test)]
 mod tests {

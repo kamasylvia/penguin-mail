@@ -24,37 +24,56 @@
 //! Nothing here touches GTK. The window is one adapter behind the ports
 //! and the tests are another.
 
+#[cfg(test)]
 use std::collections::HashMap;
+#[cfg(test)]
 use std::rc::Rc;
+#[cfg(test)]
 use std::sync::Arc;
 
+#[cfg(test)]
 use mailrs_domain::invitation::{Invitation, Method};
+#[cfg(test)]
 use mailrs_domain::{
     AccountId, EpochMillis, FlagColor, MessageBody, MessageMeta, Target, ThreadSummary,
 };
+#[cfg(test)]
 use mailrs_store::outbox::Queued;
+#[cfg(test)]
 use mailrs_sync::{Opened, Spot, outbox_id};
 
+#[cfg(test)]
 use super::{Loose, Parsed, loose_id};
 
-use super::{Cleaned, InlineImage, OpenThread, ToClean, Unsent};
+#[cfg(test)]
+use super::{Cleaned, InlineImage, OpenThread, Unsent};
+#[cfg(test)]
+use super::ToClean;
+#[cfg(test)]
 use crate::protection::Read;
+#[cfg(test)]
 use super::strip::Strip;
+#[cfg(test)]
 use super::card::{AddTo, Showing};
+#[cfg(test)]
 pub use crate::wanted::Answer;
+#[cfg(test)]
 use crate::wanted::{Screen, Wanted};
 
 #[cfg(test)]
 mod fake;
+#[cfg(test)]
 mod receipt;
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
 pub use receipt::ReceiptCard;
 
 /// What the store holds for a thread: its messages, oldest first, and the
 /// bodies already fetched, by message id.
 #[derive(Debug, Clone, Default)]
+#[cfg(test)]
 pub struct Stored {
     pub messages: Vec<MessageMeta>,
     pub bodies: HashMap<String, MessageBody>,
@@ -66,16 +85,19 @@ pub struct Stored {
 /// Bodies as Gmail sent them, and their HTML cleaned through
 /// [`Effects::clean`].
 #[derive(Debug, Clone, Default)]
+#[cfg(test)]
 pub struct Fetched {
     pub bodies: Vec<(String, Result<Arc<MessageBody>, String>)>,
     pub cleaned: HashMap<String, Cleaned>,
 }
 
 /// Inline pictures by message id, then by content id.
+#[cfg(test)]
 pub type InlinePictures = HashMap<String, HashMap<String, InlineImage>>;
 
 /// The reader's preferences that shape the thread, read at once.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Preferences {
     /// Seconds to wait before marking an opened thread read, or `None`
     /// when the reader marks mail read by hand.
@@ -87,6 +109,7 @@ pub struct Preferences {
 /// What the run reads from the window. Every method answers from what the
 /// window already holds, so a test fills one in without a widget. As a
 /// [`Screen`] it also says whether a target is still on screen.
+#[cfg(test)]
 pub trait Desk: Screen {
     /// Hands the conversation on screen to `read`, and does nothing when
     /// none is. Everything the run reads off the thread goes through here,
@@ -114,6 +137,7 @@ pub trait Desk: Screen {
 
 /// What the run asks of the store, Gmail and the view. A test answers with
 /// what it likes and records the rest.
+#[cfg(test)]
 pub trait Effects {
     /// The thread's messages and cached bodies, from the store.
     fn stored(
@@ -289,6 +313,7 @@ pub trait Effects {
 
 /// What happened to the thread on screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Event {
     /// The stored copy went on screen.
     Shown,
@@ -310,6 +335,7 @@ pub enum Event {
 /// buttons are not here: each named change on the view redraws what it
 /// touched.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Stale {
     /// The cleaned copies of HTML bodies, which the page waits for.
     pub cleaning: bool,
@@ -328,6 +354,7 @@ pub struct Stale {
     pub receipt: bool,
 }
 
+#[cfg(test)]
 impl Stale {
     pub fn after(event: Event) -> Stale {
         match event {
@@ -388,13 +415,16 @@ impl Stale {
 
 /// The thread run, and the one way to open, complete and refresh what is
 /// on screen.
+#[cfg(test)]
 pub struct ThreadRun {
     desk: Rc<dyn Desk>,
     effects: Rc<dyn Effects>,
 }
 
+#[cfg(test)]
 type Want<'a> = Wanted<'a, dyn Effects>;
 
+#[cfg(test)]
 impl ThreadRun {
     pub fn new(desk: Rc<dyn Desk>, effects: Rc<dyn Effects>) -> ThreadRun {
         ThreadRun { desk, effects }
@@ -1014,6 +1044,7 @@ impl ThreadRun {
 
 /// The events of a loose message's calendar part, as a file's: the first
 /// to show and the rest beside it, with no change and no answer.
+#[cfg(test)]
 fn kept_events(ics: &str) -> Option<Opened> {
     let mut events = crate::ui::ics_file::events_of(ics).into_iter();
     let invitation = events.next()?;
@@ -1027,6 +1058,7 @@ fn kept_events(ics: &str) -> Option<Opened> {
 
 /// Whether the card holds a file that only describes events, which Add
 /// to Calendar puts on a calendar of the person's choosing.
+#[cfg(test)]
 fn adds(showing: &Showing) -> bool {
     showing.invitation.card() == mailrs_domain::invitation::Card::Add
 }
@@ -1035,6 +1067,7 @@ fn adds(showing: &Showing) -> bool {
 /// still on. That card offers to answer for the occurrence or the series,
 /// and carries no rule to say what the series is, so the calendar is
 /// asked.
+#[cfg(test)]
 fn one_of_a_series(showing: &Showing) -> bool {
     showing.invitation.occurrence.is_some()
         && showing.invitation.method == Method::Request
@@ -1043,6 +1076,7 @@ fn one_of_a_series(showing: &Showing) -> bool {
 
 /// Whether the card has room for the hours around the event: a request
 /// that is still on, at a time of day rather than for whole days.
+#[cfg(test)]
 fn draws_a_strip(showing: &Showing) -> bool {
     showing.invitation.method == Method::Request
         && !showing.invitation.cancelled()
@@ -1056,6 +1090,7 @@ fn draws_a_strip(showing: &Showing) -> bool {
 /// Whether the invitation still waits on the user: a request they have not
 /// answered, for an event that still runs. Only then do the clashes earn
 /// a place on the card.
+#[cfg(test)]
 fn waiting_on_an_answer(showing: &Showing) -> bool {
     showing.answer.is_none()
         && showing.invitation.method == Method::Request

@@ -14,6 +14,7 @@ pub enum AccountUse {
 }
 
 impl AccountUse {
+    #[cfg(test)]
     pub const ALL: [Self; 5] = [
         Self::NewMessages,
         Self::Replies,
@@ -93,19 +94,6 @@ impl Settings {
         }
     }
 
-    /// Resolves removed accounts through the task's automatic behavior.
-    pub fn preferred_live_account<'a>(
-        &'a self,
-        task: AccountUse,
-        emails: &[&str],
-    ) -> Option<&'a str> {
-        let live = |email: &&str| {
-            emails
-                .iter()
-                .any(|current| current.eq_ignore_ascii_case(email))
-        };
-        self.preferred_account(task).filter(live)
-    }
 
     /// The saved rank; unlisted accounts retain their relative order at the end.
     pub fn account_rank(&self, email: &str) -> usize {
@@ -172,6 +160,7 @@ impl Settings {
 /// The accounts a picker for `task` offers, in the order given. Only
 /// calendar events can go to a calendar account; every other task, and
 /// the default account over them all (`None`), sends or reads mail.
+#[cfg(test)]
 pub fn accounts_for(
     task: Option<AccountUse>,
     accounts: &[mailrs_domain::Account],

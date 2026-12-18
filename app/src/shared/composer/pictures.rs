@@ -8,13 +8,16 @@
 //! so the first placeholder after the rewrite is the first picture before
 //! it, and the buffer keeps each picture in the anchor it already had.
 
+#[cfg(test)]
 use crate::richtext::{RichBody, Span};
 
 /// What stands in for a picture while its lines are rewritten.
+#[cfg(test)]
 pub const HELD: char = '\u{fffc}';
 
 /// Puts a placeholder where each picture in `body` sits, and gives back
 /// the pictures in the order they appeared.
+#[cfg(test)]
 pub fn hold(body: &mut RichBody) -> Vec<Span> {
     let mut held = Vec::new();
     for span in body.blocks.iter_mut().flat_map(|b| b.spans.iter_mut()) {
@@ -38,6 +41,7 @@ pub fn alt_from_file_name(file_name: &str) -> String {
 
 /// Puts `pictures` back in `body`, one at each placeholder, in order. A
 /// placeholder left with no picture to show goes.
+#[cfg(test)]
 pub fn restore(body: &mut RichBody, pictures: &[Span]) {
     let mut pictures = pictures.iter();
     for block in &mut body.blocks {

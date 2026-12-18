@@ -4,21 +4,30 @@
 
 use std::collections::HashMap;
 use std::fmt::Write;
+#[cfg(test)]
 use std::hash::{DefaultHasher, Hash, Hasher};
+#[cfg(test)]
 use std::ops::Range;
 use std::rc::Rc;
 
-use mailrs_domain::{Address, MessageBody, MessageMeta, Provenance, ReadReport};
+use mailrs_domain::MessageBody;
+#[cfg(test)]
+use mailrs_domain::{Address, MessageMeta, Provenance, ReadReport};
 
+#[cfg(test)]
 use crate::format::{avatar_hue, full_date, header_date, human_size, initials};
+#[cfg(test)]
 use crate::quoted;
+#[cfg(test)]
 use mailrs_domain::translate::{fill, fill_plural, gettext};
 
 pub mod receipt;
 
+#[cfg(test)]
 pub use receipt::Receipt;
 
 /// How long a message's fold takes to open or close.
+#[cfg(test)]
 pub const FOLD_MS: u32 = 240;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,6 +52,7 @@ pub struct Theme {
 /// so a setting cannot close the string or the rule it sits in. The name
 /// carries its size last, after a space; everything before it is the
 /// family.
+#[cfg(test)]
 pub fn css_family(font_name: &str) -> String {
     let family = font_name
         .rsplit_once(' ')
@@ -58,6 +68,7 @@ pub fn css_family(font_name: &str) -> String {
     }
 }
 
+#[cfg(test)]
 pub enum BodyState<'a> {
     Loading,
     Loaded(&'a MessageBody),
@@ -67,6 +78,7 @@ pub enum BodyState<'a> {
     Unreadable,
 }
 
+#[cfg(test)]
 pub struct MessageView<'a> {
     pub meta: &'a MessageMeta,
     pub body: BodyState<'a>,
@@ -94,6 +106,7 @@ pub struct MessageView<'a> {
 /// that does is written for a white page and keeps one; mail that does not
 /// takes the window's colours.
 #[derive(Debug, Clone)]
+#[cfg(test)]
 pub struct Sanitized<'a> {
     pub html: &'a str,
     pub paints: bool,
@@ -103,6 +116,7 @@ pub struct Sanitized<'a> {
 }
 
 /// What the top of the page says about the thread as a whole.
+#[cfg(test)]
 pub struct Head<'a> {
     pub subject: &'a str,
     /// How many messages the thread has.
@@ -150,11 +164,13 @@ pub fn render(conversation: &Conversation, theme: &Theme) -> String {
 }
 
 /// What closes the page after the last article.
+#[cfg(test)]
 pub const TAIL: &str = "</body></html>";
 
 /// Everything before the first message: the document's head with its
 /// policy and stylesheet, and the thread's subject and count. A page is
 /// patched one article at a time only while this stays the same.
+#[cfg(test)]
 pub fn head(conversation: &Head, theme: &Theme) -> String {
     let mut html = String::with_capacity(16 * 1024);
     html.push_str("<!doctype html><html");
@@ -204,6 +220,7 @@ pub type Photos = HashMap<String, Rc<str>>;
 
 /// A sender's photo as one article draws it.
 #[derive(Debug, Clone, Copy)]
+#[cfg(test)]
 pub struct Face<'a> {
     uri: &'a Rc<str>,
     /// The class that paints the photo on the avatar.
@@ -215,6 +232,7 @@ pub struct Face<'a> {
     paints: bool,
 }
 
+#[cfg(test)]
 impl<'a> Face<'a> {
     /// The photo, and whether this article carries the rule that paints it.
     pub fn photo(&self) -> (&'a Rc<str>, bool) {
@@ -223,11 +241,13 @@ impl<'a> Face<'a> {
 }
 
 /// The address a message's face stands for.
+#[cfg(test)]
 pub fn sender_address(meta: &MessageMeta) -> &str {
     meta.from.as_ref().map_or("", |from| from.email.as_str())
 }
 
 /// The face of a message from `address`, after messages from `earlier`.
+#[cfg(test)]
 pub fn face<'a>(photos: &'a Photos, address: &str, earlier: &[&str]) -> Option<Face<'a>> {
     let key = address.trim().to_lowercase();
     let uri = photos.get(&key)?;
@@ -250,12 +270,14 @@ pub fn source_of(uri: &str) -> Option<&str> {
         .filter(|id| !id.is_empty())
 }
 
+#[cfg(test)]
 pub fn article(view: &MessageView, me: &[String], face: Option<Face>) -> String {
     let mut html = String::new();
     render_message(&mut html, view, me, face);
     html
 }
 
+#[cfg(test)]
 fn render_message(html: &mut String, view: &MessageView, me: &[String], face: Option<Face>) {
     let meta = view.meta;
     // A closed message is also shut, which keeps its body out of layout: a
@@ -375,6 +397,7 @@ fn render_message(html: &mut String, view: &MessageView, me: &[String], face: Op
     html.push_str("</div></div></article>");
 }
 
+#[cfg(test)]
 fn render_body(html: &mut String, view: &MessageView) {
     if let (BodyState::Loaded(_), Some(report)) = (&view.body, view.read_by) {
         let when = crate::format::local(view.meta.date).map_or_else(String::new, |at| {
@@ -484,6 +507,7 @@ fn render_body(html: &mut String, view: &MessageView) {
 /// It is a `<details>` element, so Details opens and closes it with no
 /// JavaScript: the page carries none, and a link that opened a panel
 /// would cost a round trip through the app and a redraw.
+#[cfg(test)]
 fn render_details(html: &mut String, meta: &MessageMeta, me: &[String], view: &MessageView) {
     let to = escape(&fill(
         &gettext("To: {recipients}"),
@@ -569,6 +593,7 @@ fn render_details(html: &mut String, meta: &MessageMeta, me: &[String], view: &M
 }
 
 /// "Ann Lee <ann@example.com>, bo@example.com", for the details table.
+#[cfg(test)]
 fn addresses(list: &[Address]) -> String {
     list.iter()
         .map(|address| match &address.name {
@@ -579,6 +604,7 @@ fn addresses(list: &[Address]) -> String {
         .join(", ")
 }
 
+#[cfg(test)]
 fn render_attachments(
     html: &mut String,
     message_id: &str,
@@ -666,6 +692,7 @@ fn render_attachments(
 /// The language tag to put on the page, written the way a screen reader
 /// wants it: `pt-PT` rather than `pt_PT.UTF-8`. Empty when the desktop
 /// names no language, and then the page claims none rather than English.
+#[cfg(test)]
 fn page_language() -> String {
     language_tag(
         ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
@@ -677,6 +704,7 @@ fn page_language() -> String {
 /// The tag the first usable locale in `asked` gives. `LANGUAGE` holds a
 /// list, best first; the others hold one locale, with an encoding and a
 /// variant that no tag wants. `C` and `POSIX` name no language at all.
+#[cfg(test)]
 fn language_tag(asked: impl IntoIterator<Item = String>) -> String {
     for value in asked {
         let tag = value
@@ -713,6 +741,7 @@ pub fn shown_in_body(attachment: &mailrs_domain::Attachment, body: &MessageBody)
 }
 
 /// "me, Bob Smith, and 2 others".
+#[cfg(test)]
 fn recipients(meta: &MessageMeta, me: &[String]) -> String {
     let names: Vec<String> = meta
         .to
@@ -735,6 +764,7 @@ fn recipients(meta: &MessageMeta, me: &[String]) -> String {
     }
 }
 
+#[cfg(test)]
 fn label(address: &Address, me: &[String]) -> String {
     if me.iter().any(|m| m.eq_ignore_ascii_case(&address.email)) {
         gettext("me")
@@ -746,6 +776,7 @@ fn label(address: &Address, me: &[String]) -> String {
 /// Puts the quoted history behind a button, the way Gmail trims it. A
 /// `<details>` element opens and shuts with a click, Enter or Space, and
 /// tells a screen reader which it is, with no script in the page.
+#[cfg(test)]
 fn fold_history(html: &mut String, history: &str) {
     let name = escape(&gettext("Show trimmed content"));
     let _ = write!(
@@ -856,6 +887,7 @@ pub fn escape(s: &str) -> String {
 /// make GitHub's annotation count look like a superscript. The
 /// last source keeps the system's own Helvetica when Liberation Sans is
 /// missing.
+#[cfg(test)]
 const HTML_BODY_CSS: &str = "@font-face{font-family:Helvetica;src:local(\"Liberation Sans\"),local(\"Arimo\"),local(\"Helvetica\")}\
 :host{all:initial;display:block;contain:content}\
 :host(.plain) .root{color:var(--fg)}:host(.plain) a{color:var(--accent-text)}\
@@ -868,6 +900,7 @@ a:focus-visible{outline:2px solid var(--accent,#1c71d8);outline-offset:2px}";
 /// The button that shows the quoted history, drawn in the page's colours
 /// and, on mail that keeps its white page, in the grey Gmail uses. It sits
 /// in the page for a text body and in the shadow root for an HTML one.
+#[cfg(test)]
 const TRIMMED_CSS: &str = "details.trimmed{margin:10px 0 0}\
 details.trimmed[open]>summary{margin-bottom:10px}\
 details.trimmed>summary{display:inline-block;list-style:none;padding:0 7px;height:12px;border-radius:6px;\
@@ -886,10 +919,13 @@ outline-color:var(--accent)}";
 /// The page's column: at most this wide, with this much room at each side
 /// of its text. The cards GTK lays above the page (`ui::page_column`)
 /// take the same column, so their edges line up with the text under them.
+#[cfg(test)]
 pub(crate) const PAGE_MAX_WIDTH: i32 = 980;
+#[cfg(test)]
 pub(crate) const PAGE_SIDE: i32 = 36;
 /// At or under this width the page keeps less room at its sides.
 pub(crate) const PAGE_NARROW: i32 = 560;
+#[cfg(test)]
 pub(crate) const PAGE_NARROW_SIDE: i32 = 14;
 
 /// The two colours a GTK theme hands the page: its view background and
@@ -902,6 +938,7 @@ pub struct PageColors {
 }
 
 /// The conversation page's colours in one theme.
+#[cfg(test)]
 pub(crate) struct PagePalette {
     pub bg: String,
     pub fg: String,
@@ -917,6 +954,7 @@ pub(crate) struct PagePalette {
 /// The page's palette under a GTK theme: `colors` as it gives them, and
 /// cards, lines and surface mixed from its text colour. Secondary text
 /// keeps enough opacity to read against both the page and the message.
+#[cfg(test)]
 pub(crate) fn themed_palette(dark: bool, colors: &PageColors) -> PagePalette {
     let over = |strength: u8| format!("color-mix(in srgb,{} {strength}%,transparent)", colors.fg);
     let (dim, card, line, hover, surface) = match dark {
@@ -937,6 +975,7 @@ pub(crate) fn themed_palette(dark: bool, colors: &PageColors) -> PagePalette {
 /// Secondary text raises its opacity toward AA on the page and message.
 /// A theme may already make its foreground translucent, so its alpha
 /// cannot be multiplied by the page's dimming share again.
+#[cfg(test)]
 fn themed_dim(colors: &PageColors, strength: u8, surface: u8) -> String {
     let (Some(fg), Some(bg)) = (parse_color(&colors.fg), parse_color(&colors.bg)) else {
         return colors.fg.clone();
@@ -973,6 +1012,7 @@ fn themed_dim(colors: &PageColors, strength: u8, surface: u8) -> String {
 }
 
 /// One parsed CSS colour: sRGB channels in 0..=1 with an alpha.
+#[cfg(test)]
 struct ParsedColor {
     rgb: [f32; 3],
     alpha: f32,
@@ -980,6 +1020,7 @@ struct ParsedColor {
 
 /// `#rgb`, `#rrggbb`, `rgb()` and `rgba()` as the theme hands them over.
 /// Anything else is `None`, and the caller keeps the colour it had.
+#[cfg(test)]
 fn parse_color(color: &str) -> Option<ParsedColor> {
     let color = color.trim();
     if let Some(hex) = color.strip_prefix('#') {
@@ -1016,6 +1057,7 @@ fn parse_color(color: &str) -> Option<ParsedColor> {
 /// A message sits on a surface a step away from the page: lighter in a
 /// dark window, darker in a light one, so an open message reads as a
 /// sheet rather than as more page.
+#[cfg(test)]
 pub(crate) fn page_palette(dark: bool) -> PagePalette {
     let own = |s: &str| s.to_string();
     if dark {
@@ -1044,6 +1086,7 @@ pub(crate) fn page_palette(dark: bool) -> PagePalette {
     }
 }
 
+#[cfg(test)]
 fn page_css(theme: &Theme) -> String {
     let PagePalette {
         bg,
@@ -1178,13 +1221,16 @@ color:inherit;text-decoration:none;min-width:0}}\
     )
 }
 
+#[cfg(test)]
 const CLIP: &str = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>\
 <path fill='black' d='M10.5 2A3.5 3.5 0 0 0 7 5.5v5a1.5 1.5 0 0 0 3 0V6h-1v4.5a.5.5 0 0 1-1 0v-5a2.5 2.5 0 0 1 5 0v6a3.5 3.5 0 0 1-7 0V5H5v6.5a4.5 4.5 0 0 0 9 0v-6A3.5 3.5 0 0 0 10.5 2z'/></svg>";
 
 /// The chevron beside a message's date, which says the header opens it.
+#[cfg(test)]
 const CHEV: &str = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>\
 <path fill='black' d='M8 10.9 3.3 6.2l1-1L8 8.9l3.7-3.7 1 1z'/></svg>";
 
+#[cfg(test)]
 const DOWN: &str = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>\
 <path fill='black' d='M7.5 1.5h1v8.3l3-3 .7.7-4.2 4.2-4.2-4.2.7-.7 3 3V1.5zM3 13h10v1H3z'/></svg>";
 

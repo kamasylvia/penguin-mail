@@ -11,7 +11,6 @@
 //! the same reason.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -20,15 +19,6 @@ use mailrs_mime::Summary;
 
 use super::{OpenThread, queued};
 
-/// Where a loose message came from, for the window's title.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Origin {
-    File(PathBuf),
-    /// A part of a stored message, whose subject this carries.
-    Attachment {
-        subject: String,
-    },
-}
 
 /// A message shown from its own bytes rather than from the store.
 #[derive(Debug, Clone)]
@@ -37,10 +27,6 @@ pub struct Loose {
     /// The account that acts as "me" and sends replies: the one the
     /// containing message lives in, or the default account for a file.
     pub account_id: AccountId,
-    /// False when the app has no account at all, so a reply has nowhere
-    /// to go out from.
-    pub has_account: bool,
-    pub origin: Origin,
 }
 
 /// A loose message's bytes read once: its headers, its body, and the
@@ -135,6 +121,7 @@ impl OpenThread {
     }
 
     /// The raw bytes behind `message_id`, which only a loose message has.
+    #[cfg(test)]
     pub fn raw_of(&self, message_id: &str) -> Option<Arc<Vec<u8>>> {
         let loose = self.loose.as_ref()?;
         self.messages
@@ -143,6 +130,7 @@ impl OpenThread {
             .then(|| Arc::clone(&loose.raw))
     }
 
+    #[cfg(test)]
     pub fn is_loose(&self) -> bool {
         self.loose.is_some()
     }
@@ -210,10 +198,6 @@ mod tests {
         Loose {
             raw: Arc::new(raw),
             account_id: 1,
-            has_account: true,
-            origin: Origin::Attachment {
-                subject: "Fwd".into(),
-            },
         }
     }
 

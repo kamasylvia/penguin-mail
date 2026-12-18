@@ -1,6 +1,7 @@
 //! Finds the quoted history at the end of a message, which the page folds
 //! away behind a small button the way Gmail does.
 
+#[cfg(test)]
 use std::ops::Range;
 
 /// The part of cleaned HTML that holds the quoted history, when the
@@ -11,10 +12,12 @@ use std::ops::Range;
 /// It reads what the sanitizer wrote, which quotes every attribute and
 /// escapes every `<` in text, so a scan by hand is enough and costs one
 /// pass over the body.
+#[cfg(test)]
 pub fn history_in_html(html: &str) -> Option<Range<usize>> {
     unfolded_on_panic(|| html_history(html))
 }
 
+#[cfg(test)]
 fn html_history(html: &str) -> Option<Range<usize>> {
     let tree = Tree::parse(html);
     let first = tree.nodes.iter().find(|n| tree.visible(n))?.start;
@@ -53,6 +56,7 @@ fn html_history(html: &str) -> Option<Range<usize>> {
 /// lines that start with `>`, with the line above it when that one ends
 /// in a colon, or a forwarded message's marker line. None when the writer
 /// wrote nothing above it.
+#[cfg(test)]
 pub fn history_in_text(text: &str) -> Option<usize> {
     unfolded_on_panic(|| text_history(text))
 }
@@ -62,6 +66,7 @@ pub fn history_in_text(text: &str) -> Option<usize> {
 /// where a panic here once kept a receipt from opening at all, even after
 /// a restart, because the window cleans a body again on its own thread
 /// when the worker's try fails.
+#[cfg(test)]
 fn unfolded_on_panic<T>(find: impl FnOnce() -> Option<T> + std::panic::UnwindSafe) -> Option<T> {
     std::panic::catch_unwind(find).unwrap_or_else(|_| {
         tracing::warn!("finding a message's quoted history failed; showing it unfolded");
@@ -69,6 +74,7 @@ fn unfolded_on_panic<T>(find: impl FnOnce() -> Option<T> + std::panic::UnwindSaf
     })
 }
 
+#[cfg(test)]
 fn text_history(text: &str) -> Option<usize> {
     let mut starts = Vec::new();
     let mut at = 0;
@@ -104,6 +110,7 @@ fn text_history(text: &str) -> Option<usize> {
 
 /// Whether a line opens a forwarded message, as Gmail, Penguin Mail,
 /// Outlook and Apple Mail write it.
+#[cfg(test)]
 fn forward_marker(text: &str) -> bool {
     let text = text.trim_start();
     [
@@ -117,6 +124,7 @@ fn forward_marker(text: &str) -> bool {
 }
 
 /// How an element opens the history.
+#[cfg(test)]
 enum Kind {
     /// A quote, which must end the message. A bare `<blockquote>` counts
     /// only under a line saying who wrote it; a writer may quote a poem.
@@ -128,6 +136,7 @@ enum Kind {
 }
 
 /// One element or run of text, by its place in the HTML.
+#[cfg(test)]
 struct Node {
     /// Where its start tag, or its text, starts.
     start: usize,
@@ -146,21 +155,25 @@ struct Node {
 
 /// The elements of cleaned HTML, in document order. Node 0 stands for the
 /// whole body.
+#[cfg(test)]
 struct Tree<'a> {
     html: &'a str,
     nodes: Vec<Node>,
     children: Vec<Vec<usize>>,
 }
 
+#[cfg(test)]
 const VOID: [&str; 14] = [
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
     "track", "wbr",
 ];
 
+#[cfg(test)]
 const INLINE: [&str; 11] = [
     "a", "b", "i", "u", "em", "strong", "span", "font", "small", "big", "code",
 ];
 
+#[cfg(test)]
 impl<'a> Tree<'a> {
     fn parse(html: &'a str) -> Tree<'a> {
         let mut tree = Tree {
@@ -449,6 +462,7 @@ impl<'a> Tree<'a> {
 }
 
 /// The name at the start of a tag's inside, such as `div` in `div class`.
+#[cfg(test)]
 fn tag_name(inside: &str) -> &str {
     let end = inside
         .find(|c: char| c.is_whitespace() || c == '>' || c == '/')
@@ -459,6 +473,7 @@ fn tag_name(inside: &str) -> &str {
 /// Just past the `>` that closes the tag starting at `at`, skipping any
 /// `>` inside an attribute value. The sanitizer puts every value in
 /// double quotes.
+#[cfg(test)]
 fn tag_close(html: &str, at: usize) -> usize {
     let mut quote = false;
     for (i, c) in html[at..].char_indices() {
@@ -472,16 +487,19 @@ fn tag_close(html: &str, at: usize) -> usize {
     html.len()
 }
 
+#[cfg(test)]
 fn is_blank(text: &str) -> bool {
     text.replace("&nbsp;", " ").trim().is_empty()
 }
 
+#[cfg(test)]
 fn ends_with_colon(words: &str) -> bool {
     words.trim_end().ends_with(':')
 }
 
 /// How mail clients end the line above a quote, in the languages the
 /// owner's mail comes in and their neighbours.
+#[cfg(test)]
 const WROTE: [&str; 9] = [
     "wrote:",
     "escreveu:",
@@ -495,12 +513,14 @@ const WROTE: [&str; 9] = [
 ];
 
 /// Whether a line says someone wrote what follows.
+#[cfg(test)]
 fn says_wrote(words: &str) -> bool {
     let words = words.trim_end().to_lowercase();
     WROTE.iter().any(|tail| words.ends_with(tail))
 }
 
 /// The few character references the checks above care about.
+#[cfg(test)]
 fn decode(text: &str) -> String {
     text.replace("&nbsp;", " ")
         .replace("&lt;", "<")

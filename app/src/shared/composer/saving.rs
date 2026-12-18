@@ -4,12 +4,15 @@
 //! runs deletes the draft that save made, which the writer just said they
 //! did not want.
 
+#[cfg(test)]
 use std::cell::{Cell, RefCell};
 
+#[cfg(test)]
 use futures::channel::oneshot;
 
 /// What becomes of the draft a save made, once it lands.
 #[derive(Debug, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Landed {
     Keep,
     /// The writer discarded the message while the save ran, and the save
@@ -18,12 +21,14 @@ pub enum Landed {
 }
 
 #[derive(Default)]
+#[cfg(test)]
 pub struct Saving {
     /// Who waits for the running save, or `None` while none runs.
     waiting: RefCell<Option<Vec<oneshot::Sender<Option<String>>>>>,
     discarded: Cell<bool>,
 }
 
+#[cfg(test)]
 impl Saving {
     /// A save started.
     pub fn began(&self) {

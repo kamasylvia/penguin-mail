@@ -10,6 +10,7 @@ use chrono::{DateTime, Local};
 use mailrs_domain::Address;
 use mailrs_domain::translate::{date_locale, gettext};
 
+#[cfg(test)]
 use crate::richtext::{Block, RichBody, Span};
 
 /// What the placeholders stand for at the moment a template goes in.
@@ -52,6 +53,7 @@ pub fn expand(text: &str, filling: &Filling) -> String {
 }
 
 /// `body` with its placeholders filled, every style left where it was.
+#[cfg(test)]
 pub fn fill(body: &RichBody, filling: &Filling) -> RichBody {
     let blocks = body
         .blocks

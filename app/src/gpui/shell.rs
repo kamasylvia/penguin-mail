@@ -9649,7 +9649,7 @@ impl MailShell {
                                             form.pending_manual =
                                                 Some((Box::new(proposal), line));
                                         }
-                                        Next::Closed(said) | Next::Say(said) => {
+                                        Next::Closed(said) => {
                                             form.step = AddStep::Address;
                                             form.line = Some(said);
                                         }
@@ -28329,6 +28329,25 @@ impl ListDelegate for ThreadRows {
         self.rows.len()
     }
 
+    fn item_accessibility_label(
+        &self,
+        ix: IndexPath,
+        _cx: &App,
+    ) -> Option<gpui_kit::SharedString> {
+        let row = self.rows.get(ix.row)?;
+        let snippet = match row.held {
+            true => {
+                let lines = crate::ui::thread_row::one_line(&row.snippet);
+                fill(&gettext("On the server, {lines}"), &[("lines", &lines)])
+            }
+            false => row.snippet.clone(),
+        };
+        Some(
+            crate::ui::thread_row::spoken(row.unread, row.invitation, &row.from, &row.subject, &snippet)
+                .into(),
+        )
+    }
+
     fn render_item(
         &mut self,
         ix: IndexPath,
@@ -30878,23 +30897,6 @@ impl MailShell {
     ) {
         use sidebar::{AddKind, ListChange};
         match change {
-            ListChange::Shown {
-                account,
-                calendar,
-                shown,
-            } => self.toggle_calendar_shown(account, calendar, shown, cx),
-            ListChange::Folded { address, folded } => {
-                let key = address.to_lowercase();
-                if folded {
-                    self.calendar_folded.insert(key);
-                } else {
-                    self.calendar_folded.remove(&key);
-                }
-                let _ = self.bridge.change_settings(
-                    crate::settings::Change::CalendarAccountFolded { email: address, folded },
-                );
-                cx.notify();
-            }
             ListChange::Listed {
                 account,
                 calendar,

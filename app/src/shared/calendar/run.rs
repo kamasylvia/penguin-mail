@@ -25,25 +25,43 @@
 //! Nothing here touches GTK. The view is one adapter behind the ports
 //! and the tests are another.
 
+#[cfg(test)]
 use std::cell::{Cell, RefCell};
+#[cfg(test)]
 use std::collections::HashMap;
+#[cfg(test)]
 use std::future::Future;
+#[cfg(test)]
 use std::pin::Pin;
+#[cfg(test)]
 use std::rc::Rc;
 
 use chrono::{DateTime, NaiveDate, Utc};
+#[cfg(test)]
 use mailrs_domain::calendar::{Event, Occurrence};
+#[cfg(test)]
 use mailrs_domain::translate::{fill, with_reason};
-use mailrs_domain::{AccountId, EpochMillis};
+use mailrs_domain::EpochMillis;
+#[cfg(test)]
+use mailrs_domain::AccountId;
+#[cfg(test)]
 use mailrs_sync::calendar_copy::Listed;
+#[cfg(test)]
 use mailrs_sync::calendar_copy::event_change::{EventChange, Undo};
+#[cfg(test)]
 use mailrs_sync::{Permitted, Waiting};
 
+#[cfg(test)]
 use super::block::{EventKey, key_of};
+#[cfg(test)]
 use super::next::{self, NextUp};
+#[cfg(test)]
 use super::range::{self, Range, ViewKind};
+#[cfg(test)]
 use super::{layout, scope, time_grid};
+#[cfg(test)]
 pub use crate::wanted::Answer;
+#[cfg(test)]
 use crate::wanted::{Screen, Wanted};
 
 #[cfg(test)]
@@ -57,16 +75,19 @@ mod tests;
 
 /// What `occurrences` returns at most, so a read that comes back this
 /// full is known to have been cut (`store::calendar`'s `MOST_EVENTS`).
+#[cfg(test)]
 pub const MOST_EVENTS: usize = 500;
 
 /// A carousel page, by the number it was built with. A page keeps its
 /// number while the carousel moves it to another range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg(test)]
 pub struct PageId(pub u64);
 
 /// A part of the page a read fills. Each place has one read that counts:
 /// the newest one started for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg(test)]
 pub enum Place {
     /// One carousel page's events.
     Page(PageId),
@@ -93,6 +114,7 @@ pub enum Place {
 /// What a place shows, which it must still show when a read's answer
 /// arrives.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Shows {
     /// A page's range.
     Range(Range),
@@ -109,6 +131,7 @@ pub enum Shows {
 /// One read: the place it fills, its number, and what the place showed
 /// when it started.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Ticket {
     pub place: Place,
     number: u64,
@@ -117,11 +140,13 @@ pub struct Ticket {
 
 /// The newest read started for each place.
 #[derive(Debug, Default)]
+#[cfg(test)]
 struct Ledger {
     last: Cell<u64>,
     newest: RefCell<HashMap<Place, u64>>,
 }
 
+#[cfg(test)]
 impl Ledger {
     fn mint(&self) -> u64 {
         let number = self.last.get() + 1;
@@ -171,6 +196,7 @@ impl Ledger {
 
 /// What an ask for older events came to.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[cfg(test)]
 pub enum Older {
     /// The copy already reaches back far enough, or the ask failed in a
     /// way the person cannot act on; the view has what there is.
@@ -183,15 +209,15 @@ pub enum Older {
 
 /// Why a fetch of older events did not run.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Unreached {
     /// The provider could not be reached.
     Offline,
-    /// Anything else, in words for the log.
-    Failed(String),
 }
 
 /// How far the narrow list reaches, and the reads that extend it.
 #[derive(Debug)]
+#[cfg(test)]
 struct ListSpan {
     /// The earliest day the list holds.
     first: Cell<NaiveDate>,
@@ -207,13 +233,16 @@ struct ListSpan {
 
 /// Each account's calendars, and the occurrences on the shown ones over
 /// the mini month.
+#[cfg(test)]
 pub type SidebarRead = (Vec<Listed>, Vec<Occurrence>);
 
 /// Work the view runs on its main loop.
+#[cfg(test)]
 pub type Work = Pin<Box<dyn Future<Output = ()>>>;
 
 /// What the run reads from the view. Every method answers from what the
 /// view already holds, so a test fills one in without a widget.
+#[cfg(test)]
 pub trait Desk {
     /// The accounts whose calendars the view shows.
     fn accounts(&self) -> Vec<AccountId>;
@@ -239,6 +268,7 @@ pub trait Desk {
 
 /// What the run asks of the copy and the view. A test answers with what
 /// it likes and records the rest.
+#[cfg(test)]
 pub trait Effects {
     /// The occurrences on the shown calendars from `from` to `to`.
     fn occurrences(
@@ -365,6 +395,7 @@ pub trait Effects {
 /// A change of an event the person made in the view: a move, an edit or
 /// a delete.
 #[derive(Debug, Clone)]
+#[cfg(test)]
 pub struct Changing {
     pub account_id: AccountId,
     pub change: EventChange,
@@ -386,6 +417,7 @@ pub struct Changing {
 /// What a change came to, for what the view does around it: a dragged
 /// block springs back unless it is `Done`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Outcome {
     Done,
     Canceled,
@@ -394,6 +426,7 @@ pub enum Outcome {
 }
 
 /// The calendar run, and the one way the view reads the copy.
+#[cfg(test)]
 pub struct CalendarRun {
     desk: Rc<dyn Desk>,
     effects: Rc<dyn Effects>,
@@ -414,8 +447,10 @@ pub struct CalendarRun {
     refreshing: Cell<bool>,
 }
 
+#[cfg(test)]
 type Want<'a> = Wanted<'a, dyn Effects, Ticket>;
 
+#[cfg(test)]
 impl Screen<Ticket> for CalendarRun {
     /// The rule for every late answer: the newest read for its place, and
     /// the place still shows what it was asked for.
@@ -424,6 +459,7 @@ impl Screen<Ticket> for CalendarRun {
     }
 }
 
+#[cfg(test)]
 impl CalendarRun {
     pub fn new(desk: Rc<dyn Desk>, effects: Rc<dyn Effects>) -> CalendarRun {
         let today = desk.today();
@@ -458,10 +494,6 @@ impl CalendarRun {
         self.effects.spawn(Box::pin(work));
     }
 
-    /// A number for a page the view builds.
-    pub fn new_page(&self) -> PageId {
-        PageId(self.ledger.mint())
-    }
 
     /// Forgets pages the view took away.
     pub fn forget_pages(&self, pages: impl IntoIterator<Item = PageId>) {
@@ -1087,17 +1119,13 @@ impl CalendarRun {
                 note(Some(Older::Offline));
                 Older::Offline
             }
-            Err(Unreached::Failed(err)) => {
-                tracing::warn!(%err, "could not fetch older calendar events");
-                note(None);
-                Older::Held
-            }
         }
     }
 }
 
 /// Local midnight of `first` to local midnight after `last`, for a read
 /// covering whole days.
+#[cfg(test)]
 pub fn day_span(first: NaiveDate, last: NaiveDate) -> (EpochMillis, EpochMillis) {
     let (from, _) = Range::around(ViewKind::Day, first).span(&chrono::Local);
     let (_, to) = Range::around(ViewKind::Day, last).span(&chrono::Local);
@@ -1116,6 +1144,7 @@ pub fn date_of(at: EpochMillis, all_day: bool) -> NaiveDate {
 
 /// The hour the grid opens at for `range`: 08:00, or earlier when a
 /// timed event starts earlier on one of its days.
+#[cfg(test)]
 fn first_hour(found: &[Occurrence], range: Range) -> f64 {
     let (from, to) = range.span(&chrono::Local);
     let starts: Vec<f64> = found
@@ -1133,10 +1162,12 @@ fn first_hour(found: &[Occurrence], range: Range) -> f64 {
 
 /// What the next-event card reads: the occurrences on the shown calendars
 /// of every account, and each calendar's colour by account and id.
+#[cfg(test)]
 pub type CardRead = (Vec<Occurrence>, HashMap<(AccountId, String), String>);
 
 /// The next-event card at the foot of the mail sidebar, as the window
 /// holds it. A test answers with what it likes and records the rest.
+#[cfg(test)]
 pub trait Card {
     fn now(&self) -> EpochMillis;
     /// The occurrences from `from` to `to`, with the calendars' colours.
@@ -1151,17 +1182,20 @@ pub trait Card {
 /// The next-event card's reads, under the calendar run's rule: the minute
 /// timer and a sync can each start one, and only the newest writes the
 /// card.
+#[cfg(test)]
 pub struct NextCard {
     card: Rc<dyn Card>,
     ledger: Ledger,
 }
 
+#[cfg(test)]
 impl Screen<Ticket> for NextCard {
     fn is_showing(&self, ticket: &Ticket) -> bool {
         self.ledger.is_newest(ticket)
     }
 }
 
+#[cfg(test)]
 impl NextCard {
     pub fn new(card: Rc<dyn Card>) -> NextCard {
         NextCard {
@@ -1200,6 +1234,7 @@ impl NextCard {
 }
 
 /// The local midnight after `now`.
+#[cfg(test)]
 fn local_midnight_after(now: EpochMillis) -> Option<EpochMillis> {
     crate::format::local(now)
         .and_then(|today| today.date_naive().succ_opt())

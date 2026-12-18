@@ -1,11 +1,10 @@
 //! Every mailbox a person may put in Favorites, for the sidebar and the
 //! Favorites editor.
-use mailrs_sync::mailbox::{folder_icon, folder_name};
+use mailrs_sync::mailbox::folder_name;
 
 /// How the sidebar and window show a `Folder`.
 pub trait FolderLook {
     fn name(self) -> String;
-    fn icon(self) -> &'static str;
 }
 
 impl FolderLook for Folder {
@@ -13,9 +12,6 @@ impl FolderLook for Folder {
         folder_name(self)
     }
 
-    fn icon(self) -> &'static str {
-        folder_icon(self)
-    }
 }
 
 use mailrs_domain::translate::gettext;
@@ -28,7 +24,6 @@ pub struct MailboxChoice {
     pub key: String,
     pub mailbox: Mailbox,
     pub name: String,
-    pub icon: &'static str,
 }
 
 /// Every mailbox a person may put in Favorites. Account addresses make
@@ -39,20 +34,14 @@ pub fn mailbox_choices(
     vips: &[(String, String)],
 ) -> Vec<MailboxChoice> {
     let mut choices = Vec::new();
-    let mut add = |key: String, mailbox: Mailbox, name: String, icon: &'static str| {
-        choices.push(MailboxChoice {
-            key,
-            mailbox,
-            name,
-            icon,
-        });
+    let mut add = |key: String, mailbox: Mailbox, name: String| {
+        choices.push(MailboxChoice { key, mailbox, name });
     };
     for which in Standard::ALL {
         add(
             format!("all:{}", which.key()),
             Mailbox::Unified(which),
             which.unified_name(),
-            which.icon(),
         );
     }
     for folder in Folder::ALL {
@@ -63,36 +52,19 @@ pub fn mailbox_choices(
                 folder,
             },
             folder.name(),
-            folder.icon(),
         );
     }
-    for (key, mailbox, name, icon) in [
-        (
-            "outbox",
-            Mailbox::Outbox,
-            gettext("Outbox"),
-            "penguin-mail-outgoing-symbolic",
-        ),
+    for (key, mailbox, name) in [
+        ("outbox", Mailbox::Outbox, gettext("Outbox")),
         (
             "scheduled",
             Mailbox::Scheduled,
             gettext("Send Later"),
-            "penguin-mail-outbox-symbolic",
         ),
-        (
-            "reminders",
-            Mailbox::Reminders,
-            gettext("Remind Me"),
-            "alarm-symbolic",
-        ),
-        (
-            "follow-up",
-            Mailbox::FollowUp,
-            gettext("Follow Up"),
-            "appointment-soon-symbolic",
-        ),
+        ("reminders", Mailbox::Reminders, gettext("Remind Me")),
+        ("follow-up", Mailbox::FollowUp, gettext("Follow Up")),
     ] {
-        add(key.into(), mailbox, name, icon);
+        add(key.into(), mailbox, name);
     }
     if !vips.is_empty() {
         add(
@@ -102,7 +74,6 @@ pub fn mailbox_choices(
                 name: gettext("VIPs"),
             },
             gettext("VIPs"),
-            "starred-symbolic",
         );
     }
     for folder in smart {
@@ -110,7 +81,6 @@ pub fn mailbox_choices(
             format!("smart:{}", folder.id),
             Mailbox::Smart(folder.clone()),
             folder.name.clone(),
-            "folder-saved-search-symbolic",
         );
     }
     for (account, labels) in accounts {
@@ -123,7 +93,6 @@ pub fn mailbox_choices(
                     which,
                 },
                 which.name(),
-                which.icon(),
             );
         }
         for folder in Folder::ALL {
@@ -134,7 +103,6 @@ pub fn mailbox_choices(
                     folder,
                 },
                 folder.name(),
-                folder.icon(),
             );
         }
         for label in labels.iter().filter(|label| {
@@ -153,7 +121,6 @@ pub fn mailbox_choices(
                     name: label.name.replace('/', " › "),
                 },
                 label.name.clone(),
-                "folder-symbolic",
             );
         }
     }

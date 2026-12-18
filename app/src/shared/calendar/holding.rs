@@ -2,11 +2,13 @@
 //! by Undo, by the toast closing, or by the window closing or the app
 //! quitting, whichever comes first.
 
+#[cfg(test)]
 pub struct Holding<T> {
     next: u64,
     items: Vec<(u64, T)>,
 }
 
+#[cfg(test)]
 impl<T> Holding<T> {
     pub fn new() -> Self {
         Holding {
@@ -55,6 +57,7 @@ impl<T> Holding<T> {
     }
 }
 
+#[cfg(test)]
 impl<T> Default for Holding<T> {
     fn default() -> Self {
         Holding::new()

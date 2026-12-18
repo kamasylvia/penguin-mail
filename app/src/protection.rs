@@ -286,6 +286,7 @@ pub async fn signing_for(core: &Core, from: &str) -> Standard {
 /// signed or encrypted: the icon and what it says to the pointer and a
 /// screen reader.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Shield {
     pub icon: &'static str,
     pub said: String,
@@ -294,6 +295,7 @@ pub struct Shield {
 /// The shield for a message that goes out signed, encrypted, both, or
 /// neither. A plain message shows none: the header keeps the room, and
 /// More holds the choices.
+#[cfg(test)]
 pub fn shield(sign: bool, encrypt: bool) -> Option<Shield> {
     let (icon, said) = match (sign, encrypt) {
         (false, false) => return None,

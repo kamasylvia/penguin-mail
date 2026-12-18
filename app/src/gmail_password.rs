@@ -6,17 +6,11 @@ use mailrs_domain::translate::gettext;
 use mailrs_imap::{CheckError, ImapError};
 use mailrs_sync::sign_in::app_password::{GmailCheckError, read_pasted};
 
-/// The page's tag in the dialog's navigation view.
-pub const TAG: &str = "gmail-password";
 
 /// Where a person turns on 2-Step Verification.
 pub const TWO_STEP_URL: &str = "https://myaccount.google.com/signinoptions/twosv";
 /// Where a person makes an app password.
 pub const APP_PASSWORDS_URL: &str = "https://myaccount.google.com/apppasswords";
-/// Gmail's Labels settings, where All Mail is shown to apps.
-pub const LABELS_URL: &str = "https://mail.google.com/mail/u/0/#settings/labels";
-/// Gmail's Send mail as setting.
-pub const SEND_AS_URL: &str = "https://mail.google.com/mail/u/0/#settings/accounts";
 
 /// Why a sign-in with an app password did not work.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,6 +31,7 @@ pub enum GmailFailure {
 
 /// A button the failure offers under its words.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Action {
     OpenAppPasswords,
     SignInAnotherWay,
@@ -45,7 +40,9 @@ pub enum Action {
     TryAgain,
 }
 
+#[cfg(test)]
 impl Action {
+    #[cfg(test)]
     pub fn label(self) -> String {
         match self {
             // Translators: App passwords is the name of Google's page; use the words Google's
@@ -120,6 +117,7 @@ impl GmailFailure {
     }
 
     /// The buttons under the words, in order.
+    #[cfg(test)]
     pub fn actions(&self) -> Vec<Action> {
         match self {
             GmailFailure::NeedsAppPassword | GmailFailure::WrongAppPassword => {

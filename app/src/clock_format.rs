@@ -70,21 +70,6 @@ fn locale_clock_format() -> ClockFormat {
     }
 }
 
-/// Watches GNOME's `clock-format` for changes while the app runs,
-/// clearing the cache and calling `f` on each one so an open calendar
-/// redraws in the new clock. The caller keeps the returned
-/// `gio::Settings` alive for as long as it wants the watch to last;
-/// `None` where the schema is not installed, which needs no watch since
-/// [`current`] can then only ever answer with the locale's own.
-pub fn watch(f: impl Fn() + 'static) -> Option<gio::Settings> {
-    gio::SettingsSchemaSource::default()?.lookup(SCHEMA_ID, true)?;
-    let settings = gio::Settings::new(SCHEMA_ID);
-    settings.connect_changed(Some(KEY), move |_, _| {
-        CACHED.with(|cell| cell.set(None));
-        f();
-    });
-    Some(settings)
-}
 
 /// "15:05" or "3:05 PM": `at`'s time of day in the clock [`current`]
 /// names.
@@ -94,6 +79,7 @@ pub fn time_text(at: NaiveTime) -> String {
 
 /// Reads `text` back as a time of day, in either clock: a dropdown a
 /// person may have typed into as well as picked from.
+#[cfg(test)]
 pub fn parse_time_text(text: &str) -> Option<NaiveTime> {
     mailrs_domain::calendar::clock::parse_time(text, date_locale())
 }

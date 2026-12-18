@@ -6,8 +6,11 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
+#[cfg(test)]
 use std::sync::mpsc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
+#[cfg(test)]
+use std::time::Duration;
 
 use super::Settings;
 
@@ -17,6 +20,7 @@ pub struct Opened {
     pub settings: Settings,
     /// Where an unreadable file went, which the person should hear about
     /// once. The settings are the defaults when this is set.
+    #[allow(dead_code)] // read only by the tests below; the defaults already say it fell back
     pub broken: Option<PathBuf>,
 }
 
@@ -96,6 +100,7 @@ pub fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
 enum Job {
     Write(Box<Settings>),
     Flush(mpsc::Sender<()>),
@@ -104,10 +109,12 @@ enum Job {
 /// Writes the settings on a thread of its own, so a save never holds up
 /// the window. Saves land in the order they were asked for, and a burst of
 /// them writes only the newest.
+#[cfg(test)]
 pub struct Saver {
     jobs: mpsc::Sender<Job>,
 }
 
+#[cfg(test)]
 impl Saver {
     pub fn new(path: PathBuf) -> Saver {
         let (jobs, queue) = mpsc::channel::<Job>();

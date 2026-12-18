@@ -27,6 +27,7 @@ pub enum Showing {
 /// The view a window gets for the grid the person picked. A narrow
 /// window has no room for seven columns, so a week or a month becomes the
 /// agenda; a day still fits.
+#[cfg(test)]
 pub fn showing(kind: ViewKind, narrow: bool) -> Showing {
     match (kind, narrow) {
         (ViewKind::Day, _) => Showing::Day,
@@ -41,6 +42,7 @@ pub fn showing(kind: ViewKind, narrow: bool) -> Showing {
 /// Month and Agenda in a wider one. Both "list" and "agenda" show the
 /// agenda and both say Agenda; they differ in what a wider window goes
 /// back to (`kind_for`), so a narrow window offers only "list".
+#[cfg(test)]
 pub fn offered(narrow: bool) -> [(&'static str, bool); 5] {
     [
         ("list", narrow),
@@ -52,6 +54,7 @@ pub fn offered(narrow: bool) -> [(&'static str, bool); 5] {
 }
 
 /// The name of the toggle that stands for `showing`.
+#[cfg(test)]
 pub fn toggle_name(showing: Showing) -> &'static str {
     match showing {
         Showing::Day => "day",
@@ -64,6 +67,7 @@ pub fn toggle_name(showing: Showing) -> &'static str {
 /// The words on the toggle named `name`, and on the view menu while it
 /// stands for that toggle. Both "list", a narrow window's toggle, and
 /// "agenda" show the agenda, so both say Agenda.
+#[cfg(test)]
 pub fn toggle_label(name: &str) -> String {
     match name {
         "day" => gettext("Day"),
@@ -76,6 +80,7 @@ pub fn toggle_label(name: &str) -> String {
 /// The toggle to mark for the view the person picked in a window of this
 /// width: the agenda is the "list" toggle in a narrow window and the
 /// "agenda" toggle in a wide one.
+#[cfg(test)]
 pub fn active_toggle(kind: ViewKind, narrow: bool) -> &'static str {
     match showing(kind, narrow) {
         Showing::Agenda if !narrow => "agenda",
@@ -86,6 +91,7 @@ pub fn active_toggle(kind: ViewKind, narrow: bool) -> &'static str {
 /// The grid a toggle picks. "list" is not a grid of its own: it stands for
 /// the week or month the person had before Day, `before_day`, which a
 /// wider window shows again.
+#[cfg(test)]
 pub fn kind_for(name: &str, before_day: ViewKind) -> Option<ViewKind> {
     match name {
         "day" => Some(ViewKind::Day),
@@ -101,6 +107,7 @@ pub fn kind_for(name: &str, before_day: ViewKind) -> Option<ViewKind> {
 /// the next days should load. `value` is the scroll offset, `page` the
 /// viewport's height and `upper` the content's. Content shorter than the
 /// viewport is at its end.
+#[cfg(test)]
 pub fn near_end(value: f64, page: f64, upper: f64, margin: f64) -> bool {
     value + page >= upper - margin
 }
@@ -201,6 +208,7 @@ fn date_of<Z: TimeZone>(at: EpochMillis, all_day: bool, zone: &Z) -> Option<Naiv
 /// `position`. The pages either side hold the ranges a swipe would
 /// bring in; they sit off screen, so they are neither focusable nor
 /// read out.
+#[cfg(test)]
 pub fn reachable(position: usize) -> bool {
     position == 1
 }
@@ -208,6 +216,7 @@ pub fn reachable(position: usize) -> bool {
 /// The carousel's pages after a step `by` one range, as the positions
 /// they held before: forward, the far left page goes round to the right
 /// end; back, the far right page goes round to the left.
+#[cfg(test)]
 pub fn after_step(by: i32) -> [usize; 3] {
     match by {
         1 => [1, 2, 0],
@@ -218,6 +227,7 @@ pub fn after_step(by: i32) -> [usize; 3] {
 /// Where the keyboard focus goes once the calendar has taken away the
 /// widget that held it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Refocus {
     /// The first event of the range now on screen.
     FirstEvent,
@@ -230,6 +240,7 @@ pub enum Refocus {
 /// Where the focus goes when a range's page replaces the one that held
 /// it: `had_focus` says the old page held it, `has_event` that the new
 /// one has an event to take it. Focus that was elsewhere stays there.
+#[cfg(test)]
 pub fn refocus(had_focus: bool, has_event: bool) -> Option<Refocus> {
     match (had_focus, has_event) {
         (false, _) => None,
@@ -244,6 +255,7 @@ pub fn refocus(had_focus: bool, has_event: bool) -> Option<Refocus> {
 /// yet, since its read may simply not have answered. Landing on a page
 /// that already has an event, or that never held the focus, decides at
 /// once through [`refocus`] instead.
+#[cfg(test)]
 pub fn owed_after_step(had_focus: bool, has_event: bool) -> bool {
     had_focus && !has_event
 }
@@ -251,6 +263,7 @@ pub fn owed_after_step(had_focus: bool, has_event: bool) -> bool {
 /// Where the focus goes when the event popover closes: back to the event
 /// it came from while that is still on screen, else to Today, so the
 /// calendar's keys still answer.
+#[cfg(test)]
 pub fn after_popover(anchor_on_screen: bool) -> Refocus {
     match anchor_on_screen {
         true => Refocus::Anchor,
@@ -260,6 +273,7 @@ pub fn after_popover(anchor_on_screen: bool) -> Refocus {
 
 /// Where a press outside the open event popover landed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Pressed {
     /// On an event in the calendar's views.
     OnEvent,
@@ -277,6 +291,7 @@ pub enum Pressed {
 /// views, which would otherwise take a second press to do its work. On
 /// empty time the grid would open quick add on the release, and the next
 /// click would go to closing that, so a press there only closes.
+#[cfg(test)]
 pub fn press_goes_on(pressed: Pressed) -> bool {
     pressed != Pressed::InCalendar
 }
@@ -286,6 +301,7 @@ pub fn press_goes_on(pressed: Pressed) -> bool {
 /// begin. The store returns every occurrence that overlaps a read, so
 /// one that runs on into the listed days came back with those days
 /// already, and adding it again would list it twice.
+#[cfg(test)]
 pub fn not_yet_listed(found: Vec<Occurrence>, listed_from: EpochMillis) -> Vec<Occurrence> {
     found.into_iter().filter(|o| o.end <= listed_from).collect()
 }

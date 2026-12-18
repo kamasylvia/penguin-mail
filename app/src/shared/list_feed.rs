@@ -46,6 +46,7 @@ pub enum Refresh {
 impl Refresh {
     /// Whether the refresh covers the thread `thread_id` of `account_id`:
     /// a reload covers every thread, a splice the ones the events named.
+    #[cfg(test)]
     pub fn names(&self, account_id: AccountId, thread_id: &str) -> bool {
         match self {
             Refresh::Reload => true,
@@ -127,6 +128,7 @@ impl<R> ListFeed<R> {
 
     /// Something changed that re-reading single threads cannot catch,
     /// such as new mail or an action on many threads.
+    #[cfg(test)]
     pub fn everything(&mut self) -> Coalesce {
         self.everything = true;
         self.arm()
@@ -259,6 +261,7 @@ impl<R> ListFeed<R> {
     /// Asks to select a thread once its rows are on screen. Hands it back
     /// when nothing is loading, for the window to select now; otherwise
     /// [`ListFeed::first_page`] hands it back when the page lands.
+    #[cfg(test)]
     pub fn reveal(&mut self, thread: R) -> Option<R> {
         if self.loading_first {
             self.reveal = Some(thread);

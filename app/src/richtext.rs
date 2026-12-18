@@ -91,6 +91,7 @@ impl Block {
     /// Whether the line is quoted content, list and heading included.
     /// Reading only [`BlockKind::Quote`] misses the lines a quote holds
     /// that the quote made into something else.
+    #[cfg(test)]
     pub fn is_quote(&self) -> bool {
         self.quoted || self.kind == BlockKind::Quote
     }

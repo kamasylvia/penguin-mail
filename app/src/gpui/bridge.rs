@@ -427,7 +427,6 @@ impl Bridge {
     }
 
     /// The core, for windows that need it directly.
-    #[allow(dead_code)]
     pub fn core(&self) -> &Arc<Core> {
         &self.core
     }
@@ -3170,11 +3169,11 @@ impl Bridge {
     pub async fn loose_reply_draft(
         &self,
         raw: Vec<u8>,
-        path: std::path::PathBuf,
+        _path: std::path::PathBuf,
         kind: crate::compose::ReplyKind,
     ) -> Result<Option<crate::compose::Draft>> {
         use crate::open_thread::OpenThread;
-        use crate::open_thread::loose::{Loose, Origin};
+        use crate::open_thread::loose::Loose;
         let settings = self.settings();
         let accounts = self.accounts().await?;
         let preferred = settings.default_account.clone();
@@ -3198,8 +3197,6 @@ impl Bridge {
         let loose = Loose {
             raw: std::sync::Arc::new(raw),
             account_id: account.id,
-            has_account: true,
-            origin: Origin::File(path),
         };
         let thread = OpenThread::loose(&loose, parsed, vec![account.email.clone()]);
         let Some(answering) = thread.answering(None, kind == crate::compose::ReplyKind::Forward)

@@ -4,23 +4,34 @@
 //! another starts within a quarter of an hour, which then comes first,
 //! since that is where the person has to be next.
 
+#[cfg(test)]
 use std::collections::HashMap;
+#[cfg(test)]
 use std::fmt::Display;
 
+#[cfg(test)]
 use chrono::TimeZone;
+#[cfg(test)]
 use mailrs_domain::calendar::{Occurrence, Status};
+#[cfg(test)]
 use mailrs_domain::invitation::Answer;
+#[cfg(test)]
 use mailrs_domain::translate::{fill, gettext};
+#[cfg(test)]
 use mailrs_domain::{AccountId, EpochMillis};
 
+#[cfg(test)]
 use super::words::clock_words;
 
 /// How far ahead the card looks.
+#[cfg(test)]
 pub const AHEAD: EpochMillis = 3 * 60 * 60 * 1_000;
 /// How close the next event must be to show over one under way.
+#[cfg(test)]
 pub const SOON: EpochMillis = 15 * 60 * 1_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub enum NextUp {
     /// Starts within [`AHEAD`].
     Soon(Occurrence),
@@ -28,6 +39,7 @@ pub enum NextUp {
     Now(Occurrence),
 }
 
+#[cfg(test)]
 impl NextUp {
     pub fn occurrence(&self) -> &Occurrence {
         match self {
@@ -41,6 +53,7 @@ impl NextUp {
 /// local midnight after `now`. A free (`busy: false`) event still shows:
 /// only an all-day, declined or cancelled one, or a working location,
 /// stays out.
+#[cfg(test)]
 pub fn next_up(
     occurrences: &[Occurrence],
     now: EpochMillis,
@@ -73,11 +86,13 @@ pub fn next_up(
 /// The card's two lines: "Next · in 20 min" dimmed, then "Sprint planning
 /// · 10:00" bold.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Words {
     pub when: String,
     pub what: String,
 }
 
+#[cfg(test)]
 pub fn words<Tz: TimeZone>(next: &NextUp, now: EpochMillis, zone: &Tz) -> Words
 where
     Tz::Offset: Display,
@@ -121,15 +136,9 @@ where
     Words { when, what }
 }
 
-/// What the card says out loud: both lines.
-pub fn spoken(words: &Words) -> String {
-    fill(
-        &gettext("{when}: {what}"),
-        &[("when", &words.when), ("what", &words.what)],
-    )
-}
 
 /// The event's own colour, else its calendar's.
+#[cfg(test)]
 pub fn colour(o: &Occurrence, calendars: &HashMap<(AccountId, String), String>) -> String {
     o.event
         .color

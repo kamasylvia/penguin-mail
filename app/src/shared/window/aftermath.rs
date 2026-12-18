@@ -8,13 +8,18 @@
 //! whether an action takes mail out of a mailbox, and
 //! [`MainWindow::move_on`] is the one way the window steps past it.
 
-use mailrs_domain::{FlagColor, Folder, MailSet, Role, Target, ThreadSummary};
-use mailrs_sync::{History, MailAction, Outcome, TriageAction};
+use mailrs_domain::{Folder, MailSet, Role};
+#[cfg(test)]
+use mailrs_domain::{FlagColor, Target, ThreadSummary};
+use mailrs_sync::{MailAction, TriageAction};
+#[cfg(test)]
+use mailrs_sync::{History, Outcome};
 use mailrs_sync::mailbox::Standard;
 use mailrs_sync::Mailbox;
 
 /// What changed the mail.
 #[derive(Debug, Clone, Copy)]
+#[cfg(test)]
 pub(crate) enum Cause<'a> {
     /// A button, a notification or the thread run ran the action.
     /// `History::Skip` marks one taken on the reader's behalf,
@@ -29,6 +34,7 @@ pub(crate) enum Cause<'a> {
 
 /// The flag colour a conversation on screen shows after the action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) enum Flag {
     /// The action left flags alone.
     Keep,
@@ -43,6 +49,7 @@ pub(crate) enum Flag {
 /// events redraw the rows of a mailbox the store lists; this names the
 /// rest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) struct Aftermath {
     /// Step past the mail now. Erased mail moves on only once Gmail has
     /// taken it, since a missing permission leaves every row in place.
@@ -68,6 +75,7 @@ pub(crate) struct Aftermath {
     pub follow_ups: bool,
 }
 
+#[cfg(test)]
 impl Aftermath {
     const NOTHING: Aftermath = Aftermath {
         move_on: false,
@@ -130,6 +138,7 @@ impl Aftermath {
 /// again after `action`. Pruning takes rows out of a folder but cannot add
 /// the mail an action moved into it, and a smart mailbox or a search has
 /// no way to tell which rows still match without asking again.
+#[cfg(test)]
 fn relists(action: &MailAction, mailbox: &Mailbox) -> bool {
     match mailbox {
         Mailbox::Folder { .. } => moves_mail(action) && !leaves(action, mailbox),
@@ -140,6 +149,7 @@ fn relists(action: &MailAction, mailbox: &Mailbox) -> bool {
 
 /// Whether `action` can put mail in a place it was not, rather than only
 /// mark it.
+#[cfg(test)]
 fn moves_mail(action: &MailAction) -> bool {
     match action {
         MailAction::Triage(triage) => !matches!(
@@ -249,6 +259,7 @@ fn lists_muted(mailbox: &Mailbox) -> bool {
 
 /// Whether `row` is mail `target` names: the thread, or its one message
 /// when the target names one.
+#[cfg(test)]
 pub(crate) fn covers(target: &Target, row: &ThreadSummary) -> bool {
     target.account_id == row.account_id
         && target.thread_id == row.id

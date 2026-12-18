@@ -19,6 +19,7 @@ use mailrs_domain::translate::{fill, fill_plural, gettext};
 /// `<token>/<key>` as its parameter: the token [`Issued::issue`] gave the
 /// notification, and the key of the button pressed, or `default` for the
 /// notification itself.
+#[cfg(test)]
 pub const CHOSEN: &str = "notification-chosen";
 
 /// A button a new-mail notification can carry. Clicking the body opens the

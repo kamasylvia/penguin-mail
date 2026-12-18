@@ -9,6 +9,7 @@
 pub mod lookup;
 pub mod post;
 
+#[cfg(test)]
 use std::cell::Cell;
 
 use mailrs_discover::{
@@ -17,9 +18,11 @@ use mailrs_discover::{
 };
 use mailrs_domain::translate::{fill, fill_plural, gettext};
 use mailrs_domain::{Account, Provider, RemoveSetting};
+#[cfg(test)]
 use mailrs_imap::{CheckError, ImapError};
 use mailrs_store::servers::{Pop3Servers, Saved, Servers};
 
+#[cfg(test)]
 use crate::keyring_plug::Plug;
 
 /// An address the person typed, split at its last `@`. The domain is in
@@ -195,8 +198,6 @@ pub struct Proposal {
 pub enum Next {
     /// Step 2, to sign in to these servers.
     Password(Proposal),
-    /// Stay on step 1 and say this.
-    Say(String),
     /// Stay on step 1, say this, and take Server Settings away: the
     /// provider lets no other mail app in, so no server would help.
     Closed(String),
@@ -220,12 +221,6 @@ pub enum Protocol {
     Pop3,
 }
 
-pub fn protocol_index(protocol: Protocol) -> u32 {
-    match protocol {
-        Protocol::Imap => 0,
-        Protocol::Pop3 => 1,
-    }
-}
 
 pub fn protocol_at(index: u32) -> Protocol {
     match index {
@@ -496,11 +491,13 @@ pub struct Link {
 /// The line under the password when the provider wants an app password,
 /// with the page that makes one.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Hint {
     pub line: String,
     pub link: Option<Link>,
 }
 
+#[cfg(test)]
 pub fn password_hint(proposal: &Proposal) -> Option<Hint> {
     let info = proposal.info.as_ref()?;
     let provider = [("provider", info.name.as_str())];
@@ -530,6 +527,7 @@ pub fn password_title(proposal: &Proposal) -> String {
 
 /// Whether Sign In can go: there is a password, the person said yes
 /// to servers Penguin Mail guessed, and no sign-in is on its way.
+#[cfg(test)]
 pub fn can_sign_in(password: &str, proposal: &Proposal, confirmed: bool, running: bool) -> bool {
     !running && !password.is_empty() && (confirmed || !proposal.confirm)
 }
@@ -538,8 +536,10 @@ pub fn can_sign_in(password: &str, proposal: &Proposal, confirmed: bool, running
 /// both start one, and a second run beside the first would send the
 /// password twice and race it to the keyring.
 #[derive(Default)]
+#[cfg(test)]
 pub struct Running(Cell<bool>);
 
+#[cfg(test)]
 impl Running {
     /// Starts a run, or says no while one is on its way.
     pub fn begin(&self) -> bool {
@@ -571,6 +571,7 @@ pub fn server_row_line(server: &Server) -> String {
 /// Both servers in one line, for the row that stands for them after a
 /// refused password: "imap and smtp.fastmail.com · TLS" when the hosts
 /// differ only in their first label.
+#[cfg(test)]
 pub fn servers_summary(proposal: &Proposal) -> String {
     let (imap, smtp) = (&proposal.incoming, &proposal.smtp);
     let rest = |host: &str| host.split_once('.').map(|(_, rest)| rest.to_string());
@@ -619,6 +620,7 @@ pub fn found_line(proposal: &Proposal) -> String {
 }
 
 /// How long the browser has left, as the waiting page shows it.
+#[cfg(test)]
 pub fn time_left(left: std::time::Duration) -> String {
     // Rounded up, so the last second reads 0:01 rather than 0:00.
     let seconds = left.as_millis().div_ceil(1000);
@@ -715,6 +717,7 @@ pub fn attempt(
 /// What a failed attempt does next: try discovery's next candidate, or
 /// show the failure at step 2 and wait.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(test)]
 pub enum Outcome {
     /// Try this candidate next, with the same password. It carries its
     /// own `confirm`, so a candidate the person must still say yes to is
@@ -731,6 +734,7 @@ pub enum Outcome {
 /// refused password, or anything else a server said, would meet the next
 /// candidate the same way it met this one, so it goes back to step 2 at
 /// once instead of spending the password on a second server.
+#[cfg(test)]
 pub fn after_failure(err: &anyhow::Error, tried: &Proposal, address: &Address) -> Outcome {
     let worth_another_candidate = matches!(
         err.downcast_ref::<CheckError>(),
@@ -777,6 +781,7 @@ pub enum FailureKind {
     Refused,
     /// A server did not answer. `password_sent` says whether the password
     /// reached the other server first: the incoming one is tried first.
+    #[cfg(test)]
     Unreachable {
         host: String,
         port: u16,
@@ -787,11 +792,13 @@ pub enum FailureKind {
 /// The words for `err`. A login the servers turned down has its own
 /// words; anything else, such as the keyring refusing or an address a
 /// Google account holds, already reads as a sentence.
+#[cfg(test)]
 pub fn failure(err: &anyhow::Error, proposal: &Proposal) -> Failure {
     failure_given(err, proposal, crate::keyring_plug::current())
 }
 
 /// `failure`, with the keyring plug as `plug` found it.
+#[cfg(test)]
 fn failure_given(err: &anyhow::Error, proposal: &Proposal, plug: Plug) -> Failure {
     if let Some(unplugged) = keyring_unplugged(err, plug) {
         return unplugged;
@@ -947,6 +954,7 @@ fn failure_given(err: &anyhow::Error, proposal: &Proposal, plug: Plug) -> Failur
 /// cannot reach it: the command that connects the plug, with a Copy
 /// button, in place of the keyring's own words. `None` for any other
 /// failure, and outside a snap.
+#[cfg(test)]
 pub fn keyring_unplugged(err: &anyhow::Error, plug: Plug) -> Option<Failure> {
     if !plug.explains_refusal() || !crate::keyring_plug::is_keyring_refusal(err) {
         return None;
@@ -984,6 +992,7 @@ impl Failure {
 
 /// The heading over a refused password: the provider by name where the
 /// list knows it.
+#[cfg(test)]
 fn refused_title(proposal: &Proposal) -> String {
     match &proposal.info {
         Some(info) => fill(
@@ -994,6 +1003,7 @@ fn refused_title(proposal: &Proposal) -> String {
     }
 }
 
+#[cfg(test)]
 fn refused_body(proposal: &Proposal) -> String {
     match &proposal.info {
         Some(info) if info.password != PasswordKind::AccountPassword => fill(
@@ -1009,6 +1019,7 @@ fn refused_body(proposal: &Proposal) -> String {
 /// A turned-down login: `line`, the server's own words, and the page for
 /// the likelier cause: IMAP left off when `imap_off` says the server said
 /// so, else an account password where an app password is due.
+#[cfg(test)]
 fn refused(
     mut line: String,
     said: &str,
@@ -1141,6 +1152,7 @@ pub fn server_after_protocol(proposal: &Proposal, host: &str, now: Protocol) -> 
 
 /// The choices the Security row offers. Nothing here reaches a server
 /// without TLS, so there is no plain choice.
+#[cfg(test)]
 pub const SECURITIES: [Security; 2] = [Security::Tls, Security::StartTls];
 
 /// A protocol's name, so it is not translated.
@@ -1151,6 +1163,7 @@ pub fn security_label(security: Security) -> &'static str {
     }
 }
 
+#[cfg(test)]
 pub fn security_index(security: Security) -> u32 {
     match security {
         Security::Tls => 0,
@@ -1158,6 +1171,7 @@ pub fn security_index(security: Security) -> u32 {
     }
 }
 
+#[cfg(test)]
 pub fn security_at(index: u32) -> Security {
     match index {
         1 => Security::StartTls,
@@ -1394,6 +1408,7 @@ pub fn calendar_problem(err: &anyhow::Error, again: Option<&Account>) -> String 
 pub struct AddedPage {
     pub lede: String,
     pub note: String,
+    #[allow(dead_code)] // read only by the tests below; the GPUI added page does not
     pub done: bool,
 }
 
@@ -1502,6 +1517,7 @@ pub fn again_browser_line(account: &Account) -> String {
 
 /// The banner over the mail list for an account that needs to sign in
 /// again. One that signed in through the browser does so there again.
+#[cfg(test)]
 pub fn sign_in_again_banner(address: &str, through_browser: bool) -> String {
     let template = match through_browser {
         true => gettext("Sign in again through the browser to keep {account} syncing"),
@@ -1516,14 +1532,17 @@ pub fn sign_in_again_banner(address: &str, through_browser: bool) -> String {
 /// address or closing the dialog leaves every answer on its way with
 /// nowhere to go.
 #[derive(Default)]
+#[cfg(test)]
 pub struct Asking {
     last: Cell<u64>,
     closed: Cell<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Ticket(u64);
 
+#[cfg(test)]
 impl Asking {
     pub fn ask(&self) -> Ticket {
         let next = self.last.get() + 1;
@@ -1548,6 +1567,7 @@ impl Asking {
 /// Whether the password field keeps what it holds when the password page
 /// opens for `address`: only when the person typed it for that same
 /// address. Otherwise one press would send it to another provider.
+#[cfg(test)]
 pub fn keeps_password(typed_for: Option<&str>, address: &str) -> bool {
     typed_for.is_some_and(|typed_for| typed_for.eq_ignore_ascii_case(address))
 }
@@ -1956,6 +1976,7 @@ pub fn can_sign_in_jmap_browser(proposal: &JmapProposal, confirmed: bool, runnin
 
 /// The numbered steps the waiting page lists for a JMAP server's own
 /// sign-in page, which may name its buttons in any way.
+#[cfg(test)]
 pub fn jmap_browser_steps(provider: &str) -> Vec<String> {
     vec![
         fill(
@@ -2137,6 +2158,7 @@ pub fn jmap_failure(err: &anyhow::Error, proposal: &JmapProposal, token: bool) -
 
 /// What kind of failure a sign-in met, for a log line. Never the error's
 /// own text: some name the address, or carry the server's words.
+#[cfg(test)]
 pub fn failure_kind(err: &anyhow::Error) -> &'static str {
     use mailrs_jmap::JmapError;
     use mailrs_sync::sign_in::{BrowserSignInError, ImapSignInError, JmapSignInError};

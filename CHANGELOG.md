@@ -8,7 +8,9 @@ the [releases page](https://github.com/c9dev/penguin-mail/releases).
 ### New
 
 - The window is GPUI, and the older GTK frontend is removed, so a plain build no longer compiles it. On Linux, a sender's unsubscribe page opens in the browser instead of a hidden page.
+### Fixed
 
+- In the experimental window, a screen reader now hears each mail row's sender, subject and snippet instead of an unnamed row.
 ### Fixed
 
 - In the experimental window, typing in Smart Mailboxes… or Rename Account fields no longer acts on the message list when a letter is also a shortcut.

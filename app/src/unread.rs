@@ -3,28 +3,38 @@
 //! grouped read of the store, and hands the same answer to each of them,
 //! so the tray never says something the sidebar does not.
 
+#[cfg(test)]
 use std::cell::{Cell, RefCell};
+#[cfg(test)]
 use std::collections::HashSet;
+#[cfg(test)]
 use std::rc::{Rc, Weak};
+#[cfg(test)]
 use std::time::Duration;
 
+#[cfg(test)]
 use mailrs_domain::{AccountId, ChangeEvent};
+#[cfg(test)]
 use mailrs_sync::mailbox::{Counts, Mailbox, Standard, View};
 
 /// All Inboxes, whose count the tray, the Dock and the space badge show.
+#[cfg(test)]
 pub const ALL_INBOXES: Mailbox = Mailbox::Unified(Standard::Inbox);
 
 /// How long a burst may run before the tray and the Dock count again
 /// while no window shows the counts. Sync reports each batch of changed
 /// threads on its own, and a new account's first sync sends hundreds.
+#[cfg(test)]
 pub const QUIET: Duration = Duration::from_millis(500);
 
 /// The shortest time between two counts that ask the servers. The store
 /// is read at once for every burst; only the servers wait.
+#[cfg(test)]
 pub const REFRESH_GAP: Duration = Duration::from_secs(5);
 
 /// What the window shows besides the inboxes: its sidebar's mailboxes,
 /// and the mailbox on screen with the view that shapes its categories.
+#[cfg(test)]
 pub struct Wanted {
     pub mailboxes: Vec<Mailbox>,
     pub shown: Mailbox,
@@ -34,6 +44,7 @@ pub struct Wanted {
 /// One count to make: every mailbox anyone shows, and whether the
 /// servers may be asked again for theirs.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg(test)]
 pub struct Ask {
     pub mailboxes: Vec<Mailbox>,
     pub shown: Mailbox,
@@ -47,11 +58,13 @@ pub struct Ask {
 }
 
 /// What reads the counts: `Lists::counts` in the app.
+#[cfg(test)]
 pub trait Counter {
     async fn count(&self, ask: Ask) -> Result<Counts, String>;
 }
 
 /// `ask` read from `lists`, on the runtime that serves them.
+#[cfg(test)]
 pub async fn read<A: mailrs_sync::Accounts>(
     lists: &mailrs_sync::Mailboxes<A>,
     ask: Ask,
@@ -74,6 +87,7 @@ pub async fn read<A: mailrs_sync::Accounts>(
 
 /// The window, while it shows counts. `wanted` gives `None` once the
 /// window has gone, and the counts stop asking it.
+#[cfg(test)]
 pub trait Shows {
     fn wanted(&self) -> Option<Wanted>;
     fn show(&self, counted: &Counted);
@@ -81,10 +95,12 @@ pub trait Shows {
 
 /// One finished count, as every subscriber sees it.
 #[derive(Debug, Default)]
+#[cfg(test)]
 pub struct Counted {
     pub counts: Counts,
 }
 
+#[cfg(test)]
 impl Counted {
     /// The count of `mailbox`, zero when nobody asked for it.
     pub fn of(&self, mailbox: &Mailbox) -> i64 {
@@ -106,10 +122,12 @@ impl Counted {
 }
 
 /// Something that hears every count, such as the tray.
+#[cfg(test)]
 pub type Listener = Box<dyn Fn(&Counted)>;
 
 /// The counts and who hears of them. `changed` and `answered` ask for a
 /// count; the run started by `start` makes one per burst and publishes it.
+#[cfg(test)]
 pub struct Unread<C> {
     counter: C,
     accounts: RefCell<Vec<AccountId>>,
@@ -122,6 +140,7 @@ pub struct Unread<C> {
     wake: Rc<tokio::sync::Notify>,
 }
 
+#[cfg(test)]
 impl<C: Counter + 'static> Unread<C> {
     pub fn new(counter: C) -> Rc<Self> {
         Rc::new(Unread {
@@ -255,6 +274,7 @@ impl<C: Counter + 'static> Unread<C> {
     }
 }
 
+#[cfg(test)]
 async fn run<C: Counter + 'static, P: Future<Output = ()>>(
     weak: Weak<Unread<C>>,
     wake: Rc<tokio::sync::Notify>,

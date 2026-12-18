@@ -63,13 +63,6 @@ impl SidebarAccount {
         !self.provider.serves_mail()
     }
 
-    /// A calendar account whose server stopped taking its password: the
-    /// calendars the copy still holds stay listed, with a line saying so
-    /// and Sign In Again under them. A mail account in that state is asked
-    /// in the mail window.
-    pub(crate) fn needs_sign_in(&self) -> bool {
-        self.calendar_only() && self.state == AccountState::NeedsReauth
-    }
 }
 
 /// The sidebar's rows from each account's provider offers, its own
@@ -145,15 +138,6 @@ pub fn shows_heading(account: &SidebarAccount) -> bool {
         || !matches!(&account.reach, CalendarReach::Calendars(list) if list.is_empty() && !account.hidden.is_empty())
 }
 
-/// Whether `change` alters what the next-event card at the foot of the
-/// mail sidebar shows: which calendars count, or their colour. A choice
-/// that opens a dialog changes nothing yet.
-pub fn redraws_next_event(change: &ListChange) -> bool {
-    matches!(
-        change,
-        ListChange::Shown { .. } | ListChange::Listed { .. } | ListChange::Color { .. }
-    )
-}
 
 /// One item of a calendar row's menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -263,35 +247,7 @@ pub fn day_look(
     }
 }
 
-/// The day button's own classes for `look`.
-pub fn day_classes(look: DayLook) -> Vec<&'static str> {
-    let mut classes = vec!["flat"];
-    if look.today {
-        classes.push("today");
-    }
-    if look.selected {
-        classes.push("selected");
-    }
-    if look.outside {
-        classes.push("outside");
-    }
-    classes
-}
 
-/// The classes of the cell behind a day button, which draws the band.
-pub fn band_classes(look: DayLook) -> Vec<&'static str> {
-    let mut classes = vec!["mini-day"];
-    if look.in_view {
-        classes.push("in-view");
-    }
-    if look.band_start {
-        classes.push("band-start");
-    }
-    if look.band_end {
-        classes.push("band-end");
-    }
-    classes
-}
 
 /// The accounts whose invitations "Waiting for your answer" lists: those
 /// whose provider offers a calendar the person has not withheld. The
@@ -370,12 +326,6 @@ pub enum AddKind {
 /// What the person chose in the calendar list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ListChange {
-    /// Ticked or unticked a calendar's check.
-    Shown {
-        account: AccountId,
-        calendar: String,
-        shown: bool,
-    },
     /// Took a calendar off the list, or put it back.
     Listed {
         account: AccountId,
@@ -388,8 +338,6 @@ pub enum ListChange {
         calendar: String,
         color: Option<String>,
     },
-    /// Folded an account's calendars under its heading, or opened them.
-    Folded { address: String, folded: bool },
     /// Asked to rename a calendar, which opens a dialog.
     Rename {
         account: AccountId,

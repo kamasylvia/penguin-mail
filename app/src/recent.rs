@@ -56,10 +56,6 @@ impl<K: Hash + Eq + Clone, V: Weighed> Recent<K, V> {
         Some(value.clone())
     }
 
-    /// Whether a value is kept under `key`, without counting as a use.
-    pub(crate) fn holds(&self, key: &K) -> bool {
-        self.held.contains_key(key)
-    }
 
     /// Keeps `value` under `key`, letting the least recent values go
     /// until it fits. A value larger than the whole limit is not kept.
@@ -90,12 +86,6 @@ impl<K: Hash + Eq + Clone, V: Weighed> Recent<K, V> {
         value.weight() <= self.limit
     }
 
-    /// Lets every value go.
-    pub(crate) fn clear(&mut self) {
-        self.held.clear();
-        self.order.clear();
-        self.used = 0;
-    }
 
     /// Bytes kept now.
     #[cfg(test)]

@@ -7,10 +7,15 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use mailrs_domain::{AccountId, Address, FlagColor, MessageBody, MessageMeta, Role, Target};
+use mailrs_domain::{AccountId, FlagColor, MessageBody, MessageMeta, Role, Target};
+#[cfg(test)]
+use mailrs_domain::Address;
 
+#[cfg(test)]
 use crate::protection::run::{Claimed, Installed};
-use crate::protection::{self, Engine, Mark};
+use crate::protection::Mark;
+#[cfg(test)]
+use crate::protection::{self, Engine};
 
 pub mod inline;
 mod card;
@@ -25,17 +30,22 @@ pub use inline::InlineImage;
 #[cfg(test)]
 pub use inline::Served;
 pub use card::{AddTo, news_line, targets_of};
-pub use loose::{Loose, Parsed, loose_id};
+pub use loose::{Loose, loose_id};
+#[cfg(test)]
+pub use loose::Parsed;
 #[cfg(test)]
 pub use page::Document;
 #[cfg(test)]
-pub use loose::Origin;
 #[cfg(test)]
 pub use page::Page;
-pub use page::{Cleaned, ToClean};
+#[cfg(test)]
+pub use page::Cleaned;
+#[cfg(test)]
+pub use page::ToClean;
 pub use queued::Unsent;
 
 /// What a reply or a forward starts from, read off the open thread.
+#[allow(dead_code)] // carried for the composer; only tests read some of these fields now
 pub struct Answering {
     pub account_id: AccountId,
     pub target: MessageMeta,
@@ -52,6 +62,7 @@ pub struct Answering {
 }
 
 /// Everything shown for one open thread.
+#[allow(dead_code)] // written by the change methods below; only tests read most fields now
 pub struct OpenThread {
     pub account_id: AccountId,
     pub thread_id: String,
@@ -181,25 +192,14 @@ impl OpenThread {
         }
     }
 
-    pub fn is_draft(&self) -> bool {
-        self.messages
-            .last()
-            .is_some_and(|m| m.in_role(Role::Drafts))
-    }
-
-    pub fn starred(&self) -> bool {
-        self.messages.iter().any(|m| m.is_flagged())
-    }
-
+    #[cfg(test)]
     pub fn unread(&self) -> bool {
         self.messages.iter().any(|m| m.is_unread())
     }
 
-    pub fn muted(&self) -> bool {
-        self.messages.iter().any(|m| m.is_muted())
-    }
 
     /// What a mail action on this conversation applies to.
+    #[cfg(test)]
     pub fn target(&self) -> Target {
         Target {
             account_id: self.account_id,
@@ -256,6 +256,7 @@ impl OpenThread {
 
     /// The newest message that carries an invitation, with the
     /// `text/calendar` part it arrived in.
+    #[cfg(test)]
     pub fn invitation(&self) -> Option<(&MessageMeta, &str)> {
         self.messages.iter().rev().find_map(|meta| {
             let body = self.bodies.get(&meta.id)?.as_ref().ok()?;
@@ -266,6 +267,7 @@ impl OpenThread {
     /// Every message that arrived signed or encrypted and has no engine
     /// run yet, newest first, with the engine call each needs. The newest
     /// is the one being read, so it goes first.
+    #[cfg(test)]
     pub fn protected(&self) -> Vec<(&MessageMeta, Engine)> {
         self.messages
             .iter()
@@ -285,6 +287,7 @@ impl OpenThread {
     /// the first took, because either engine may hold a pinentry in front
     /// of the person for as long as they take and asking twice would put
     /// up two of them.
+    #[cfg(test)]
     pub fn take_protected(&mut self, installed: Installed) -> Vec<Claimed> {
         let wanted: Vec<(String, Engine)> = self
             .protected()
@@ -312,6 +315,7 @@ impl OpenThread {
 
     /// What the protection card says: the mark of the newest message an
     /// engine answered about, which is the one being read.
+    #[cfg(test)]
     pub fn card(&self) -> Option<&Mark> {
         self.messages
             .iter()
@@ -319,17 +323,10 @@ impl OpenThread {
             .find_map(|meta| self.marks.get(&meta.id))
     }
 
-    /// Whether this is the thread one of `targets` names. A target for
-    /// one message of the thread counts, since acting on it changes the
-    /// thread on screen.
-    pub fn among(&self, targets: &[Target]) -> bool {
-        targets
-            .iter()
-            .any(|t| t.account_id == self.account_id && t.thread_id == self.thread_id)
-    }
 
     /// The newest sender who is not the user: the person Block Sender,
     /// the VIP toggle and a category move act on.
+    #[cfg(test)]
     pub fn other_sender(&self) -> Option<&Address> {
         self.messages
             .iter()
@@ -343,18 +340,10 @@ impl OpenThread {
             })
     }
 
-    /// Who sent the newest message, the user included, in lower case.
-    /// Remote images are allowed per sender of what is on screen.
-    pub fn newest_sender(&self) -> Option<String> {
-        self.messages
-            .last()
-            .and_then(|m| m.from.as_ref())
-            .map(|a| a.email.to_lowercase())
-            .filter(|a| !a.trim().is_empty())
-    }
 
     /// Every message's sender, oldest first, with an empty address for a
     /// message that names none.
+    #[cfg(test)]
     pub fn senders(&self) -> Vec<String> {
         self.messages
             .iter()
@@ -364,6 +353,7 @@ impl OpenThread {
 
     /// Distinct sender addresses covered by a thread-wide image permission.
     /// An empty entry keeps messages without a sender in the decision.
+    #[cfg(test)]
     pub fn image_senders(&self) -> Vec<String> {
         let mut senders: Vec<String> = self
             .senders()
@@ -375,6 +365,7 @@ impl OpenThread {
         senders
     }
 
+    #[cfg(test)]
     fn restrict_images(&mut self, fresh: &[MessageMeta]) {
         if self.images_allowed && !self.images_always_allowed {
             let allowed = self.image_senders();
@@ -390,27 +381,7 @@ impl OpenThread {
         }
     }
 
-    /// Whether a reply can quote the message it answers: that message's
-    /// body has arrived, or failed for good.
-    pub fn quotable(&self) -> bool {
-        self.reply_target()
-            .is_some_and(|m| self.bodies.contains_key(&m.id))
-    }
 
-    /// The newest message and its body, when that message offers a way
-    /// off the list: a `List-Unsubscribe` header, or a link in the body
-    /// that reads as leaving. The second is why the whole body comes
-    /// back rather than the header alone.
-    pub fn list_unsubscribe(&self) -> Option<(&MessageMeta, &MessageBody)> {
-        let target = self.reply_target()?;
-        let body = self.bodies.get(&target.id)?.as_ref().ok()?;
-        crate::unsubscribe::choose_with_body(
-            body.list_unsubscribe.as_deref(),
-            body.one_click_unsubscribe,
-            body.html.as_deref(),
-        )
-        .map(|_| (target, &**body))
-    }
 
     /// Takes in the thread's messages as the store now has them, and
     /// answers with the ids whose bodies are still missing. A message that
@@ -418,6 +389,7 @@ impl OpenThread {
     /// not seen it; one they closed themselves stays closed. A thread
     /// showing one message keeps only that one, and an empty answer from
     /// the store leaves the list alone.
+    #[cfg(test)]
     pub fn take_messages(&mut self, fresh: &[MessageMeta]) -> Vec<String> {
         let fresh: Vec<MessageMeta> = fresh
             .iter()
@@ -439,6 +411,7 @@ impl OpenThread {
     /// The messages whose bodies are still to fetch: none stored, or one
     /// stored before delivery headers were kept. A body that failed to
     /// come is not asked for again.
+    #[cfg(test)]
     pub fn missing_bodies(&self) -> Vec<String> {
         self.messages
             .iter()
@@ -453,6 +426,7 @@ impl OpenThread {
 
     /// Replaces the messages and answers whether their ids or image
     /// permission changed, requiring a redraw.
+    #[cfg(test)]
     pub fn replace_messages(&mut self, fresh: Vec<MessageMeta>) -> bool {
         let same = self
             .messages
@@ -467,6 +441,7 @@ impl OpenThread {
 
     /// Bodies as Gmail sent them, with the HTML already cleaned away from
     /// the GTK thread. The pictures they name come later.
+    #[cfg(test)]
     pub fn take_bodies(
         &mut self,
         bodies: Vec<(String, Result<Arc<MessageBody>, String>)>,
@@ -497,6 +472,7 @@ impl OpenThread {
     /// message as it arrived go, since one could come from a part the
     /// signature does not cover; the ones the new body shows come out of
     /// its own files.
+    #[cfg(test)]
     pub fn take_engine_answer(&mut self, message_id: String, read: protection::Read) -> bool {
         self.marks.insert(message_id.clone(), read.mark);
         let Some(mut body) = read.body else {
@@ -524,6 +500,7 @@ impl OpenThread {
     /// The bodies with a picture attached that has no thumbnail yet. Every
     /// body counts, not only the ones just fetched: a message read before
     /// is already in the store, and its pictures are as worth showing.
+    #[cfg(test)]
     pub fn wanting_thumbnails(&self) -> Vec<(String, Arc<MessageBody>)> {
         self.bodies
             .iter()

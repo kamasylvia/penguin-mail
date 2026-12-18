@@ -19,6 +19,7 @@ use crate::richtext::{Block, BlockKind, RichBody, Style, span_to_markdown};
 /// of code fences, a table, a `**bold**` pair or a `[text](url)` link.
 /// Lines indented as code are passed over, since a `# ` there is a
 /// comment in a shell script.
+#[cfg(test)]
 pub fn reads_as_markdown(text: &str) -> bool {
     let lines: Vec<&str> = text.lines().collect();
     let (mut list, mut fences) = (0, 0);
@@ -48,6 +49,7 @@ pub fn reads_as_markdown(text: &str) -> bool {
 
 /// Whether a clipboard offering `mime_types` holds plain text and nothing
 /// richer: no HTML or RTF to keep the look of, no picture and no files.
+#[cfg(test)]
 pub fn plain_text_only(mime_types: &[&str]) -> bool {
     let richer = |mime: &&str| {
         let mime = mime.to_ascii_lowercase();
@@ -60,6 +62,7 @@ pub fn plain_text_only(mime_types: &[&str]) -> bool {
 }
 
 /// `# Title` to `###### Title`: hashes, a space, then words.
+#[cfg(test)]
 fn is_heading(line: &str) -> bool {
     let hashes = line.chars().take_while(|c| *c == '#').count();
     (1..=6).contains(&hashes)
@@ -68,6 +71,7 @@ fn is_heading(line: &str) -> bool {
 }
 
 /// `- item`, `* item`, `+ item`, `1. item` or `1) item`.
+#[cfg(test)]
 fn is_list_line(line: &str) -> bool {
     let digits = line.chars().take_while(char::is_ascii_digit).count();
     let rest = match digits {
@@ -80,6 +84,7 @@ fn is_list_line(line: &str) -> bool {
 
 /// The line under a table's header: `---|---`, with or without the
 /// outer bars and the colons that align a column.
+#[cfg(test)]
 fn is_table_rule(line: &str) -> bool {
     let line = line.trim();
     let line = line.strip_prefix('|').unwrap_or(line);
@@ -93,6 +98,7 @@ fn is_table_rule(line: &str) -> bool {
 }
 
 /// Two `**` with words hard against them on the inside.
+#[cfg(test)]
 fn has_bold_pair(line: &str) -> bool {
     let mut from = 0;
     while let Some(at) = line[from..].find("**") {
@@ -112,6 +118,7 @@ fn has_bold_pair(line: &str) -> bool {
 }
 
 /// `[words](address)`, with no space in the address.
+#[cfg(test)]
 fn has_link(line: &str) -> bool {
     let mut from = 0;
     while let Some(at) = line[from..].find("](") {
@@ -139,11 +146,13 @@ pub struct Conversion {
 }
 
 /// Whether the writer's part of `body` still holds Markdown to format.
+#[cfg(test)]
 pub fn left_in(body: &RichBody) -> bool {
     runs(&body.blocks).any(|run| reads_as_markdown(&loose_text(&body.blocks[run])))
 }
 
 /// The runs of `body` that hold Markdown, each with its styled lines.
+#[cfg(test)]
 pub fn conversions(body: &RichBody) -> Vec<Conversion> {
     runs(&body.blocks)
         .filter(|run| reads_as_markdown(&loose_text(&body.blocks[run.clone()])))
@@ -212,6 +221,7 @@ pub fn styled(markdown: &str) -> RichBody {
 
 /// How many of `blocks` the writer wrote: the lines above the signature's
 /// `--` and above the first quoted line.
+#[cfg(test)]
 fn written_part(blocks: &[Block]) -> usize {
     let quote = blocks
         .iter()
@@ -233,6 +243,7 @@ fn is_loose(block: &Block) -> bool {
 
 /// The runs of loose lines in the writer's part, without the blank lines
 /// at either end.
+#[cfg(test)]
 fn runs(blocks: &[Block]) -> impl Iterator<Item = Range<usize>> + '_ {
     let written = &blocks[..written_part(blocks)];
     let mut at = 0;
@@ -254,6 +265,7 @@ fn runs(blocks: &[Block]) -> impl Iterator<Item = Range<usize>> + '_ {
 
 /// The run's words as the detector should see them. A code span keeps
 /// its own marks, so it drops out.
+#[cfg(test)]
 fn loose_text(blocks: &[Block]) -> String {
     let lines: Vec<String> = blocks
         .iter()

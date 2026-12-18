@@ -199,6 +199,7 @@ pub fn instant_at<Z: TimeZone>(day: NaiveDate, hours: f64, tz: &Z) -> EpochMilli
 /// is squared when the span carries on past it, into the row before or
 /// after or off the grid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Segment {
     pub week: usize,
     pub start: usize,
@@ -211,6 +212,7 @@ pub struct Segment {
 /// counted from the grid's first day, over a grid of `weeks` rows of
 /// seven days. Days before or after the grid drop out, and the ends
 /// they cut off come out squared.
+#[cfg(test)]
 pub fn week_segments(first: i64, end: i64, weeks: usize) -> Vec<Segment> {
     let last_day = (weeks * 7) as i64;
     let from = first.max(0);
@@ -239,6 +241,7 @@ pub fn week_segments(first: i64, end: i64, weeks: usize) -> Vec<Segment> {
 /// every item fits, all show. Otherwise the last line goes to "N more"
 /// on each day that hides something, and an item on that line still
 /// shows when none of its days hides anything.
+#[cfg(test)]
 pub fn fold_week(
     spans: &[(usize, usize)],
     lanes: &[usize],
@@ -274,6 +277,7 @@ pub fn fold_week(
 /// and only folds into "N more" once nothing is left to give it. Pixels
 /// left after that spread evenly, so the rows fill `available`. When
 /// even the minimum does not fit, the weeks split `available` evenly.
+#[cfg(test)]
 pub fn week_heights(needs: &[usize], available: i32, heading: i32, row: i32) -> Vec<i32> {
     let weeks = needs.len() as i32;
     if weeks == 0 {
@@ -305,6 +309,7 @@ pub fn week_heights(needs: &[usize], available: i32, heading: i32, row: i32) -> 
 
 /// How many lines of events a week row `height` pixels tall holds,
 /// never fewer than one.
+#[cfg(test)]
 pub fn week_rows(height: i32, heading: i32, row: i32) -> usize {
     ((height - heading).max(0) / row.max(1)).max(1) as usize
 }
@@ -312,6 +317,7 @@ pub fn week_rows(height: i32, heading: i32, row: i32) -> usize {
 /// The hour a day or week grid opens scrolled to: 08:00, or earlier when
 /// a timed event starts before it, so the day's first event is not
 /// hidden above the fold.
+#[cfg(test)]
 pub fn first_hour(timed_starts: &[f64]) -> f64 {
     timed_starts.iter().copied().fold(8.0, f64::min)
 }
@@ -320,6 +326,7 @@ pub fn first_hour(timed_starts: &[f64]) -> f64 {
 /// `start`: an hour above the event, so its block and the popover
 /// pointing at it land in the upper part of the view with some of the
 /// day above for context.
+#[cfg(test)]
 pub fn open_hour<Z: TimeZone>(start: EpochMillis, tz: &Z) -> f64 {
     let Some(local) =
         DateTime::<Utc>::from_timestamp_millis(start).map(|utc| utc.with_timezone(tz))

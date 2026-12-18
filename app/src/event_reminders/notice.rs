@@ -14,8 +14,11 @@ use super::plan::{Due, MINUTE, notification_id};
 
 /// The app actions a reminder's notification calls, each with the
 /// reminder's [`target`] as its parameter.
+#[cfg(test)]
 pub const SHOW_EVENT: &str = "show-event";
+#[cfg(test)]
 pub const JOIN_EVENT: &str = "join-event";
+#[cfg(test)]
 pub const SNOOZE_REMINDER: &str = "snooze-reminder";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +36,7 @@ impl Button {
         }
     }
 
+    #[cfg(test)]
     pub fn action(self) -> &'static str {
         match self {
             Button::Join => JOIN_EVENT,

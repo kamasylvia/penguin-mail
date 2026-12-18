@@ -6,6 +6,7 @@
 use mailrs_domain::EpochMillis;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 struct Send {
     id: u64,
     ends_at: EpochMillis,
@@ -13,11 +14,13 @@ struct Send {
 
 /// The sends waiting out their delay, oldest first.
 #[derive(Debug, Default)]
+#[cfg(test)]
 pub struct Waiting {
     next: u64,
     sends: Vec<Send>,
 }
 
+#[cfg(test)]
 impl Waiting {
     /// Starts a send's delay of `seconds` at `now`, and names the send.
     pub fn add(&mut self, now: EpochMillis, seconds: u32) -> u64 {

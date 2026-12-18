@@ -65,6 +65,7 @@ pub fn send_check(question: &Question) -> bool {
 /// The response Escape and closing the dialog give. It is Cancel even
 /// when the buttons read "Keep Old Time", so Escape throws the whole
 /// edit away rather than saving part of it.
+#[cfg(test)]
 pub const CLOSE_RESPONSE: &str = "cancel";
 
 fn scope_id(scope: RepeatScope) -> &'static str {

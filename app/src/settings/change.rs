@@ -35,6 +35,7 @@ pub enum Change {
     )]
     SoftwareRendering(bool),
     /// Moves one step up or down the text sizes; `0` goes back to the default.
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     StepTextSize(i32),
     ColorScheme(ColorScheme),
     /// The locale the interface speaks; empty follows the desktop.
@@ -42,6 +43,7 @@ pub enum Change {
     Notifications(bool),
     NotificationPreviews(bool),
     NotificationMessagePreview(bool),
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     NotificationBoldSubject(bool),
     NotificationPreviewLength(super::NotificationPreviewLength),
     NotifyVipsOnly(bool),
@@ -81,12 +83,14 @@ pub enum Change {
     },
     /// The space the window shows, remembered for the next start.
     Space(super::Space),
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     MailColumnWidth {
         column: super::MailColumn,
         width: i32,
     },
     /// The grid the calendar shows.
     CalendarView(super::CalendarView),
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     ShowDeclinedEvents(bool),
     /// The hours and days meetings usually run in.
     WorkingHours(mailrs_domain::calendar::hours::WorkingHours),
@@ -103,10 +107,13 @@ pub enum Change {
     },
     /// Folds the old one switch for every account into the per-account
     /// list: all of `emails` when it was on.
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     AllContacts(Vec<String>),
     /// The colour the flag button reaches for next.
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     FlagColor(FlagColor),
     /// An account's signature. Blank text removes it.
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     Signature {
         email: String,
         text: String,
@@ -123,6 +130,7 @@ pub enum Change {
         name: String,
     },
     /// Adds or removes a VIP, whatever it was before.
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     SetVip {
         email: String,
         name: String,
@@ -138,8 +146,10 @@ pub enum Change {
     },
     /// Keeps a Hide My Email address, replacing the one with the same
     /// address.
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     SaveHiddenAddress(HiddenAddress),
     /// Forgets the Hide My Email address with this address.
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     ForgetHiddenAddress(String),
     /// Moves an account one place up or down among `emails`.
     MoveAccount {
@@ -184,6 +194,7 @@ pub enum Change {
     /// An account the app already had signed in to Google again. Its
     /// send-as addresses are asked for at once rather than at the next
     /// daily check, and the old list stays until Gmail answers.
+    #[allow(dead_code)] // constructed only by the tests below; the preferences page sends none of these
     SignedInAgain {
         account: String,
     },
@@ -546,6 +557,7 @@ impl AddressBooks {
 
 impl Effects {
     /// Nothing on screen has to change.
+    #[cfg(test)]
     pub fn is_empty(&self) -> bool {
         self.shown.is_empty()
     }
@@ -554,10 +566,12 @@ impl Effects {
         self.shown.contains(&effect)
     }
 
+    #[cfg(test)]
     pub fn iter(&self) -> impl Iterator<Item = Effect> + '_ {
         self.shown.iter().copied()
     }
 
+    #[cfg(test)]
     pub fn address_books(&self) -> &AddressBooks {
         &self.address_books
     }

@@ -11,16 +11,6 @@ pub enum Platform {
     MacOs,
 }
 
-impl Platform {
-    /// `MacOs` stands for every system without Online Accounts.
-    pub fn this() -> Platform {
-        if cfg!(target_os = "linux") {
-            Platform::Linux
-        } else {
-            Platform::MacOs
-        }
-    }
-}
 
 /// What the desktop's Online Accounts offers for the address being signed in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -73,49 +73,6 @@ pub(crate) struct Post {
 }
 
 impl Desktop {
-    #[allow(dead_code)] // only the removed GTK window built one from its app
-    pub fn new(app: &gio::Application, demo: bool) -> Self {
-        // Calling currentNotificationCenter outside an app bundle raises
-        // an Objective-C exception. The demo must not ask for permission.
-        if demo || NSBundle::mainBundle().bundleIdentifier().is_none() {
-            return Self { native: None };
-        }
-        let center = UNUserNotificationCenter::currentNotificationCenter();
-        let (clicked, clicks) = async_channel::unbounded::<(Actions, String)>();
-        let allocated = Delegate::alloc().set_ivars(clicked);
-        let delegate: Retained<Delegate> = unsafe { msg_send![super(allocated), init] };
-        center.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
-        center.setNotificationCategories(&NSSet::from_retained_slice(&categories()));
-        let weak = app.downgrade();
-        glib::spawn_future_local(async move {
-            while let Ok((actions, key)) = clicks.recv().await {
-                let Some(app) = weak.upgrade() else { break };
-                match actions.chosen(&key) {
-                    Some(Some(action)) => {
-                        let (name, target) = action.destination(&actions.target);
-                        // activate_action does not activate the application.
-                        // Open and Reply present their own window as usual.
-                        app.activate_action(name, Some(&target.to_variant()));
-                    }
-                    Some(None) => app.activate(),
-                    None => {}
-                }
-            }
-        });
-        let (posting, posts) = async_channel::unbounded::<Post>();
-        let sending = center.clone();
-        glib::spawn_future_local(async move {
-            retire(posts, sending).await;
-        });
-        Self {
-            native: Some(Native {
-                center,
-                _delegate: delegate,
-                posting,
-                pending: RefCell::default(),
-            }),
-        }
-    }
 
     /// Posts without a GTK application: the clicks come back on the
     /// returned channel for the caller — the GPUI shell — to carry out.

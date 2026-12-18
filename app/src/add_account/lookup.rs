@@ -3,12 +3,14 @@
 //! its network in a watcher that says each time a question goes out and
 //! comes back, and these rows follow what it says.
 
+#[cfg(test)]
 use mailrs_domain::translate::{fill, gettext};
 
 /// One row of the lookup page, in the order discovery asks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Check {
     /// The built-in list, which answers without the network.
+    #[cfg(test)]
     Table,
     /// The domain's MX records, which every step below waits for.
     Mx,
@@ -21,6 +23,7 @@ pub enum Check {
 }
 
 impl Check {
+    #[cfg(test)]
     pub const ALL: [Check; 5] = [
         Check::Table,
         Check::Mx,
@@ -29,11 +32,13 @@ impl Check {
         Check::Common,
     ];
 
+    #[cfg(test)]
     fn index(self) -> usize {
         self as usize
     }
 
     /// The row's title for an address at `domain`.
+    #[cfg(test)]
     pub fn title(self, domain: &str) -> String {
         match self {
             Check::Table => gettext("Penguin Mail's own list"),
@@ -68,6 +73,7 @@ pub enum Heard {
 
 /// How far a check has got.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub enum State {
     /// The built-in list does not know the domain.
     NotListed,
@@ -80,7 +86,9 @@ pub enum State {
     Nothing,
 }
 
+#[cfg(test)]
 impl State {
+    #[cfg(test)]
     pub fn text(self) -> String {
         match self {
             State::NotListed => gettext("Not listed"),
@@ -94,11 +102,13 @@ impl State {
 
 /// Every check's progress for one lookup.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[cfg(test)]
 pub struct Checks {
     in_flight: [u32; 5],
     answered: [Option<bool>; 5],
 }
 
+#[cfg(test)]
 impl Checks {
     pub fn heard(&mut self, heard: Heard) {
         match heard {

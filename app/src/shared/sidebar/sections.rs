@@ -9,6 +9,7 @@ use mailrs_domain::Folder;
 use mailrs_domain::translate::gettext;
 
 use mailrs_sync::mailbox::Standard;
+#[cfg(test)]
 use mailrs_sync::Mailbox;
 
 /// A heading in the sidebar.
@@ -95,6 +96,7 @@ pub const LAYOUT: [(Section, &[Place]); 2] = [
 /// messages wait there because sending them failed. The warning used to
 /// show all the time, so the sidebar wore an alert sign with nothing
 /// wrong.
+#[cfg(test)]
 pub fn outbox_icon(stuck: i64) -> &'static str {
     match stuck {
         ..=0 => "penguin-mail-outgoing-symbolic",
@@ -103,6 +105,7 @@ pub fn outbox_icon(stuck: i64) -> &'static str {
 }
 
 /// Rows that show only while they hold something: the flag colours.
+#[cfg(test)]
 pub fn hidden_until_used(mailbox: &Mailbox) -> bool {
     matches!(mailbox, Mailbox::Flag(_))
 }
